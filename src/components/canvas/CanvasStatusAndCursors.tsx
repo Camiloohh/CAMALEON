@@ -103,6 +103,7 @@ export const CanvasStatusAndCursors: React.FC<CanvasStatusAndCursorsProps> = Rea
       {!aiProcessingStatus && aiNotice && (
         <div
           data-testid="ai-notice-banner"
+          role={aiNotice.type === 'error' ? 'alert' : 'status'}
           onPointerDown={e => e.stopPropagation()}
           className={`absolute top-3 left-1/2 -translate-x-1/2 z-[75] flex items-center gap-2 px-3.5 py-1.5 rounded-full shadow-2xl backdrop-blur-md text-xs font-medium max-w-[90%] select-none border ${
             aiNotice.type === 'error'

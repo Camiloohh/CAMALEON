@@ -1,5 +1,6 @@
 import { BezierPoint, CropBox, Layer, ToolType, VectorObject } from '../../types/editor';
 import { isPenTool } from '../../constants/shortcuts';
+import { isPaintTool } from '../../state/canvasInteractionMachine';
 import { GradientFillData } from '../../types/adjustments';
 import { TileSurfaceDelta } from '../../engine/TiledSurface';
 import { hexToRgba } from '../../utils/color';
@@ -405,6 +406,7 @@ export function resolveCanvasCursorClass(opts: {
   activeTool: ToolType;
   eyedropperCursorMode: string;
   isBrushCircleActive: boolean;
+  isActiveLayerLocked?: boolean;
 }): string {
   const {
     isContourDragging,
@@ -413,11 +415,13 @@ export function resolveCanvasCursorClass(opts: {
     activeTool,
     eyedropperCursorMode,
     isBrushCircleActive,
+    isActiveLayerLocked = false,
   } = opts;
   if (isContourDragging) return 'cursor-move';
   if (isPanning || activeTool === 'hand') return isPanning ? 'cursor-grabbing' : 'cursor-grab';
   if (isRotatingView || activeTool === 'rotate-view') return isRotatingView ? 'cursor-grabbing' : 'cursor-grab';
   if (eyedropperCursorMode !== 'none') return 'cursor-none';
+  if (isActiveLayerLocked && isPaintTool(activeTool)) return 'cursor-not-allowed';
   if (activeTool === 'text') return 'cursor-text';
   if (isBrushCircleActive) return 'cursor-none';
   if (
@@ -425,6 +429,7 @@ export function resolveCanvasCursorClass(opts: {
     activeTool === 'eraser' ||
     activeTool === 'clone-stamp' ||
     activeTool === 'healing-brush' ||
+    activeTool === 'fill' ||
     activeTool === 'marquee-rect' ||
     activeTool === 'marquee-ellipse' ||
     activeTool === 'magic-wand' ||

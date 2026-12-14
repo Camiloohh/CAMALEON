@@ -270,6 +270,19 @@ test('Canvas interaction machine resolves single state, window mouseup capture, 
     }),
     'default'
   );
+  // Locked layers suppress the brush circle cursor for paint tools so not-allowed CSS cursor shows
+  for (const lockedTool of ['brush', 'eraser', 'clone-stamp', 'healing-brush'] as const) {
+    assert.equal(
+      resolveBrushCursorMode({
+        activeTool: lockedTool,
+        capsLockActive: false,
+        isPanning: false,
+        isSpacePressed: false,
+        isLayerLocked: true,
+      }),
+      'default'
+    );
+  }
 
   // Eyedropper cursor state machine: pipette default, target on CapsLock, Alt+Brush temporary
   assert.equal(

@@ -24,7 +24,22 @@ import {
   resolveEffectivePointerPressure,
 } from '../canvasHelpers';
 import { extractAdaptiveMarchingAntsPolylines } from '../../../engine/marchingAnts';
+import { isLayerOrParentLocked } from '../../../utils/layerHitTest';
 import { CanvasToolHandler } from './types';
+
+function buildLockedPaintMessage(
+  layerName: string,
+  isEditingMaskActive: boolean,
+  isEditingFilterMaskActive: boolean
+): string {
+  if (isEditingFilterMaskActive) {
+    return 'La máscara de filtros está bloqueada. Desbloquea la capa para poder editarla.';
+  }
+  if (isEditingMaskActive) {
+    return 'La máscara de capa está bloqueada. Desbloquea la capa para poder editarla.';
+  }
+  return `La capa "${layerName}" está bloqueada. Desbloquéala para poder pintar.`;
+}
 
 function isTempEyedropperActive(
   params: Parameters<CanvasToolHandler['onDown']>[0],
@@ -122,12 +137,10 @@ export const brushAndPaintToolHandler: CanvasToolHandler = {
     ) {
       if (!activeLayer) return true;
       const isFilterMask = isEditingFilterMaskActive && Boolean(activeLayer.smartFiltersMask);
-      if (activeLayer.locked) {
+      if (isLayerOrParentLocked(layersRef.current, activeLayer)) {
         onNotifyRetouch?.({
           type: 'error',
-          message: isFilterMask
-            ? 'La máscara de filtros está bloqueada. Desbloquea la capa para poder editarla.'
-            : 'La máscara de capa está bloqueada. Desbloquea la capa para poder editarla.',
+          message: buildLockedPaintMessage(activeLayer.name, !isFilterMask, isFilterMask),
         });
         return true;
       }
@@ -288,7 +301,19 @@ export const brushAndPaintToolHandler: CanvasToolHandler = {
     }
 
     if (activeTool === 'brush' || activeTool === 'eraser' || activeTool === 'fill') {
-      if (!activeLayer || activeLayer.locked || !activeLayer.visible) return true;
+      if (!activeLayer) return true;
+      if (isLayerOrParentLocked(layersRef.current, activeLayer)) {
+        onNotifyRetouch?.({
+          type: 'error',
+          message: buildLockedPaintMessage(
+            activeLayer.name,
+            isEditingMaskActive,
+            isEditingFilterMaskActive
+          ),
+        });
+        return true;
+      }
+      if (!activeLayer.visible) return true;
 
       if (activeLayer.type !== 'raster' && activeLayer.type !== 'empty') {
         onRequestRasterizeConfirm?.(activeLayer.id, activeLayer.name, activeLayer.type);
@@ -432,7 +457,19 @@ export const brushAndPaintToolHandler: CanvasToolHandler = {
     }
 
     if (activeTool === 'clone-stamp' || activeTool === 'healing-brush') {
-      if (!activeLayer || activeLayer.locked || !activeLayer.visible) return true;
+      if (!activeLayer) return true;
+      if (isLayerOrParentLocked(layersRef.current, activeLayer)) {
+        onNotifyRetouch?.({
+          type: 'error',
+          message: buildLockedPaintMessage(
+            activeLayer.name,
+            isEditingMaskActive,
+            isEditingFilterMaskActive
+          ),
+        });
+        return true;
+      }
+      if (!activeLayer.visible) return true;
       if (isEditingMaskActive || isEditingFilterMaskActive) {
         onNotifyRetouch?.({
           type: 'info',

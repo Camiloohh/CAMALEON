@@ -152,6 +152,16 @@ void isPenTool;
 
 export type BrushCursorMode = 'circle' | 'crosshair' | 'default';
 
+export function isPaintTool(tool: ToolType): boolean {
+  return (
+    tool === 'brush' ||
+    tool === 'eraser' ||
+    tool === 'clone-stamp' ||
+    tool === 'healing-brush' ||
+    tool === 'fill'
+  );
+}
+
 export function resolveBrushCursorMode(params: {
   activeTool: ToolType;
   capsLockActive: boolean;
@@ -159,6 +169,7 @@ export function resolveBrushCursorMode(params: {
   isSpacePressed: boolean;
   isAltPressed?: boolean;
   isDrawing?: boolean;
+  isLayerLocked?: boolean;
 }): BrushCursorMode {
   if (
     params.activeTool !== 'brush' &&
@@ -170,6 +181,9 @@ export function resolveBrushCursorMode(params: {
     return 'default';
   }
   if (params.isPanning || params.isSpacePressed) {
+    return 'default';
+  }
+  if (params.isLayerLocked && isPaintTool(params.activeTool)) {
     return 'default';
   }
   if (params.activeTool === 'brush' && params.isAltPressed && !params.isDrawing) {

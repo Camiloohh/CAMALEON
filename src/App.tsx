@@ -1005,7 +1005,7 @@ export default function App() {
           onResetViewTransform={prefs.handleResetViewTransform}
           detectedObjects={selectionAi.detectedObjects}
           aiProcessingStatus={selectionAi.aiProcessingStatus}
-          aiNotice={selectionAi.aiNotice || retouchNotice}
+          aiNotice={retouchNotice || selectionAi.aiNotice}
           onDismissAiNotice={actions.handleDismissAiNotice}
           onAiSelectPrompt={selectionAi.handleAiSelectPrompt}
           onAiSelectDetectedBox={selectionAi.handleAiSelectDetectedBox}

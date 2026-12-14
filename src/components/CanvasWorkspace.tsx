@@ -3,6 +3,7 @@ import { ToolType } from '../types/editor';
 import { computeCompositionGuideGeometry } from '../utils/compositionGuides';
 import { isRasterBackedLayer } from '../utils/rasterBounds';
 import { computeTransparencyGridMetrics, docToScreen } from '../utils/viewportTransform';
+import { isLayerOrParentLocked } from '../utils/layerHitTest';
 import {
   computeHandleInverseScale,
   resolveBrushCursorMode,
@@ -237,6 +238,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
   externalLayerOverridesRef.current = externalLayerOverrides;
 
   const activeLayer = layers.find(l => l.id === activeLayerId);
+  const isActiveLayerLocked = isLayerOrParentLocked(layers, activeLayer);
   const effectiveEditTarget = resolveEffectiveEditTarget(activeEditTarget, activeLayer);
   const effectiveEditTargetRef = useRef(effectiveEditTarget);
   effectiveEditTargetRef.current = effectiveEditTarget;
@@ -350,6 +352,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
     isSpacePressed: viewport.isSpacePressedRef.current,
     isAltPressed: viewport.isAltPressed,
     isDrawing,
+    isLayerLocked: isActiveLayerLocked,
   });
   const isBrushCircleActive = brushCursorMode === 'circle' && !isBrushHudHovered;
   const effectiveActiveTool: ToolType = eyedropperCursorMode !== 'none' ? 'eyedropper' : activeTool;
@@ -988,6 +991,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
     activeTool,
     eyedropperCursorMode,
     isBrushCircleActive,
+    isActiveLayerLocked,
   });
 
   const effectiveCursorBrushSize =
@@ -1220,6 +1224,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
         data-active-tool={activeTool}
         data-effective-tool={effectiveActiveTool}
         data-cursor-mode={activeCursorMode}
+        data-layer-locked={isActiveLayerLocked ? 'true' : 'false'}
         className={`absolute origin-top-left z-10 pointer-events-none ${canvasCursorClass}`}
         style={{
           transform: viewport.artboardCssTransform,

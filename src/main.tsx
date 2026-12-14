@@ -7,7 +7,12 @@ import App from './App.tsx';
 import './index.css';
 
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-  registerSW({ immediate: true });
+  registerSW({
+    immediate: true,
+    onNeedReload() {
+      // Prevent forced mid-session page reloads when the service worker updates or claims control
+    },
+  });
 }
 
 createRoot(document.getElementById('root')!).render(<App />);

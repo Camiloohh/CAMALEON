@@ -39,6 +39,7 @@ import { penToolHandler } from './tools/penToolHandler';
 import { transformAndSelectToolHandler } from './tools/transformAndSelectToolHandler';
 import { cropGradientShapeToolHandler } from './tools/cropGradientShapeToolHandler';
 import { useCanvasLifecycleEffects } from './tools/useCanvasLifecycleEffects';
+import { isLayerOrParentHiddenDeep, isLayerOrParentLocked } from '../../utils/layerHitTest';
 
 export type { UseCanvasPointerHandlersParams } from './tools/types';
 
@@ -369,6 +370,14 @@ export function useCanvasPointerHandlers(params: UseCanvasPointerHandlersParams)
       e: React.PointerEvent
     ) => {
       if (!e.isPrimary || e.button !== 0) return;
+      const targetLayer = layersRef.current.find(l => l.id === layerId);
+      if (
+        !targetLayer ||
+        isLayerOrParentLocked(layersRef.current, targetLayer) ||
+        isLayerOrParentHiddenDeep(layersRef.current, targetLayer)
+      ) {
+        return;
+      }
       e.stopPropagation();
       tryCapturePointer(e);
       const next: CornerRadiusDragState = {

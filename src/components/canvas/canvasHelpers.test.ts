@@ -157,6 +157,44 @@ test('resolveCanvasCursorClass selects expected CSS cursor states', () => {
     }),
     'cursor-none'
   );
+  for (const paintTool of ['brush', 'eraser', 'clone-stamp', 'healing-brush', 'fill'] as const) {
+    assert.equal(
+      resolveCanvasCursorClass({
+        isContourDragging: false,
+        isPanning: false,
+        isRotatingView: false,
+        activeTool: paintTool,
+        eyedropperCursorMode: 'none',
+        isBrushCircleActive: false,
+        isActiveLayerLocked: true,
+      }),
+      'cursor-not-allowed'
+    );
+  }
+  assert.equal(
+    resolveCanvasCursorClass({
+      isContourDragging: false,
+      isPanning: true,
+      isRotatingView: false,
+      activeTool: 'brush',
+      eyedropperCursorMode: 'none',
+      isBrushCircleActive: false,
+      isActiveLayerLocked: true,
+    }),
+    'cursor-grabbing'
+  );
+  assert.equal(
+    resolveCanvasCursorClass({
+      isContourDragging: false,
+      isPanning: false,
+      isRotatingView: false,
+      activeTool: 'fill',
+      eyedropperCursorMode: 'none',
+      isBrushCircleActive: false,
+      isActiveLayerLocked: false,
+    }),
+    'cursor-crosshair'
+  );
 });
 
 test('extractCoalescedClientSamples extracts sub-frame coalesced events and falls back safely', () => {

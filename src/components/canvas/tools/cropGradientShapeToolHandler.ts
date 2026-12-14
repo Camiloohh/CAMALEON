@@ -7,7 +7,10 @@ import { VectorObject } from '../../../types/editor';
 import type { GradientLayerData } from '../../../types/gradient';
 import { clampNum, cloneGradientData, createDefaultGradientData } from '../../../utils/gradientEngine';
 import { isGuideInsideRange } from '../../../utils/guides';
-import { findTopmostUnlockedLayerHit } from '../../../utils/layerHitTest';
+import {
+  findTopmostUnlockedLayerHit,
+  isLayerOrParentLocked,
+} from '../../../utils/layerHitTest';
 import { computeTextBoundingBox } from '../../../utils/textLayout';
 import { computeSnappedCropBoxUpdate } from '../canvasHelpers';
 import { surfaceStore } from '../../../engine/SurfaceStore';
@@ -159,15 +162,15 @@ export const cropGradientShapeToolHandler: CanvasToolHandler = {
 
       if (isSurfaceApplyMode) {
         if (!activeLayer) return true;
-        if (activeLayer.locked) {
-          if (isEditingMaskActive || isEditingFilterMaskActive) {
-            onNotifyRetouch?.({
-              type: 'error',
-              message: isEditingFilterMaskActive
-                ? 'La máscara de filtros está bloqueada. Desbloquea la capa para poder editarla.'
-                : 'La máscara de capa está bloqueada. Desbloquea la capa para poder editarla.',
-            });
-          }
+        if (isLayerOrParentLocked(layers, activeLayer)) {
+          onNotifyRetouch?.({
+            type: 'error',
+            message: isEditingFilterMaskActive
+              ? 'La máscara de filtros está bloqueada. Desbloquea la capa para poder editarla.'
+              : isEditingMaskActive
+                ? 'La máscara de capa está bloqueada. Desbloquea la capa para poder editarla.'
+                : `La capa "${activeLayer.name}" está bloqueada. Desbloquéala para poder editarla.`,
+          });
           return true;
         }
         if (!activeLayer.visible) return true;

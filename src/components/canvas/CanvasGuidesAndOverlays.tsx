@@ -1040,6 +1040,9 @@ export const CanvasGuidesAndOverlays: React.FC<CanvasGuidesAndOverlaysProps> = R
         activeTool === 'pen-add-point' ||
         activeTool === 'pen-delete-point' ||
         activeTool === 'pen-convert-point') &&
+        activeLayer &&
+        !isLayerOrParentLocked(layers, activeLayer) &&
+        !isLayerOrParentHiddenDeep(layers, activeLayer) &&
         selectedObject &&
         selectedObject.type !== 'text' &&
         selectedObject.points && (() => {
@@ -1543,6 +1546,8 @@ export const CanvasGuidesAndOverlays: React.FC<CanvasGuidesAndOverlaysProps> = R
       {/* INTERACTIVE INSIDE-CORNER ROUNDING CIRCLES FOR SHAPES */}
       {(activeTool === 'select' || activeTool === 'shape') &&
         activeLayer &&
+        !isLayerOrParentLocked(layers, activeLayer) &&
+        !isLayerOrParentHiddenDeep(layers, activeLayer) &&
         selectedObject &&
         selectedObject.type === 'shape' &&
         supportsCornerRounding(selectedObject.shapeType) &&
