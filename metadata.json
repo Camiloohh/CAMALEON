@@ -1,0 +1,6 @@
+{
+  "name": "Camaleon",
+  "description": "Editor gráfico profesional en el navegador con soporte rasterizado, vectorial, capas, filtros, curvas y formato de proyecto .camaleon.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

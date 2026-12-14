@@ -1,0 +1,755 @@
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { GripHorizontal, RotateCcw, Sparkles, X } from 'lucide-react';
+import { BlendMode, Layer } from '../../types/editor';
+import {
+  LayerStylesConfig,
+  StrokePosition,
+  cloneLayerStyles,
+  createDefaultLayerStyles,
+  hasAnyLayerStyleConfigured,
+  normalizeLayerStyles,
+} from '../../utils/layerStyles';
+import { DraggableFloatingWindow } from './DraggableFloatingWindow';
+import { RangeSlider } from '../Common/RangeSlider';
+
+type StyleTabKey = 'dropShadow' | 'outerGlow' | 'innerGlow' | 'stroke';
+
+const STYLE_TABS: Array<{ key: StyleTabKey; label: string; hint: string }> = [
+  { key: 'dropShadow', label: 'Sombra paralela', hint: 'Drop Shadow' },
+  { key: 'outerGlow', label: 'Resplandor exterior', hint: 'Outer Glow' },
+  { key: 'innerGlow', label: 'Resplandor interior', hint: 'Inner Glow' },
+  { key: 'stroke', label: 'Trazo', hint: 'Stroke' },
+];
+
+const BLEND_MODE_OPTIONS: Array<{ value: BlendMode; label: string }> = [
+  { value: 'normal', label: 'Normal' },
+  { value: 'multiply', label: 'Multiplicar' },
+  { value: 'screen', label: 'Trama' },
+  { value: 'overlay', label: 'Superponer' },
+  { value: 'darken', label: 'Oscurecer' },
+  { value: 'lighten', label: 'Aclarar' },
+  { value: 'color-dodge', label: 'Sobreexponer color' },
+  { value: 'color-burn', label: 'Subexponer color' },
+  { value: 'hard-light', label: 'Luz fuerte' },
+  { value: 'soft-light', label: 'Luz suave' },
+  { value: 'difference', label: 'Diferencia' },
+  { value: 'exclusion', label: 'Exclusión' },
+];
+
+const COLOR_SWATCHES = ['#000000', '#ffffff', '#90de4d', '#38bdf8', '#f59e0b', '#ef4444'];
+
+const STROKE_POSITIONS: Array<{ id: StrokePosition; label: string }> = [
+  { id: 'outside', label: 'Exterior' },
+  { id: 'center', label: 'Centro' },
+  { id: 'inside', label: 'Interior' },
+];
+
+interface LayerStylesModalProps {
+  isOpen: boolean;
+  layer: Layer | undefined;
+  onClose: () => void;
+  onPreviewLayerStyles: (layerId: string, styles: LayerStylesConfig | undefined) => void;
+  onCommitLayerStyles: (layerId: string, styles: LayerStylesConfig | undefined) => void;
+}
+
+function resolveInitialTab(styles: LayerStylesConfig): StyleTabKey {
+  if (styles.dropShadow.enabled) return 'dropShadow';
+  if (styles.outerGlow.enabled) return 'outerGlow';
+  if (styles.innerGlow.enabled) return 'innerGlow';
+  if (styles.stroke.enabled) return 'stroke';
+  return 'dropShadow';
+}
+
+export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
+  isOpen,
+  layer,
+  onClose,
+  onPreviewLayerStyles,
+  onCommitLayerStyles,
+}) => {
+  const [draft, setDraft] = useState<LayerStylesConfig>(() => createDefaultLayerStyles());
+  const draftRef = useRef<LayerStylesConfig>(draft);
+  draftRef.current = draft;
+  const [activeTab, setActiveTab] = useState<StyleTabKey>('dropShadow');
+  const initialSnapshotRef = useRef<LayerStylesConfig | undefined>(undefined);
+  const openedLayerIdRef = useRef<string | null>(null);
+  const angleDialRef = useRef<SVGSVGElement | null>(null);
+  const isDraggingDialRef = useRef(false);
+
+  useEffect(() => {
+    if (!isOpen || !layer) {
+      openedLayerIdRef.current = null;
+      return;
+    }
+    if (openedLayerIdRef.current !== layer.id) {
+      openedLayerIdRef.current = layer.id;
+      initialSnapshotRef.current = layer.layerStyles ? cloneLayerStyles(layer.layerStyles) : undefined;
+      const base = layer.layerStyles
+        ? normalizeLayerStyles(layer.layerStyles)
+        : createDefaultLayerStyles();
+      draftRef.current = base;
+      setDraft(base);
+      setActiveTab(resolveInitialTab(base));
+    }
+  }, [isOpen, layer]);
+
+  const applyDraft = useCallback(
+    (updater: (prev: LayerStylesConfig) => LayerStylesConfig) => {
+      if (!layer) return;
+      const next = normalizeLayerStyles(updater(draftRef.current));
+      draftRef.current = next;
+      setDraft(next);
+      onPreviewLayerStyles(
+        layer.id,
+        hasAnyLayerStyleConfigured(next) ? next : undefined
+      );
+    },
+    [layer, onPreviewLayerStyles]
+  );
+
+  const handleCancel = useCallback(() => {
+    if (layer) {
+      onPreviewLayerStyles(layer.id, initialSnapshotRef.current);
+    }
+    onClose();
+  }, [layer, onClose, onPreviewLayerStyles]);
+
+  const handleReset = useCallback(() => {
+    const fresh = createDefaultLayerStyles();
+    draftRef.current = fresh;
+    setDraft(fresh);
+    if (layer) {
+      onPreviewLayerStyles(layer.id, undefined);
+    }
+  }, [layer, onPreviewLayerStyles]);
+
+  const handleAccept = useCallback(() => {
+    if (layer) {
+      const latest = draftRef.current;
+      onCommitLayerStyles(
+        layer.id,
+        hasAnyLayerStyleConfigured(latest) ? latest : undefined
+      );
+    }
+    onClose();
+  }, [layer, onClose, onCommitLayerStyles]);
+
+  const updateAngleFromPointer = useCallback(
+    (clientX: number, clientY: number) => {
+      const svg = angleDialRef.current;
+      if (!svg) return;
+      const rect = svg.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = clientX - cx;
+      const dy = clientY - cy;
+      // Match computeLayerStyleAngleOffset convention: angle 0 = right (+X, 0), 90 = top (0, -Y)
+      const deg = Math.round((Math.atan2(-dy, dx) * 180) / Math.PI);
+      applyDraft(prev => ({
+        ...prev,
+        dropShadow: { ...prev.dropShadow, enabled: true, angle: deg },
+      }));
+    },
+    [applyDraft]
+  );
+
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      if (!isDraggingDialRef.current) return;
+      updateAngleFromPointer(e.clientX, e.clientY);
+    };
+    const onUp = () => {
+      isDraggingDialRef.current = false;
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [updateAngleFromPointer]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        handleCancel();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [isOpen, handleCancel]);
+
+  if (!isOpen || !layer) return null;
+
+  const currentEffect = draft[activeTab];
+  const dialRad = (draft.dropShadow.angle * Math.PI) / 180;
+  const knobX = 24 + Math.cos(dialRad) * 16;
+  const knobY = 24 - Math.sin(dialRad) * 16;
+
+  return (
+    <DraggableFloatingWindow
+      isOpen={isOpen && Boolean(layer)}
+      zIndexClass="z-[135]"
+      maxWidthClass="max-w-2xl"
+      testId="layer-styles-modal"
+      ariaLabelledBy="layer-styles-modal-title"
+    >
+      {/* Header */}
+      <div
+        data-floating-drag-handle="true"
+        className="flex items-center justify-between px-4 py-3 border-b border-neutral-800 bg-neutral-950/75 cursor-grab active:cursor-grabbing select-none"
+        title="Arrastrar para mover ventana"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <GripHorizontal className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
+          <Sparkles className="w-4 h-4 text-[var(--camaleon-accent)] shrink-0" />
+          <h2 id="layer-styles-modal-title" className="text-sm font-semibold text-neutral-100 truncate">
+            Estilos de capa — {layer.name}
+          </h2>
+        </div>
+        <button
+          type="button"
+          onClick={handleCancel}
+          aria-label="Cerrar estilos de capa"
+          className="p-1 text-neutral-400 hover:text-white rounded hover:bg-neutral-800 cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Body: Left Effect List + Right Inspector */}
+      <div className="grid grid-cols-1 sm:grid-cols-[210px_1fr] min-h-[340px] max-h-[70vh]">
+        {/* Left Sidebar */}
+        <div className="border-b sm:border-b-0 sm:border-r border-neutral-800 bg-neutral-950/50 p-2.5 flex flex-col gap-1.5">
+          <label className="flex items-center gap-2 px-2 py-1.5 rounded-md bg-neutral-900 border border-neutral-800 cursor-pointer text-xs text-neutral-200">
+            <input
+              type="checkbox"
+              data-testid="layer-styles-master-toggle"
+              checked={draft.enabled}
+              onChange={e =>
+                applyDraft(prev => ({ ...prev, enabled: e.target.checked }))
+              }
+              className="accent-[var(--camaleon-accent)] rounded"
+            />
+            <span className="font-medium">Efectos visibles</span>
+          </label>
+
+          <div className="my-0.5 border-t border-neutral-800/80" />
+
+          <div className="space-y-1">
+            {STYLE_TABS.map(tab => {
+              const eff = draft[tab.key];
+              const isSelected = activeTab === tab.key;
+              return (
+                <div
+                  key={tab.key}
+                  className={`flex items-center gap-2 px-2 py-1.5 rounded-md border transition ${
+                    isSelected
+                      ? 'bg-[var(--camaleon-accent)]/15 border-[var(--camaleon-accent)]/70 text-white'
+                      : 'bg-neutral-900/50 border-neutral-800/80 text-neutral-300 hover:bg-neutral-800/70'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    data-testid={`style-enable-${tab.key}`}
+                    aria-label={`Activar ${tab.label}`}
+                    checked={eff.enabled}
+                    onChange={e => {
+                      const nextEnabled = e.target.checked;
+                      setActiveTab(tab.key);
+                      applyDraft(prev => ({
+                        ...prev,
+                        enabled: nextEnabled ? true : prev.enabled,
+                        [tab.key]: { ...prev[tab.key], enabled: nextEnabled },
+                      }));
+                    }}
+                    className="accent-[var(--camaleon-accent)] shrink-0 cursor-pointer"
+                  />
+                  <button
+                    type="button"
+                    data-testid={`style-tab-${tab.key}`}
+                    onClick={() => setActiveTab(tab.key)}
+                    className="flex-1 text-left text-xs font-medium truncate cursor-pointer"
+                  >
+                    {tab.label}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Right Inspector */}
+        <div className="p-4 overflow-y-auto space-y-4 text-xs">
+          <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
+            <div>
+              <div className="text-sm font-semibold text-white">
+                {STYLE_TABS.find(t => t.key === activeTab)?.label}
+              </div>
+              <div className="text-[11px] text-neutral-400">
+                {STYLE_TABS.find(t => t.key === activeTab)?.hint} — Vista previa en vivo
+              </div>
+            </div>
+            <label className="flex items-center gap-1.5 text-xs text-neutral-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={currentEffect.enabled}
+                onChange={e =>
+                  applyDraft(prev => ({
+                    ...prev,
+                    enabled: e.target.checked ? true : prev.enabled,
+                    [activeTab]: { ...prev[activeTab], enabled: e.target.checked },
+                  }))
+                }
+                className="accent-[var(--camaleon-accent)]"
+              />
+              <span>Activo</span>
+            </label>
+          </div>
+
+          {/* Color & Blend Mode Row */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-medium text-neutral-300">Color</label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  data-testid="style-color-picker"
+                  aria-label="Color del efecto"
+                  value={currentEffect.color}
+                  onChange={e =>
+                    applyDraft(prev => ({
+                      ...prev,
+                      [activeTab]: { ...prev[activeTab], enabled: true, color: e.target.value },
+                    }))
+                  }
+                  className="w-8 h-7 rounded border border-neutral-700 bg-neutral-950 cursor-pointer shrink-0"
+                />
+                <input
+                  type="text"
+                  data-testid="style-color-hex"
+                  aria-label="Código hexadecimal de color"
+                  value={currentEffect.color}
+                  onChange={e => {
+                    const val = e.target.value;
+                    if (/^#[0-9a-fA-F]{6}$/.test(val.trim())) {
+                      applyDraft(prev => ({
+                        ...prev,
+                        [activeTab]: { ...prev[activeTab], enabled: true, color: val.trim() },
+                      }));
+                    }
+                  }}
+                  onBlur={e => {
+                    const val = e.target.value.trim();
+                    if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(val)) {
+                      applyDraft(prev => ({
+                        ...prev,
+                        [activeTab]: { ...prev[activeTab], enabled: true, color: val },
+                      }));
+                    }
+                  }}
+                  className="w-24 bg-neutral-950 border border-neutral-700 rounded px-2 py-1 font-mono text-[11px] text-neutral-100"
+                />
+              </div>
+              <div className="flex items-center gap-1 pt-0.5">
+                {COLOR_SWATCHES.map(hex => (
+                  <button
+                    key={hex}
+                    type="button"
+                    aria-label={`Usar color ${hex}`}
+                    onClick={() =>
+                      applyDraft(prev => ({
+                        ...prev,
+                        [activeTab]: { ...prev[activeTab], enabled: true, color: hex },
+                      }))
+                    }
+                    style={{ backgroundColor: hex }}
+                    className={`w-4 h-4 rounded-sm border transition cursor-pointer ${
+                      currentEffect.color.toLowerCase() === hex
+                        ? 'border-white ring-1 ring-[var(--camaleon-accent)]'
+                        : 'border-neutral-600 hover:border-neutral-300'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="style-blend-mode"
+                className="block text-[11px] font-medium text-neutral-300"
+              >
+                Modo de fusión
+              </label>
+              <select
+                id="style-blend-mode"
+                data-testid="style-blend-mode"
+                value={currentEffect.blendMode}
+                onChange={e =>
+                  applyDraft(prev => ({
+                    ...prev,
+                    [activeTab]: {
+                      ...prev[activeTab],
+                      enabled: true,
+                      blendMode: e.target.value as BlendMode,
+                    },
+                  }))
+                }
+                className="w-full bg-neutral-950 border border-neutral-700 rounded px-2 py-1.5 text-xs text-neutral-100"
+              >
+                {BLEND_MODE_OPTIONS.map(opt => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Opacity */}
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-[11px]">
+              <label htmlFor="style-opacity" className="font-medium text-neutral-300">
+                Opacidad
+              </label>
+              <span className="font-mono text-neutral-200">{Math.round(currentEffect.opacity)}%</span>
+            </div>
+            <RangeSlider
+              id="style-opacity"
+              data-testid="style-opacity-slider"
+              min={0}
+              max={100}
+              value={currentEffect.opacity}
+              onChange={e =>
+                applyDraft(prev => ({
+                  ...prev,
+                  [activeTab]: {
+                    ...prev[activeTab],
+                    enabled: true,
+                    opacity: Number(e.target.value),
+                  },
+                }))
+              }
+              unit="%"
+              size="sm"
+              aria-label="Opacidad"
+            />
+          </div>
+
+          {/* Drop Shadow Specific Controls */}
+          {activeTab === 'dropShadow' && (
+            <div className="space-y-3 pt-1 border-t border-neutral-800/80">
+              <div className="flex items-center gap-4">
+                <div className="space-y-1">
+                  <span className="block text-[11px] font-medium text-neutral-300">Ángulo</span>
+                  <div className="flex items-center gap-2.5">
+                    <svg
+                      ref={angleDialRef}
+                      data-testid="drop-shadow-angle-dial"
+                      viewBox="0 0 48 48"
+                      className="w-12 h-12 shrink-0 cursor-crosshair select-none"
+                      onPointerDown={e => {
+                        e.preventDefault();
+                        isDraggingDialRef.current = true;
+                        updateAngleFromPointer(e.clientX, e.clientY);
+                      }}
+                    >
+                      <circle
+                        cx={24}
+                        cy={24}
+                        r={20}
+                        fill="#171717"
+                        stroke="#404040"
+                        strokeWidth={1.5}
+                      />
+                      <line
+                        x1={24}
+                        y1={24}
+                        x2={knobX}
+                        y2={knobY}
+                        stroke="var(--camaleon-accent)"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                      />
+                      <circle cx={24} cy={24} r={2.5} fill="#a3a3a3" />
+                      <circle cx={knobX} cy={knobY} r={3.5} fill="var(--camaleon-accent)" />
+                    </svg>
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="number"
+                        data-testid="drop-shadow-angle-input"
+                        aria-label="Ángulo de sombra"
+                        min={-180}
+                        max={180}
+                        value={Math.round(draft.dropShadow.angle)}
+                        onChange={e =>
+                          applyDraft(prev => ({
+                            ...prev,
+                            dropShadow: {
+                              ...prev.dropShadow,
+                              enabled: true,
+                              angle: Number(e.target.value) || 0,
+                            },
+                          }))
+                        }
+                        className="w-16 bg-neutral-950 border border-neutral-700 rounded px-1.5 py-1 text-center font-mono text-xs text-neutral-100"
+                      />
+                      <span className="text-neutral-400">°</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex-1 space-y-1">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <label htmlFor="ds-distance" className="font-medium text-neutral-300">
+                      Distancia
+                    </label>
+                    <span className="font-mono text-neutral-200">{Math.round(draft.dropShadow.distance)} px</span>
+                  </div>
+                  <RangeSlider
+                    id="ds-distance"
+                    data-testid="drop-shadow-distance-slider"
+                    min={0}
+                    max={200}
+                    value={draft.dropShadow.distance}
+                    unit=" px"
+                    size="sm"
+                    onValueChange={val =>
+                      applyDraft(prev => ({
+                        ...prev,
+                        dropShadow: {
+                          ...prev.dropShadow,
+                          enabled: true,
+                          distance: val,
+                        },
+                      }))
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <label htmlFor="ds-spread" className="font-medium text-neutral-300">
+                      Extensión
+                    </label>
+                    <span className="font-mono text-neutral-200">{Math.round(draft.dropShadow.spread)}%</span>
+                  </div>
+                  <RangeSlider
+                    id="ds-spread"
+                    data-testid="drop-shadow-spread-slider"
+                    min={0}
+                    max={100}
+                    value={draft.dropShadow.spread}
+                    unit="%"
+                    size="sm"
+                    onValueChange={val =>
+                      applyDraft(prev => ({
+                        ...prev,
+                        dropShadow: {
+                          ...prev.dropShadow,
+                          enabled: true,
+                          spread: val,
+                        },
+                      }))
+                    }
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <label htmlFor="ds-size" className="font-medium text-neutral-300">
+                      Tamaño
+                    </label>
+                    <span className="font-mono text-neutral-200">{Math.round(draft.dropShadow.size)} px</span>
+                  </div>
+                  <RangeSlider
+                    id="ds-size"
+                    data-testid="drop-shadow-size-slider"
+                    min={0}
+                    max={150}
+                    value={draft.dropShadow.size}
+                    unit=" px"
+                    size="sm"
+                    onValueChange={val =>
+                      applyDraft(prev => ({
+                        ...prev,
+                        dropShadow: {
+                          ...prev.dropShadow,
+                          enabled: true,
+                          size: val,
+                        },
+                      }))
+                    }
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Outer Glow / Inner Glow Specific Controls */}
+          {(activeTab === 'outerGlow' || activeTab === 'innerGlow') && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-neutral-800/80">
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px]">
+                  <label htmlFor="glow-spread" className="font-medium text-neutral-300">
+                    Extensión
+                  </label>
+                  <span className="font-mono text-neutral-200">
+                    {Math.round(draft[activeTab].spread)}%
+                  </span>
+                </div>
+                <RangeSlider
+                  id="glow-spread"
+                  data-testid="glow-spread-slider"
+                  min={0}
+                  max={100}
+                  value={draft[activeTab].spread}
+                  unit="%"
+                  size="sm"
+                  onValueChange={val =>
+                    applyDraft(prev => ({
+                      ...prev,
+                      [activeTab]: {
+                        ...prev[activeTab],
+                        enabled: true,
+                        spread: val,
+                      },
+                    }))
+                  }
+                />
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px]">
+                  <label htmlFor="glow-size" className="font-medium text-neutral-300">
+                    Tamaño
+                  </label>
+                  <span className="font-mono text-neutral-200">
+                    {Math.round(draft[activeTab].size)} px
+                  </span>
+                </div>
+                <RangeSlider
+                  id="glow-size"
+                  data-testid="glow-size-slider"
+                  min={0}
+                  max={150}
+                  value={draft[activeTab].size}
+                  unit=" px"
+                  size="sm"
+                  onValueChange={val =>
+                    applyDraft(prev => ({
+                      ...prev,
+                      [activeTab]: {
+                        ...prev[activeTab],
+                        enabled: true,
+                        size: val,
+                      },
+                    }))
+                  }
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Stroke Specific Controls */}
+          {activeTab === 'stroke' && (
+            <div className="space-y-3 pt-1 border-t border-neutral-800/80">
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px]">
+                  <label htmlFor="stroke-size" className="font-medium text-neutral-300">
+                    Tamaño del trazo
+                  </label>
+                  <span className="font-mono text-neutral-200">{Math.round(draft.stroke.size)} px</span>
+                </div>
+                <RangeSlider
+                  id="stroke-size"
+                  data-testid="stroke-size-slider"
+                  min={1}
+                  max={100}
+                  value={draft.stroke.size}
+                  unit=" px"
+                  size="sm"
+                  onValueChange={val =>
+                    applyDraft(prev => ({
+                      ...prev,
+                      stroke: {
+                        ...prev.stroke,
+                        enabled: true,
+                        size: val,
+                      },
+                    }))
+                  }
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="block text-[11px] font-medium text-neutral-300">Posición</span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {STROKE_POSITIONS.map(pos => (
+                    <button
+                      key={pos.id}
+                      type="button"
+                      data-testid={`stroke-pos-${pos.id}`}
+                      onClick={() =>
+                        applyDraft(prev => ({
+                          ...prev,
+                          stroke: { ...prev.stroke, enabled: true, position: pos.id },
+                        }))
+                      }
+                      className={`py-1.5 rounded-md border text-xs font-medium transition cursor-pointer ${
+                        draft.stroke.position === pos.id
+                          ? 'bg-[var(--camaleon-accent)]/20 border-[var(--camaleon-accent)] text-[var(--camaleon-accent)]'
+                          : 'bg-neutral-950 border-neutral-800 text-neutral-300 hover:bg-neutral-800'
+                      }`}
+                    >
+                      {pos.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Footer */}
+      <div className="flex items-center justify-between px-4 py-3 border-t border-neutral-800 bg-neutral-950/75 text-xs">
+        <button
+          type="button"
+          data-testid="layer-styles-reset-btn"
+          onClick={handleReset}
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-neutral-700 text-neutral-300 hover:text-white hover:bg-neutral-800 transition cursor-pointer"
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+          <span>Restablecer</span>
+        </button>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            data-testid="layer-styles-cancel-btn"
+            onClick={handleCancel}
+            className="px-3 py-1.5 rounded-md border border-neutral-700 text-neutral-300 hover:text-white hover:bg-neutral-800 transition cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            data-testid="layer-styles-accept-btn"
+            onClick={handleAccept}
+            className="px-4 py-1.5 rounded-md bg-[var(--camaleon-accent)] hover:brightness-110 text-[var(--camaleon-accent-contrast)] font-semibold transition cursor-pointer"
+          >
+            Aceptar
+          </button>
+        </div>
+      </div>
+    </DraggableFloatingWindow>
+  );
+};

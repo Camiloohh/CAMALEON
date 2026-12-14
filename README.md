@@ -1,11 +1,75 @@
-<div align="center">
+# Camaleon Studio
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Editor gráfico profesional en el navegador construido con **React**, **TypeScript**, **Tailwind CSS** y un compositor **WebGL 2 por tiles** (con respaldo automático en Canvas 2D), diseñado para edición no destructiva rasterizada, vectorial, de materiales PBR, IA local y un ecosistema extensible mediante **Plugins SDK v2**.
 
-  <h1>Built with AI Studio</h2>
+## Características principales
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+- **Compositor GPU WebGL 2 por tiles (`256×256 px`)**: arquitectura modular (`src/engine/webgl/`) con renderizado incremental de escenas, caché por capas y grupos, modos de fusión W3C, gestión de color con LUTs 3D (LittleCMS WASM), vista previa interactiva adaptable y respaldo automático en Canvas 2D.
+- **Capas y edición no destructiva**: capas rasterizadas, vectoriales/formas, texto con fuentes personalizadas, grupos anidados, objetos inteligentes (raster y SVG) con **Filtros Inteligentes** apilables (incluyendo **Licuar** interactivo en vivo), estilos de capa (`Drop Shadow`, `Outer/Inner Glow`, `Stroke`), capas de ajuste, capas de degradado y máscaras de capa/filtro con morfología y vista previa.
+- **Ecosistema de Plugins Open Source (SDK v2)**: Web Workers aislados (`src/plugins/`), Puerta de Revisión de Permisos, filtros raster con vista previa en vivo, comandos de documento, paneles flotantes interactivos, exportadores personalizados, instalación por archivo `.zip`/`.cplug`/`.js` o URL HTTPS, directorio comunitario integrado y consola de logs en vivo.
+- **Pipeline de mapas PBR y exportación por lotes**: generación enlazada por grafo de dependencias (`src/pbr/`) para mapas `height`, `normal`, `roughness`, `ao`, `curvature`, `seamless` y `packed` (empaquetado ORM/channel-packed), con soporte de precisión de **16 bits** en archivos `.cami` y exportación por lotes.
+- **IA local 100% en navegador (ONNX Runtime Web / WebGPU + WASM)**: Web Worker dedicado (`src/ai/`) con verificación de hashes SHA-256 y caché en navegador para **SlimSAM** (selección interactiva por puntos/cajas), **YOLOS-tiny** (detección de objetos) y **LaMa INT4/INT8** (inpainting de Fourier).
+- **Espacio de trabajo multipestaña y recuperación local**: pestañas de documentos simultáneos (`DocumentTabsBar`), recuperación automática por pestaña en IndexedDB y proyectos recientes.
+- **Formato `.cami`, PSD, PDF e instalación PWA**: serialización ZIP con validación estricta de integridad, importación/exportación **Adobe Photoshop (`.psd`)**, exportación **PDF** híbrida/vectorial con sangrado, marcas de corte y modo **CMYK**, exportación PNG/JPEG/SVG/WebP, y soporte **PWA offline** con cabeceras COOP/COEP para multihilo WASM.
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Estructura del proyecto
 
-</div>
+```text
+docs/
+└── PLUGIN_SDK.md       # Referencia técnica completa para creadores de plugins (SDK v2)
+examples/
+└── plugins/            # Plugins open-source oficiales listos para probar y empaquetar
+scripts/
+├── run-tests.mjs       # Descubrimiento y ejecución de pruebas unitarias
+├── validate-plugin.mjs # Validador CLI de manifiestos, permisos y paquetes .cplug/.zip
+└── pack-plugin.mjs     # Empaquetador CLI a formato .cplug con checksum SHA-256
+src/
+├── ai/                 # Web Worker de inferencia local (ONNX/WebGPU), gestión y verificación de modelos
+├── components/         # UI principal, barra superior, pestañas, paneles laterales, modales
+│   └── canvas/         # Subsistema de lienzo y manejadores modulares por herramienta (tools/)
+├── constants/          # Atajos de teclado sin conflictos, temas configurables, presets y constantes
+├── engine/             # Compositor WebGL2, pases modulares (webgl/), TiledSurface, SurfaceStore, Workers
+├── filters/            # Filtros profesionales, campo de desplazamiento de Licuar y shaders/CPU
+├── hooks/              # Ciclo de vida .cami, pestañas, atajos globales y operaciones de capa (layerOps/)
+├── pbr/                # Grafo de dependencias PBR, motores de normal/roughness/AO/tiling y empaquetado 16-bit
+├── plugins/            # Runtime sandboxed de plugins SDK v2, catálogo comunitario y puente de estado
+├── state/              # Máquinas de estado explícitas (historial con deltas comprimidos, modales, UI store)
+├── types/              # Tipos TypeScript estrictos del editor, ajustes, degradados y extensiones globales
+└── utils/              # Geometría, color ICC/LittleCMS, puente PSD, exportador PDF, sanitización SVG y .cami
+tests/
+└── e2e/                # Pruebas E2E en navegador real con @playwright/test
+```
+
+## Requisitos
+
+- **Bun** `>= 1.1` o **Node.js** `>= 20` (recomendado Node `22`)
+
+## Instalación y desarrollo
+
+```bash
+bun install
+bun run dev
+```
+
+La aplicación se sirve en `http://localhost:3000` (con cabeceras `Cross-Origin-Opener-Policy` y `Cross-Origin-Embedder-Policy` habilitadas).
+
+## Scripts disponibles
+
+| Script | Descripción |
+| :--- | :--- |
+| `bun run dev` | Inicia el servidor de desarrollo Vite en el puerto `3000`. |
+| `bun run build` | Compila el bundle de producción en `dist/` con separación automática de chunks. |
+| `bun run preview` | Previsualiza el build de producción generado. |
+| `bun run typecheck` | Ejecuta `tsc --noEmit` con modo estricto (`strict: true`). |
+| `bun run lint` | Ejecuta `tsc --noEmit` seguido de `oxlint .` (0 errores y 0 avisos). |
+| `bun run test` | Descubre y ejecuta todos los archivos `*.test.ts` bajo `src/`. |
+| `bun run test:e2e` | Ejecuta la suite E2E de navegador con `@playwright/test`. |
+| `bun run plugin:validate -- <ruta>` | Valida un directorio de plugin, `.js` o paquete `.cplug`/`.zip` contra SDK v2. |
+| `bun run plugin:pack -- <dir> [salida.cplug]` | Empaqueta un plugin validado a formato distribuible `.cplug` con SHA-256. |
+| `bun run clean` | Elimina artefactos generados (`dist`). |
+
+## Contribuir y Ecosistema Open Source
+
+Lee [`CONTRIBUTING.md`](CONTRIBUTING.md) para consultar la guía de desarrollo y creación de plugins, [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) para las normas de convivencia y [`SECURITY.md`](SECURITY.md) para el modelo de aislamiento y reporte de vulnerabilidades.
+
+Distribuido bajo licencia **Apache-2.0** (`LICENSE`).

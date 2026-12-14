@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentación del Plugin SDK v2
+    url: https://github.com/OWNER/REPO/blob/main/docs/PLUGIN_SDK.md
+    about: Consulta la especificación del manifiesto, permisos y ejemplos antes de abrir un reporte.
+  - name: Reportar vulnerabilidad de seguridad
+    url: https://github.com/OWNER/REPO/blob/main/SECURITY.md
+    about: Lee SECURITY.md para reportes responsables (no publiques exploits en Issues).

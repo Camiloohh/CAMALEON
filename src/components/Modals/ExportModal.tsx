@@ -1,0 +1,1420 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { CustomFont, DocumentSettings, Layer } from '../../types/editor';
+import { surfaceStore } from '../../engine/SurfaceStore';
+import {
+  collectLayersForExportScope,
+  exportDocumentToBlobWithColorManagement,
+  renderFilterMaskToPngDataUrl,
+  renderLayerMaskToPngDataUrl,
+} from '../../engine/DocumentExporter';
+import { buildDocumentSvg, getEffectiveDocumentBackgroundColor } from '../../utils/svgExporter';
+import {
+  BUILTIN_PROFILE_OPTIONS,
+  getProfileDisplayName,
+} from '../../utils/colorManagement/iccProfiles';
+import {
+  DEFAULT_COLOR_MANAGEMENT_SETTINGS,
+  resolveCustomProfileBytes,
+} from '../../utils/colorManagement/colorSettingsStore';
+import type {
+  ColorManagementSettings,
+  ColorProfileId,
+  RenderingIntent,
+} from '../../utils/colorManagement/types';
+import {
+  computePdfPrintPageLayout,
+  type PdfExportMode,
+} from '../../utils/pdfExporter';
+import { renderDocumentToCanvasSmart } from '../../engine/gpuExporter';
+import { resolveFilterParams } from '../../plugins/manifest';
+import type {
+  PluginExportResult,
+  PluginParamValue,
+  RegisteredPluginExporterItem,
+} from '../../plugins/types';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Download,
+  FileDown,
+  GripHorizontal,
+  Layers,
+  Palette,
+  Puzzle,
+  X,
+} from 'lucide-react';
+import { DraggableFloatingWindow } from './DraggableFloatingWindow';
+import { RangeSlider } from '../Common/RangeSlider';
+import { StyledSelect, type StyledSelectOption } from '../Common/StyledSelect';
+import { BatchLayerExportSection } from './BatchLayerExportSection';
+import {
+  type BatchDeliveryMode,
+  type BatchNamingMode,
+  type BatchSelectionSource,
+  type BatchVersionStyle,
+  type ExportFormatId,
+  buildBatchExportEntries,
+  collectSingleLayerForIsolatedExport,
+  flattenLayersTopToBottom,
+  getFolderHierarchyOptions,
+  resolveLayersForBatchExport,
+  sanitizeExportFilenamePart,
+} from '../../utils/batchLayerExport';
+
+interface ExportModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  document: DocumentSettings;
+  layers: Layer[];
+  activeLayerId?: string;
+  customFonts?: CustomFont[];
+  colorSettings?: ColorManagementSettings;
+  compositeCanvasGetter?: (options?: {
+    includeBackground?: boolean;
+  }) => HTMLCanvasElement | null | Promise<HTMLCanvasElement | null>;
+  onOpenPbrBatchExport?: () => void;
+  pluginExporters?: RegisteredPluginExporterItem[];
+  onRunPluginExporter?: (
+    pluginId: string,
+    exporterId: string,
+    rgba: Uint8ClampedArray,
+    width: number,
+    height: number,
+    name: string,
+    params: Record<string, PluginParamValue>
+  ) => Promise<PluginExportResult>;
+}
+
+const INTENT_OPTIONS: StyledSelectOption<RenderingIntent>[] = [
+  { value: 'relative-colorimetric', label: 'Colorimétrico relativo' },
+  { value: 'perceptual', label: 'Perceptual' },
+  { value: 'saturation', label: 'Saturación' },
+  { value: 'absolute-colorimetric', label: 'Colorimétrico absoluto' },
+];
+
+export const ExportModal: React.FC<ExportModalProps> = ({
+  isOpen,
+  onClose,
+  document,
+  layers,
+  activeLayerId,
+  customFonts,
+  colorSettings = DEFAULT_COLOR_MANAGEMENT_SETTINGS,
+  onOpenPbrBatchExport,
+  pluginExporters = [],
+  onRunPluginExporter,
+}) => {
+  const docWorkingProfile: ColorProfileId =
+    document.workingProfile || document.colorSpace || colorSettings.workingRgbProfile || 'srgb';
+
+  const [format, setFormat] = useState<ExportFormatId>('png');
+  const [selectedPluginExporterKey, setSelectedPluginExporterKey] = useState<string | null>(null);
+  const [pluginExporterParams, setPluginExporterParams] = useState<Record<string, PluginParamValue>>({});
+  const [exportScope, setExportScope] = useState<'document' | 'active-layer' | 'multi-layers'>(
+    'document'
+  );
+  const [exportScale, setExportScale] = useState<number>(1);
+  const [pdfMode, setPdfMode] = useState<PdfExportMode>('vector-hybrid');
+  const [pdfBleedMm, setPdfBleedMm] = useState<number>(0);
+  const [pdfCropMarks, setPdfCropMarks] = useState<boolean>(false);
+  const [pdfCmykMode, setPdfCmykMode] = useState<boolean>(false);
+  const [pdfCompression, setPdfCompression] = useState<'lossless' | 'jpeg'>('lossless');
+  const [psdColorMode, setPsdColorMode] = useState<'rgb' | 'cmyk'>('rgb');
+  const [quality, setQuality] = useState<number>(92);
+  const [includeDocBackground, setIncludeDocBackground] = useState<boolean>(true);
+  const [includeIsolatedBackground, setIncludeIsolatedBackground] = useState<boolean>(false);
+  const [fileName, setFileName] = useState<string>(document.name || 'proyecto');
+  const [convertToSrgb, setConvertToSrgb] = useState<boolean>(false);
+  const [outputProfile, setOutputProfile] = useState<ColorProfileId>(docWorkingProfile);
+  const [embedIccProfile, setEmbedIccProfile] = useState<boolean>(true);
+  const [intent, setIntent] = useState<RenderingIntent>(colorSettings.renderingIntent);
+  const [blackPointCompensation, setBlackPointCompensation] = useState<boolean>(
+    colorSettings.blackPointCompensation
+  );
+
+  // Multi-layer & folder batch export state
+  const [batchSelectionSource, setBatchSelectionSource] =
+    useState<BatchSelectionSource>('selected-layers');
+  const [batchSelectedLayerIds, setBatchSelectedLayerIds] = useState<string[]>([]);
+  const [batchSelectedFolderId, setBatchSelectedFolderId] = useState<string | null>(null);
+  const [batchIncludeSubfolders, setBatchIncludeSubfolders] = useState<boolean>(false);
+  const [batchOnlyVisibleInFolder, setBatchOnlyVisibleInFolder] = useState<boolean>(true);
+  const [batchNamingMode, setBatchNamingMode] = useState<BatchNamingMode>('layer-name');
+  const [batchCustomBaseName, setBatchCustomBaseName] = useState<string>(
+    document.name || 'imagen'
+  );
+  const [batchVersionStyle, setBatchVersionStyle] = useState<BatchVersionStyle>('numeric-2');
+  const [batchVersionStartNumber, setBatchVersionStartNumber] = useState<number>(1);
+  const [batchDeliveryMode, setBatchDeliveryMode] =
+    useState<BatchDeliveryMode>('individual-files');
+
+  const [isExporting, setIsExporting] = useState<boolean>(false);
+  const [batchProgress, setBatchProgress] = useState<{
+    current: number;
+    total: number;
+    filename: string;
+  } | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
+  const [exportSuccess, setExportSuccess] = useState<string | null>(null);
+
+  const flattenedNodes = useMemo(() => flattenLayersTopToBottom(layers), [layers]);
+  const folderOptions = useMemo(() => getFolderHierarchyOptions(layers), [layers]);
+
+  const activeLayerObj = useMemo(
+    () => (activeLayerId ? layers.find(l => l.id === activeLayerId) : undefined),
+    [layers, activeLayerId]
+  );
+
+  const wasOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (!isOpen) {
+      wasOpenRef.current = false;
+      return;
+    }
+    if (wasOpenRef.current) return;
+    wasOpenRef.current = true;
+
+    setFileName(document.name || 'proyecto');
+    setBatchCustomBaseName(document.name || 'imagen');
+    setOutputProfile(docWorkingProfile);
+    setBatchProgress(null);
+    setExportError(null);
+    setExportNotice(null);
+    setExportSuccess(null);
+    setSelectedPluginExporterKey(null);
+    setPluginExporterParams({});
+
+    const visibleExportableIds = flattenedNodes
+      .filter(n => n.exportable && n.layer.visible)
+      .map(n => n.layer.id);
+    setBatchSelectedLayerIds(visibleExportableIds);
+
+    const preferredFolderId =
+      activeLayerObj?.type === 'group'
+        ? activeLayerObj.id
+        : activeLayerObj?.parentId && folderOptions.some(f => f.id === activeLayerObj.parentId)
+        ? activeLayerObj.parentId
+        : folderOptions[0]?.id ?? null;
+    setBatchSelectedFolderId(preferredFolderId);
+  }, [isOpen, document.name, docWorkingProfile, flattenedNodes, folderOptions, activeLayerObj]);
+
+  const activePluginExporter = useMemo(() => {
+    if (!selectedPluginExporterKey) return null;
+    return (
+      pluginExporters.find(
+        item => `${item.pluginId}:${item.exporter.id}` === selectedPluginExporterKey
+      ) ?? null
+    );
+  }, [pluginExporters, selectedPluginExporterKey]);
+
+  const effectiveTargetProfile: ColorProfileId = convertToSrgb ? 'srgb' : outputProfile;
+  const isWideTargetWithoutIcc =
+    !activePluginExporter &&
+    !embedIccProfile &&
+    effectiveTargetProfile !== 'srgb' &&
+    effectiveTargetProfile !== 'rec709' &&
+    format !== 'svg' &&
+    format !== 'pdf';
+
+  const pdfLayout = useMemo(
+    () =>
+      computePdfPrintPageLayout(
+        document.width,
+        document.height,
+        document.dpi,
+        pdfBleedMm,
+        pdfCropMarks
+      ),
+    [document.width, document.height, document.dpi, pdfBleedMm, pdfCropMarks]
+  );
+
+  const scopedLayers = useMemo(() => {
+    if (exportScope === 'multi-layers') return layers;
+    return collectLayersForExportScope(layers, activeLayerId, exportScope);
+  }, [layers, activeLayerId, exportScope]);
+
+  const resolvedBatchLayers = useMemo(
+    () =>
+      resolveLayersForBatchExport(layers, {
+        source: batchSelectionSource,
+        selectedLayerIds: batchSelectedLayerIds,
+        folderId: batchSelectedFolderId,
+        includeSubfolders: batchIncludeSubfolders,
+        onlyVisibleInFolder: batchOnlyVisibleInFolder,
+      }),
+    [
+      layers,
+      batchSelectionSource,
+      batchSelectedLayerIds,
+      batchSelectedFolderId,
+      batchIncludeSubfolders,
+      batchOnlyVisibleInFolder,
+    ]
+  );
+
+  const batchEntries = useMemo(() => {
+    const raw = buildBatchExportEntries(resolvedBatchLayers, {
+      format,
+      exportScale,
+      namingMode: batchNamingMode,
+      customBaseName: batchCustomBaseName,
+      versionStyle: batchVersionStyle,
+      versionStartNumber: batchVersionStartNumber,
+      fallbackBaseName: document.name || 'imagen',
+    });
+    if (!activePluginExporter) return raw;
+    const ext = activePluginExporter.exporter.extension;
+    return raw.map(entry => ({
+      ...entry,
+      filename: `${entry.baseName}.${ext}`,
+    }));
+  }, [
+    resolvedBatchLayers,
+    format,
+    exportScale,
+    batchNamingMode,
+    batchCustomBaseName,
+    batchVersionStyle,
+    batchVersionStartNumber,
+    document.name,
+    activePluginExporter,
+  ]);
+
+  const currentIncludeBackground =
+    exportScope === 'document' ? includeDocBackground : includeIsolatedBackground;
+  const setCurrentIncludeBackground = (nextVal: boolean) => {
+    if (exportScope === 'document') {
+      setIncludeDocBackground(nextVal);
+    } else {
+      setIncludeIsolatedBackground(nextVal);
+    }
+  };
+  const effectiveIncludeBg = !activePluginExporter && format === 'jpeg' ? true : currentIncludeBackground;
+
+  const scaledWidthPx = Math.max(1, Math.round(document.width * exportScale));
+  const scaledHeightPx = Math.max(1, Math.round(document.height * exportScale));
+
+  const rgbCustomProfiles = useMemo(
+    () => (colorSettings.customProfiles || []).filter(p => p.colorSpace === 'RGB'),
+    [colorSettings.customProfiles]
+  );
+
+  const profileSelectOptions = useMemo<StyledSelectOption<string>[]>(() => {
+    const builtins: StyledSelectOption<string>[] = BUILTIN_PROFILE_OPTIONS.map(p => ({
+      value: p.id,
+      label: p.name,
+    }));
+    const customs: StyledSelectOption<string>[] = rgbCustomProfiles.map(p => ({
+      value: p.id,
+      label: `${p.name} (ICC)`,
+      group: 'Perfiles ICC personalizados',
+    }));
+    return [...builtins, ...customs];
+  }, [rgbCustomProfiles]);
+
+  if (!isOpen) return null;
+
+  const effectiveBgColor = getEffectiveDocumentBackgroundColor(document, layers);
+
+  const triggerDownload = (blob: Blob, filename: string) => {
+    const url = URL.createObjectURL(blob);
+    const link = window.document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    window.document.body.appendChild(link);
+    link.click();
+    window.document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+
+  const renderTargetLayersToBlob = async (
+    targetLayers: Layer[],
+    targetDoc: DocumentSettings,
+    entryBaseName = fileName
+  ): Promise<{
+    blob: Blob;
+    outOfGamutPct: number;
+    effectiveOutputProfileName: string;
+    extensionOverride?: string;
+  }> => {
+    if (activePluginExporter && onRunPluginExporter) {
+      const renderedCanvas = await renderDocumentToCanvasSmart(
+        targetDoc,
+        targetLayers,
+        surfaceStore,
+        {
+          includeBackground: effectiveIncludeBg,
+          blendColorPolicy: targetDoc.blendColorPolicy || colorSettings.blendColorPolicy,
+        }
+      );
+      const outW = Math.max(1, Math.round(renderedCanvas.width * exportScale));
+      const outH = Math.max(1, Math.round(renderedCanvas.height * exportScale));
+      const workCanvas = window.document.createElement('canvas');
+      workCanvas.width = outW;
+      workCanvas.height = outH;
+      const ctx = workCanvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) {
+        throw new Error('No se pudo obtener contexto 2D para el exportador de plugin.');
+      }
+      ctx.drawImage(renderedCanvas, 0, 0, outW, outH);
+      const rgba = new Uint8ClampedArray(ctx.getImageData(0, 0, outW, outH).data);
+      const cleanEntryName = sanitizeExportFilenamePart(entryBaseName, 'proyecto');
+      const result = await onRunPluginExporter(
+        activePluginExporter.pluginId,
+        activePluginExporter.exporter.id,
+        rgba,
+        outW,
+        outH,
+        cleanEntryName,
+        pluginExporterParams
+      );
+      const byteCopy = new Uint8Array(result.bytes);
+      return {
+        blob: new Blob([byteCopy.buffer], { type: result.mimeType }),
+        outOfGamutPct: 0,
+        effectiveOutputProfileName: activePluginExporter.exporter.name,
+        extensionOverride: result.extension,
+      };
+    }
+
+    if (format === 'svg') {
+      const fullSvg = await buildDocumentSvg({
+        document: targetDoc,
+        layers: targetLayers,
+        includeBackground: effectiveIncludeBg,
+        customFonts,
+        resolveRasterHref: async layer =>
+          layer.surfaceId && surfaceStore.has(layer.surfaceId)
+            ? await surfaceStore.toPngDataUrlAsync(
+                layer.surfaceId,
+                targetDoc.colorSpace === 'display-p3' ? 'display-p3' : 'srgb'
+              )
+            : layer.imageDataUrl ||
+              (layer.type === 'smart_object'
+                ? layer.smartObjectData?.originalImageDataUrl
+                : undefined),
+        resolveMaskHref: layer =>
+          renderLayerMaskToPngDataUrl(layer, targetDoc.width, targetDoc.height, surfaceStore),
+        resolveFilterMaskHref: layer =>
+          renderFilterMaskToPngDataUrl(layer, targetDoc.width, targetDoc.height, surfaceStore),
+      });
+
+      return {
+        blob: new Blob([fullSvg], { type: 'image/svg+xml;charset=utf-8' }),
+        outOfGamutPct: 0,
+        effectiveOutputProfileName: 'SVG (sRGB CSS)',
+      };
+    }
+
+    if (format === 'psd') {
+      const workingIccBytes = resolveCustomProfileBytes(
+        docWorkingProfile,
+        colorSettings.customProfiles,
+        targetDoc.workingCustomIccBase64
+      );
+      const { exportCamaleonToPsdBlob } = await import('../../utils/psdBridge');
+      const psdBlob = await exportCamaleonToPsdBlob(targetDoc, targetLayers, surfaceStore, {
+        includeBackground: effectiveIncludeBg,
+        embedIccProfile,
+        iccBytes: workingIccBytes ?? undefined,
+        colorMode: psdColorMode,
+      });
+      return {
+        blob: psdBlob,
+        outOfGamutPct: 0,
+        effectiveOutputProfileName: getProfileDisplayName(docWorkingProfile, targetDoc.workingProfileName),
+      };
+    }
+
+    if (format === 'pdf') {
+      const workingIccBytes = resolveCustomProfileBytes(
+        docWorkingProfile,
+        colorSettings.customProfiles,
+        targetDoc.workingCustomIccBase64
+      );
+      const customOutputRecord = rgbCustomProfiles.find(p => p.id === effectiveTargetProfile);
+      const customOutputIccBytes = resolveCustomProfileBytes(
+        effectiveTargetProfile,
+        colorSettings.customProfiles,
+        customOutputRecord?.base64
+      );
+
+      const { exportCamaleonToPdfBlob } = await import('../../utils/pdfExporter');
+      const pdfRes = await exportCamaleonToPdfBlob(targetDoc, targetLayers, surfaceStore, {
+        includeBackground: effectiveIncludeBg,
+        pdfMode,
+        bleedMm: pdfBleedMm,
+        includeCropMarks: pdfCropMarks,
+        cmykColorMode: pdfCmykMode,
+        compressionMode: pdfCompression,
+        quality,
+        workingProfile: docWorkingProfile,
+        workingProfileName: targetDoc.workingProfileName || colorSettings.workingProfileName,
+        workingIccBytes: workingIccBytes ?? undefined,
+        outputProfile: effectiveTargetProfile,
+        outputProfileName: customOutputRecord?.name,
+        customOutputIccBytes: customOutputIccBytes ?? undefined,
+        convertToSrgb,
+        intent,
+        blackPointCompensation,
+        blendColorPolicy: targetDoc.blendColorPolicy || colorSettings.blendColorPolicy,
+      });
+
+      return {
+        blob: pdfRes.blob,
+        outOfGamutPct: pdfRes.outOfGamutPct,
+        effectiveOutputProfileName: pdfRes.effectiveOutputProfileName,
+      };
+    }
+
+    const workingIccBytes = resolveCustomProfileBytes(
+      docWorkingProfile,
+      colorSettings.customProfiles,
+      targetDoc.workingCustomIccBase64
+    );
+    const customOutputRecord = rgbCustomProfiles.find(p => p.id === effectiveTargetProfile);
+    const customOutputIccBytes = resolveCustomProfileBytes(
+      effectiveTargetProfile,
+      colorSettings.customProfiles,
+      customOutputRecord?.base64
+    );
+
+    const res = await exportDocumentToBlobWithColorManagement(targetDoc, targetLayers, surfaceStore, {
+      format,
+      quality,
+      exportScale,
+      includeBackground: effectiveIncludeBg,
+      workingProfile: docWorkingProfile,
+      workingProfileName: targetDoc.workingProfileName || colorSettings.workingProfileName,
+      workingIccBytes,
+      outputProfile: effectiveTargetProfile,
+      outputProfileName: customOutputRecord?.name,
+      customOutputIccBytes,
+      convertToSrgb,
+      embedIccProfile,
+      intent,
+      blackPointCompensation,
+      blendColorPolicy: targetDoc.blendColorPolicy || colorSettings.blendColorPolicy,
+    });
+
+    return {
+      blob: res.blob,
+      outOfGamutPct: res.outOfGamutPct,
+      effectiveOutputProfileName: res.effectiveOutputProfileName,
+    };
+  };
+
+  const handleToggleBatchLayerId = (layerId: string) => {
+    setBatchSelectedLayerIds(prev =>
+      prev.includes(layerId) ? prev.filter(id => id !== layerId) : [...prev, layerId]
+    );
+  };
+
+  const handleSelectAllBatchLayers = () => {
+    setBatchSelectedLayerIds(flattenedNodes.filter(n => n.exportable).map(n => n.layer.id));
+  };
+
+  const handleSelectVisibleBatchLayers = () => {
+    setBatchSelectedLayerIds(
+      flattenedNodes.filter(n => n.exportable && n.layer.visible).map(n => n.layer.id)
+    );
+  };
+
+  const handleSelectNoBatchLayers = () => {
+    setBatchSelectedLayerIds([]);
+  };
+
+  const handleExport = async () => {
+    setIsExporting(true);
+    setExportError(null);
+    setExportNotice(null);
+    setExportSuccess(null);
+    setBatchProgress(null);
+
+    try {
+      const effectiveDoc: DocumentSettings =
+        exportScope !== 'document' &&
+        effectiveIncludeBg &&
+        effectiveBgColor !== 'transparent' &&
+        (!document.backgroundColor || document.backgroundColor === 'transparent')
+          ? { ...document, backgroundColor: effectiveBgColor }
+          : document;
+
+      if (exportScope === 'multi-layers') {
+        if (batchEntries.length === 0) {
+          setExportError(
+            batchSelectionSource === 'folder'
+              ? 'La carpeta seleccionada no tiene capas exportables con los filtros actuales.'
+              : 'Selecciona al menos una capa para exportar.'
+          );
+          setIsExporting(false);
+          return;
+        }
+
+        let maxGamutPct = 0;
+        let lastProfileName = '';
+
+        if (batchDeliveryMode === 'zip') {
+          const { default: JSZip } = await import('jszip');
+          const zip = new JSZip();
+          const alreadyCompressed = format === 'png' || format === 'jpeg' || format === 'webp';
+
+          for (let i = 0; i < batchEntries.length; i++) {
+            const entry = batchEntries[i];
+            setBatchProgress({
+              current: i + 1,
+              total: batchEntries.length,
+              filename: entry.filename,
+            });
+
+            const singleLayers = collectSingleLayerForIsolatedExport(entry.layer);
+            const res = await renderTargetLayersToBlob(singleLayers, effectiveDoc, entry.baseName);
+            if (res.outOfGamutPct > maxGamutPct) {
+              maxGamutPct = res.outOfGamutPct;
+              lastProfileName = res.effectiveOutputProfileName;
+            }
+            zip.file(entry.filename, res.blob, {
+              compression: alreadyCompressed && !activePluginExporter ? 'STORE' : 'DEFLATE',
+            });
+          }
+
+          const selectedFolderObj = folderOptions.find(f => f.id === batchSelectedFolderId);
+          const zipBaseName =
+            batchNamingMode === 'custom-versioned'
+              ? sanitizeExportFilenamePart(batchCustomBaseName, 'capas')
+              : batchSelectionSource === 'folder' && selectedFolderObj
+              ? sanitizeExportFilenamePart(selectedFolderObj.name, 'carpeta')
+              : sanitizeExportFilenamePart(document.name || 'capas', 'capas');
+
+          const zipBlob = await zip.generateAsync({ type: 'blob' });
+          triggerDownload(zipBlob, `${zipBaseName}_capas.zip`);
+          setExportSuccess(
+            `Se exportó "${zipBaseName}_capas.zip" con ${batchEntries.length} ${
+              batchEntries.length === 1 ? 'archivo' : 'archivos'
+            }.`
+          );
+        } else {
+          for (let i = 0; i < batchEntries.length; i++) {
+            const entry = batchEntries[i];
+            setBatchProgress({
+              current: i + 1,
+              total: batchEntries.length,
+              filename: entry.filename,
+            });
+
+            const singleLayers = collectSingleLayerForIsolatedExport(entry.layer);
+            const res = await renderTargetLayersToBlob(singleLayers, effectiveDoc, entry.baseName);
+            if (res.outOfGamutPct > maxGamutPct) {
+              maxGamutPct = res.outOfGamutPct;
+              lastProfileName = res.effectiveOutputProfileName;
+            }
+            triggerDownload(res.blob, entry.filename);
+
+            if (i < batchEntries.length - 1) {
+              await new Promise(resolve => window.setTimeout(resolve, 180));
+            }
+          }
+
+          setExportSuccess(
+            `Se ${batchEntries.length === 1 ? 'descargó 1 archivo individual' : `descargaron ${batchEntries.length} archivos individuales`}.`
+          );
+        }
+
+        if (maxGamutPct >= 0.5 && lastProfileName) {
+          setExportNotice(
+            `Se recortó/comprimió hasta ~${maxGamutPct.toFixed(1)}% de colores fuera de gama hacia ${lastProfileName}.`
+          );
+        }
+
+        setBatchProgress(null);
+        setIsExporting(false);
+        return;
+      }
+
+      const cleanName = sanitizeExportFilenamePart(fileName, 'proyecto');
+      const res = await renderTargetLayersToBlob(scopedLayers, effectiveDoc, cleanName);
+
+      if (res.outOfGamutPct >= 0.5) {
+        setExportNotice(
+          `Se recortó/comprimió ~${res.outOfGamutPct.toFixed(1)}% de colores fuera de gama hacia ${res.effectiveOutputProfileName}.`
+        );
+      }
+
+      const ext = res.extensionOverride || (format === 'jpeg' ? 'jpg' : format);
+      const scaleSuffix =
+        !activePluginExporter &&
+        (format === 'png' || format === 'jpeg' || format === 'webp') &&
+        exportScale !== 1
+          ? `@${exportScale}x`
+          : '';
+      triggerDownload(res.blob, `${cleanName}${scaleSuffix}.${ext}`);
+
+      setIsExporting(false);
+      onClose();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Error durante la exportación del archivo.';
+      setExportError(msg);
+      setBatchProgress(null);
+      setIsExporting(false);
+    }
+  };
+
+  return (
+    <DraggableFloatingWindow
+      isOpen={isOpen}
+      zIndexClass="z-[150]"
+      maxWidthClass={exportScope === 'multi-layers' ? 'max-w-xl' : 'max-w-lg'}
+      extraCardClass="max-h-[90vh] flex flex-col"
+      testId="export-modal"
+    >
+      {/* Header */}
+      <div
+        data-floating-drag-handle="true"
+        className="flex items-center justify-between px-6 py-4 border-b border-neutral-800 bg-neutral-950/50 cursor-grab active:cursor-grabbing select-none"
+        title="Arrastrar para mover ventana"
+      >
+        <div className="flex items-center gap-3">
+          <GripHorizontal className="w-4 h-4 text-neutral-500 shrink-0" />
+          <div className="w-8 h-8 rounded-lg bg-[var(--camaleon-accent)]/15 text-[var(--camaleon-accent)] flex items-center justify-center">
+            <FileDown className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-base font-semibold text-white">Exportar Documento</h2>
+            <p className="text-xs text-neutral-400">Salida de alta calidad con gestión ICC</p>
+          </div>
+        </div>
+        <button
+          onClick={onClose}
+          aria-label="Cerrar ventana"
+          className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition cursor-pointer"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+
+      {/* Body */}
+      <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+        {exportScope !== 'multi-layers' && (
+          <div>
+            <label className="block text-xs font-medium text-neutral-300 mb-1">
+              Nombre del Archivo
+            </label>
+            <input
+              type="text"
+              value={fileName}
+              onChange={e => setFileName(e.target.value)}
+              className="w-full px-3 py-1.5 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
+            />
+          </div>
+        )}
+
+        {/* Format selection */}
+        <div>
+          <label className="block text-xs font-medium text-neutral-300 mb-1.5">
+            Formato de Salida
+          </label>
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            {[
+              { id: 'png', label: 'PNG', sub: 'RGBA' },
+              { id: 'jpeg', label: 'JPG', sub: 'Foto' },
+              { id: 'webp', label: 'WebP', sub: 'Web' },
+              { id: 'svg', label: 'SVG', sub: 'Vector' },
+              { id: 'pdf', label: 'PDF', sub: 'Imprimir' },
+              { id: 'psd', label: 'PSD', sub: 'Capas' },
+            ].map(f => (
+              <button
+                key={f.id}
+                type="button"
+                data-testid={`export-format-${f.id}`}
+                onClick={() => {
+                  setSelectedPluginExporterKey(null);
+                  setFormat(f.id as ExportFormatId);
+                }}
+                className={`p-2 rounded-lg border text-center transition flex flex-col items-center cursor-pointer ${
+                  !activePluginExporter && format === f.id
+                    ? 'border-[var(--camaleon-accent)] bg-[var(--camaleon-accent)]/10 text-white font-semibold'
+                    : 'border-neutral-800 bg-neutral-800/40 text-neutral-400 hover:border-neutral-700'
+                }`}
+              >
+                <span className="text-xs">{f.label}</span>
+                <span className="text-[11px] opacity-70 truncate w-full">{f.sub}</span>
+              </button>
+            ))}
+          </div>
+
+          {pluginExporters.length > 0 && (
+            <div className="mt-2.5 pt-2.5 border-t border-neutral-800/80 space-y-1.5">
+              <div className="flex items-center gap-1.5 text-[11px] text-neutral-400">
+                <Puzzle className="w-3 h-3 text-[var(--camaleon-accent)]" />
+                <span>Formatos de Plugins</span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {pluginExporters.map(item => {
+                  const key = `${item.pluginId}:${item.exporter.id}`;
+                  const isActive = selectedPluginExporterKey === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      data-testid={`export-format-plugin-${item.pluginId}-${item.exporter.id}`}
+                      onClick={() => {
+                        setSelectedPluginExporterKey(key);
+                        setPluginExporterParams(
+                          resolveFilterParams(item.exporter.paramsSchema ?? [])
+                        );
+                      }}
+                      className={`p-2 rounded-lg border text-left transition cursor-pointer ${
+                        isActive
+                          ? 'border-[var(--camaleon-accent)] bg-[var(--camaleon-accent)]/10 text-white font-semibold'
+                          : 'border-neutral-800 bg-neutral-900/60 text-neutral-300 hover:border-neutral-700'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs truncate">{item.exporter.shortLabel}</span>
+                        <span className="text-[10px] font-mono text-neutral-500">
+                          .{item.exporter.extension}
+                        </span>
+                      </div>
+                      <span className="block text-[10px] opacity-75 truncate mt-0.5">
+                        {item.exporter.name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Scope & Scale Presets (Document / Active Layer / Multi-Layer Batch + Scale) */}
+        <div className="grid grid-cols-1 gap-3 bg-neutral-950/40 p-3 rounded-lg border border-neutral-800">
+          <div>
+            <label className="block text-[11px] font-medium text-neutral-300 mb-1.5">
+              Alcance
+            </label>
+            <div className="grid grid-cols-3 gap-1.5">
+              <button
+                type="button"
+                data-testid="export-scope-document"
+                onClick={() => setExportScope('document')}
+                className={`px-2 py-1.5 rounded border text-[11px] transition cursor-pointer whitespace-nowrap ${
+                  exportScope === 'document'
+                    ? 'border-[var(--camaleon-accent)] bg-[var(--camaleon-accent)]/10 text-white font-medium'
+                    : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
+                }`}
+              >
+                Documento
+              </button>
+              <button
+                type="button"
+                data-testid="export-scope-active-layer"
+                disabled={!activeLayerObj}
+                onClick={() => setExportScope('active-layer')}
+                title={
+                  activeLayerObj
+                    ? `Exportar solo "${activeLayerObj.name}"`
+                    : 'Selecciona una capa para exportar'
+                }
+                className={`px-2 py-1.5 rounded border text-[11px] transition cursor-pointer disabled:opacity-40 whitespace-nowrap ${
+                  exportScope === 'active-layer'
+                    ? 'border-[var(--camaleon-accent)] bg-[var(--camaleon-accent)]/10 text-white font-medium'
+                    : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
+                }`}
+              >
+                Capa activa
+              </button>
+              <button
+                type="button"
+                data-testid="export-scope-multi-layers"
+                onClick={() => setExportScope('multi-layers')}
+                title="Exportar varias capas o una carpeta como imágenes individuales"
+                className={`px-2 py-1.5 rounded border text-[11px] transition cursor-pointer whitespace-nowrap ${
+                  exportScope === 'multi-layers'
+                    ? 'border-[var(--camaleon-accent)] bg-[var(--camaleon-accent)]/10 text-white font-medium'
+                    : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
+                }`}
+              >
+                Varias capas
+              </button>
+            </div>
+          </div>
+
+          {(format === 'png' || format === 'jpeg' || format === 'webp') && (
+            <div>
+              <label className="block text-[11px] font-medium text-neutral-300 mb-1.5">
+                Escala de Salida
+              </label>
+              <div className="grid grid-cols-4 gap-1.5">
+                {[0.5, 1, 2, 3].map(sc => (
+                  <button
+                    key={sc}
+                    type="button"
+                    data-testid={`export-scale-${sc}x`}
+                    onClick={() => setExportScale(sc)}
+                    className={`py-1.5 rounded border text-[11px] font-mono transition cursor-pointer ${
+                      exportScale === sc
+                        ? 'border-[var(--camaleon-accent)] bg-[var(--camaleon-accent)]/10 text-white font-semibold'
+                        : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
+                    }`}
+                  >
+                    @{sc}x
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Multi-layer / Folder Individual Export Controls */}
+        {exportScope === 'multi-layers' && (
+          <BatchLayerExportSection
+            flattenedNodes={flattenedNodes}
+            folderOptions={folderOptions}
+            selectionSource={batchSelectionSource}
+            onChangeSelectionSource={setBatchSelectionSource}
+            selectedLayerIds={batchSelectedLayerIds}
+            onToggleLayerId={handleToggleBatchLayerId}
+            onSelectAllLayers={handleSelectAllBatchLayers}
+            onSelectVisibleLayers={handleSelectVisibleBatchLayers}
+            onSelectNoLayers={handleSelectNoBatchLayers}
+            selectedFolderId={batchSelectedFolderId}
+            onChangeSelectedFolderId={setBatchSelectedFolderId}
+            includeSubfolders={batchIncludeSubfolders}
+            onChangeIncludeSubfolders={setBatchIncludeSubfolders}
+            onlyVisibleInFolder={batchOnlyVisibleInFolder}
+            onChangeOnlyVisibleInFolder={setBatchOnlyVisibleInFolder}
+            resolvedLayers={resolvedBatchLayers}
+            namingMode={batchNamingMode}
+            onChangeNamingMode={setBatchNamingMode}
+            customBaseName={batchCustomBaseName}
+            onChangeCustomBaseName={setBatchCustomBaseName}
+            versionStyle={batchVersionStyle}
+            onChangeVersionStyle={setBatchVersionStyle}
+            versionStartNumber={batchVersionStartNumber}
+            onChangeVersionStartNumber={setBatchVersionStartNumber}
+            deliveryMode={batchDeliveryMode}
+            onChangeDeliveryMode={setBatchDeliveryMode}
+            previewEntries={batchEntries}
+          />
+        )}
+
+        {/* PDF print-ready options: Hybrid Vector+Raster, Bleed mm, Crop Marks, CMYK */}
+        {!activePluginExporter && format === 'pdf' && (
+          <div className="bg-neutral-950/40 p-3 rounded-lg border border-neutral-800 space-y-3">
+            <div className="flex items-center justify-between text-xs text-neutral-300">
+              <span>Prensa y Modo PDF</span>
+              <span className="text-[11px] font-mono text-neutral-400 tabular-nums">
+                {((pdfLayout.pageWidthPt / 72) * 25.4).toFixed(1)} ×{' '}
+                {((pdfLayout.pageHeightPt / 72) * 25.4).toFixed(1)} mm
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                data-testid="pdf-mode-hybrid"
+                onClick={() => setPdfMode('vector-hybrid')}
+                className={`px-2.5 py-1.5 rounded border text-xs transition cursor-pointer ${
+                  pdfMode === 'vector-hybrid'
+                    ? 'border-[var(--camaleon-accent)] bg-[var(--camaleon-accent)]/10 text-white font-medium'
+                    : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
+                }`}
+              >
+                Vectorial + Raster
+              </button>
+              <button
+                type="button"
+                data-testid="pdf-mode-raster"
+                onClick={() => setPdfMode('raster')}
+                className={`px-2.5 py-1.5 rounded border text-xs transition cursor-pointer ${
+                  pdfMode === 'raster'
+                    ? 'border-[var(--camaleon-accent)] bg-[var(--camaleon-accent)]/10 text-white font-medium'
+                    : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
+                }`}
+              >
+                Imagen Acoplada
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 items-end">
+              <div>
+                <label className="block text-[11px] text-neutral-400 mb-1">Sangrado (Bleed)</label>
+                <div className="grid grid-cols-3 gap-1">
+                  {[0, 3, 5].map(mm => (
+                    <button
+                      key={mm}
+                      type="button"
+                      data-testid={`pdf-bleed-${mm}mm`}
+                      onClick={() => setPdfBleedMm(mm)}
+                      className={`py-1 rounded border text-[11px] font-mono transition cursor-pointer ${
+                        pdfBleedMm === mm
+                          ? 'border-[var(--camaleon-accent)] bg-[var(--camaleon-accent)]/10 text-white font-medium'
+                          : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
+                      }`}
+                    >
+                      {mm}mm
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="flex items-center gap-2 cursor-pointer text-[11px] text-neutral-300">
+                  <input
+                    type="checkbox"
+                    checked={pdfCropMarks}
+                    onChange={e => setPdfCropMarks(e.target.checked)}
+                    data-testid="pdf-crop-marks"
+                    className="rounded accent-[var(--camaleon-accent)]"
+                  />
+                  <span>Marcas de corte</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer text-[11px] text-neutral-300">
+                  <input
+                    type="checkbox"
+                    checked={pdfCmykMode}
+                    onChange={e => setPdfCmykMode(e.target.checked)}
+                    data-testid="pdf-cmyk-mode"
+                    className="rounded accent-[var(--camaleon-accent)]"
+                  />
+                  <span>Vectores CMYK (Imprenta)</span>
+                </label>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-neutral-800/70">
+              <button
+                type="button"
+                onClick={() => setPdfCompression('lossless')}
+                className={`px-2.5 py-1.5 rounded border text-xs transition cursor-pointer ${
+                  pdfCompression === 'lossless'
+                    ? 'border-[var(--camaleon-accent)] bg-[var(--camaleon-accent)]/10 text-white font-medium'
+                    : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
+                }`}
+              >
+                Raster sin pérdida
+              </button>
+              <button
+                type="button"
+                onClick={() => setPdfCompression('jpeg')}
+                className={`px-2.5 py-1.5 rounded border text-xs transition cursor-pointer ${
+                  pdfCompression === 'jpeg'
+                    ? 'border-[var(--camaleon-accent)] bg-[var(--camaleon-accent)]/10 text-white font-medium'
+                    : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
+                }`}
+              >
+                JPEG (Ligero)
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* PSD layer preservation & CMYK option */}
+        {!activePluginExporter && format === 'psd' && (
+          <div className="bg-neutral-950/40 p-3 rounded-lg border border-neutral-800 space-y-2.5 text-xs text-neutral-300">
+            <div className="flex items-start gap-2.5">
+              <Layers className="w-4 h-4 text-[var(--camaleon-accent)] shrink-0 mt-0.5" />
+              <p className="leading-snug text-neutral-300">
+                Exporta capas, carpetas, máscaras, estilos, texto editable (Type Tool) y perfil ICC
+                compatibles con Adobe Photoshop (.psd).
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <button
+                type="button"
+                data-testid="psd-mode-rgb"
+                onClick={() => setPsdColorMode('rgb')}
+                className={`px-2.5 py-1.5 rounded border text-xs transition cursor-pointer ${
+                  psdColorMode === 'rgb'
+                    ? 'border-[var(--camaleon-accent)] bg-[var(--camaleon-accent)]/10 text-white font-medium'
+                    : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
+                }`}
+              >
+                PSD RGB (8-bit)
+              </button>
+              <button
+                type="button"
+                data-testid="psd-mode-cmyk"
+                onClick={() => setPsdColorMode('cmyk')}
+                className={`px-2.5 py-1.5 rounded border text-xs transition cursor-pointer ${
+                  psdColorMode === 'cmyk'
+                    ? 'border-[var(--camaleon-accent)] bg-[var(--camaleon-accent)]/10 text-white font-medium'
+                    : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
+                }`}
+              >
+                PSD CMYK (Prensa)
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Active Plugin Exporter Parameters */}
+        {activePluginExporter && (
+          <div
+            data-testid="plugin-exporter-options"
+            className="bg-neutral-950/50 p-3.5 rounded-lg border border-neutral-800 space-y-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-neutral-200">
+                <Puzzle className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
+                <span>{activePluginExporter.exporter.name}</span>
+              </div>
+              <span className="text-[11px] font-mono text-neutral-400">
+                {activePluginExporter.pluginName}
+              </span>
+            </div>
+            {activePluginExporter.exporter.description && (
+              <p className="text-[11px] text-neutral-400 leading-snug">
+                {activePluginExporter.exporter.description}
+              </p>
+            )}
+            {(activePluginExporter.exporter.paramsSchema ?? []).map(field => {
+              const val = pluginExporterParams[field.key];
+              if (field.type === 'range') {
+                const numVal = typeof val === 'number' ? val : field.default;
+                return (
+                  <div key={field.key} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs text-neutral-300">
+                      <span>{field.label}</span>
+                      <span className="font-mono font-semibold text-[var(--camaleon-accent)] tabular-nums">
+                        {numVal}
+                        {field.unit ? ` ${field.unit}` : ''}
+                      </span>
+                    </div>
+                    <RangeSlider
+                      value={numVal}
+                      min={field.min}
+                      max={field.max}
+                      step={field.step ?? 1}
+                      unit={field.unit}
+                      size="sm"
+                      aria-label={field.label}
+                      data-testid={`export-plugin-param-${field.key}`}
+                      onValueChange={next =>
+                        setPluginExporterParams(prev => ({ ...prev, [field.key]: next }))
+                      }
+                    />
+                  </div>
+                );
+              }
+              if (field.type === 'select') {
+                const strVal = typeof val === 'string' ? val : field.default;
+                return (
+                  <div key={field.key} className="space-y-1">
+                    <label className="block text-[11px] text-neutral-300">{field.label}</label>
+                    <StyledSelect
+                      ariaLabel={field.label}
+                      value={strVal}
+                      options={field.options}
+                      onChange={next =>
+                        setPluginExporterParams(prev => ({ ...prev, [field.key]: next }))
+                      }
+                      className="w-full"
+                    />
+                  </div>
+                );
+              }
+              if (field.type === 'toggle') {
+                const boolVal = typeof val === 'boolean' ? val : field.default;
+                return (
+                  <label
+                    key={field.key}
+                    className="flex items-center justify-between gap-2 cursor-pointer text-xs text-neutral-300"
+                  >
+                    <span>{field.label}</span>
+                    <input
+                      type="checkbox"
+                      checked={boolVal}
+                      onChange={e =>
+                        setPluginExporterParams(prev => ({
+                          ...prev,
+                          [field.key]: e.target.checked,
+                        }))
+                      }
+                      className="rounded accent-[var(--camaleon-accent)]"
+                    />
+                  </label>
+                );
+              }
+              return null;
+            })}
+          </div>
+        )}
+
+        {/* Quality slider for JPG / WebP / JPEG-PDF */}
+        {!activePluginExporter &&
+          (format === 'jpeg' ||
+            format === 'webp' ||
+            (format === 'pdf' && pdfCompression === 'jpeg')) && (
+          <div className="bg-neutral-950/40 p-3 rounded-lg border border-neutral-800">
+            <div className="flex items-center justify-between text-xs text-neutral-300 mb-1.5">
+              <span>Calidad de Compresión</span>
+              <span className="font-mono font-semibold text-[var(--camaleon-accent)] tabular-nums">
+                {quality}%
+              </span>
+            </div>
+            <RangeSlider
+              min={10}
+              max={100}
+              value={quality}
+              onChange={e => setQuality(Number(e.target.value))}
+              unit="%"
+              size="sm"
+              aria-label="Calidad de Compresión"
+            />
+            <p className="text-[11px] text-neutral-400 mt-1">
+              {quality > 85
+                ? 'Excelente calidad (archivo mayor)'
+                : quality > 60
+                ? 'Equilibrado para web'
+                : 'Compresión agresiva (menor tamaño)'}
+            </p>
+          </div>
+        )}
+
+        {/* Color Management Section */}
+        {!activePluginExporter && format !== 'svg' && format !== 'psd' && (
+          <div className="bg-neutral-950/50 p-3.5 rounded-lg border border-neutral-800 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs font-semibold text-neutral-200">
+                <Palette className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
+                <span>Espacio de Color e ICC</span>
+              </div>
+              <span className="text-[11px] font-mono text-neutral-400">
+                Trabajo: {getProfileDisplayName(docWorkingProfile, document.workingProfileName)}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2">
+              <label className="flex items-center gap-2 cursor-pointer text-xs text-neutral-200">
+                <input
+                  type="checkbox"
+                  checked={convertToSrgb}
+                  onChange={e => setConvertToSrgb(e.target.checked)}
+                  data-testid="export-convert-srgb"
+                  className="rounded accent-[var(--camaleon-accent)]"
+                />
+                <span>Convertir a sRGB IEC61966-2.1 al exportar (recomendado web)</span>
+              </label>
+
+              {!convertToSrgb && (
+                <div>
+                  <label className="block text-[11px] text-neutral-400 mb-1">
+                    Perfil de Salida
+                  </label>
+                  <StyledSelect
+                    value={outputProfile}
+                    options={profileSelectOptions}
+                    onChange={val => setOutputProfile(val as ColorProfileId)}
+                    ariaLabel="Perfil de Salida"
+                    testId="export-profile-select"
+                    className="w-full"
+                  />
+                </div>
+              )}
+
+              {effectiveTargetProfile !== docWorkingProfile && (
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div>
+                    <label className="block text-[11px] text-neutral-400 mb-1">Propósito</label>
+                    <StyledSelect
+                      value={intent}
+                      options={INTENT_OPTIONS}
+                      onChange={val => setIntent(val as RenderingIntent)}
+                      ariaLabel="Propósito de conversión"
+                      testId="export-intent-select"
+                      className="w-full"
+                    />
+                  </div>
+                  <label className="flex items-center gap-2 self-end pb-1 cursor-pointer text-[11px] text-neutral-300">
+                    <input
+                      type="checkbox"
+                      checked={blackPointCompensation}
+                      onChange={e => setBlackPointCompensation(e.target.checked)}
+                      className="rounded accent-[var(--camaleon-accent)]"
+                    />
+                    <span>Comp. punto negro</span>
+                  </label>
+                </div>
+              )}
+
+              {format !== 'pdf' && (
+                <label className="flex items-center gap-2 cursor-pointer text-xs text-neutral-300">
+                  <input
+                    type="checkbox"
+                    checked={embedIccProfile}
+                    onChange={e => setEmbedIccProfile(e.target.checked)}
+                    data-testid="export-embed-icc"
+                    className="rounded accent-[var(--camaleon-accent)]"
+                  />
+                  <span>
+                    Incrustar perfil ICC ({getProfileDisplayName(effectiveTargetProfile)})
+                  </span>
+                </label>
+              )}
+            </div>
+
+            {isWideTargetWithoutIcc && (
+              <div className="flex items-start gap-2 p-2 rounded bg-amber-950/40 border border-amber-800/60 text-[11px] text-amber-200">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-400" />
+                <span>
+                  Exportar un espacio amplio ({getProfileDisplayName(effectiveTargetProfile)}) sin
+                  perfil ICC incrustado hará que otros visores lo interpreten como sRGB desaturado.
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Background toggle */}
+        {format !== 'jpeg' && (
+          <label className="flex items-center gap-2 cursor-pointer text-xs text-neutral-300 bg-neutral-950/30 p-2.5 rounded-lg border border-neutral-800">
+            <input
+              type="checkbox"
+              checked={currentIncludeBackground}
+              onChange={e => setCurrentIncludeBackground(e.target.checked)}
+              data-testid="export-include-background"
+              className="rounded accent-[var(--camaleon-accent)]"
+            />
+            <span>Incluir fondo del documento ({effectiveBgColor})</span>
+          </label>
+        )}
+
+        {/* Summary */}
+        <div className="p-3 bg-neutral-950/60 rounded-lg border border-neutral-800 text-xs text-neutral-400 space-y-1">
+          <div className="flex justify-between">
+            <span>Resolución de salida:</span>
+            <span className="text-neutral-200 font-mono tabular-nums">
+              {format === 'png' || format === 'jpeg' || format === 'webp'
+                ? `${scaledWidthPx} × ${scaledHeightPx} px (@${exportScale}x)`
+                : `${document.width} × ${document.height} px`}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span>Resolución física (PPP):</span>
+            <span className="text-neutral-200 font-mono tabular-nums">{document.dpi} DPI</span>
+          </div>
+          <div className="flex justify-between">
+            <span>Perfil de salida:</span>
+            <span className="text-neutral-200 font-mono">
+              {format === 'svg'
+                ? 'SVG (sRGB CSS)'
+                : format === 'psd'
+                ? psdColorMode === 'cmyk'
+                  ? 'CMYK (4 canales + Alfa)'
+                  : getProfileDisplayName(docWorkingProfile, document.workingProfileName)
+                : format === 'pdf' && pdfCmykMode
+                ? 'CMYK Prensa + Vectores'
+                : getProfileDisplayName(effectiveTargetProfile)}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span>Capas a procesar:</span>
+            <span className="text-neutral-200 tabular-nums">
+              {exportScope === 'multi-layers'
+                ? batchDeliveryMode === 'zip'
+                  ? `${batchEntries.length} capas en 1 archivo .zip`
+                  : `${batchEntries.length} ${
+                      batchEntries.length === 1 ? 'archivo individual' : 'archivos individuales'
+                    }`
+                : format === 'psd'
+                ? `${scopedLayers.length} capas (árbol editable)`
+                : `${scopedLayers.filter(l => l.visible).length} capas visibles`}
+            </span>
+          </div>
+        </div>
+
+        {/* Batch export live progress bar */}
+        {batchProgress && (
+          <div className="p-2.5 rounded-lg bg-neutral-900/90 border border-neutral-700/80 space-y-1.5">
+            <div className="flex items-center justify-between text-[11px] text-neutral-200">
+              <span className="truncate pr-2">Exportando {batchProgress.filename}...</span>
+              <span className="font-mono tabular-nums shrink-0 text-[var(--camaleon-accent)]">
+                {batchProgress.current} / {batchProgress.total}
+              </span>
+            </div>
+            <div className="h-1.5 w-full rounded-full bg-neutral-800 overflow-hidden">
+              <div
+                className="h-full bg-[var(--camaleon-accent)] transition-all duration-150"
+                style={{
+                  width: `${Math.round((batchProgress.current / Math.max(1, batchProgress.total)) * 100)}%`,
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {exportSuccess && (
+          <div
+            data-testid="export-success-banner"
+            className="flex items-center gap-2 p-2.5 rounded-lg bg-emerald-950/50 border border-emerald-800/70 text-xs text-emerald-200"
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+            <span>{exportSuccess}</span>
+          </div>
+        )}
+
+        {exportNotice && (
+          <div className="p-2.5 rounded-lg bg-amber-950/50 border border-amber-800/70 text-xs text-amber-200">
+            {exportNotice}
+          </div>
+        )}
+
+        {exportError && (
+          <div
+            role="alert"
+            className="p-2.5 rounded-lg bg-red-950/60 border border-red-800 text-xs text-red-200"
+          >
+            {exportError}
+          </div>
+        )}
+      </div>
+
+      {/* Footer */}
+      <div className="flex items-center justify-between gap-2 px-6 py-3 border-t border-neutral-800 bg-neutral-950/40">
+        {onOpenPbrBatchExport ? (
+          <button
+            type="button"
+            data-testid="export-open-pbr-pack-btn"
+            onClick={() => {
+              onClose();
+              onOpenPbrBatchExport();
+            }}
+            className="px-3 py-1.5 text-[11px] font-medium bg-neutral-800 hover:bg-neutral-700 text-neutral-200 border border-neutral-700 rounded-lg transition cursor-pointer whitespace-nowrap"
+          >
+            Pack PBR 3D (.zip 8/16b)...
+          </button>
+        ) : (
+          <span />
+        )}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 text-xs font-medium text-neutral-400 hover:text-white rounded-lg transition cursor-pointer whitespace-nowrap"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={handleExport}
+            disabled={isExporting || (exportScope === 'multi-layers' && batchEntries.length === 0)}
+            data-testid="export-submit-btn"
+            className="px-5 py-2 text-xs font-semibold bg-[var(--camaleon-accent)] hover:brightness-110 disabled:opacity-50 text-[var(--camaleon-accent-contrast)] rounded-lg transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Download className="w-4 h-4" />
+            {isExporting
+              ? 'Procesando...'
+              : exportScope === 'multi-layers'
+              ? batchDeliveryMode === 'zip'
+                ? `Descargar ZIP (${batchEntries.length})`
+                : `Exportar (${batchEntries.length})`
+              : 'Descargar Archivo'}
+          </button>
+        </div>
+      </div>
+    </DraggableFloatingWindow>
+  );
+};

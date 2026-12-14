@@ -1,0 +1,28 @@
+name: Propuesta de Funcionalidad / SDK
+description: Sugiere una mejora para el editor, rendimiento o nuevas capacidades del Plugin SDK v2.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área principal
+      options:
+        - Lienzo / Compositor WebGL2
+        - Capas / Filtros / Máscaras
+        - Exportación (.cami / PSD / PDF / PBR)
+        - Plugin SDK v2 / Sandbox
+        - Interfaz / Accesibilidad / PWA Offline
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Qué te gustaría poder hacer
+      description: Describe el flujo de trabajo o caso de uso real que resolvería esta mejora.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Diseño o enfoque sugerido (opcional)

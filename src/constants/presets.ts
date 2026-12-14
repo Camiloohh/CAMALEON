@@ -1,0 +1,128 @@
+import { DocumentPreset } from '../types/editor';
+
+export const DOCUMENT_PRESETS: DocumentPreset[] = [
+  // Social
+  {
+    name: 'Instagram Post Cuadrado',
+    category: 'social',
+    width: 1080,
+    height: 1080,
+    unit: 'px',
+    dpi: 72,
+    description: '1080 × 1080 px (1:1) — Formato estándar para publicaciones.',
+  },
+  {
+    name: 'Instagram / TikTok Story',
+    category: 'social',
+    width: 1080,
+    height: 1920,
+    unit: 'px',
+    dpi: 72,
+    description: '1080 × 1920 px (9:16) — Historias verticales y Reels.',
+  },
+  {
+    name: 'YouTube Thumbnail',
+    category: 'social',
+    width: 1280,
+    height: 720,
+    unit: 'px',
+    dpi: 72,
+    description: '1280 × 720 px (16:9) — Miniatura de alta definición.',
+  },
+  {
+    name: 'Twitter / X Banner',
+    category: 'social',
+    width: 1500,
+    height: 500,
+    unit: 'px',
+    dpi: 72,
+    description: '1500 × 500 px (3:1) — Encabezado de perfil.',
+  },
+
+  // Web
+  {
+    name: 'Full HD Web / UI',
+    category: 'web',
+    width: 1920,
+    height: 1080,
+    unit: 'px',
+    dpi: 72,
+    description: '1920 × 1080 px — Pantallas de escritorio estándar.',
+  },
+  {
+    name: '4K Ultra HD (16:9)',
+    category: 'web',
+    width: 3840,
+    height: 2160,
+    unit: 'px',
+    dpi: 72,
+    description: '3840 × 2160 px — Lienzo 4K de alta resolución.',
+  },
+  {
+    name: 'MacBook / Laptop Web',
+    category: 'web',
+    width: 1440,
+    height: 900,
+    unit: 'px',
+    dpi: 72,
+    description: '1440 × 900 px — Diseño adaptable para ordenadores portátiles.',
+  },
+  {
+    name: 'Móvil Moderno (iPhone)',
+    category: 'web',
+    width: 1170,
+    height: 2532,
+    unit: 'px',
+    dpi: 72,
+    description: '1170 × 2532 px — Pantalla Retina para móviles.',
+  },
+
+  // Print (300 DPI)
+  {
+    name: 'A4 Impresión (300 DPI)',
+    category: 'print',
+    width: 2480,
+    height: 3508,
+    unit: 'mm',
+    dpi: 300,
+    description: '210 × 297 mm @ 300 DPI — Documentos, folletos y cartelería.',
+  },
+  {
+    name: 'A5 Impresión (300 DPI)',
+    category: 'print',
+    width: 1748,
+    height: 2480,
+    unit: 'mm',
+    dpi: 300,
+    description: '148 × 210 mm @ 300 DPI — Folletos medianos y tarjetas.',
+  },
+  {
+    name: 'US Letter (300 DPI)',
+    category: 'print',
+    width: 2550,
+    height: 3300,
+    unit: 'in',
+    dpi: 300,
+    description: '8.5 × 11 in @ 300 DPI — Carta estándar internacional.',
+  },
+
+  // Photo
+  {
+    name: 'Fotografía 4x6" (10x15 cm)',
+    category: 'photo',
+    width: 1800,
+    height: 1200,
+    unit: 'in',
+    dpi: 300,
+    description: '4 × 6 pulgadas @ 300 DPI — Impresión fotográfica clásica.',
+  },
+  {
+    name: 'Fotografía 5x7" (13x18 cm)',
+    category: 'photo',
+    width: 2100,
+    height: 1500,
+    unit: 'in',
+    dpi: 300,
+    description: '5 × 7 pulgadas @ 300 DPI — Retrato y marcos medianos.',
+  },
+];

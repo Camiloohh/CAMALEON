@@ -1,0 +1,37 @@
+name: Reporte de Error (Bug)
+description: Reporta un fallo en el editor, compositor WebGL2, herramientas o sandbox de plugins.
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: Gracias por ayudar a mejorar Camaleon Studio. Completa los campos siguientes para reproducir el problema rápidamente.
+  - type: textarea
+    id: description
+    attributes:
+      label: Descripción del problema
+      description: Explica qué ocurrió y qué esperabas que pasara.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducir
+      placeholder: |
+        1. Abre un documento nuevo...
+        2. Selecciona la herramienta...
+        3. Observa el resultado...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Navegador y Sistema Operativo
+      placeholder: Ej. Chrome 131 / Linux Ubuntu 24.04 / WebGL2 habilitado
+    validations:
+      required: true
+  - type: textarea
+    id: console
+    attributes:
+      label: Errores de consola (si existen)
+      render: text

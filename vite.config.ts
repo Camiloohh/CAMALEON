@@ -1,0 +1,196 @@
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import path from 'path';
+import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
+
+const parseHostList = (raw?: string): string[] =>
+  (raw || '')
+    .split(',')
+    .map(host => host.trim())
+    .filter(Boolean);
+
+export default defineConfig(() => {
+  const appUrlHosts = (() => {
+    try {
+      return process.env.APP_URL ? [new URL(process.env.APP_URL).hostname] : [];
+    } catch {
+      return [];
+    }
+  })();
+  const aiStudioHosts = Array.from(
+    new Set([...parseHostList(process.env.NG_ALLOWED_HOSTS), ...appUrlHosts])
+  );
+  const isAiStudioRuntime =
+    process.env.DISABLE_HMR === 'true' ||
+    Boolean(process.env.APPLET_ID) ||
+    aiStudioHosts.length > 0;
+  const allowRemoteHosts = process.env.VITE_ALLOW_REMOTE_HOSTS === 'true' || isAiStudioRuntime;
+  const resolvedHost = allowRemoteHosts ? '0.0.0.0' : '127.0.0.1';
+  const resolvedAllowedHosts: string[] | true | undefined =
+    process.env.VITE_ALLOW_REMOTE_HOSTS === 'true'
+      ? true
+      : isAiStudioRuntime
+        ? aiStudioHosts.length > 0
+          ? ['localhost', '127.0.0.1', ...aiStudioHosts]
+          : true
+        : undefined;
+
+  return {
+    plugins: [
+      react(),
+      tailwindcss(),
+      VitePWA({
+        registerType: 'autoUpdate',
+        includeAssets: ['icon.svg'],
+        manifest: {
+          id: '/',
+          name: 'Camaleon Studio',
+          short_name: 'Camaleon',
+          description:
+            'Editor gráfico profesional en el navegador con soporte rasterizado, vectorial, capas, filtros, curvas y formato .cami.',
+          theme_color: '#09090b',
+          background_color: '#09090b',
+          display: 'standalone',
+          start_url: '/',
+          scope: '/',
+          icons: [
+            {
+              src: '/icon.svg',
+              sizes: 'any',
+              type: 'image/svg+xml',
+              purpose: 'any maskable',
+            },
+          ],
+        },
+        workbox: {
+          globPatterns: ['**/*.{js,css,html,ico,svg,wasm,woff,woff2}'],
+          globIgnores: ['**/ort-wasm*', '**/assets/aistudio/**'],
+          maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
+          runtimeCaching: [
+            {
+              urlPattern: ({ url, sameOrigin }) =>
+                sameOrigin && /\/assets\/ort-wasm-.*\.(?:wasm|mjs)$/i.test(url.pathname),
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'camaleon-ort-wasm-cache-v1',
+                expiration: {
+                  maxEntries: 8,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'google-fonts-cache',
+                expiration: {
+                  maxEntries: 20,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'gstatic-fonts-cache',
+                expiration: {
+                  maxEntries: 80,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+          ],
+        },
+        devOptions: {
+          enabled: true,
+          type: 'module',
+        },
+      }),
+    ],
+    worker: {
+      format: 'es' as const,
+    },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined;
+            if (
+              id.includes('/node_modules/react/') ||
+              id.includes('/node_modules/react-dom/') ||
+              id.includes('/node_modules/scheduler/')
+            ) {
+              return 'react-vendor';
+            }
+            if (id.includes('/node_modules/framer-motion/') || id.includes('/node_modules/motion-')) {
+              return 'motion-vendor';
+            }
+            if (id.includes('/node_modules/lucide-react/')) {
+              return 'icons-vendor';
+            }
+            if (
+              id.includes('/node_modules/jszip/') ||
+              id.includes('/node_modules/pako/') ||
+              id.includes('/node_modules/fflate/')
+            ) {
+              return 'zip-vendor';
+            }
+            if (id.includes('/node_modules/ag-psd/')) {
+              return 'psd-vendor';
+            }
+            if (id.includes('/node_modules/lcms-wasm/')) {
+              return 'color-vendor';
+            }
+            if (
+              id.includes('/node_modules/@huggingface/') ||
+              id.includes('/node_modules/onnxruntime-web/')
+            ) {
+              return 'ai-vendor';
+            }
+            return undefined;
+          },
+        },
+      },
+    },
+    resolve: {
+      alias: {
+        '@': path.resolve(import.meta.dirname, '.'),
+      },
+    },
+    server: {
+      host: resolvedHost,
+      port: 3000,
+      ...(resolvedAllowedHosts !== undefined ? { allowedHosts: resolvedAllowedHosts } : {}),
+      headers: {
+        'Cross-Origin-Opener-Policy': 'same-origin',
+        'Cross-Origin-Embedder-Policy': 'credentialless',
+      },
+      // HMR is disabled in AI Studio via DISABLE_HMR env var.
+      // Do not modify—file watching is disabled to prevent flickering during agent edits.
+      hmr: process.env.DISABLE_HMR !== 'true',
+      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
+      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+    },
+    preview: {
+      host: resolvedHost,
+      port: 3000,
+      ...(resolvedAllowedHosts !== undefined ? { allowedHosts: resolvedAllowedHosts } : {}),
+      headers: {
+        'Cross-Origin-Opener-Policy': 'same-origin',
+        'Cross-Origin-Embedder-Policy': 'credentialless',
+      },
+    },
+  };
+});

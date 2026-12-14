@@ -1,0 +1,407 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  DocumentSettings,
+  FreeTransformState,
+  Layer,
+  MirrorConfig,
+  SavedSelectionEntry,
+  SelectionClipboard,
+  SelectionState,
+} from '../types/editor';
+import { LayerEditTarget, MaskViewMode } from '../state/editorMachines';
+import {
+  applyHydratedPatchesToLayerList,
+  HistoryMachineAction,
+  HistoryMachineState,
+  historyReducer,
+  HydratedLayerHistoryPatch,
+} from '../state/historyMachine';
+import { surfaceStore } from '../engine/SurfaceStore';
+import { TiledSurface } from '../engine/TiledSurface';
+import { SELECTION_SURFACE_ID } from '../constants/initialProject';
+import { LocalFileHandle } from '../utils/localFileAccess';
+import {
+  captureSelectionSurfaceSnapshot,
+  cloneTabSnapshot,
+  computeNextActiveTabAfterClose,
+  createWorkspaceTabId,
+  restoreSelectionSurfaceSnapshot,
+  WorkspaceDocumentTab,
+} from '../state/workspaceDocuments';
+import { getEditorZoom, requestExternalZoom } from '../state/editorUiStore';
+
+export interface UseWorkspaceDocumentsParams {
+  doc: DocumentSettings;
+  layers: Layer[];
+  activeLayerId: string;
+  selectedLayerIds: string[];
+  selectedVectorObjectId: string | null;
+  activeEditTarget: LayerEditTarget;
+  maskViewMode: MaskViewMode;
+  savedSelections: SavedSelectionEntry[];
+  selectionClipboard: SelectionClipboard | null;
+  historyState: HistoryMachineState;
+  linkedFileName: string | null;
+  getLinkedFileHandle: () => LocalFileHandle | null;
+  setLinkedFileHandle: (handle: LocalFileHandle | null, fileName?: string | null) => void;
+  viewRotation: number;
+  viewFlipH: boolean;
+  mirror: MirrorConfig;
+
+  docRef: React.MutableRefObject<DocumentSettings>;
+  layersRef: React.MutableRefObject<Layer[]>;
+  historyStateRef: React.MutableRefObject<HistoryMachineState>;
+
+  setDoc: React.Dispatch<React.SetStateAction<DocumentSettings>>;
+  setLayers: React.Dispatch<React.SetStateAction<Layer[]>>;
+  setActiveLayerId: React.Dispatch<React.SetStateAction<string>>;
+  setSelectedLayerIds: React.Dispatch<React.SetStateAction<string[]>>;
+  setSelectedVectorObjectId: React.Dispatch<React.SetStateAction<string | null>>;
+  setActiveEditTarget: React.Dispatch<React.SetStateAction<LayerEditTarget>>;
+  setMaskViewMode: React.Dispatch<React.SetStateAction<MaskViewMode>>;
+  setSavedSelections: React.Dispatch<React.SetStateAction<SavedSelectionEntry[]>>;
+  setSelectionClipboard: React.Dispatch<React.SetStateAction<SelectionClipboard | null>>;
+  setFreeTransform: React.Dispatch<React.SetStateAction<FreeTransformState | null>>;
+  setViewRotation: React.Dispatch<React.SetStateAction<number>>;
+  setViewFlipH: React.Dispatch<React.SetStateAction<boolean>>;
+  setMirror: React.Dispatch<React.SetStateAction<MirrorConfig>>;
+  resetSoloVisibility: () => void;
+  syncSelectionFromSurface: (selSurfOverride?: TiledSurface) => SelectionState;
+  dispatchHistory: (action: HistoryMachineAction) => HistoryMachineState;
+}
+
+export function useWorkspaceDocuments(params: UseWorkspaceDocumentsParams) {
+  const initialTabIdRef = useRef<string>(createWorkspaceTabId());
+
+  const [tabs, setTabs] = useState<WorkspaceDocumentTab[]>(() => [
+    cloneTabSnapshot({
+      tabId: initialTabIdRef.current,
+      doc: params.doc,
+      layers: params.layers,
+      activeLayerId: params.activeLayerId,
+      selectedLayerIds: params.selectedLayerIds,
+      selectedVectorObjectId: params.selectedVectorObjectId,
+      activeEditTarget: params.activeEditTarget,
+      maskViewMode: params.maskViewMode,
+      savedSelections: params.savedSelections,
+      selectionClipboard: params.selectionClipboard,
+      selectionSnapshot: null,
+      historyState: params.historyState,
+      linkedFileHandle: null,
+      linkedFileName: params.linkedFileName,
+      zoom: getEditorZoom(),
+      viewRotation: params.viewRotation,
+      viewFlipH: params.viewFlipH,
+      mirror: params.mirror,
+    }),
+  ]);
+  const [activeTabId, setActiveTabId] = useState<string>(initialTabIdRef.current);
+  const tabsRef = useRef(tabs);
+  const activeTabIdRef = useRef(activeTabId);
+  tabsRef.current = tabs;
+  activeTabIdRef.current = activeTabId;
+
+  const {
+    docRef,
+    layersRef,
+    activeLayerId: currentActiveLayerId,
+    selectedLayerIds: currentSelectedLayerIds,
+    selectedVectorObjectId: currentSelectedVectorObjectId,
+    activeEditTarget: currentActiveEditTarget,
+    maskViewMode: currentMaskViewMode,
+    savedSelections: currentSavedSelections,
+    selectionClipboard: currentSelectionClipboard,
+    historyStateRef,
+    getLinkedFileHandle,
+    linkedFileName,
+    viewRotation,
+    viewFlipH,
+    mirror,
+  } = params;
+
+  const snapshotCurrentActiveTab = useCallback((): WorkspaceDocumentTab => {
+    const selectionSnapshot = captureSelectionSurfaceSnapshot(
+      surfaceStore,
+      SELECTION_SURFACE_ID
+    );
+    return cloneTabSnapshot({
+      tabId: activeTabIdRef.current,
+      doc: docRef.current,
+      layers: layersRef.current,
+      activeLayerId: currentActiveLayerId,
+      selectedLayerIds: currentSelectedLayerIds,
+      selectedVectorObjectId: currentSelectedVectorObjectId,
+      activeEditTarget: currentActiveEditTarget,
+      maskViewMode: currentMaskViewMode,
+      savedSelections: currentSavedSelections,
+      selectionClipboard: currentSelectionClipboard,
+      selectionSnapshot,
+      historyState: historyStateRef.current,
+      linkedFileHandle: getLinkedFileHandle(),
+      linkedFileName,
+      zoom: getEditorZoom(),
+      viewRotation,
+      viewFlipH,
+      mirror,
+    });
+  }, [
+    currentActiveEditTarget,
+    currentActiveLayerId,
+    docRef,
+    getLinkedFileHandle,
+    historyStateRef,
+    layersRef,
+    linkedFileName,
+    currentMaskViewMode,
+    mirror,
+    currentSavedSelections,
+    currentSelectedLayerIds,
+    currentSelectedVectorObjectId,
+    currentSelectionClipboard,
+    viewFlipH,
+    viewRotation,
+  ]);
+
+  // Keep active tab metadata synced in tabs array for instant tab bar indicator rendering
+  useEffect(() => {
+    setTabs(prev =>
+      prev.map(t =>
+        t.tabId === activeTabId
+          ? {
+              ...t,
+              doc: params.doc,
+              layers: params.layers,
+              activeLayerId: params.activeLayerId,
+              selectedLayerIds: params.selectedLayerIds,
+              selectedVectorObjectId: params.selectedVectorObjectId,
+              activeEditTarget: params.activeEditTarget,
+              maskViewMode: params.maskViewMode,
+              savedSelections: params.savedSelections,
+              selectionClipboard: params.selectionClipboard,
+              historyState: params.historyState,
+              linkedFileName: params.linkedFileName,
+              zoom: getEditorZoom(),
+              viewRotation: params.viewRotation,
+              viewFlipH: params.viewFlipH,
+              mirror: params.mirror,
+            }
+          : t
+      )
+    );
+  }, [
+    activeTabId,
+    params.doc,
+    params.layers,
+    params.activeLayerId,
+    params.selectedLayerIds,
+    params.selectedVectorObjectId,
+    params.activeEditTarget,
+    params.maskViewMode,
+    params.savedSelections,
+    params.selectionClipboard,
+    params.historyState,
+    params.linkedFileName,
+    params.viewRotation,
+    params.viewFlipH,
+    params.mirror,
+  ]);
+
+  const mountTabIntoWorkspace = useCallback(
+    (target: WorkspaceDocumentTab) => {
+      params.setFreeTransform(null);
+      params.resetSoloVisibility();
+
+      params.docRef.current = target.doc;
+      params.layersRef.current = target.layers;
+      params.setDoc(target.doc);
+      params.setLayers(target.layers);
+      params.setActiveLayerId(target.activeLayerId);
+      params.setSelectedLayerIds(target.selectedLayerIds);
+      params.setSelectedVectorObjectId(target.selectedVectorObjectId);
+      params.setActiveEditTarget(target.activeEditTarget);
+      params.setMaskViewMode(target.maskViewMode);
+      params.setSavedSelections(target.savedSelections);
+      params.setSelectionClipboard(target.selectionClipboard);
+      params.setLinkedFileHandle(target.linkedFileHandle, target.linkedFileName);
+      requestExternalZoom(target.zoom);
+      params.setViewRotation(target.viewRotation);
+      params.setViewFlipH(target.viewFlipH);
+      params.setMirror(target.mirror);
+
+      const selSurf = restoreSelectionSurfaceSnapshot(
+        surfaceStore,
+        SELECTION_SURFACE_ID,
+        target.doc.width,
+        target.doc.height,
+        target.selectionSnapshot
+      );
+      params.syncSelectionFromSurface(selSurf);
+
+      // Replace entire history machine state for target tab
+      params.dispatchHistory({
+        type: 'RESTORE_TAB_STATE',
+        state: target.historyState,
+      });
+    },
+    [params]
+  );
+
+  const handleSelectTab = useCallback(
+    (targetTabId: string) => {
+      if (targetTabId === activeTabIdRef.current) return;
+      const currentSaved = snapshotCurrentActiveTab();
+      const targetTab = tabsRef.current.find(t => t.tabId === targetTabId);
+      if (!targetTab) return;
+
+      const nextTabs = tabsRef.current.map(t =>
+        t.tabId === currentSaved.tabId ? currentSaved : t
+      );
+      tabsRef.current = nextTabs;
+      setTabs(nextTabs);
+      activeTabIdRef.current = targetTabId;
+      setActiveTabId(targetTabId);
+      mountTabIntoWorkspace(targetTab);
+    },
+    [mountTabIntoWorkspace, snapshotCurrentActiveTab]
+  );
+
+  const handleOpenNewTabEntry = useCallback(
+    (newTab: Omit<WorkspaceDocumentTab, 'tabId'>): string => {
+      const currentSaved = snapshotCurrentActiveTab();
+      const tabId = createWorkspaceTabId();
+      const fullNewTab = cloneTabSnapshot({ ...newTab, tabId });
+      const nextTabs = [
+        ...tabsRef.current.map(t => (t.tabId === currentSaved.tabId ? currentSaved : t)),
+        fullNewTab,
+      ];
+      tabsRef.current = nextTabs;
+      setTabs(nextTabs);
+      activeTabIdRef.current = tabId;
+      setActiveTabId(tabId);
+      return tabId;
+    },
+    [snapshotCurrentActiveTab]
+  );
+
+  const handleAppendBackgroundTabEntry = useCallback(
+    (newTab: Omit<WorkspaceDocumentTab, 'tabId'>): string => {
+      const tabId = createWorkspaceTabId();
+      const fullNewTab = cloneTabSnapshot({ ...newTab, tabId });
+      const nextTabs = [...tabsRef.current, fullNewTab];
+      tabsRef.current = nextTabs;
+      setTabs(nextTabs);
+      return tabId;
+    },
+    []
+  );
+
+  const handleCloseTab = useCallback(
+    (closingTabId: string) => {
+      if (tabsRef.current.length <= 1) return;
+      const currentSaved = snapshotCurrentActiveTab();
+      const updatedList = tabsRef.current.map(t =>
+        t.tabId === currentSaved.tabId ? currentSaved : t
+      );
+      const { remainingTabs, nextActiveTab } = computeNextActiveTabAfterClose(
+        updatedList,
+        closingTabId,
+        activeTabIdRef.current
+      );
+      if (!nextActiveTab || remainingTabs.length === 0) return;
+
+      tabsRef.current = remainingTabs;
+      setTabs(remainingTabs);
+      if (closingTabId === activeTabIdRef.current) {
+        activeTabIdRef.current = nextActiveTab.tabId;
+        setActiveTabId(nextActiveTab.tabId);
+        mountTabIntoWorkspace(nextActiveTab);
+      }
+    },
+    [mountTabIntoWorkspace, snapshotCurrentActiveTab]
+  );
+
+  const markTabSavedIfRevision = useCallback(
+    (tabId: string, mutationVersion: number) => {
+      if (tabId === activeTabIdRef.current) {
+        params.dispatchHistory({
+          type: 'MARK_SAVED',
+          ifMutationVersion: mutationVersion,
+        });
+      }
+      const nextTabs = tabsRef.current.map(t => {
+        if (t.tabId !== tabId) return t;
+        const nextHistory = historyReducer(t.historyState, {
+          type: 'MARK_SAVED',
+          ifMutationVersion: mutationVersion,
+        });
+        return nextHistory === t.historyState ? t : { ...t, historyState: nextHistory };
+      });
+      tabsRef.current = nextTabs;
+      setTabs(nextTabs);
+    },
+    [params]
+  );
+
+  const updateTabLinkedFile = useCallback(
+    (tabId: string, handle: LocalFileHandle | null, fileName: string | null) => {
+      if (tabId === activeTabIdRef.current) {
+        params.setLinkedFileHandle(handle, fileName);
+      }
+      const nextTabs = tabsRef.current.map(t =>
+        t.tabId === tabId ? { ...t, linkedFileHandle: handle, linkedFileName: fileName } : t
+      );
+      tabsRef.current = nextTabs;
+      setTabs(nextTabs);
+    },
+    [params]
+  );
+
+  const getWorkspaceTabsState = useCallback(
+    () => ({ tabs: tabsRef.current, activeTabId: activeTabIdRef.current }),
+    []
+  );
+
+  const patchWorkspaceTabsHydratedLayers = useCallback(
+    (patches: ReadonlyMap<string, HydratedLayerHistoryPatch>) => {
+      if (patches.size === 0) return;
+      let changedAny = false;
+      const nextTabs = tabsRef.current.map(tab => {
+        const nextLayers = applyHydratedPatchesToLayerList(tab.layers, patches);
+        const nextHistory = historyReducer(tab.historyState, {
+          type: 'PATCH_HYDRATED_LAYERS',
+          patches,
+        });
+        if (nextLayers === tab.layers && nextHistory === tab.historyState) {
+          return tab;
+        }
+        changedAny = true;
+        return {
+          ...tab,
+          layers: nextLayers,
+          historyState: nextHistory,
+        };
+      });
+      if (changedAny) {
+        tabsRef.current = nextTabs;
+        setTabs(nextTabs);
+      }
+    },
+    []
+  );
+
+  return {
+    tabs,
+    tabsRef,
+    activeTabId,
+    activeTabIdRef,
+    getWorkspaceTabsState,
+    snapshotCurrentActiveTab,
+    markTabSavedIfRevision,
+    updateTabLinkedFile,
+    patchWorkspaceTabsHydratedLayers,
+    handleSelectTab,
+    handleOpenNewTabEntry,
+    handleAppendBackgroundTabEntry,
+    handleCloseTab,
+  };
+}

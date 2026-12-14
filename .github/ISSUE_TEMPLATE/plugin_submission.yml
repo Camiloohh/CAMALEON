@@ -1,0 +1,44 @@
+name: Enviar Plugin Comunitario (SDK v2)
+description: Registra o comparte un plugin open-source para Camaleon Studio.
+title: "[Plugin]: "
+labels: ["plugin-submission", "community"]
+body:
+  - type: markdown
+    attributes:
+      value: Asegúrate de validar tu paquete con `npm run plugin:validate` antes de enviarlo.
+  - type: input
+    id: plugin_id
+    attributes:
+      label: ID del plugin (manifest.id)
+      placeholder: ej. halftone-raster
+    validations:
+      required: true
+  - type: dropdown
+    id: license
+    attributes:
+      label: Licencia Open Source
+      options:
+        - Apache-2.0
+        - MIT
+        - BSD-3-Clause
+        - MPL-2.0
+    validations:
+      required: true
+  - type: input
+    id: source_url
+    attributes:
+      label: Enlace al código fuente o paquete HTTPS (.cplug / .zip)
+      placeholder: https://...
+    validations:
+      required: true
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Verificaciones del SDK v2
+      options:
+        - label: Probado localmente en el Gestor de Plugins sin errores en Registro SDK.
+          required: true
+        - label: Validado con `npm run plugin:validate` (`apiVersion` 1 o 2, sin rutas inseguras).
+          required: true
+        - label: Solicita únicamente los permisos mínimos necesarios (`pixels:read`, `pixels:write`, `layers:read`, `layers:write`, `network`).
+          required: true

@@ -1,0 +1,51 @@
+{
+  "name": "camaleon-studio",
+  "private": true,
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port=3000",
+    "build": "vite build",
+    "preview": "vite preview",
+    "clean": "rm -rf dist",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit && oxlint .",
+    "test": "node scripts/run-tests.mjs",
+    "test:e2e": "playwright test",
+    "plugin:validate": "node scripts/validate-plugin.mjs",
+    "plugin:pack": "node scripts/pack-plugin.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@huggingface/transformers": "^4.3.2",
+    "@tailwindcss/vite": "^4.3.3",
+    "@vitejs/plugin-react": "^6.1.1",
+    "ag-psd": "^34.2.3",
+    "fflate": "^0.8.4",
+    "jspdf": "^4.2.1",
+    "jszip": "^3.10.2",
+    "lcms-wasm": "^1.0.5",
+    "lucide-react": "^0.546.0",
+    "motion": "^12.23.24",
+    "onnxruntime-web": "^1.31.1",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "vite": "^8.3.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/jszip": "^3.4.0",
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.4.21",
+    "oxlint": "^1.94.0",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2",
+    "vite-plugin-pwa": "^2.0.0"
+  }
+}

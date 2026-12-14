@@ -1,0 +1,146 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Alias canonical font names used in canvas text layers & SVG exports to bundled self-hosted .woff2 files */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+:root {
+  --camaleon-accent: #90de4d;
+  --camaleon-accent-contrast: #0a0a0a;
+  --camaleon-selection: #90de4d;
+  --camaleon-selection-contrast: #0a0a0a;
+  --camaleon-mirror: #90de4d;
+  --camaleon-workspace: #18181b;
+  --camaleon-workspace-grid: #27272a;
+  --camaleon-canvas-border: #3f3f46;
+  --camaleon-surface: #09090b;
+  --camaleon-panel: #121215;
+  --camaleon-card: #202024;
+  --camaleon-border: #27272a;
+  --camaleon-text: #f4f4f5;
+  --camaleon-text-muted: #a1a1aa;
+  --camaleon-slider-track: color-mix(in srgb, #90de4d 24%, #202024);
+  --camaleon-ui-polarity: dark;
+  --camaleon-ui-scale: 1;
+  --text-xs: calc(0.75rem * var(--camaleon-ui-scale, 1));
+  --text-sm: calc(0.875rem * var(--camaleon-ui-scale, 1));
+  --text-base: calc(1rem * var(--camaleon-ui-scale, 1));
+  --text-lg: calc(1.125rem * var(--camaleon-ui-scale, 1));
+}
+
+/* Minimalist Theme-Aware Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--camaleon-text-muted) 35%, transparent) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--camaleon-text-muted) 32%, transparent);
+  border-radius: 9999px;
+  transition: background-color 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--camaleon-text-muted) 56%, transparent);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: var(--camaleon-accent);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Distinct UI Border Token so border-neutral-800/700 follows user borderColor independently from cardColor */
+@layer utilities {
+  .border-neutral-800 {
+    border-color: var(--camaleon-border);
+  }
+  .border-neutral-700 {
+    border-color: color-mix(in srgb, var(--camaleon-border) 82%, var(--camaleon-text-muted));
+  }
+}
+
+/* Ensure light UI presets maintain readable primary text instead of invisible white-on-white */
+:root[data-ui-polarity="light"] .camaleon-ui-chrome .text-white:not([data-keep-white="true"]):not([data-doc-canvas="true"] *),
+:root[data-ui-polarity="light"] [data-floating-window="true"] .text-white:not([data-keep-white="true"]):not([data-doc-canvas="true"] *) {
+  color: var(--camaleon-text);
+}
+
+:root[data-ui-polarity="light"] .camaleon-ui-chrome .hover\:text-white:hover:not([data-keep-white="true"]):not([data-doc-canvas="true"] *),
+:root[data-ui-polarity="light"] [data-floating-window="true"] .hover\:text-white:hover:not([data-keep-white="true"]):not([data-doc-canvas="true"] *) {
+  color: var(--camaleon-text);
+}
+
+/* Scale UI 11px text dynamically from Ajustes -> Escala de interfaz (canvas artboard stays unaffected) */
+.camaleon-ui-chrome .text-\[11px\]:not([data-doc-canvas="true"] *),
+[data-floating-window="true"] .text-\[11px\]:not([data-doc-canvas="true"] *) {
+  font-size: calc(11px * var(--camaleon-ui-scale, 1));
+  line-height: calc(15px * var(--camaleon-ui-scale, 1));
+}
+
+/* Global fallback styling for any native range inputs */
+input[type="range"] {
+  accent-color: var(--camaleon-accent);
+}

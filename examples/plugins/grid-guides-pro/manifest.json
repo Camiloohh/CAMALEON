@@ -1,0 +1,75 @@
+{
+  "id": "grid-guides-pro",
+  "name": "Retícula Modular y Márgenes Pro",
+  "version": "1.0.0",
+  "apiVersion": 2,
+  "author": "Camaleon Community",
+  "description": "Calcula retículas de columnas con medianiles exactos, genera CSS Grid y crea capas guía no destructivas.",
+  "entry": "index.js",
+  "permissions": ["layers:read", "layers:write"],
+  "contributes": {
+    "panels": [
+      {
+        "id": "modular-grid-builder",
+        "name": "Constructor de Retícula",
+        "description": "Diseña columnas y márgenes proporcionales para interfaces, carteles y diseño editorial.",
+        "paramsSchema": [
+          {
+            "key": "columns",
+            "label": "Columnas",
+            "type": "range",
+            "min": 2,
+            "max": 12,
+            "step": 1,
+            "default": 6
+          },
+          {
+            "key": "gutter",
+            "label": "Medianil (Gutter)",
+            "type": "range",
+            "min": 8,
+            "max": 64,
+            "step": 4,
+            "default": 24,
+            "unit": "px"
+          },
+          {
+            "key": "margin",
+            "label": "Margen exterior",
+            "type": "range",
+            "min": 16,
+            "max": 120,
+            "step": 8,
+            "default": 48,
+            "unit": "px"
+          },
+          {
+            "key": "guideColor",
+            "label": "Color de guía",
+            "type": "color",
+            "default": "#38bdf8"
+          }
+        ],
+        "actions": [
+          {
+            "id": "calculate",
+            "label": "Calcular métricas",
+            "variant": "secondary"
+          },
+          {
+            "id": "insert-grid",
+            "label": "Insertar retícula en lienzo",
+            "variant": "primary"
+          }
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "id": "add-safe-margin-frame",
+        "name": "Crear marco de área segura (10%)",
+        "description": "Añade una capa raster superior con líneas guía de margen seguro al 10%."
+      }
+    ]
+  }
+}

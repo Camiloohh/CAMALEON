@@ -1,0 +1,50 @@
+{
+  "id": "halftone-raster",
+  "name": "Trama de Semitono (Halftone)",
+  "version": "1.0.0",
+  "apiVersion": 2,
+  "author": "Camaleon Community",
+  "description": "Convierte cualquier capa en una trama de semitono editorial de puntos circulares con tinta configurable.",
+  "entry": "index.js",
+  "permissions": ["pixels:read", "pixels:write"],
+  "contributes": {
+    "filters": [
+      {
+        "id": "halftone-dots",
+        "name": "Semitono Editorial (SDK)",
+        "description": "Genera puntos proporcionales a la luminancia conservando la silueta alfa.",
+        "category": "Estilizado",
+        "paramsSchema": [
+          {
+            "key": "cellSize",
+            "label": "Tamaño de celda",
+            "type": "range",
+            "min": 4,
+            "max": 24,
+            "step": 1,
+            "default": 8,
+            "unit": "px"
+          },
+          {
+            "key": "inkColor",
+            "label": "Color de tinta",
+            "type": "color",
+            "default": "#111827"
+          },
+          {
+            "key": "paperColor",
+            "label": "Color de papel",
+            "type": "color",
+            "default": "#f8fafc"
+          },
+          {
+            "key": "preserveColor",
+            "label": "Conservar matiz original",
+            "type": "toggle",
+            "default": false
+          }
+        ]
+      }
+    ]
+  }
+}

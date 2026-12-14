@@ -1,0 +1,1308 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { AlertTriangle, X } from 'lucide-react';
+import { CanvasWorkspace, EyedropperSampleDetail } from './components/CanvasWorkspace';
+import { DocumentTabsBar } from './components/DocumentTabsBar';
+import { AppWorkspaceModals } from './components/Modals/AppWorkspaceModals';
+import { Navbar } from './components/Navbar';
+import { OfflineIndicator } from './components/PWAStatusControls';
+import { RightSidebar } from './components/RightPanel/RightSidebar';
+import { StatusBar } from './components/StatusBar';
+import { ToolOptionsBar } from './components/ToolOptionsBar';
+import { Toolbar } from './components/Toolbar';
+import {
+  createInitialLayers,
+  INITIAL_DOC,
+  SELECTION_SURFACE_ID,
+} from './constants/initialProject';
+import { getRendererCapabilities, RendererBackend } from './engine/rendererCapabilities';
+import { surfaceStore } from './engine/SurfaceStore';
+import { compressOldHistoryDeltas } from './engine/tileDeltaCompression';
+import { fitDocumentToScreen, useAppWorkspaceActions } from './hooks/useAppWorkspaceActions';
+import { useEditorToolPreferences } from './hooks/useEditorToolPreferences';
+import { useGlobalWorkspaceShortcuts } from './hooks/useGlobalWorkspaceShortcuts';
+import { useLayerOperations } from './hooks/useLayerOperations';
+import { useLiquifyAndFilterPreview } from './hooks/useLiquifyAndFilterPreview';
+import { usePluginSystem } from './hooks/usePluginSystem';
+import { useProjectLifecycle } from './hooks/useProjectLifecycle';
+import { useSelectionAndAiController } from './hooks/useSelectionAndAiController';
+import { useWorkspaceDocuments } from './hooks/useWorkspaceDocuments';
+import {
+  ActiveModalState,
+  INITIAL_MODAL_STATE,
+  isModalOpen,
+  LayerEditTarget,
+  MaskViewMode,
+  modalReducer,
+  resolveEffectiveEditTarget,
+  sanitizeFreeTransformForLayers,
+} from './state/editorMachines';
+import {
+  computeAdaptiveHistoryMemoryBudgetBytes,
+  createInitialHistoryState,
+  historyReducer,
+  HistoryMachineAction,
+  HistoryMachineState,
+  selectCanRedo,
+  selectCanUndo,
+} from './state/historyMachine';
+import {
+  collectAllOpenTabsReachableSurfaceIds,
+  WorkspaceDocumentTab,
+} from './state/workspaceDocuments';
+import type { SmartFilterItem } from './types/adjustments';
+import {
+  CustomFont,
+  DocumentSettings,
+  FreeTransformState,
+  Layer,
+  SerializedSelectionSnapshot,
+} from './types/editor';
+import { loadStoredCustomFonts, loadStoredCustomFontsAsync } from './utils/fonts';
+import { getClippingMenuActionState } from './utils/clippingMasks';
+
+export default function App() {
+  const [doc, setDoc] = useState<DocumentSettings>(INITIAL_DOC);
+  const [layers, setLayers] = useState<Layer[]>(createInitialLayers);
+  const docRef = useRef<DocumentSettings>(doc);
+  const layersRef = useRef<Layer[]>(layers);
+  docRef.current = doc;
+  layersRef.current = layers;
+
+  const [activeLayerId, setActiveLayerId] = useState<string>('layer_star');
+  const activeLayerIdRef = useRef<string>(activeLayerId);
+  activeLayerIdRef.current = activeLayerId;
+  const [selectedLayerIds, setSelectedLayerIds] = useState<string[]>(['layer_star']);
+  const [selectedVectorObjectId, setSelectedVectorObjectId] = useState<string | null>('init_star');
+
+  // Layer Mask Edit & Preview state
+  const [activeEditTarget, setActiveEditTarget] = useState<LayerEditTarget>('layer');
+  const [maskViewMode, setMaskViewMode] = useState<MaskViewMode>('normal');
+  const activeEditTargetRef = useRef<LayerEditTarget>(activeEditTarget);
+  activeEditTargetRef.current = activeEditTarget;
+
+  const [requestedSidebarTab, setRequestedSidebarTab] = useState<
+    'properties' | 'color' | 'brushes' | 'history' | null
+  >(null);
+  const [projectStatusError, setProjectStatusError] = useState<string | null>(null);
+  const [sampledColor, setSampledColor] = useState<string | undefined>();
+  const [sampledColorDetail, setSampledColorDetail] = useState<EyedropperSampleDetail | null>(null);
+  const [cloneSourceAnchor, setCloneSourceAnchor] = useState<{ docX: number; docY: number } | null>(
+    null
+  );
+  const [retouchNotice, setRetouchNotice] = useState<{
+    type: 'info' | 'error';
+    message: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!retouchNotice) return;
+    const t = window.setTimeout(() => setRetouchNotice(null), 3500);
+    return () => window.clearTimeout(t);
+  }, [retouchNotice]);
+
+  // Renderer capabilities (WebGL 2 vs Canvas 2D fallback & context recovery)
+  const [rendererBackend, setRendererBackend] = useState<RendererBackend>('webgl2');
+  const [webglContextLost, setWebglContextLost] = useState<boolean>(false);
+  const [fallbackBannerDismissed, setFallbackBannerDismissed] = useState<boolean>(false);
+  const rendererCapabilities = React.useMemo(
+    () => getRendererCapabilities(rendererBackend),
+    [rendererBackend]
+  );
+
+  // Explicit Modal Exclusivity State Machine
+  const [activeModal, dispatchModal] = useReducer(modalReducer, INITIAL_MODAL_STATE);
+  const activeModalRef = useRef<ActiveModalState>(activeModal);
+  activeModalRef.current = activeModal;
+  const openModal = useCallback((modal: Exclude<ActiveModalState, { type: 'none' }>) => {
+    dispatchModal({ type: 'OPEN_MODAL', modal });
+  }, []);
+  const closeModal = useCallback(() => {
+    dispatchModal({ type: 'CLOSE_MODAL' });
+  }, []);
+
+  const [customFonts, setCustomFonts] = useState<CustomFont[]>(loadStoredCustomFonts);
+  const customFontsRef = useRef<CustomFont[]>(customFonts);
+  customFontsRef.current = customFonts;
+
+  useEffect(() => {
+    let cancelled = false;
+    let idleId: number | null = null;
+    let timerId: number | null = null;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    const loadFonts = () => {
+      if (cancelled) return;
+      void loadStoredCustomFontsAsync().then(loaded => {
+        if (!cancelled && loaded && loaded.length > 0) {
+          setCustomFonts(loaded);
+        }
+      });
+    };
+
+    if (typeof win.requestIdleCallback === 'function') {
+      idleId = win.requestIdleCallback(loadFonts, { timeout: 1200 });
+    } else {
+      timerId = window.setTimeout(loadFonts, 80);
+    }
+
+    return () => {
+      cancelled = true;
+      if (idleId !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleId);
+      }
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+      }
+    };
+  }, []);
+
+  const compositeCanvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  // Explicit Synchronous History State Machine
+  const [historyState, setHistoryState] = useState<HistoryMachineState>(() => {
+    let initialMaxSteps = 50;
+    try {
+      const s = localStorage.getItem('camaleon_max_history_steps');
+      if (s) {
+        const n = parseInt(s, 10);
+        if (!isNaN(n) && n >= 10 && n <= 300) initialMaxSteps = n;
+      }
+    } catch {
+      // Ignore storage errors cleanly
+    }
+    return createInitialHistoryState(INITIAL_DOC, createInitialLayers(), initialMaxSteps);
+  });
+  const historyStateRef = useRef<HistoryMachineState>(historyState);
+
+  const dispatchHistory = useCallback((action: HistoryMachineAction): HistoryMachineState => {
+    const next = historyReducer(historyStateRef.current, action);
+    historyStateRef.current = next;
+    setHistoryState(next);
+    return next;
+  }, []);
+
+  const createSelectionSnapshotRef = useRef<
+    (
+      stateOverride?: ReturnType<typeof useSelectionAndAiController>['selectionState']
+    ) => SerializedSelectionSnapshot
+  >(() => ({
+    surfaceId: SELECTION_SURFACE_ID,
+    hasSelection: false,
+    bounds: null,
+  }));
+
+  const pushHistory = useCallback(
+    (
+      actionName: string,
+      newLayers: Layer[],
+      newDoc?: DocumentSettings,
+      deltas?: import('./engine/TiledSurface').TileSurfaceDelta[],
+      selectionOverride?: SerializedSelectionSnapshot | null
+    ) => {
+      dispatchHistory({
+        type: 'PUSH',
+        actionName,
+        doc: newDoc || docRef.current,
+        layers: newLayers,
+        deltas,
+        selection: selectionOverride ?? createSelectionSnapshotRef.current(),
+      });
+    },
+    [dispatchHistory]
+  );
+
+  const commitCurrentStateToHistory = useCallback(
+    (actionName: string) => {
+      pushHistory(actionName, layersRef.current, docRef.current);
+    },
+    [pushHistory]
+  );
+
+  // Selection Engine + Local AI Controller Hook
+  const selectionAi = useSelectionAndAiController({
+    docRef,
+    layersRef,
+    activeLayerId,
+    historyIndex: historyState.index,
+    activeModalType: activeModal.type,
+    closeModal,
+    setLayers,
+    setActiveLayerId,
+    setSelectedLayerIds,
+    setSelectedVectorObjectId,
+    setActiveEditTarget,
+    setMaskViewMode,
+    setActiveTool: tool => prefs.setActiveTool(tool),
+    pushHistory,
+  });
+  createSelectionSnapshotRef.current = selectionAi.createSelectionSnapshot;
+
+  // Free Transform State (Photoshop Ctrl+T)
+  const [freeTransform, setFreeTransform] = useState<FreeTransformState | null>(null);
+  useEffect(() => {
+    setFreeTransform(prev => sanitizeFreeTransformForLayers(prev, layers, activeLayerId));
+  }, [layers, activeLayerId]);
+
+  // Tool preferences, brushes, gradients, themes, view transform, snapping & color management
+  const prefs = useEditorToolPreferences({
+    doc,
+    setActiveSelectionTool: selectionAi.setActiveSelectionTool,
+    setFreeTransform,
+  });
+
+  // Adapt Undo/Redo memory cap to document resolution and device RAM
+  useEffect(() => {
+    const devMem =
+      typeof navigator !== 'undefined'
+        ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+        : undefined;
+    const targetBudget = computeAdaptiveHistoryMemoryBudgetBytes(doc.width, doc.height, devMem);
+    if (historyStateRef.current.maxMemoryBytes !== targetBudget) {
+      dispatchHistory({ type: 'SET_MAX_MEMORY_BYTES', maxMemoryBytes: targetBudget });
+    }
+  }, [doc.width, doc.height, dispatchHistory]);
+
+  // Idle background compression for older history tile deltas
+  useEffect(() => {
+    if (historyState.stack.length <= 3) return;
+    let cancelled = false;
+    let idleId: number | null = null;
+    let timeoutId: number | null = null;
+    const keepRadius = doc.width * doc.height >= 16_000_000 ? 1 : 2;
+
+    const schedulePass = () => {
+      if (cancelled) return;
+      const runPass = (deadline?: { timeRemaining: () => number }) => {
+        if (cancelled) return;
+        const budget = deadline ? Math.max(2, Math.min(8, deadline.timeRemaining() - 1)) : 6;
+        const res = compressOldHistoryDeltas(
+          historyStateRef.current.stack,
+          historyStateRef.current.index,
+          keepRadius,
+          budget
+        );
+        if (res.hasMoreWork && !cancelled) {
+          schedulePass();
+        }
+      };
+
+      const win = window as Window & {
+        requestIdleCallback?: (
+          cb: (d: { timeRemaining: () => number }) => void,
+          opts?: { timeout: number }
+        ) => number;
+        cancelIdleCallback?: (id: number) => void;
+      };
+      if (typeof win.requestIdleCallback === 'function') {
+        idleId = win.requestIdleCallback(deadline => runPass(deadline), { timeout: 1500 });
+      } else {
+        timeoutId = window.setTimeout(() => runPass(), 250);
+      }
+    };
+
+    schedulePass();
+    return () => {
+      cancelled = true;
+      const win = window as Window & { cancelIdleCallback?: (id: number) => void };
+      if (idleId !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleId);
+      }
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+      }
+    };
+  }, [historyState.stack.length, historyState.index, doc.width, doc.height]);
+
+  const handleUpdateMaxHistorySteps = useCallback(
+    (steps: number) => {
+      dispatchHistory({ type: 'SET_MAX_STEPS', maxSteps: steps });
+      const clamped = Math.max(10, Math.min(300, Math.round(steps)));
+      try {
+        localStorage.setItem('camaleon_max_history_steps', clamped.toString());
+      } catch {
+        // Ignore storage errors cleanly
+      }
+    },
+    [dispatchHistory]
+  );
+
+  const resetSoloVisibilityRef = useRef<() => void>(() => {});
+  const startLiquifySessionRef = useRef<(layer: Layer, existingFilter?: SmartFilterItem) => void>(
+    () => {}
+  );
+  const handleStartLiquifySessionProxy = useCallback(
+    (layer: Layer, existingFilter?: SmartFilterItem) =>
+      startLiquifySessionRef.current(layer, existingFilter),
+    []
+  );
+  const handleOpenPropertiesPanel = useCallback(() => {
+    setRequestedSidebarTab('properties');
+  }, []);
+
+  // Layer, Mask, Vector, FreeTransform, Crop, Adjustments & Global Color Hook
+  const layerOps = useLayerOperations({
+    doc,
+    layers,
+    docRef,
+    layersRef,
+    activeLayerId,
+    selectedLayerIds,
+    selectedVectorObjectId,
+    activeEditTarget,
+    activeEditTargetRef,
+    freeTransform,
+    cropBox: prefs.cropBox,
+    mirror: prefs.mirror,
+    toolSettings: prefs.toolSettings,
+    activeModal,
+    rendererCapabilities,
+    colorSettingsRef: prefs.colorSettingsRef,
+    selectionStateRef: selectionAi.selectionStateRef,
+    getSelectionSurface: selectionAi.getSelectionSurface,
+    syncSelectionFromSurface: selectionAi.syncSelectionFromSurface,
+    createSelectionSnapshot: selectionAi.createSelectionSnapshot,
+    setDoc,
+    setLayers,
+    setActiveLayerId,
+    setSelectedLayerIds,
+    setSelectedVectorObjectId,
+    setActiveEditTarget,
+    setMaskViewMode,
+    setActiveTool: prefs.setActiveTool,
+    setFreeTransform,
+    setCropBox: prefs.setCropBox,
+    setMirror: prefs.setMirror,
+    setToolSettings: prefs.setToolSettings,
+    setSampledColor,
+    setProjectStatusError,
+    openModal,
+    closeModal,
+    onStartLiquifySession: handleStartLiquifySessionProxy,
+    onOpenPropertiesPanel: handleOpenPropertiesPanel,
+    pushHistory,
+  });
+  resetSoloVisibilityRef.current = layerOps.resetSoloVisibility;
+
+  // Workspace tab proxies to break hook order circularity cleanly
+  const openNewDocTabProxyRef = useRef<((tab: Omit<WorkspaceDocumentTab, 'tabId'>) => void) | null>(
+    null
+  );
+  const appendBackgroundDocTabProxyRef = useRef<
+    ((tab: Omit<WorkspaceDocumentTab, 'tabId'>) => void) | null
+  >(null);
+  const getWorkspaceTabsStateProxyRef = useRef<
+    (() => { tabs: WorkspaceDocumentTab[]; activeTabId: string } | null) | null
+  >(null);
+  const hasSiblingTabsProxyRef = useRef<(() => boolean) | null>(null);
+  const executeCloseTabProxyRef = useRef<((tabId: string) => void) | null>(null);
+  const markTabSavedIfRevisionProxyRef = useRef<
+    ((tabId: string, mutationVersion: number) => void) | null
+  >(null);
+  const updateTabLinkedFileProxyRef = useRef<
+    ((tabId: string, handle: any, fileName: string | null) => void) | null
+  >(null);
+  const patchWorkspaceTabsHydratedLayersProxyRef = useRef<
+    ((patches: ReadonlyMap<string, any>) => void) | null
+  >(null);
+
+  // Project Lifecycle (.cami Open/Save/SaveAs, Unsaved Guard, Auto-Recovery, Image/SVG Import) Hook
+  const projectLifecycle = useProjectLifecycle({
+    doc,
+    layers,
+    docRef,
+    layersRef,
+    activeLayerId,
+    activeLayerIdRef,
+    selectedLayerIds,
+    customFontsRef,
+    savedSelections: selectionAi.savedSelections,
+    savedSelectionsRef: selectionAi.savedSelectionsRef,
+    historyStateRef,
+    colorSettingsRef: prefs.colorSettingsRef,
+    hasUnsavedChanges: historyState.hasUnsavedChanges,
+    activeModal,
+    activeModalRef,
+    setDoc,
+    setLayers,
+    setActiveLayerId,
+    setSelectedLayerIds,
+    setSelectedVectorObjectId,
+    setActiveEditTarget,
+    setMaskViewMode,
+    setFreeTransform,
+    setMirror: prefs.setMirror,
+    setActiveTool: prefs.setActiveTool,
+    setCustomFonts,
+    setSavedSelections: selectionAi.setSavedSelections,
+    setSelectionClipboard: selectionAi.setSelectionClipboard,
+    setProjectStatusError,
+    resetSoloVisibility: layerOps.resetSoloVisibility,
+    syncSelectionFromSurface: selectionAi.syncSelectionFromSurface,
+    dispatchHistory,
+    pushHistory,
+    openModal,
+    closeModal,
+    fitDocumentToScreen,
+    onOpenNewDocumentTab: tab => openNewDocTabProxyRef.current?.(tab),
+    onAppendBackgroundDocumentTab: tab => appendBackgroundDocTabProxyRef.current?.(tab),
+    getWorkspaceTabsState: () => getWorkspaceTabsStateProxyRef.current?.() ?? null,
+    hasSiblingTabs: () => hasSiblingTabsProxyRef.current?.() ?? false,
+    onExecuteCloseTab: tabId => executeCloseTabProxyRef.current?.(tabId),
+    onMarkTabSavedIfRevision: (tabId, rev) =>
+      markTabSavedIfRevisionProxyRef.current?.(tabId, rev),
+    onUpdateTabLinkedFile: (tabId, handle, fileName) =>
+      updateTabLinkedFileProxyRef.current?.(tabId, handle, fileName),
+    onPatchWorkspaceTabsHydratedLayers: patches =>
+      patchWorkspaceTabsHydratedLayersProxyRef.current?.(patches),
+  });
+
+  // Multi-Document Workspace Tabs Hook
+  const workspaceDocs = useWorkspaceDocuments({
+    doc,
+    layers,
+    activeLayerId,
+    selectedLayerIds,
+    selectedVectorObjectId,
+    activeEditTarget,
+    maskViewMode,
+    savedSelections: selectionAi.savedSelections,
+    selectionClipboard: selectionAi.selectionClipboard,
+    historyState,
+    linkedFileName: projectLifecycle.linkedFileName,
+    getLinkedFileHandle: projectLifecycle.getLinkedFileHandle,
+    setLinkedFileHandle: projectLifecycle.setLinkedFileHandleState,
+    viewRotation: prefs.viewRotation,
+    viewFlipH: prefs.viewFlipH,
+    mirror: prefs.mirror,
+    docRef,
+    layersRef,
+    historyStateRef,
+    setDoc,
+    setLayers,
+    setActiveLayerId,
+    setSelectedLayerIds,
+    setSelectedVectorObjectId,
+    setActiveEditTarget,
+    setMaskViewMode,
+    setSavedSelections: selectionAi.setSavedSelections,
+    setSelectionClipboard: selectionAi.setSelectionClipboard,
+    setFreeTransform,
+    setViewRotation: prefs.setViewRotation,
+    setViewFlipH: prefs.setViewFlipH,
+    setMirror: prefs.setMirror,
+    resetSoloVisibility: layerOps.resetSoloVisibility,
+    syncSelectionFromSurface: selectionAi.syncSelectionFromSurface,
+    dispatchHistory,
+  });
+
+  openNewDocTabProxyRef.current = workspaceDocs.handleOpenNewTabEntry;
+  appendBackgroundDocTabProxyRef.current = workspaceDocs.handleAppendBackgroundTabEntry;
+  getWorkspaceTabsStateProxyRef.current = workspaceDocs.getWorkspaceTabsState;
+  hasSiblingTabsProxyRef.current = () => workspaceDocs.tabsRef.current.length > 1;
+  executeCloseTabProxyRef.current = workspaceDocs.handleCloseTab;
+  markTabSavedIfRevisionProxyRef.current = workspaceDocs.markTabSavedIfRevision;
+  updateTabLinkedFileProxyRef.current = workspaceDocs.updateTabLinkedFile;
+  patchWorkspaceTabsHydratedLayersProxyRef.current = workspaceDocs.patchWorkspaceTabsHydratedLayers;
+
+  const activeLayerObj = layers.find(l => l.id === activeLayerId);
+  const selectedVectorObject =
+    (selectedVectorObjectId
+      ? activeLayerObj?.objects?.find(o => o.id === selectedVectorObjectId) || null
+      : null) ||
+    (selectedLayerIds.length <= 1 && activeLayerObj?.objects?.length === 1
+      ? activeLayerObj.objects[0]
+      : null);
+  const effectiveEditTarget: LayerEditTarget = resolveEffectiveEditTarget(
+    activeEditTarget,
+    activeLayerObj
+  );
+  const isEditingMask = effectiveEditTarget === 'mask' && Boolean(activeLayerObj?.mask);
+  const isEditingFilterMask =
+    effectiveEditTarget === 'filter-mask' && Boolean(activeLayerObj?.smartFiltersMask);
+  const isAnyMaskEditing = isEditingMask || isEditingFilterMask;
+
+  const activePanelColor =
+    (selectedVectorObject?.fill &&
+    selectedVectorObject.fill !== 'transparent' &&
+    selectedVectorObject.fill !== 'none'
+      ? selectedVectorObject.fill
+      : null) ||
+    (activeLayerObj?.type === 'adjustment' &&
+    activeLayerObj.adjustmentData?.type === 'color-fill'
+      ? activeLayerObj.adjustmentData.color
+      : null) ||
+    prefs.toolSettings.brushColor ||
+    '#90de4d';
+
+  const liquifyPreview = useLiquifyAndFilterPreview({
+    doc,
+    layers,
+    docRef,
+    layersRef,
+    activeLayerId,
+    activeLayerObj,
+    activeModalType: activeModal.type,
+    isAnyMaskEditing,
+    selectedSmartFilterId: layerOps.selectedSmartFilterId,
+    selectionStateRef: selectionAi.selectionStateRef,
+    getSelectionSurface: selectionAi.getSelectionSurface,
+    commitCurrentStateToHistory,
+    handleAddSmartFilter: layerOps.handleAddSmartFilter,
+    handleUpdateSmartFilter: layerOps.handleUpdateSmartFilter,
+    handleUpdateSpecialEffectLayer: layerOps.handleUpdateSpecialEffectLayer,
+    handleConfirmProfessionalFilter: layerOps.handleConfirmProfessionalFilter,
+  });
+  startLiquifySessionRef.current = liquifyPreview.handleStartLiquifySession;
+
+  const pluginSystem = usePluginSystem({
+    docRef,
+    layersRef,
+    activeLayerId,
+    selectionStateRef: selectionAi.selectionStateRef,
+    getSelectionSurface: selectionAi.getSelectionSurface,
+    setLayers,
+    setActiveLayerId,
+    setSelectedLayerIds,
+    setSelectedVectorObjectId,
+    setProjectStatusError,
+    setRetouchNotice,
+    recomputeTechnicalDependencies: layerOps.recomputeTechnicalDependencies,
+    openModal,
+    closeModal,
+    pushHistory,
+  });
+
+  const extraKeepSurfaceIds = React.useMemo(() => {
+    const ids = [SELECTION_SURFACE_ID];
+    for (const s of selectionAi.savedSelections) ids.push(s.surfaceId);
+    if (selectionAi.selectionClipboard?.surfaceId) ids.push(selectionAi.selectionClipboard.surfaceId);
+    if (freeTransform?.cutoutSurfaceId) ids.push(freeTransform.cutoutSurfaceId);
+    if (freeTransform?.baseSurfaceId) ids.push(freeTransform.baseSurfaceId);
+    if (freeTransform?.origLayerSurfaceId) ids.push(freeTransform.origLayerSurfaceId);
+    if (liquifyPreview.techVisualPreview?.surfaceId) {
+      ids.push(liquifyPreview.techVisualPreview.surfaceId);
+    }
+    return ids;
+  }, [
+    selectionAi.savedSelections,
+    selectionAi.selectionClipboard?.surfaceId,
+    freeTransform?.cutoutSurfaceId,
+    freeTransform?.baseSurfaceId,
+    freeTransform?.origLayerSurfaceId,
+    liquifyPreview.techVisualPreview?.surfaceId,
+  ]);
+
+  // Automatic RAM cleanup for expired undo branches while protecting all open workspace tabs
+  useEffect(() => {
+    const keepIds = collectAllOpenTabsReachableSurfaceIds(
+      workspaceDocs.tabsRef.current,
+      workspaceDocs.activeTabIdRef.current,
+      historyState,
+      layersRef.current,
+      extraKeepSurfaceIds
+    );
+    surfaceStore.pruneExcept(keepIds);
+  }, [
+    historyState,
+    extraKeepSurfaceIds,
+    workspaceDocs.tabs.length,
+    workspaceDocs.activeTabId,
+    workspaceDocs.tabsRef,
+    workspaceDocs.activeTabIdRef,
+  ]);
+
+  const actions = useAppWorkspaceActions({
+    doc,
+    docRef,
+    layersRef,
+    activeLayerId,
+    activeLayerIdRef,
+    selectedVectorObjectId,
+    activeEditTargetRef,
+    historyStateRef,
+    colorSettingsRef: prefs.colorSettingsRef,
+    isAnyMaskEditing,
+    gradientSettings: prefs.gradientSettings,
+    setDoc,
+    setLayers,
+    setActiveLayerId,
+    setSelectedLayerIds,
+    setSelectedVectorObjectId,
+    setActiveEditTarget,
+    setMaskViewMode,
+    setActiveTool: prefs.setActiveTool,
+    setFreeTransform,
+    setCropBox: prefs.setCropBox,
+    setGradientSettings: prefs.setGradientSettings,
+    setToolSettings: prefs.setToolSettings,
+    setCustomFonts,
+    setSampledColor,
+    setSampledColorDetail,
+    setCloneSourceAnchor,
+    setRetouchNotice,
+    setRendererBackend,
+    setFallbackBannerDismissed,
+    setRequestedSidebarTab,
+    handleSelectTool: prefs.handleSelectTool,
+    dispatchHistory,
+    openModal,
+    layerOps,
+    selectionAi,
+    projectLifecycle,
+    workspaceDocs,
+  });
+
+  const { shortcuts, handleSaveShortcuts } = useGlobalWorkspaceShortcuts({
+    docRef,
+    selectionStateRef: selectionAi.selectionStateRef,
+    aiDownloadPrompt: selectionAi.aiDownloadPrompt,
+    activeModal,
+    activeTool: prefs.activeTool,
+    activePenTool: prefs.activePenTool,
+    activeLayerId,
+    layers,
+    activeEditTarget,
+    maskViewMode,
+    selectedLayerIds,
+    selectedVectorObjectId,
+    freeTransform,
+    snapConfig: prefs.snapConfig,
+    closeModal,
+    openModal,
+    setMaskViewMode,
+    setToolSettings: prefs.setToolSettings,
+    setSelectionToolSettings: selectionAi.setSelectionToolSettings,
+    handleCancelAiDownload: selectionAi.handleCancelAiDownload,
+    handleUndo: actions.handleUndo,
+    handleRedo: actions.handleRedo,
+    handleStartFreeTransform: layerOps.handleStartFreeTransform,
+    handleCommitFreeTransform: layerOps.handleCommitFreeTransform,
+    handleCancelFreeTransform: layerOps.handleCancelFreeTransform,
+    handleSelectAll: selectionAi.handleSelectAll,
+    handleDeselect: selectionAi.handleDeselect,
+    handleInvertSelection: selectionAi.handleInvertSelection,
+    handleCopySelection: selectionAi.handleCopySelection,
+    handleCutSelection: selectionAi.handleCutSelection,
+    handlePasteSelection: selectionAi.handlePasteSelection,
+    handleDeleteSelectionPixels: selectionAi.handleDeleteSelectionPixels,
+    handleOpenProjectDialog: actions.handleOpenProjectShortcut,
+    handleImportMultipleFiles: projectLifecycle.handleImportMultipleFiles,
+    handleImportSvg: projectLifecycle.handleImportSvg,
+    selectionClipboardRef: selectionAi.selectionClipboardRef,
+    selectionClipboardIdRef: selectionAi.selectionClipboardIdRef,
+    handleSaveProject: projectLifecycle.handleSaveProject,
+    handleSaveProjectAs: projectLifecycle.handleSaveProjectAs,
+    handleMergeLayers: layerOps.handleMergeLayers,
+    handleCycleCompositionGuide: prefs.handleCycleCompositionGuide,
+    handleGroupSelectedLayers: layerOps.handleGroupSelectedLayers,
+    handleDuplicateSelectionOrLayer: layerOps.handleDuplicateSelectionOrLayer,
+    handleApplyFastFilter: layerOps.handleApplyFastFilter,
+    handleUpdateSnapConfig: prefs.handleUpdateSnapConfig,
+    fitDocumentToScreen,
+    handleApplyCrop: layerOps.handleApplyCrop,
+    handleCancelCrop: layerOps.handleCancelCrop,
+    handleSwapMaskColors: layerOps.handleSwapMaskColors,
+    handleResetMaskColors: layerOps.handleResetMaskColors,
+    handleDeleteVectorObject: layerOps.handleDeleteVectorObject,
+    handleDeleteSelectedLayers: layerOps.handleDeleteSelectedLayers,
+    handleSelectTool: prefs.handleSelectTool,
+    handleToggleFlipView: prefs.handleToggleFlipView,
+    handleResetViewTransform: prefs.handleResetViewTransform,
+    handleToggleMirror: prefs.handleToggleMirror,
+    onToggleClippingMask: layerOps.handleToggleClippingMask,
+  });
+
+  return (
+    <div
+      data-active-modal={activeModal.type}
+      data-active-tool={prefs.activeTool}
+      data-edit-target={effectiveEditTarget}
+      data-mask-view-mode={maskViewMode}
+      data-free-transform={freeTransform?.active ? 'active' : 'inactive'}
+      data-view-rotation={Math.round(prefs.viewRotation)}
+      data-view-flip-h={prefs.viewFlipH ? 'true' : 'false'}
+      data-has-selection={selectionAi.selectionState.hasSelection ? 'true' : 'false'}
+      data-renderer-backend={rendererBackend}
+      data-has-unsaved={historyState.hasUnsavedChanges ? 'true' : 'false'}
+      data-selection-bounds={
+        selectionAi.selectionState.bounds
+          ? `${selectionAi.selectionState.bounds.x},${selectionAi.selectionState.bounds.y},${selectionAi.selectionState.bounds.width},${selectionAi.selectionState.bounds.height}`
+          : ''
+      }
+      className="camaleon-ui-chrome flex flex-col h-screen w-screen bg-neutral-950 text-neutral-100 overflow-hidden font-sans"
+    >
+      {/* 1. Application Menu Bar */}
+      <Navbar
+        document={doc}
+        onUpdateDocumentName={actions.handleUpdateDocumentName}
+        hasUnsavedChanges={historyState.hasUnsavedChanges}
+        canUndo={selectCanUndo(historyState)}
+        canRedo={selectCanRedo(historyState)}
+        onUndo={actions.handleUndo}
+        onRedo={actions.handleRedo}
+        onFitToScreen={actions.handleFitToScreen}
+        onNewDocument={projectLifecycle.handleRequestNewDocument}
+        onOpenProjectFile={projectLifecycle.handleRequestOpenProjectFile}
+        onOpenProjectPicker={projectLifecycle.handleOpenProjectWithPicker}
+        linkedFileName={projectLifecycle.linkedFileName}
+        onSaveProject={actions.handleSaveProjectClick}
+        onSaveProjectAs={projectLifecycle.handleSaveProjectAs}
+        onSaveProjectCopy={actions.handleSaveProjectCopyClick}
+        rendererCapabilities={rendererCapabilities}
+        onImportImage={projectLifecycle.handleImportImage}
+        onImportFiles={projectLifecycle.handleImportMultipleFiles}
+        onImportSvg={projectLifecycle.handleImportSvg}
+        onOpenExportModal={actions.handleOpenExportModal}
+        onOpenPbrBatchExport={actions.handleOpenPbrBatchExportModal}
+        onOpenResearchModal={actions.handleOpenResearchModal}
+        onOpenSettingsModal={actions.handleOpenSettingsModal}
+        mirror={prefs.mirror}
+        onToggleMirror={prefs.handleToggleMirror}
+        accentColor={prefs.effectiveTheme.accentColor}
+        surfaceColor={prefs.effectiveTheme.surfaceColor}
+        onDuplicateActiveLayer={layerOps.handleDuplicateSelectionOrLayer}
+        onDeleteActiveLayer={actions.handleDeleteActiveLayerShortcut}
+        onFlipHorizontal={layerOps.handleFlipHorizontal}
+        onFlipVertical={layerOps.handleFlipVertical}
+        onOpenCurvesModal={actions.handleOpenCurvesModal}
+        onApplyFastFilter={layerOps.handleApplyFastFilter}
+        onOpenProfessionalFilter={layerOps.handleOpenProfessionalFilter}
+        onFreeTransform={layerOps.handleStartFreeTransform}
+        onOpenFontsModal={actions.handleOpenFontsModal}
+        snapConfig={prefs.snapConfig}
+        onUpdateSnapConfig={prefs.handleUpdateSnapConfig}
+        onOpenSnapSettings={actions.handleOpenSnapSettingsModal}
+        guides={doc.guides || []}
+        onAddGuide={layerOps.handleAddGuide}
+        onClearGuides={layerOps.handleClearGuides}
+        onAddAdjustmentLayer={layerOps.handleAddAdjustmentLayer}
+        onAddGradientLayer={actions.handleAddGradientLayerAction}
+        onAddEmptyLayer={layerOps.handleAddEmptyLayer}
+        onAddFolder={layerOps.handleAddFolder}
+        onOpenBrushesPanel={actions.handleOpenBrushesTab}
+        shortcuts={shortcuts}
+        hasSelection={selectionAi.selectionState.hasSelection}
+        canPaste={Boolean(selectionAi.selectionClipboard)}
+        savedSelectionsCount={selectionAi.savedSelections.length}
+        onSelectAll={selectionAi.handleSelectAll}
+        onDeselect={selectionAi.handleDeselect}
+        onInvertSelection={selectionAi.handleInvertSelection}
+        onOpenModifySelection={actions.handleOpenModifySelectionModal}
+        onSelectFromTransparency={selectionAi.handleSelectFromTransparency}
+        onOpenSaveSelection={actions.handleOpenSaveSelectionModal}
+        onOpenLoadSelection={actions.handleOpenLoadSelectionModal}
+        onCopySelection={selectionAi.handleCopySelection}
+        onCutSelection={selectionAi.handleCutSelection}
+        onPasteSelection={selectionAi.handlePasteSelection}
+        onPasteFromClipboardOrSelection={actions.handlePasteFromClipboardOrSelection}
+        onDeleteSelectionPixels={selectionAi.handleDeleteSelectionPixels}
+        viewFlipH={prefs.viewFlipH}
+        viewRotation={prefs.viewRotation}
+        onToggleFlipView={prefs.handleToggleFlipView}
+        onResetViewTransform={prefs.handleResetViewTransform}
+        onActivateAiSelect={actions.handleActivateAiSelectTool}
+        onAiDetectObjects={selectionAi.handleAiDetectObjects}
+        onAiInpaintSelection={selectionAi.handleAiInpaintSelection}
+        onApplyImageAdjustment={layerOps.handleApplyImageAdjustment}
+        onOpenImageSize={actions.handleOpenImageSizeModal}
+        onOpenCanvasSize={actions.handleOpenCanvasSizeModal}
+        onRotateDocument={layerOps.handleRotateDocument}
+        onChangeDocumentColorSpace={layerOps.handleChangeDocumentColorSpace}
+        colorSettings={prefs.colorSettings}
+        onOpenColorSettings={actions.handleOpenColorSettingsModal}
+        onOpenAssignProfile={actions.handleOpenAssignProfileModal}
+        onOpenConvertProfile={actions.handleOpenConvertProfileModal}
+        onToggleSoftProof={prefs.handleToggleSoftProof}
+        onOpenSoftProofSetup={actions.handleOpenSoftProofModal}
+        onToggleGamutWarning={prefs.handleToggleGamutWarning}
+        onToggleCompareOriginal={prefs.handleToggleCompareOriginal}
+        onToggleRawUnmanaged={prefs.handleToggleRawUnmanaged}
+        onToggleClippingMask={actions.handleToggleActiveClippingMask}
+        clippingMenuState={getClippingMenuActionState(layers, activeLayerId, selectedLayerIds)}
+        onReleaseClippingGroup={layerOps.handleReleaseClippingGroup}
+        onMergeClippingGroup={layerOps.handleMergeClippingGroup}
+        onOpenLayerStyles={actions.handleOpenActiveLayerStylesModal}
+        recentProjects={projectLifecycle.recentProjects}
+        recoveryDrafts={projectLifecycle.recoveryDrafts}
+        onOpenRecoveryDraft={projectLifecycle.handleOpenRecoveryDraftSession}
+        onDiscardDraft={projectLifecycle.handleDiscardDraftBySessionId}
+        onClearRecentProjects={projectLifecycle.handleClearRecentProjects}
+        pluginFilters={pluginSystem.registeredFilters}
+        pluginCommands={pluginSystem.registeredCommands}
+        pluginPanels={pluginSystem.registeredPanels}
+        onOpenPluginsManager={pluginSystem.openPluginsManager}
+        onRunPluginFilter={pluginSystem.openPluginFilter}
+        onRunPluginCommand={pluginSystem.runPluginCommand}
+        onOpenPluginPanel={pluginSystem.openPluginPanel}
+      />
+
+      {/* 1.5 Multi-Document Workspace Tabs */}
+      <DocumentTabsBar
+        tabs={workspaceDocs.tabs}
+        activeTabId={workspaceDocs.activeTabId}
+        activeDocName={doc.name}
+        activeDocWidth={doc.width}
+        activeDocHeight={doc.height}
+        activeHasUnsaved={historyState.hasUnsavedChanges}
+        savingProgressByTabId={projectLifecycle.savingProgressByTabId}
+        accentColor={prefs.effectiveTheme.accentColor}
+        surfaceColor={prefs.effectiveTheme.surfaceColor}
+        onSelectTab={workspaceDocs.handleSelectTab}
+        onCloseTab={actions.handleRequestCloseDocTab}
+        onNewTab={actions.handleNewTabFromBar}
+      />
+
+      {/* 2. Tool Options Bar */}
+      <ToolOptionsBar
+        activeTool={prefs.activeTool}
+        settings={prefs.toolSettings}
+        onUpdateSettings={prefs.handleUpdateToolSettingsPartial}
+        activeShape={prefs.activeShape}
+        onSelectShape={prefs.setActiveShape}
+        selectedVectorObject={selectedVectorObject}
+        onDeleteSelectedObject={actions.handleDeleteSelectedVectorObj}
+        cropBox={prefs.cropBox}
+        onUpdateCropBox={prefs.handleUpdateCropBoxPartial}
+        onApplyCrop={layerOps.handleApplyCrop}
+        onCancelCrop={layerOps.handleCancelCrop}
+        onFlipHorizontal={layerOps.handleFlipHorizontal}
+        onFlipVertical={layerOps.handleFlipVertical}
+        customFonts={customFonts}
+        onOpenFontsModal={actions.handleOpenFontsModal}
+        onInstallFontFile={actions.handleInstallFontFile}
+        activeBrushPreset={prefs.activeBrushPreset}
+        onOpenBrushesPanel={actions.handleOpenBrushesTab}
+        isEditingMask={isAnyMaskEditing}
+        maskForegroundColor={layerOps.maskForegroundColor}
+        onMaskForegroundColorChange={layerOps.handleMaskForegroundColorChange}
+        selectionSettings={selectionAi.selectionToolSettings}
+        onUpdateSelectionSettings={actions.handleUpdateSelectionSettingsPartial}
+        hasSelection={selectionAi.selectionState.hasSelection}
+        onInvertSelection={selectionAi.handleInvertSelection}
+        onDeselect={selectionAi.handleDeselect}
+        onOpenModifySelection={actions.handleOpenModifySelectionExpandModal}
+        viewRotation={prefs.viewRotation}
+        onViewRotationChange={prefs.handleViewRotationChange}
+        viewFlipH={prefs.viewFlipH}
+        onToggleFlipView={prefs.handleToggleFlipView}
+        onResetViewTransform={prefs.handleResetViewTransform}
+        onAiDetectObjects={selectionAi.handleAiDetectObjects}
+        onAiRemoveSelectedObject={selectionAi.handleAiInpaintSelection}
+        detectedObjectsCount={selectionAi.detectedObjects.length}
+        onClearDetectedObjects={actions.handleClearDetectedObjects}
+        isAiBusy={Boolean(selectionAi.aiProcessingStatus)}
+        gradientSettings={prefs.gradientSettings}
+        onUpdateGradientSettings={prefs.handleUpdateGradientSettings}
+        activeGradientLayer={activeLayerObj?.type === 'gradient' ? activeLayerObj : null}
+        onUpdateActiveGradientLayer={layerOps.handleUpdateGradientLayer}
+        onApplyGradientTool={actions.handleApplyGradientTool}
+        onResetGradientTool={actions.handleResetGradientTool}
+        gradientPresets={prefs.gradientPresets}
+        onSaveGradientPreset={prefs.handleSaveGradientPreset}
+        onRenameGradientPreset={prefs.handleRenameGradientPreset}
+        onDuplicateGradientPreset={prefs.handleDuplicateGradientPreset}
+        onDeleteGradientPreset={prefs.handleDeleteGradientPreset}
+        cloneSourceAnchor={cloneSourceAnchor}
+        onClearCloneSource={actions.handleClearCloneSource}
+        onUpdateSelectedVectorObject={actions.handleUpdateActiveVectorObject}
+        snapConfig={prefs.snapConfig}
+        onUpdateSnapConfig={prefs.handleUpdateSnapConfig}
+        onSelectTool={prefs.handleSelectTool}
+        onConvertPathToSelection={actions.handleConvertActiveVectorToSelection}
+      />
+
+      {/* 3. Main Workspace Area: Left Toolbar + Central Canvas + Right Sidebar */}
+      <div className="flex flex-1 overflow-hidden relative">
+        <Toolbar
+          activeTool={prefs.activeTool}
+          onSelectTool={prefs.handleSelectTool}
+          activeSelectionTool={selectionAi.activeSelectionTool}
+          onSelectSelectionTool={selectionAi.setActiveSelectionTool}
+          activePenTool={prefs.activePenTool}
+          onSelectPenTool={prefs.setActivePenTool}
+          activeShape={prefs.activeShape}
+          onSelectShape={prefs.setActiveShape}
+          accentColor={prefs.effectiveTheme.accentColor}
+          surfaceColor={prefs.effectiveTheme.surfaceColor}
+          shortcuts={shortcuts}
+        />
+
+        <CanvasWorkspace
+          document={doc}
+          layers={layers}
+          activeLayerId={activeLayerId}
+          activeEditTarget={effectiveEditTarget}
+          maskForegroundColor={layerOps.maskForegroundColor}
+          maskBackgroundColor={layerOps.maskBackgroundColor}
+          maskViewMode={maskViewMode}
+          onExitMaskPreview={actions.handleExitMaskPreview}
+          onCommitMaskChange={layerOps.handleCommitMaskChange}
+          onCommitFilterMaskChange={layerOps.handleCommitFilterMaskChange}
+          activeTool={prefs.activeTool}
+          onSelectTool={prefs.handleSelectTool}
+          toolSettings={prefs.toolSettings}
+          onUpdateToolSettings={prefs.handleUpdateToolSettingsPartial}
+          activeShape={prefs.activeShape}
+          generalPreferences={prefs.generalPreferences}
+          themeConfig={prefs.effectiveTheme}
+          snapConfig={prefs.snapConfig}
+          onUpdateSnapConfig={prefs.handleUpdateSnapConfig}
+          onImportImage={projectLifecycle.handleImportImage}
+          onImportFiles={projectLifecycle.handleImportMultipleFiles}
+          onCommitRasterChange={layerOps.handleCommitRasterChange}
+          onAddVectorObject={layerOps.handleAddVectorObject}
+          onUpdateVectorObject={layerOps.handleUpdateVectorObject}
+          onBatchUpdateElements={layerOps.handleBatchUpdateElements}
+          onDeleteVectorObject={layerOps.handleDeleteVectorObject}
+          selectedVectorObjectId={selectedVectorObjectId}
+          onSelectVectorObject={setSelectedVectorObjectId}
+          colorView={prefs.colorView}
+          eyedropperTarget={prefs.colorSettings.eyedropperTarget}
+          onSampleColor={actions.handleSampleCanvasColor}
+          compositeCanvasRef={compositeCanvasRef}
+          cropBox={prefs.cropBox}
+          onUpdateCropBox={prefs.handleUpdateCropBoxPartial}
+          onApplyCrop={layerOps.handleApplyCrop}
+          onCancelCrop={layerOps.handleCancelCrop}
+          mirror={prefs.mirror}
+          onUpdateMirror={prefs.handleUpdateMirrorPartial}
+          onUpdateLayer={layerOps.handleUpdateLayer}
+          freeTransform={freeTransform}
+          onUpdateFreeTransform={actions.handleUpdateFreeTransformPartial}
+          onCommitFreeTransform={layerOps.handleCommitFreeTransform}
+          onCancelFreeTransform={layerOps.handleCancelFreeTransform}
+          onStartFreeTransform={layerOps.handleStartFreeTransform}
+          onCommitHistory={commitCurrentStateToHistory}
+          onRequestRasterizeConfirm={actions.handleRequestRasterizeConfirmModal}
+          selectedLayerIds={selectedLayerIds}
+          onSelectLayers={setSelectedLayerIds}
+          onSelectLayer={layerOps.handleSelectLayer}
+          isBboxFocusStickyRef={layerOps.bboxFocusStickyRef}
+          onAltDuplicateElements={layerOps.handleAltDuplicateElements}
+          activeBrushPreset={prefs.activeBrushPreset}
+          isModalOpen={
+            isModalOpen(activeModal) ||
+            Boolean(selectionAi.aiDownloadPrompt) ||
+            Boolean(liquifyPreview.liquifySession)
+          }
+          selectionState={selectionAi.selectionState}
+          selectionToolSettings={selectionAi.selectionToolSettings}
+          selectionVersion={selectionAi.selectionVersion}
+          onCommitSelectionChange={selectionAi.handleCommitSelectionChange}
+          extraKeepSurfaceIds={extraKeepSurfaceIds}
+          viewRotation={prefs.viewRotation}
+          viewFlipH={prefs.viewFlipH}
+          onViewRotationChange={prefs.handleViewRotationChange}
+          onToggleFlipView={prefs.handleToggleFlipView}
+          onResetViewTransform={prefs.handleResetViewTransform}
+          detectedObjects={selectionAi.detectedObjects}
+          aiProcessingStatus={selectionAi.aiProcessingStatus}
+          aiNotice={selectionAi.aiNotice || retouchNotice}
+          onDismissAiNotice={actions.handleDismissAiNotice}
+          onAiSelectPrompt={selectionAi.handleAiSelectPrompt}
+          onAiSelectDetectedBox={selectionAi.handleAiSelectDetectedBox}
+          onMarqueeSelect={selectionAi.handleMarqueeSelect}
+          onMagicWandSelect={selectionAi.handleMagicWandSelect}
+          onRendererBackendChange={actions.handleRendererBackendChange}
+          gradientSettings={prefs.gradientSettings}
+          onUpdateGradientSettings={prefs.handleUpdateGradientSettings}
+          onAddGradientLayer={layerOps.handleAddGradientLayer}
+          onUpdateGradientLayer={layerOps.handleUpdateGradientLayer}
+          onApplyGradientToTargetSurface={layerOps.handleApplyGradientToTargetSurface}
+          onApplyGradientTool={actions.handleApplyGradientTool}
+          onResetGradientTool={actions.handleResetGradientTool}
+          cloneSourceAnchor={cloneSourceAnchor}
+          onChangeCloneSourceAnchor={setCloneSourceAnchor}
+          onAddGuide={layerOps.handleAddGuide}
+          onUpdateGuide={layerOps.handleUpdateGuide}
+          onRemoveGuide={layerOps.handleRemoveGuide}
+          onNotifyRetouch={actions.handleNotifyRetouch}
+          externalLayerOverrides={liquifyPreview.externalLayerOverrides}
+          externalLayerOverridesVersion={liquifyPreview.externalLayerOverridesVersion}
+          activeMotionBlurOverlay={liquifyPreview.activeMotionBlurOverlay}
+          activeCreativeOverlay={liquifyPreview.activeCreativeOverlay}
+          activeLiquifySession={liquifyPreview.liquifySession}
+          onLiquifyStrokeStart={liquifyPreview.handleLiquifyStrokeStart}
+          onLiquifyDab={liquifyPreview.handleLiquifyDab}
+          onLiquifyStrokeEnd={liquifyPreview.handleLiquifyStrokeEnd}
+          onLiquifyChangeTool={liquifyPreview.handleLiquifyChangeTool}
+          onLiquifyUpdateBrush={liquifyPreview.handleLiquifyUpdateBrush}
+          onLiquifyUpdateData={liquifyPreview.handleLiquifyUpdateData}
+          onLiquifyToggleMeshGrid={liquifyPreview.handleLiquifyToggleMeshGrid}
+          onLiquifyToggleCompare={liquifyPreview.handleLiquifyToggleCompare}
+          onLiquifyUndoStroke={liquifyPreview.handleLiquifyUndoStroke}
+          onLiquifyResetDistortion={liquifyPreview.handleLiquifyResetDistortion}
+          onLiquifyClearFreeze={liquifyPreview.handleLiquifyClearFreeze}
+          onLiquifyApply={liquifyPreview.handleLiquifyApply}
+          onLiquifyCancel={liquifyPreview.handleLiquifyCancel}
+          onUndo={actions.handleUndo}
+          onWebGLContextLostChange={setWebglContextLost}
+        />
+
+        {webglContextLost && (
+          <div
+            role="status"
+            data-testid="webgl-context-lost-banner"
+            className="absolute top-9 left-1/2 -translate-x-1/2 z-[65] max-w-md bg-amber-950/95 border border-amber-500/70 text-amber-100 px-3.5 py-2 rounded-lg shadow-xl flex items-center gap-2.5 text-[11px] backdrop-blur-sm"
+          >
+            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 animate-pulse" />
+            <span>
+              Contexto GPU pausado por el navegador. Restaurando texturas automáticamente…
+            </span>
+          </div>
+        )}
+
+        {rendererCapabilities.isFallback && !fallbackBannerDismissed && (
+          <div
+            role="status"
+            data-testid="webgl2-fallback-banner"
+            className="absolute top-9 left-1/2 -translate-x-1/2 z-[60] max-w-xl w-[calc(100%-6rem)] bg-amber-950/95 border border-amber-500/60 text-amber-100 px-3.5 py-2 rounded-lg shadow-xl flex items-start gap-2.5 text-[11px] backdrop-blur-sm"
+          >
+            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <div className="flex-1 leading-snug">
+              <p className="font-semibold text-amber-200">
+                Modo de compatibilidad Canvas 2D activo
+              </p>
+              <p className="text-amber-100/90 mt-0.5">
+                {rendererCapabilities.limitationSummary}{' '}
+                {rendererCapabilities.supportedSummary}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFallbackBannerDismissed(true)}
+              aria-label="Cerrar aviso de compatibilidad"
+              className="p-1 text-amber-300 hover:text-white hover:bg-amber-900/60 rounded transition shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        <RightSidebar
+          layers={layers}
+          activeLayerId={activeLayerId}
+          activeEditTarget={effectiveEditTarget}
+          maskViewMode={maskViewMode}
+          hasCopiedMask={Boolean(layerOps.copiedMask)}
+          hasSelection={selectionAi.selectionState.hasSelection}
+          maskForegroundColor={layerOps.maskForegroundColor}
+          maskBackgroundColor={layerOps.maskBackgroundColor}
+          onMaskForegroundColorChange={layerOps.handleMaskForegroundColorChange}
+          onMaskBackgroundColorChange={layerOps.handleMaskBackgroundColorChange}
+          onSwapMaskColors={layerOps.handleSwapMaskColors}
+          onResetMaskColors={layerOps.handleResetMaskColors}
+          selectedLayerIds={selectedLayerIds}
+          currentColor={activePanelColor}
+          onColorChange={layerOps.handleGlobalColorChange}
+          palettes={prefs.customPalettes}
+          onOpenPaletteCustomizer={actions.handleOpenPaletteCustomizerModal}
+          onSelectLayer={layerOps.handleSelectLayer}
+          onAddLayer={layerOps.handleAddLayer}
+          onAddEmptyLayer={layerOps.handleAddEmptyLayer}
+          onAddFolder={layerOps.handleAddFolder}
+          onDeleteLayer={layerOps.handleDeleteLayer}
+          onDuplicateLayer={layerOps.handleDuplicateLayer}
+          onToggleVisibility={layerOps.handleToggleVisibility}
+          onToggleLock={layerOps.handleToggleLock}
+          onUpdateLayer={layerOps.handleUpdateLayer}
+          onMoveLayer={layerOps.handleMoveLayer}
+          onSetLayerParent={layerOps.handleSetLayerParent}
+          onReorderLayers={layerOps.handleReorderLayers}
+          onDuplicateAndReorderLayers={layerOps.handleDuplicateAndReorderLayers}
+          onExtractLayersFromFolder={layerOps.handleExtractLayersFromFolder}
+          onRasterizeLayer={layerOps.handleRasterizeLayer}
+          onConvertToSmartObject={layerOps.handleConvertToSmartObject}
+          onUnpackSmartObject={layerOps.handleUnpackSmartObject}
+          onMergeLayers={layerOps.handleMergeLayers}
+          onGroupSelectedLayers={layerOps.handleGroupSelectedLayers}
+          onDeleteSelectedLayers={layerOps.handleDeleteSelectedLayers}
+          onDuplicateSelectedLayers={layerOps.handleDuplicateSelectedLayers}
+          onAddAdjustmentLayer={layerOps.handleAddAdjustmentLayer}
+          onAddLayerMask={layerOps.handleAddLayerMask}
+          onDeleteLayerMask={layerOps.handleDeleteLayerMask}
+          onUpdateLayerMask={layerOps.handleUpdateLayerMask}
+          onToggleMaskLink={layerOps.handleToggleMaskLink}
+          onToggleMaskEnabled={layerOps.handleToggleMaskEnabled}
+          onInvertLayerMask={layerOps.handleInvertLayerMask}
+          onResetLayerMask={layerOps.handleResetLayerMask}
+          onCopyMask={layerOps.handleCopyMask}
+          onPasteMask={layerOps.handlePasteMask}
+          onCopyMaskToLayer={layerOps.handleCopyMaskToLayer}
+          onToggleMaskPreview={layerOps.handleToggleMaskPreview}
+          onRequestApplyMask={layerOps.handleRequestApplyMask}
+          selectedVectorObject={selectedVectorObject}
+          onUpdateVectorObject={actions.handleUpdateActiveVectorObject}
+          onApplyAdjustments={layerOps.handleApplyAdjustments}
+          onOpenCurvesModal={actions.handleOpenCurvesModal}
+          history={historyState.entries}
+          currentHistoryIndex={historyState.index}
+          onJumpToHistoryStep={actions.handleJumpToHistory}
+          customFonts={customFonts}
+          onOpenFontsModal={actions.handleOpenFontsModal}
+          maxHistorySteps={historyState.maxSteps}
+          onCommitHistory={commitCurrentStateToHistory}
+          brushPresets={prefs.allBrushPresets}
+          activeBrushId={prefs.toolSettings.activeBrushId}
+          onSelectBrush={prefs.handleSelectBrushPreset}
+          onAddCustomBrushes={prefs.handleAddCustomBrushes}
+          onDeleteCustomBrush={prefs.handleDeleteCustomBrush}
+          requestedTopTab={requestedSidebarTab}
+          onClearRequestedTopTab={actions.handleClearRequestedSidebarTab}
+          rendererCapabilities={rendererCapabilities}
+          selectedSmartFilterId={layerOps.selectedSmartFilterId}
+          onSelectSmartFilter={layerOps.handleSelectSmartFilter}
+          onAddSmartFilter={layerOps.handleAddSmartFilter}
+          smartFilterCompareOriginal={liquifyPreview.smartFilterCompareOriginal}
+          onCompareSmartFilterOriginal={liquifyPreview.setSmartFilterCompareOriginal}
+          onOpenLiquifyWorkspace={liquifyPreview.handleOpenLiquifyWorkspaceFromPanel}
+          onUpdateSmartFilter={layerOps.handleUpdateSmartFilter}
+          onRemoveSmartFilter={layerOps.handleRemoveSmartFilter}
+          onClearAllSmartFilters={layerOps.handleClearAllSmartFilters}
+          onDuplicateSmartFilter={layerOps.handleDuplicateSmartFilter}
+          onCopySmartFilterToLayer={layerOps.handleCopySmartFilterToLayer}
+          onReorderSmartFilters={layerOps.handleReorderSmartFilters}
+          onToggleAllSmartFilters={layerOps.handleToggleAllSmartFilters}
+          onToggleSmartFiltersCollapsed={layerOps.handleToggleSmartFiltersCollapsed}
+          onAddFilterMask={layerOps.handleAddFilterMask}
+          onUpdateFilterMask={layerOps.handleUpdateFilterMask}
+          onToggleFilterMaskLink={layerOps.handleToggleFilterMaskLink}
+          onToggleFilterMaskEnabled={layerOps.handleToggleFilterMaskEnabled}
+          onInvertFilterMask={layerOps.handleInvertFilterMask}
+          onResetFilterMask={layerOps.handleResetFilterMask}
+          onCopyFilterMask={layerOps.handleCopyFilterMask}
+          onPasteFilterMask={layerOps.handlePasteFilterMask}
+          onDeleteFilterMask={layerOps.handleDeleteFilterMask}
+          onToggleFilterMaskPreview={layerOps.handleToggleFilterMaskPreview}
+          onOpenEditSmartObject={layerOps.handleOpenEditSmartObject}
+          onSelectPixelsFromThumbnail={selectionAi.handleSelectPixelsFromThumbnail}
+          docWidth={doc.width}
+          docHeight={doc.height}
+          gradientPresets={prefs.gradientPresets}
+          onAddGradientLayer={actions.handleAddGradientLayerAction}
+          onUpdateGradientLayer={layerOps.handleUpdateGradientLayer}
+          onSaveGradientPreset={prefs.handleSaveGradientPreset}
+          onRenameGradientPreset={prefs.handleRenameGradientPreset}
+          onDuplicateGradientPreset={prefs.handleDuplicateGradientPreset}
+          onDeleteGradientPreset={prefs.handleDeleteGradientPreset}
+          onOpenGradientEditor={actions.handleOpenGradientEditor}
+          doc={doc}
+          colorSettings={prefs.colorSettings}
+          sampledColorDetail={sampledColorDetail}
+          onChangeEyedropperTarget={prefs.handleChangeEyedropperTarget}
+          onOpenColorSettings={actions.handleOpenColorSettingsModal}
+          onOpenAssignProfile={actions.handleOpenAssignProfileModal}
+          onOpenConvertProfile={actions.handleOpenConvertProfileModal}
+          onConvertActiveLayerToWorking={actions.handleConvertActiveLayerToWorking}
+          hasCopiedLayerStyle={layerOps.hasCopiedLayerStyle}
+          onToggleClippingMask={layerOps.handleToggleClippingMask}
+          onReleaseClippingGroup={layerOps.handleReleaseClippingGroup}
+          onDuplicateClippingSet={layerOps.handleDuplicateClippingSet}
+          onMergeClippingGroup={layerOps.handleMergeClippingGroup}
+          onOpenLayerStyles={actions.handleOpenLayerStylesModal}
+          onCopyLayerStyle={layerOps.handleCopyLayerStyle}
+          onPasteLayerStyle={layerOps.handlePasteLayerStyle}
+          onClearLayerStyles={layerOps.handleClearLayerStyles}
+          onUpdateTechnicalLayer={layerOps.handleUpdateTechnicalLayer}
+          onForceRecomputeTechnicalLayer={layerOps.handleForceRecomputeTechnicalLayer}
+          onUpdateSpecialEffectLayer={layerOps.handleUpdateSpecialEffectLayer}
+          onLocateBrightestFlare={liquifyPreview.handleLocateBrightestFlare}
+          onSelectTool={prefs.handleSelectTool}
+          activeTool={prefs.activeTool}
+          onConvertPathToSelection={selectionAi.handleConvertPathToSelection}
+        />
+      </div>
+
+      {/* 4. Bottom Status Bar */}
+      <StatusBar
+        document={doc}
+        activeTool={prefs.activeTool}
+        sampledColor={sampledColor}
+        colorSettings={prefs.colorSettings}
+        onOpenColorSettings={actions.handleOpenColorSettingsModal}
+        shortcuts={shortcuts}
+      />
+
+      {/* Modals (Mutually Exclusive Modal State Machine, lazy-loaded on demand) */}
+      <AppWorkspaceModals
+        activeModal={activeModal}
+        doc={doc}
+        docRef={docRef}
+        setDoc={setDoc}
+        layers={layers}
+        activeLayerId={activeLayerId}
+        activeLayerObj={activeLayerObj}
+        selectedVectorObjectId={selectedVectorObjectId}
+        customFonts={customFonts}
+        setCustomFonts={setCustomFonts}
+        setToolSettings={prefs.setToolSettings}
+        colorSettings={prefs.colorSettings}
+        updateColorSettings={prefs.updateColorSettings}
+        shortcuts={shortcuts}
+        onSaveShortcuts={handleSaveShortcuts}
+        maxHistorySteps={historyState.maxSteps}
+        onUpdateMaxHistorySteps={handleUpdateMaxHistorySteps}
+        generalPreferences={prefs.generalPreferences}
+        onSavePreferences={prefs.handleSavePreferences}
+        themeConfig={prefs.themeConfig}
+        setThemePreview={prefs.setThemePreview}
+        onSaveTheme={prefs.handleSaveTheme}
+        snapConfig={prefs.snapConfig}
+        onSaveSnapConfig={prefs.handleSaveSnapConfig}
+        customPalettes={prefs.customPalettes}
+        activePanelColor={activePanelColor}
+        onSavePalettes={prefs.handleSavePalettes}
+        openModal={openModal}
+        closeModal={closeModal}
+        openPbrBatchExportModal={actions.handleOpenPbrBatchExportModal}
+        layerOps={layerOps}
+        selectionAi={selectionAi}
+        projectLifecycle={projectLifecycle}
+        filterModalPreview={liquifyPreview.filterModalPreview}
+        setFilterModalPreview={liquifyPreview.setFilterModalPreview}
+        onFilterModalPreviewChange={liquifyPreview.handleFilterModalPreviewChange}
+        onLocateBrightestFlare={liquifyPreview.handleLocateBrightestFlare}
+        onPreviewLayerStyles={actions.handlePreviewLayerStyles}
+        onCommitLayerStyles={actions.handleCommitLayerStyles}
+        pluginSystem={pluginSystem}
+      />
+
+      {projectLifecycle.saveNotice && (
+        <div
+          role="status"
+          data-testid="save-in-progress-toast"
+          className="fixed bottom-10 left-1/2 -translate-x-1/2 z-[125] pointer-events-none bg-neutral-900/95 border border-amber-500/70 text-amber-100 px-4 py-2 rounded-lg shadow-xl flex items-center gap-2 text-xs font-medium backdrop-blur-sm"
+        >
+          <span>{projectLifecycle.saveNotice}</span>
+        </div>
+      )}
+
+      {projectStatusError && (
+        <div
+          role="alert"
+          data-testid="project-error-toast"
+          className="fixed bottom-9 left-1/2 -translate-x-1/2 z-[120] max-w-md bg-[#231a1a] border border-red-500/70 text-red-100 px-4 py-2.5 rounded-lg shadow-xl flex items-center gap-3 text-xs"
+        >
+          <span className="flex-1">{projectStatusError}</span>
+          <button
+            type="button"
+            onClick={() => setProjectStatusError(null)}
+            aria-label="Cerrar error de proyecto"
+            className="text-red-300 hover:text-white px-1.5 py-0.5 rounded border border-red-500/40 text-[11px]"
+          >
+            Cerrar
+          </button>
+        </div>
+      )}
+      <OfflineIndicator />
+    </div>
+  );
+}

@@ -1,0 +1,142 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { DocumentSettings, Layer } from '../types/editor';
+
+export const SELECTION_SURFACE_ID = 'surf_selection_active';
+
+export const INITIAL_DOC: DocumentSettings = {
+  id: 'doc_init',
+  name: 'Proyecto Camaleon',
+  mode: 'hybrid',
+  width: 1440,
+  height: 900,
+  unit: 'px',
+  dpi: 150,
+  backgroundColor: 'transparent',
+  colorSpace: 'srgb',
+  workingProfile: 'srgb',
+  blendColorPolicy: 'srgb-companded',
+};
+
+// Initial starter layers: each shape, text, or vector has its own individual layer
+export const createInitialLayers = (): Layer[] => [
+  {
+    id: 'layer_bg',
+    name: 'Color uniforme (Fondo)',
+    type: 'adjustment',
+    adjustmentData: {
+      type: 'color-fill',
+      color: '#ffffff',
+    },
+    visible: true,
+    locked: false,
+    opacity: 1,
+    blendMode: 'normal',
+    x: 0,
+    y: 0,
+  },
+  {
+    id: 'group_ilustracion',
+    name: 'Grupo Ilustración',
+    type: 'group',
+    visible: true,
+    locked: false,
+    opacity: 1,
+    blendMode: 'normal',
+    x: 0,
+    y: 0,
+    collapsed: false,
+  },
+  {
+    id: 'layer_star',
+    name: 'Estrella',
+    type: 'shape',
+    parentId: 'group_ilustracion',
+    visible: true,
+    locked: false,
+    opacity: 1,
+    blendMode: 'normal',
+    x: 0,
+    y: 0,
+    objects: [
+      {
+        id: 'init_star',
+        type: 'shape',
+        shapeType: 'star',
+        x: 180,
+        y: 200,
+        width: 220,
+        height: 220,
+        rotation: 15,
+        fill: '#90de4d',
+        stroke: '#5a9c27',
+        strokeWidth: 3,
+        opacity: 0.9,
+        sides: 5,
+      },
+    ],
+  },
+  {
+    id: 'layer_rect',
+    name: 'Rectángulo',
+    type: 'shape',
+    parentId: 'group_ilustracion',
+    visible: true,
+    locked: false,
+    opacity: 1,
+    blendMode: 'normal',
+    x: 0,
+    y: 0,
+    objects: [
+      {
+        id: 'init_rect',
+        type: 'shape',
+        shapeType: 'rect',
+        x: 480,
+        y: 240,
+        width: 320,
+        height: 180,
+        rotation: -5,
+        fill: '#3b82f6',
+        stroke: '#1d4ed8',
+        strokeWidth: 2,
+        opacity: 0.85,
+      },
+    ],
+  },
+  {
+    id: 'layer_txt',
+    name: 'Texto: Camaleon Studio',
+    type: 'text',
+    parentId: 'group_ilustracion',
+    visible: true,
+    locked: false,
+    opacity: 1,
+    blendMode: 'normal',
+    x: 0,
+    y: 0,
+    objects: [
+      {
+        id: 'init_txt',
+        type: 'text',
+        text: 'Camaleon Studio',
+        x: 200,
+        y: 520,
+        width: 400,
+        height: 60,
+        rotation: 0,
+        fill: '#1e293b',
+        stroke: 'none',
+        strokeWidth: 0,
+        opacity: 1,
+        fontSize: 48,
+        fontFamily: 'Inter, sans-serif',
+        fontWeight: 'bold',
+        textAlign: 'left',
+      },
+    ],
+  },
+];
