@@ -15,8 +15,6 @@ import {
   Download,
   Undo2,
   Redo2,
-  ZoomIn,
-  ZoomOut,
   Maximize2,
   Sparkles,
   Settings,
@@ -79,7 +77,7 @@ import {
   getRendererCapabilities,
   RendererCapabilities,
 } from '../engine/rendererCapabilities';
-import { requestExternalZoom, useEditorUiSelector } from '../state/editorUiStore';
+import { requestExternalZoom } from '../state/editorUiStore';
 import { PWAInstallButton } from './PWAStatusControls';
 import type { RecentProjectEntry } from '../utils/recentProjects';
 import type { RecoverySessionSummary } from '../utils/projectRecovery';
@@ -89,32 +87,6 @@ import type {
   RegisteredPluginFilterItem,
   RegisteredPluginPanelItem,
 } from '../plugins/types';
-
-const NavbarZoomControls: React.FC = () => {
-  const liveZoom = useEditorUiSelector(s => s.viewport.zoom);
-  const currentZoom = Number.isFinite(liveZoom) && liveZoom > 0 ? liveZoom : 0.75;
-  return (
-    <div className="hidden md:flex items-center bg-neutral-900 border border-neutral-800 rounded px-1.5 py-0.5">
-      <button
-        onClick={() => requestExternalZoom(Math.max(0.1, currentZoom - 0.15))}
-        aria-label="Reducir zoom"
-        className="p-1 text-neutral-400 hover:text-white transition"
-      >
-        <ZoomOut className="w-3 h-3" />
-      </button>
-      <span className="text-[11px] font-mono px-1.5 min-w-[38px] text-center text-neutral-300">
-        {Math.round(currentZoom * 100)}%
-      </span>
-      <button
-        onClick={() => requestExternalZoom(Math.min(5, currentZoom + 0.15))}
-        aria-label="Aumentar zoom"
-        className="p-1 text-neutral-400 hover:text-white transition"
-      >
-        <ZoomIn className="w-3 h-3" />
-      </button>
-    </div>
-  );
-};
 
 interface NavbarProps {
   document: DocumentSettings;
@@ -2834,8 +2806,37 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
           <span className="hidden sm:inline">Espejo</span>
         </button>
 
-        {/* Zoom controls */}
-        <NavbarZoomControls />
+        {/* Ko-fi Donate Button */}
+        <a
+          href="https://ko-fi.com/T3S02CFG1E"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="header-donate-btn"
+          title="Apoyar a Camaleon Studio en Ko-fi"
+          aria-label="Donar en Ko-fi"
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#f20000] hover:bg-[#d60000] active:brightness-90 text-white font-bold text-xs transition shadow-sm shrink-0"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="w-3.5 h-3.5 shrink-0"
+            fill="none"
+          >
+            <path
+              d="M4 7.5A1.5 1.5 0 0 1 5.5 6h10.75a1.5 1.5 0 0 1 1.5 1.5v1.25h.75a3.25 3.25 0 0 1 0 6.5h-.92A5.5 5.5 0 0 1 12.25 19H9.5A5.5 5.5 0 0 1 4 13.5v-6Z"
+              fill="currentColor"
+            />
+            <path
+              d="M17.75 10.5v3h.75a1.5 1.5 0 0 0 0-3h-.75Z"
+              fill="#f20000"
+            />
+            <path
+              d="M10.88 15.1c-1.52-1.15-2.63-2.16-2.63-3.35 0-.86.67-1.5 1.48-1.5.5 0 .92.25 1.15.63.23-.38.65-.63 1.15-.63.81 0 1.47.64 1.47 1.5 0 1.19-1.1 2.2-2.62 3.35Z"
+              fill="#f20000"
+            />
+          </svg>
+          <span>Donar</span>
+        </a>
 
         {/* PWA Install button (visible when browser reports installable or iOS) */}
         <PWAInstallButton accentColor={accentColor} />

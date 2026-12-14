@@ -1,5 +1,7 @@
 # Camaleon Studio
 
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/T3S02CFG1E)
+
 Editor gráfico profesional en el navegador construido con **React**, **TypeScript**, **Tailwind CSS** y un compositor **WebGL 2 por tiles** (con respaldo automático en Canvas 2D), diseñado para edición no destructiva rasterizada, vectorial, de materiales PBR, IA local y un ecosistema extensible mediante **Plugins SDK v2**.
 
 ## Características principales
