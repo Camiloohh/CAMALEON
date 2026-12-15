@@ -4,6 +4,7 @@
  * painting, dirty-tracking, and snapshotting only modified 256x256 blocks.
  */
 
+import type { TechnicalMapChange } from '../pbr/technicalMapStore';
 import { decompressTileRgba } from './tileDeltaCompression';
 
 export const TILE_SIZE = 256;
@@ -48,6 +49,8 @@ export interface TileRectIntersection extends TileCoords {
 }
 
 export interface TileSurfaceDelta {
+  /** Native PBR changes associated with this preview edit, retained during tile compression. */
+  technicalMaps?: TechnicalMapChange[];
   surfaceId: string;
   prevDefaultFill: RgbaTuple;
   nextDefaultFill: RgbaTuple;
@@ -93,6 +96,7 @@ interface ThresholdBoundsState {
 
 export class TiledSurface {
   public readonly id: string;
+  public expansionOffset?: { x: number; y: number };
   public readonly width: number;
   public readonly height: number;
   public readonly cols: number;
@@ -860,6 +864,7 @@ export class TiledSurface {
     const safePadL = Math.max(0, Math.round(padLeftTiles));
     const safePadT = Math.max(0, Math.round(padTopTiles));
     const copy = new TiledSurface(newId, newWidth, newHeight, this.defaultFill, this.channels);
+    copy.expansionOffset = { x: safePadL * TILE_SIZE, y: safePadT * TILE_SIZE };
     const ch = this.channels;
 
     for (const [key, buf] of this.tiles.entries()) {

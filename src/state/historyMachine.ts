@@ -1,5 +1,6 @@
 import { DocumentSettings, Layer, SerializedSelectionSnapshot, VectorObject } from '../types/editor';
 import { HistoryEntry } from '../components/RightPanel/HistoryPanel';
+import { technicalMapStore } from '../pbr/technicalMapStore';
 import { TileSurfaceDelta } from '../engine/TiledSurface';
 import { SurfaceStore } from '../engine/SurfaceStore';
 import { cloneLayerStyles } from '../utils/layerStyles';
@@ -395,6 +396,9 @@ export function applyHistoryTileTransition(
       for (let j = stepDeltas.length - 1; j >= 0; j--) {
         const d = stepDeltas[j];
         store.get(d.surfaceId)?.applyDeltaBackward(d);
+        for (const change of d.technicalMaps?.slice().reverse() ?? []) {
+          technicalMapStore.replay(change, 'before');
+        }
       }
     }
   } else {
@@ -404,6 +408,7 @@ export function applyHistoryTileTransition(
       for (let j = 0; j < stepDeltas.length; j++) {
         const d = stepDeltas[j];
         store.get(d.surfaceId)?.applyDeltaForward(d);
+        for (const change of d.technicalMaps ?? []) technicalMapStore.replay(change, 'after');
       }
     }
   }
@@ -444,10 +449,24 @@ export function computeSnapshotDeltaMemoryBytes(
   stack: HistorySnapshot[]
 ): number {
   const seenUncompressed = new Set<Uint8ClampedArray>();
+  const seenNative = new Set<Uint16Array>();
   let bytes = 0;
   for (const snap of stack) {
     if (!snap.deltas) continue;
     for (const d of snap.deltas) {
+      for (const change of d.technicalMaps ?? []) {
+        if (change.kind === 'samples') {
+          for (const tile of change.tiles) {
+            bytes += tile.indices.byteLength + tile.before.byteLength + tile.after.byteLength;
+          }
+        } else {
+          for (const data of [change.before?.u16, change.after?.u16]) {
+            if (!data || seenNative.has(data)) continue;
+            seenNative.add(data);
+            bytes += data.byteLength;
+          }
+        }
+      }
       for (const [, b] of d.beforeTiles) {
         if (b && !seenUncompressed.has(b)) {
           seenUncompressed.add(b);

@@ -7,6 +7,7 @@ import {
   computePdfPrintPageLayout,
   exportCamaleonToPdfBlob,
   isLayerEligibleForPdfVector,
+  planHybridPdf,
   rgbToNormalizedCmyk,
 } from './pdfExporter';
 
@@ -158,4 +159,66 @@ test('exportCamaleonToPdfBlob hybrid vector+text emits real vector/text PDF oper
   assert.ok(decodedText.includes('Camaleon Print Ready'));
   // DeviceCMYK operator 'k' emitted when cmykColorMode is enabled
   assert.ok(/\sk(\r?\n|\s)/.test(decodedText));
+});
+
+const group: Layer = {
+  id: 'outer', name: 'Folder', type: 'group', visible: true, locked: false,
+  opacity: 1, blendMode: 'normal', x: 0, y: 0,
+};
+const inner: Layer = { ...group, id: 'inner', parentId: group.id };
+function textLayer(id: string, parentId?: string): Layer {
+  return {
+    ...group, id, parentId, type: 'text', objects: [{
+      id: id + '_object', type: 'text', text: id, x: 10, y: 20, width: 200, height: 40,
+      fontSize: 16, fill: '#111111', rotation: 0, opacity: 1, stroke: 'none', strokeWidth: 0,
+    }],
+  };
+}
+
+test('hybrid PDF text streams exclude hidden or transparent ancestors and hidden clipping bases', async () => {
+  const content = textLayer('HIDDEN', inner.id);
+  for (const root of [{ ...group, visible: false }, { ...group, opacity: 0 }]) {
+    const result = await exportCamaleonToPdfBlob(sampleDoc, [
+      root, inner, content, { ...textLayer('BASE'), visible: false },
+      { ...textLayer('CLIPPED'), clippingMask: true }, textLayer('VISIBLE'),
+    ], new SurfaceStore());
+    const decoded = decodePdfStreams(new Uint8Array(await result.blob.arrayBuffer()));
+    assert.match(decoded, /VISIBLE/);
+    assert.doesNotMatch(decoded, /HIDDEN|CLIPPED|BASE/);
+    assert.equal(result.vectorLayersEmitted, 1);
+    assert.equal(result.rasterBatchesEmitted, 0);
+  }
+});
+
+test('hybrid PDF preserves simple nested vectors and roots detached raster leaves', () => {
+  const leaf = textLayer('nested', inner.id);
+  const bitmap: Layer = { ...group, type: 'raster', id: 'bitmap', parentId: inner.id };
+  const batches = planHybridPdf([group, inner, leaf, bitmap], true);
+  assert.deepEqual(batches, [
+    { kind: 'vector', layer: leaf },
+    { kind: 'raster', layers: [{ ...bitmap, parentId: null }], backdrop: false },
+  ]);
+  assert.equal(bitmap.parentId, inner.id);
+});
+
+test('hybrid PDF keeps groups, masks, clipping and underlying blend inputs in the compositor', () => {
+  const title = textLayer('top');
+  const leaf = textLayer('inside', inner.id);
+  const base = textLayer('bottom');
+  const mask = {
+    id: 'mask', enabled: true, linked: true, imageDataUrl: '', density: 100,
+    feather: 0, x: 0, y: 0, width: 600, height: 900,
+  };
+  for (const folder of [{ ...group, opacity: 0.5 }, { ...group, mask }]) {
+    const tree = [folder, inner, leaf];
+    assert.deepEqual(planHybridPdf([...tree, title], true), [
+      { kind: 'raster', layers: tree, backdrop: false }, { kind: 'vector', layer: title },
+    ]);
+  }
+  const clipped = [base, { ...group, clippingMask: true }, inner, leaf];
+  assert.deepEqual(planHybridPdf(clipped, true), [{ kind: 'raster', layers: clipped, backdrop: false }]);
+  const blend = [base, { ...group, blendMode: 'multiply' as const }, inner, leaf];
+  assert.deepEqual(planHybridPdf([...blend, title], true), [
+    { kind: 'raster', layers: blend, backdrop: true }, { kind: 'vector', layer: title },
+  ]);
 });

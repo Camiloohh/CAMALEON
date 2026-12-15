@@ -332,7 +332,8 @@ export const brushAndPaintToolHandler: CanvasToolHandler = {
       expandCounterRef.current += 1;
       const layerExpId = `layer_${activeLayer.id}_exp_${Date.now()}_${expandCounterRef.current}`;
       const expanded =
-        prepareScaledSurfaceForPaint({
+        // Keep the native sampling grid for technical maps, even on scaled layers.
+        (!activeLayer.technicalMapMeta && prepareScaledSurfaceForPaint({
           surface: surf,
           newSurfaceId: layerExpId,
           docWidth: document.width,
@@ -340,7 +341,7 @@ export const brushAndPaintToolHandler: CanvasToolHandler = {
           pointerDocPt: coords,
           pointerMarginPx: Math.max(64, Math.ceil(toolSettings.brushSize)),
           layerRect: effLayerRect,
-        }) ||
+        })) ||
         expandSurfaceToCoverDocAndPoint({
           surface: surf,
           newSurfaceId: layerExpId,
@@ -535,7 +536,8 @@ export const brushAndPaintToolHandler: CanvasToolHandler = {
       expandCounterRef.current += 1;
       const layerExpId = `layer_${activeLayer.id}_exp_${Date.now()}_${expandCounterRef.current}`;
       const expanded =
-        prepareScaledSurfaceForPaint({
+        // Keep the native sampling grid for technical maps, even on scaled layers.
+        (!activeLayer.technicalMapMeta && prepareScaledSurfaceForPaint({
           surface: surf,
           newSurfaceId: layerExpId,
           docWidth: document.width,
@@ -543,7 +545,7 @@ export const brushAndPaintToolHandler: CanvasToolHandler = {
           pointerDocPt: coords,
           pointerMarginPx: Math.max(64, Math.ceil(toolSettings.brushSize)),
           layerRect: effLayerRect,
-        }) ||
+        })) ||
         expandSurfaceToCoverDocAndPoint({
           surface: surf,
           newSurfaceId: layerExpId,

@@ -19,6 +19,7 @@ import {
   resolveRectCornerRadii,
   resolveShapeVertexRadii,
 } from './shapeGeometry';
+import { isLayerEffectivelyVisible } from './layerVisibility';
 import { hasAnyLayerStyleConfigured } from './layerStyles';
 import { isDocumentBackgroundFillLayer, getEffectiveDocumentBackgroundColor } from './svgExporter';
 
@@ -188,7 +189,7 @@ function applyPdfTextColor(pdf: jsPDF, hex: string, _useCmyk: boolean): void {
 }
 
 export function isLayerEligibleForPdfVector(layer: Layer): boolean {
-  if (!layer.visible) return false;
+  if (!layer.visible || layer.opacity <= 0) return false;
   if (layer.type !== 'vector' && layer.type !== 'text' && layer.type !== 'shape') return false;
   if (layer.blendMode !== 'normal') return false;
   if (layer.mask || layer.clippingMask || layer.svgDataUrl) return false;
@@ -678,6 +679,89 @@ export function drawPdfCropMarks(pdf: jsPDF, layout: PdfPrintPageLayout): void {
   pdf.restoreGraphicsState();
 }
 
+type PdfBatch =
+  | { kind: 'vector'; layer: Layer }
+  | { kind: 'raster'; layers: Layer[]; backdrop: boolean };
+
+function needsBackdrop(layer: Layer): boolean {
+  return layer.blendMode !== 'normal' ||
+    (layer.type === 'adjustment' && layer.adjustmentData?.type !== 'color-fill') ||
+    Boolean(layer.smartFilters?.some(f => f.enabled && f.data.type === 'glassmorphism'));
+}
+
+function needsGroupCompositing(layer: Layer): boolean {
+  if (layer.clippingMask || needsBackdrop(layer)) return true;
+  return layer.type === 'group' && (
+    layer.opacity !== 1 || Boolean(layer.mask?.enabled) ||
+    hasAnyLayerStyleConfigured(layer.layerStyles) ||
+    Boolean(layer.smartFilters?.some(f => f.enabled))
+  );
+}
+
+/** Keep groups and clipping stacks together until we know they can be flattened. */
+export function planHybridPdf(layers: Layer[], includeBackground: boolean): PdfBatch[] {
+  const byId = new Map(layers.map(layer => [layer.id, layer]));
+  const siblings = new Map<string | null, Layer[]>();
+  for (const layer of layers) {
+    const parent = layer.parentId || null;
+    const list = siblings.get(parent) ?? [];
+    list.push(layer);
+    siblings.set(parent, list);
+  }
+  const visible = (layer: Layer) => layer.opacity > 0 && isLayerEffectivelyVisible(layer, byId);
+  const runs = (parent: string | null) => {
+    const result: Layer[][] = [];
+    let base: Layer[] | undefined;
+    for (const layer of siblings.get(parent) ?? []) {
+      // Resolve the clipping base before dropping hidden siblings.
+      if (!layer.clippingMask) {
+        base = visible(layer) ? [layer] : undefined;
+        if (base) result.push(base);
+      } else if (base && visible(layer)) {
+        base.push(layer);
+      }
+    }
+    return result;
+  };
+  function collect(layer: Layer, output: Layer[]) {
+    output.push(layer);
+    if (layer.type !== 'group') return;
+    for (const run of runs(layer.id)) {
+      for (const child of run) collect(child, output);
+    }
+  }
+
+  const roots = runs(null);
+  // Blending or adjustments need the existing pixels below them. Render that
+  // prefix once, leaving independent text above it selectable.
+  let backdropEnd = -1;
+  roots.forEach(([base], i) => {
+    if (needsBackdrop(base)) backdropEnd = i;
+  });
+  const batches: PdfBatch[] = [];
+  const raster = (items: Layer[], backdrop: boolean) => {
+    const last = batches.at(-1);
+    if (last?.kind === 'raster') last.layers.push(...items);
+    else batches.push({ kind: 'raster', layers: items, backdrop });
+  };
+  roots.forEach((run, i) => {
+    if (isDocumentBackgroundFillLayer(run[0]) && (!includeBackground || (i > backdropEnd && run.length === 1))) return;
+    const tree: Layer[] = [];
+    for (const root of run) collect(root, tree);
+    if (i <= backdropEnd || tree.some(needsGroupCompositing)) {
+      raster(tree, i <= backdropEnd && includeBackground);
+      return;
+    }
+    for (const layer of tree) {
+      if (layer.type === 'group') continue;
+      if (isLayerEligibleForPdfVector(layer)) batches.push({ kind: 'vector', layer });
+      // Detached leaves must be roots for the document compositor.
+      else raster([layer.parentId ? { ...layer, parentId: null } : layer], false);
+    }
+  });
+  return batches;
+}
+
 /**
  * Renders the document to a print-ready PDF preserving vector paths & text where lossless,
  * with optional physical bleed (mm), crop marks, and CMYK vector colors.
@@ -782,39 +866,19 @@ export async function exportCamaleonToPdfBlob(
   if (pdfMode === 'raster') {
     await flushRasterBatch(layers, includeBg);
   } else {
-    // Hybrid pass: group contiguous non-vector layers and emit crisp vector/text layers natively
-    const visibleTopLevelOrLeafLayers = layers.filter(
-      l => l.visible && !isDocumentBackgroundFillLayer(l) && l.type !== 'group'
-    );
-    let pendingRasterBatch: Layer[] = [];
-    for (const layer of visibleTopLevelOrLeafLayers) {
-      if (isLayerEligibleForPdfVector(layer)) {
-        if (pendingRasterBatch.length > 0) {
-          await flushRasterBatch(pendingRasterBatch, false);
-          pendingRasterBatch = [];
-        }
-        vectorLayersEmitted += 1;
-        for (const obj of layer.objects || []) {
-          drawVectorObjectToPdf(
-            pdf,
-            obj,
-            layer.x || 0,
-            layer.y || 0,
-            layer.opacity,
-            layout.trimOffsetXPt,
-            layout.trimOffsetYPt,
-            scaleX,
-            scaleY,
-            useCmyk,
-            GState
-          );
-        }
-      } else {
-        pendingRasterBatch.push(layer);
+    for (const batch of planHybridPdf(layers, includeBg)) {
+      if (batch.kind === 'raster') {
+        await flushRasterBatch(batch.layers, batch.backdrop);
+        continue;
       }
-    }
-    if (pendingRasterBatch.length > 0) {
-      await flushRasterBatch(pendingRasterBatch, false);
+      const layer = batch.layer;
+      vectorLayersEmitted += 1;
+      for (const obj of layer.objects || []) {
+        drawVectorObjectToPdf(
+          pdf, obj, layer.x || 0, layer.y || 0, layer.opacity,
+          layout.trimOffsetXPt, layout.trimOffsetYPt, scaleX, scaleY, useCmyk, GState
+        );
+      }
     }
   }
 

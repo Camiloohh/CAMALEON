@@ -115,6 +115,15 @@ export interface UseLayerCrudAndVectorOpsParams {
   ) => void;
 }
 
+function syncTechnicalStroke(layer: Layer, surface: TiledSurface, delta: TileSurfaceDelta) {
+  if (!layer.technicalMapMeta) return;
+  const { role, bitDepth } = layer.technicalMapMeta;
+  technicalMapStore.commitStroke(layer.id, surface, delta, {
+    channels: role === 'normal' || role === 'packed' || role === 'seamless' ? 4 : 1,
+    bitDepth,
+  });
+}
+
 export function useLayerCrudAndVectorOps({
   doc,
   layers,
@@ -621,7 +630,8 @@ export function useLayerCrudAndVectorOps({
         });
         const thumb = surfaceStore.renderThumbnailDataUrl(surf.id);
         const nextBounds = surf.computeContentBounds();
-        const nextLayers = layersRef.current.map(l =>
+        syncTechnicalStroke(target, surf, delta);
+        const updatedLayers = layersRef.current.map(l =>
           l.id === target.id
             ? {
                 ...l,
@@ -633,8 +643,13 @@ export function useLayerCrudAndVectorOps({
                 thumbnailUrl: thumb,
                 imageDataUrl: '',
                 contentBounds: nextBounds,
+                technicalMapMeta: l.technicalMapMeta
+                  ? { ...l.technicalMapMeta, manuallyEdited: true } : undefined,
               }
             : l
+        );
+        const nextLayers = technicalMapStore.trackRecomputed(delta, () =>
+          recomputeTechnicalDependencies(updatedLayers, [target.id])
         );
         layersRef.current = nextLayers;
         setLayers(nextLayers);
@@ -661,6 +676,7 @@ export function useLayerCrudAndVectorOps({
       layersRef,
       openModal,
       pushHistory,
+      recomputeTechnicalDependencies,
       selectionStateRef,
       setLayers,
     ]
@@ -2000,17 +2016,8 @@ export function useLayerCrudAndVectorOps({
       }
     ) => {
       const targetLayer = layersRef.current.find(l => l.id === layerId);
-      if (targetLayer?.technicalMapMeta) {
-        const editedSurf = surfaceStore.get(payload.surfaceId);
-        if (editedSurf) {
-          technicalMapStore.syncFromRgbaEdit(
-            layerId,
-            editedSurf.readFullRgba(),
-            editedSurf.width,
-            editedSurf.height
-          );
-        }
-      }
+      const editedSurf = surfaceStore.get(payload.surfaceId);
+      if (targetLayer && editedSurf) syncTechnicalStroke(targetLayer, editedSurf, payload.delta);
       const updatedLayers = layersRef.current.map(l =>
         l.id === layerId
           ? {
@@ -2029,6 +2036,8 @@ export function useLayerCrudAndVectorOps({
                   }),
               surfaceId: payload.surfaceId,
               surfaceVersion: payload.surfaceVersion,
+              surfaceWidth: editedSurf?.width ?? l.surfaceWidth,
+              surfaceHeight: editedSurf?.height ?? l.surfaceHeight,
               thumbnailUrl: payload.thumbnailUrl,
               imageDataUrl: '',
               contentBounds: payload.bounds !== undefined ? payload.bounds : l.contentBounds,
@@ -2043,7 +2052,9 @@ export function useLayerCrudAndVectorOps({
             }
           : l
       );
-      const nextLayers = recomputeTechnicalDependencies(updatedLayers, [layerId]);
+      const nextLayers = technicalMapStore.trackRecomputed(payload.delta, () =>
+        recomputeTechnicalDependencies(updatedLayers, [layerId])
+      );
       layersRef.current = nextLayers;
       setLayers(nextLayers);
       pushHistory(payload.actionName, nextLayers, undefined, [payload.delta]);

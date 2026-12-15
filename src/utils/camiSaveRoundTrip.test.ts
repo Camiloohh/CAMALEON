@@ -9,7 +9,10 @@ import { TiledSurface } from '../engine/TiledSurface';
 import type { DocumentSettings, Layer } from '../types/editor';
 import { buildIncrementalRecoveryPlan, decodeRecoverySnapshot, prepareRestoredRecoveryProject } from './projectRecovery';
 import { encodeTiledSurfaceBinarySync } from './camiTilesFormat';
-import { exportCamaleonProject, prepareOpenCamaleonProject } from './projectFile';
+import { createDefaultFilterData } from '../filters/registry';
+import { technicalMapStore } from '../pbr/technicalMapStore';
+import { decodePng16Async, encodePng16Async } from './png16';
+import { encodePbrU16Binary, exportCamaleonProject, prepareOpenCamaleonProject } from './projectFile';
 
 test('opening and resaving two .cami versions with identical IDs preserves both rasters', async () => {
   const doc: DocumentSettings = {
@@ -113,5 +116,43 @@ test('two open .cami tabs hydrate and save hidden rasters and saved selections i
     assert.equal(reopened.savedSelections[0].id, selection.id);
     assert.equal(reopened.stagedStore.get(reopened.layers[0].surfaceId!)!.readFullRgba()[0], value);
     assert.equal(reopened.stagedStore.get(reopened.savedSelections[0].surfaceId)!.readFullRgba()[3], value);
+  }
+});
+
+test('edited native height values round-trip through .cami and PNG16 without quantizing neighbors', async () => {
+  const doc: DocumentSettings = {
+    id: 'relief', name: 'Relief', mode: 'hybrid', width: 2, height: 1,
+    unit: 'px', dpi: 72, backgroundColor: 'transparent', colorSpace: 'srgb',
+  };
+  const layer: Layer = {
+    id: 'native', name: 'Height', type: 'raster', visible: true, locked: false, opacity: 1,
+    blendMode: 'normal', x: 0, y: 0, width: 2, height: 1, surfaceId: 'preview',
+    surfaceWidth: 2, surfaceHeight: 1, technicalMapMeta: {
+      role: 'height', bitDepth: 16, autoUpdate: false, isNonColorData: true, manuallyEdited: true,
+      filterData: createDefaultFilterData('height-map'),
+    },
+  };
+  const store = new SurfaceStore();
+  const preview = store.create('preview', 2, 1);
+  preview.writeRect(0, 0, 2, 1, Uint8ClampedArray.of(4, 4, 4, 255, 48, 48, 48, 255));
+  technicalMapStore.set(layer.id, 2, 1, 1, 16, Uint16Array.of(1001, 12345));
+  try {
+    const delta = preview.beginDelta();
+    preview.writeRect(0, 0, 1, 1, Uint8ClampedArray.of(255, 255, 255, 255), delta);
+    technicalMapStore.commitStroke(layer.id, preview, preview.commitDelta(delta), { channels: 1, bitDepth: 16 });
+    const saved = await materializeLayersForProjectSaveBinary([layer], store);
+    const bytes = encodePbrU16Binary(technicalMapStore.get(layer.id)!);
+    const file = await exportCamaleonProject(doc, layersForCami(saved.layers), undefined, undefined,
+      undefined, assetsForCami(saved.layers, { ...saved.binaryAssets, pbr16Bit: new Map([[layer.id, bytes]]) }));
+    const opened = isolateCamiOpening(await prepareOpenCamaleonProject(file, async () => {
+      throw new Error('Expected CTIL');
+    }, SELECTION_SURFACE_ID));
+    const map = opened.pbr16BitBuffers.get(opened.layers[0].id)!;
+    assert.deepEqual([...map.u16], [65535, 12345]);
+    const png = await encodePng16Async(map.u16, map.width, map.height, map.channels);
+    const decoded = await decodePng16Async(png);
+    assert.deepEqual([...decoded.data], [65535, 12345]);
+  } finally {
+    technicalMapStore.delete(layer.id);
   }
 });
