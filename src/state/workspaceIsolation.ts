@@ -175,6 +175,7 @@ export function isolateRecoveryOpening(project: PreparedRecoveryProject): Prepar
   return {
     ...project,
     activeLayerId: scope.layerId(project.activeLayerId),
+    pbr16BitBuffers: new Map([...project.pbr16BitBuffers].map(([id, buf]) => [scope.layerId(id), buf])),
     layers: scope.mapLayers(project.layers),
     stagedStore: scope.store(project.stagedStore),
     savedSelections: scope.selections(project.savedSelections),

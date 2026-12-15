@@ -41,6 +41,7 @@ import type {
   DeferredCamiLayerHydrator,
   HydratedDeferredLayerPatch,
   Pbr16BitBufferPayload,
+  PreparedOpenProject,
   SerializedSavedSelectionPayload,
 } from '../utils/projectFile';
 import { technicalMapStore } from '../pbr/technicalMapStore';
@@ -161,7 +162,7 @@ export interface UseProjectLifecycleParams {
   closeModal: () => void;
   fitDocumentToScreen: (targetDoc: DocumentSettings) => void;
   onOpenNewDocumentTab?: (tab: Omit<WorkspaceDocumentTab, 'tabId'>) => void;
-  onAppendBackgroundDocumentTab?: (tab: Omit<WorkspaceDocumentTab, 'tabId'>) => void;
+  onAppendBackgroundDocumentTab?: (tab: Omit<WorkspaceDocumentTab, 'tabId'>) => string | undefined;
   getWorkspaceTabsState?: () => { tabs: WorkspaceDocumentTab[]; activeTabId: string } | null;
   hasSiblingTabs?: () => boolean;
   onExecuteCloseTab?: (tabId: string) => void;
@@ -174,6 +175,12 @@ export interface UseProjectLifecycleParams {
   onPatchWorkspaceTabsHydratedLayers?: (
     patches: ReadonlyMap<string, HydratedLayerHistoryPatch>
   ) => void;
+}
+
+function installNativeMaps(project: Pick<PreparedOpenProject, 'pbr16BitBuffers'>) {
+  for (const [id, buf] of project.pbr16BitBuffers) {
+    technicalMapStore.set(id, buf.width, buf.height, buf.channels, buf.bitDepth, buf.u16);
+  }
 }
 
 export function useProjectLifecycle({
@@ -230,6 +237,9 @@ export function useProjectLifecycle({
   const [recentProjects, setRecentProjects] = useState<RecentProjectEntry[]>(() =>
     loadRecentProjects()
   );
+  const [recoveryError, setRecoveryError] = useState<string | null>(null);
+  // Keep each startup draft until the replacement commits, including after retries.
+  const restoredSources = useRef(new Map<string, string>());
   const [recoveryDrafts, setRecoveryDrafts] = useState<RecoverySessionSummary[]>([]);
   const [savingProgressByTabId, setSavingProgressByTabId] = useState<Record<string, number>>({});
   const savingTabsRef = useRef<Set<string>>(new Set());
@@ -312,14 +322,16 @@ export function useProjectLifecycle({
     setRecoveryDrafts(drafts);
   }, []);
 
+  const clearTabDraft = useCallback(async (id: string) => {
+    const source = restoredSources.current.get(id);
+    restoredSources.current.delete(id);
+    await clearRecoverySnapshot(id);
+    if (source && source !== id) await clearRecoverySnapshot(source);
+  }, []);
+
   const clearActiveTabRecovery = useCallback(() => {
-    const browserSessionId = getTabRecoverySessionId();
-    const activeTabSessionId = getActiveTabRecoverySessionId();
-    void clearRecoverySnapshot(activeTabSessionId);
-    if (activeTabSessionId !== browserSessionId) {
-      void clearRecoverySnapshot(browserSessionId);
-    }
-  }, [getActiveTabRecoverySessionId]);
+    void clearTabDraft(getActiveTabRecoverySessionId());
+  }, [clearTabDraft, getActiveTabRecoverySessionId]);
 
   const dismissImportProgress = useCallback(() => {
     importRunIdRef.current += 1;
@@ -772,15 +784,12 @@ export function useProjectLifecycle({
         const tabSessionId = tabId
           ? makeWorkspaceTabRecoverySessionId(browserSessionId, tabId)
           : browserSessionId;
-        void clearRecoverySnapshot(tabSessionId);
-        if (tabsState?.activeTabId === tabId) {
-          clearActiveTabRecovery();
-        }
+        void clearTabDraft(tabSessionId);
       }
       setRecentProjects(recordRecentProject(savedDoc, { source: 'file' }));
     },
     [
-      clearActiveTabRecovery,
+      clearTabDraft,
       dispatchHistory,
       getWorkspaceTabsState,
       historyStateRef,
@@ -1287,11 +1296,7 @@ export function useProjectLifecycle({
           pendingHydratorsRef.current.set(owner, prepared.deferredHydrator);
         }
 
-        if (prepared.pbr16BitBuffers) {
-          for (const [layerId, buf] of prepared.pbr16BitBuffers.entries()) {
-            technicalMapStore.set(layerId, buf.width, buf.height, buf.channels, buf.bitDepth, buf.u16);
-          }
-        }
+        installNativeMaps(prepared);
         docRef.current = importedDoc;
         layersRef.current = prepared.layers;
         resetSoloVisibility();
@@ -1436,7 +1441,7 @@ export function useProjectLifecycle({
     closeModal();
     if (pendingAction === 'close-tab' && pendingTabId) {
       onExecuteCloseTab?.(pendingTabId);
-      void clearRecoverySnapshot(
+      void clearTabDraft(
         makeWorkspaceTabRecoverySessionId(getTabRecoverySessionId(), pendingTabId)
       ).then(() => refreshRecentAndDrafts());
       return;
@@ -1449,6 +1454,7 @@ export function useProjectLifecycle({
     }
   }, [
     activeModal,
+    clearTabDraft,
     clearActiveTabRecovery,
     closeModal,
     handleOpenProjectFile,
@@ -1470,6 +1476,7 @@ export function useProjectLifecycle({
         surfaceStore.replaceAllFrom(prepared.stagedStore);
         technicalMapStore.clear();
       }
+      installNativeMaps(prepared);
       docRef.current = prepared.document;
       layersRef.current = prepared.layers;
       resetSoloVisibility();
@@ -1488,7 +1495,7 @@ export function useProjectLifecycle({
       setMaskViewMode('normal');
       closeModal();
 
-      resetRecoveryTracker();
+      resetRecoveryTracker(getActiveTabRecoverySessionId());
       dispatchHistory({
         type: 'RESET',
         doc: prepared.document,
@@ -1504,6 +1511,7 @@ export function useProjectLifecycle({
       dispatchHistory,
       docRef,
       fitDocumentToScreen,
+      getActiveTabRecoverySessionId,
       hasSiblingTabs,
       layersRef,
       resetSoloVisibility,
@@ -1525,11 +1533,8 @@ export function useProjectLifecycle({
     if (activeModal.type !== 'recovery') return;
     const primary = activeModal.snapshot;
     const additional = activeModal.additionalSnapshots ?? [];
-    const oldSessionIds = [primary, ...additional]
-      .map(s => s.sessionId || s.id)
-      .filter((sid): sid is string => Boolean(sid));
-
     mountRecoveredSnapshot(isolateRecoveryOpening(prepareRestoredRecoveryProject(primary, SELECTION_SURFACE_ID)));
+    restoredSources.current.set(getActiveTabRecoverySessionId(), primary.sessionId || primary.id);
 
     if (onAppendBackgroundDocumentTab && additional.length > 0) {
       for (const extraSnap of additional) {
@@ -1549,7 +1554,8 @@ export function useProjectLifecycle({
           historyStateRef.current.maxMemoryBytes
         );
         recoveredHistory.hasUnsavedChanges = true;
-        onAppendBackgroundDocumentTab({
+        installNativeMaps(prepared);
+        const tabId = onAppendBackgroundDocumentTab({
           doc: prepared.document,
           layers: prepared.layers,
           activeLayerId: prepared.activeLayerId,
@@ -1572,27 +1578,25 @@ export function useProjectLifecycle({
             axisX: Math.round(prepared.document.width / 2),
           },
         });
+        if (tabId) {
+          const target = makeWorkspaceTabRecoverySessionId(getTabRecoverySessionId(), tabId);
+          restoredSources.current.set(target, extraSnap.sessionId || extraSnap.id);
+        }
       }
-    }
-
-    if (oldSessionIds.length > 0) {
-      void Promise.all(oldSessionIds.map(sid => clearRecoverySnapshot(sid))).then(() =>
-        refreshRecentAndDrafts()
-      );
     }
   }, [
     activeModal,
+    getActiveTabRecoverySessionId,
     historyStateRef,
     mountRecoveredSnapshot,
     onAppendBackgroundDocumentTab,
-    refreshRecentAndDrafts,
   ]);
 
   const handleOpenRecoveryDraftSession = useCallback(
     async (sessionId: string) => {
       const snap = await loadRecoverySnapshot(sessionId);
       if (!snap) {
-        setProjectStatusError('El borrador seleccionado ya no está disponible.');
+        setProjectStatusError('No se pudo leer el borrador. Puede estar incompleto o haber sido eliminado.');
         void refreshRecentAndDrafts();
         return;
       }
@@ -1671,7 +1675,9 @@ export function useProjectLifecycle({
     const runStartupRecoveryScan = () => {
       if (cancelled) return;
       void refreshRecentAndDrafts();
-      void loadAllRecoverySnapshotsForBrowserSession(sessionId).then(snapshots => {
+      void loadAllRecoverySnapshotsForBrowserSession(sessionId, () => {
+        if (!cancelled) setProjectStatusError('No se pudo leer un borrador. Se conserva para volver a intentarlo.');
+      }).then(snapshots => {
         if (cancelled || snapshots.length === 0) return;
         if (
           !historyStateRef.current.hasUnsavedChanges &&
@@ -1696,53 +1702,64 @@ export function useProjectLifecycle({
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       if (timerId !== null) window.clearTimeout(timerId);
     };
-  }, [activeModalRef, historyStateRef, openModal, refreshRecentAndDrafts]);
+  }, [activeModalRef, historyStateRef, openModal, refreshRecentAndDrafts, setProjectStatusError]);
 
-  const persistAllDirtyWorkspaceTabs = useCallback(() => {
-    const browserSessionId = getTabRecoverySessionId();
-    const tabsState = getWorkspaceTabsState?.();
-    const dirtyTabs = collectDirtyWorkspaceTabsForRecovery({
-      tabs: tabsState?.tabs ?? [],
-      activeTabId: tabsState?.activeTabId ?? '',
+  const collectDirtyTabs = useCallback(() => {
+    const state = getWorkspaceTabsState?.();
+    return collectDirtyWorkspaceTabsForRecovery({
+      tabs: state?.tabs ?? [],
+      activeTabId: state?.activeTabId ?? '',
       activeHasUnsavedChanges: historyStateRef.current.hasUnsavedChanges,
       activeDoc: docRef.current,
       activeLayers: layersRef.current,
       activeLayerId: activeLayerIdRef.current,
       activeSavedSelections: savedSelectionsRef.current,
     });
-    if (dirtyTabs.length === 0) return null;
+  }, [activeLayerIdRef, docRef, getWorkspaceTabsState, historyStateRef, layersRef, savedSelectionsRef]);
 
-    const saves = dirtyTabs.map(dirtyTab => {
-      const tabSessionId =
-        tabsState?.activeTabId || dirtyTab.tabId !== 'default'
-          ? makeWorkspaceTabRecoverySessionId(browserSessionId, dirtyTab.tabId)
-          : browserSessionId;
-      return saveRecoveryIncremental({
-        sessionId: tabSessionId,
-        document: dirtyTab.doc,
-        layers: dirtyTab.layers,
-        activeLayerId: dirtyTab.activeLayerId,
-        savedSelections: dirtyTab.savedSelections,
-        surfaceStore,
-        hasUnsavedChanges: true,
-        selectionSurfaceId: SELECTION_SURFACE_ID,
-        selectionSnapshotOverride: dirtyTab.isActive ? undefined : dirtyTab.selectionSnapshot,
-      }).then(() => {
-        setRecentProjects(
-          recordRecentProject(dirtyTab.doc, { source: 'autosave', sessionId: tabSessionId })
-        );
-      });
-    });
+  const persistAllDirtyWorkspaceTabs = useCallback(async () => {
+    const browserId = getTabRecoverySessionId();
+    const results = await Promise.all(collectDirtyTabs().map(async initial => {
+      const owner = initial.tabId;
+      const sessionId = owner === 'default' ? browserId : makeWorkspaceTabRecoverySessionId(browserId, owner);
+      try {
+        let current = initial;
+        if (pendingHydratorsRef.current.has(owner)) {
+          await ensureDeferredLayersHydrated(undefined, owner);
+          // Hydration may have patched a background tab or the user may have closed it.
+          const latest = collectDirtyTabs().find(tab => tab.tabId === owner);
+          if (!latest) return null;
+          current = latest;
+        }
+        const result = await saveRecoveryIncremental({
+          sessionId,
+          replacesSessionId: restoredSources.current.get(sessionId),
+          document: current.doc,
+          layers: current.layers,
+          activeLayerId: current.activeLayerId,
+          savedSelections: current.savedSelections,
+          surfaceStore,
+          hasUnsavedChanges: true,
+          selectionSurfaceId: SELECTION_SURFACE_ID,
+          selectionSnapshotOverride: current.isActive ? undefined : current.selectionSnapshot,
+        });
+        if (!result.ok) throw result.error;
+        restoredSources.current.delete(sessionId);
+        setRecentProjects(recordRecentProject(current.doc, { source: 'autosave', sessionId }));
+        return null;
+      } catch (error) {
+        const quota = error instanceof DOMException && error.name === 'QuotaExceededError';
+        return `No se pudo autoguardar «${initial.doc.name}». ${quota ? 'Falta espacio. ' : ''}Guarda una copia .cami o reintenta.`;
+      }
+    }));
+    setRecoveryError(results.find(message => message !== null) ?? null);
+    if (results.length) setRecoveryDrafts(await listRecoverySessions());
+  }, [collectDirtyTabs, ensureDeferredLayersHydrated]);
 
-    return Promise.all(saves).then(() => listRecoverySessions().then(setRecoveryDrafts));
-  }, [
-    activeLayerIdRef,
-    docRef,
-    getWorkspaceTabsState,
-    historyStateRef,
-    layersRef,
-    savedSelectionsRef,
-  ]);
+  // Callback proxies can change on unrelated renders. Do not postpone the timer
+  // or start another autosave just because the recent drafts list refreshed.
+  const persistRef = useRef(persistAllDirtyWorkspaceTabs);
+  persistRef.current = persistAllDirtyWorkspaceTabs;
 
   // Debounced incremental off-thread auto-recovery persistence for all dirty workspace tabs
   useEffect(() => {
@@ -1753,10 +1770,11 @@ export function useProjectLifecycle({
       hasUnsavedChanges
     );
     if (!hasAnyUnsaved) {
+      setRecoveryError(null);
       return;
     }
     const timer = window.setTimeout(() => {
-      void persistAllDirtyWorkspaceTabs();
+      void persistRef.current();
     }, RECOVERY_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
   }, [
@@ -1766,13 +1784,12 @@ export function useProjectLifecycle({
     activeLayerId,
     savedSelections,
     getWorkspaceTabsState,
-    persistAllDirtyWorkspaceTabs,
   ]);
 
   // Warn before closing browser tab/reloading if ANY workspace tab (active or background) has unsaved changes
   useEffect(() => {
     const flushRecoveryIfDirty = () => {
-      void persistAllDirtyWorkspaceTabs();
+      void persistRef.current();
     };
 
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -1802,7 +1819,7 @@ export function useProjectLifecycle({
       window.removeEventListener('pagehide', flushRecoveryIfDirty);
       window.document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [getWorkspaceTabsState, historyStateRef, persistAllDirtyWorkspaceTabs]);
+  }, [getWorkspaceTabsState, historyStateRef]);
 
   const commitDecodedImageLayer = useCallback(
     (
@@ -2200,6 +2217,8 @@ export function useProjectLifecycle({
     dismissImportProgress,
     ensureDeferredLayersHydrated,
     recentProjects,
+    recoveryError,
+    retryRecovery: persistAllDirtyWorkspaceTabs,
     recoveryDrafts,
     refreshRecentAndDrafts,
     handleOpenRecoveryDraftSession,

@@ -7,6 +7,7 @@ import { applyHydratedPatchesToLayerList, createInitialHistoryState, historyRedu
 import { assetsForCami, isolateCamiOpening, layersForCami } from '../state/workspaceIsolation';
 import { TiledSurface } from '../engine/TiledSurface';
 import type { DocumentSettings, Layer } from '../types/editor';
+import { buildIncrementalRecoveryPlan, decodeRecoverySnapshot, prepareRestoredRecoveryProject } from './projectRecovery';
 import { encodeTiledSurfaceBinarySync } from './camiTilesFormat';
 import { exportCamaleonProject, prepareOpenCamaleonProject } from './projectFile';
 
@@ -91,6 +92,14 @@ test('two open .cami tabs hydrate and save hidden rasters and saved selections i
   }
   for (const tab of [a, b]) {
     const saved = await materializeLayersForProjectSaveBinary(tab.layers, store);
+    const plan = buildIncrementalRecoveryPlan({
+      sessionId: 'draft', document: doc, layers: tab.layers, activeLayerId: '',
+      savedSelections: tab.savedSelections, surfaceStore: store, hasUnsavedChanges: true,
+    }, new Map());
+    const snapshot = decodeRecoverySnapshot(plan.meta, plan.upsertTiles);
+    const restored = prepareRestoredRecoveryProject(snapshot, SELECTION_SURFACE_ID);
+    assert.equal(restored.layers[0].visible, false);
+    assert.equal(restored.stagedStore.get(restored.layers[0].surfaceId!)!.readFullRgba()[0], tab === a ? 41 : 219);
     const mask = store.get(tab.savedSelections[0].surfaceId)!;
     const file = await exportCamaleonProject(
       doc, layersForCami(saved.layers), undefined, [selection], undefined, {

@@ -4,7 +4,10 @@ import {
   SavedSelectionEntry,
 } from '../types/editor';
 import { SurfaceStore } from '../engine/SurfaceStore';
-import { TiledSurface } from '../engine/TiledSurface';
+import { technicalMapStore } from '../pbr/technicalMapStore';
+import type { TechnicalMapBuffer } from '../pbr/types';
+import type { RecoveryWrite } from '../engine/recoveryWorker';
+import { TILE_SIZE, TiledSurface } from '../engine/TiledSurface';
 import { cloneLayersLightweight } from '../state/historyMachine';
 import { isRasterBackedLayer } from './rasterBounds';
 import {
@@ -20,6 +23,9 @@ import {
   RecoveryWorkerRequest,
   RecoveryWorkerResponse,
   upgradeRecoveryDbSchema,
+  pbrRecoveryId,
+  recoveryTileKey,
+  writeRecoveryTransaction,
 } from '../engine/recoveryWorker';
 import type { SelectionSurfaceSnapshot } from '../state/workspaceDocuments';
 
@@ -55,7 +61,10 @@ export interface SerializedRecoverySurface {
   tiles: Array<[number, Uint8Array]>;
 }
 
+type NativeMap = Omit<TechnicalMapBuffer, 'version'>;
+
 export interface ProjectRecoverySnapshot {
+  pbr16BitBuffers?: Map<string, NativeMap>;
   id: string;
   sessionId?: string;
   version: 1;
@@ -78,6 +87,7 @@ export interface RecoverySessionSummary {
 }
 
 export interface PreparedRecoveryProject {
+  pbr16BitBuffers: Map<string, NativeMap>;
   document: DocumentSettings;
   layers: Layer[];
   activeLayerId: string;
@@ -92,6 +102,7 @@ export interface RecoverySurfaceTrackEntry {
   defaultFillKey: string;
   resetEpoch: number;
   tileVersions: Map<number, number>;
+  tileIdentities: Map<number, number>;
 }
 
 export type RecoveryTracker = Map<string, RecoverySurfaceTrackEntry>;
@@ -104,12 +115,28 @@ export interface RecoveryTileRecord {
   bytes: Uint8Array;
 }
 
-export interface IncrementalRecoveryPlan {
-  meta: ProjectRecoveryMetaV2;
-  upsertTiles: RecoveryTileTransfer[];
-  deletePks: string[];
-  deleteSurfaceIds: string[];
+export interface IncrementalRecoveryPlan extends RecoveryWrite {
   nextTracker: RecoveryTracker;
+}
+
+// A replacement tile may restart its version counter. Track its identity without
+// keeping pixel buffers from a closed or edited document alive.
+const bufferIds = new WeakMap<object, number>();
+let nextBufferId = 0;
+function bufferId(buffer: object): number {
+  let id = bufferIds.get(buffer);
+  if (!id) bufferIds.set(buffer, (id = ++nextBufferId));
+  return id;
+}
+
+function nativeMaps(layers: Layer[]): Map<string, TechnicalMapBuffer> {
+  const maps = new Map<string, TechnicalMapBuffer>();
+  for (const layer of layers) {
+    if (!layer.technicalMapMeta) continue;
+    const buffer = technicalMapStore.get(layer.id);
+    if (buffer?.bitDepth === 16) maps.set(layer.id, buffer);
+  }
+  return maps;
 }
 
 let cachedTabSessionId: string | null = null;
@@ -187,13 +214,7 @@ export function notifyRecoveryBroadcast(type: 'recovery-updated' | 'recovery-cle
   } catch {}
 }
 
-export function makeRecoveryTilePk(
-  surfaceId: string,
-  key: number,
-  sessionId?: string
-): string {
-  return sessionId ? `${sessionId}::${surfaceId}:${key}` : `${surfaceId}:${key}`;
-}
+export const makeRecoveryTilePk = recoveryTileKey;
 
 export function serializeSurfaceForRecovery(
   surface: TiledSurface
@@ -295,6 +316,7 @@ export function buildRecoverySnapshot(input: {
 
   const recordId = input.sessionId || RECOVERY_RECORD_ID;
   return {
+    pbr16BitBuffers: structuredClone(nativeMaps(input.layers)),
     id: recordId,
     sessionId: recordId,
     version: 1,
@@ -396,17 +418,6 @@ export function buildIncrementalRecoveryPlan(
   const nextTracker: RecoveryTracker = new Map();
   const surfacesMeta: RecoverySurfaceMeta[] = [];
 
-  for (const prevId of prevTracker.keys()) {
-    if (!ids.has(prevId)) {
-      deleteSurfaceIds.push(prevId);
-    } else {
-      const surf = resolvePlanSurfaceSource(prevId, input);
-      if (!surf) {
-        deleteSurfaceIds.push(prevId);
-      }
-    }
-  }
-
   for (const id of ids) {
     const surf = resolvePlanSurfaceSource(id, input);
     if (!surf) continue;
@@ -426,14 +437,16 @@ export function buildIncrementalRecoveryPlan(
 
     const tileKeys: number[] = [];
     const nextTileVersions = new Map<number, number>();
+    const tileIdentities = new Map<number, number>();
 
     for (const [key, buf] of surf.entries()) {
       tileKeys.push(key);
       const curVer = surf.getTileVersion(key);
       nextTileVersions.set(key, curVer);
+      tileIdentities.set(key, bufferId(buf));
 
       const prevVer = needsFullResync ? undefined : prev?.tileVersions.get(key);
-      if (prevVer === undefined || prevVer !== curVer) {
+      if (prevVer !== curVer || prev?.tileIdentities.get(key) !== tileIdentities.get(key)) {
         upsertTiles.push({
           pk: makeRecoveryTilePk(id, key, sessionKey),
           sessionId: sessionKey || RECOVERY_RECORD_ID,
@@ -468,11 +481,37 @@ export function buildIncrementalRecoveryPlan(
       defaultFillKey,
       resetEpoch: surf.resetEpoch,
       tileVersions: nextTileVersions,
+      tileIdentities,
     });
   }
 
   const recordId = sessionKey || RECOVERY_RECORD_ID;
+  // Native maps live in separate records, so listing drafts and unchanged
+  // autosaves never read or duplicate entire 16-bit images.
+  const pbr16Bit: NonNullable<ProjectRecoveryMetaV2['pbr16Bit']> = [];
+  for (const [layerId, map] of nativeMaps(input.layers)) {
+    const { width, height, channels, u16, version } = map;
+    if (u16.length !== width * height * channels) throw new Error('Mapa de 16 bits incompleto.');
+    const id = pbrRecoveryId(layerId);
+    const prev = prevTracker.get(id);
+    const identity = bufferId(u16);
+    if (prev?.tileVersions.get(0) !== version || prev.tileIdentities.get(0) !== identity) {
+      upsertTiles.push({
+        surfaceId: id, key: 0, sessionId: recordId, pk: makeRecoveryTilePk(id, 0, sessionKey),
+        bytes: new Uint8Array(u16.slice().buffer),
+      });
+    }
+    nextTracker.set(id, {
+      width, height, defaultFillKey: 'u16', resetEpoch: 0,
+      tileVersions: new Map([[0, version]]), tileIdentities: new Map([[0, identity]]),
+    });
+    pbr16Bit.push({ layerId, width, height, channels });
+  }
+  for (const prevId of prevTracker.keys()) {
+    if (!nextTracker.has(prevId)) deleteSurfaceIds.push(prevId);
+  }
   const meta: ProjectRecoveryMetaV2 = {
+    pbr16Bit,
     id: recordId,
     sessionId: recordId,
     version: 2,
@@ -491,38 +530,78 @@ export function buildIncrementalRecoveryPlan(
     deletePks,
     deleteSurfaceIds,
     nextTracker,
+    reconcile: prevTracker.size === 0,
   };
 }
 
-export function hydrateSurfacesFromTileRecords(
-  surfacesMeta: RecoverySurfaceMeta[],
-  tileRecords: RecoveryTileRecord[],
-  sessionIdFilter?: string
-): SerializedRecoverySurface[] {
-  const tilesBySurface = new Map<string, Array<[number, Uint8Array]>>();
-  for (const rec of tileRecords) {
-    if (sessionIdFilter) {
-      const recSession = rec.sessionId || (rec.pk.includes('::') ? rec.pk.split('::')[0] : RECOVERY_RECORD_ID);
-      if (recSession !== sessionIdFilter) continue;
+function indexTiles(records: RecoveryTileRecord[], session?: string) {
+  const index = new Map<string, Uint8Array>();
+  for (const rec of records) {
+    const key = recoveryTileKey(rec.surfaceId, rec.key);
+    if (session) {
+      const matches = rec.sessionId ? rec.sessionId === session :
+        rec.pk === recoveryTileKey(rec.surfaceId, rec.key, session) ||
+        (session === RECOVERY_RECORD_ID && rec.pk === key);
+      if (!matches) continue;
     }
-    let arr = tilesBySurface.get(rec.surfaceId);
-    if (!arr) {
-      arr = [];
-      tilesBySurface.set(rec.surfaceId, arr);
-    }
-    const bytes = rec.bytes instanceof Uint8Array ? rec.bytes : new Uint8Array(rec.bytes);
-    arr.push([rec.key, bytes]);
+    index.set(key, rec.bytes instanceof Uint8Array ? rec.bytes : new Uint8Array(rec.bytes));
   }
+  return index;
+}
 
-  return surfacesMeta.map(meta => ({
-    id: meta.id,
-    width: meta.width,
-    height: meta.height,
-    channels: meta.channels,
-    defaultFill: [...meta.defaultFill] as [number, number, number, number],
-    version: meta.version,
-    tiles: tilesBySurface.get(meta.id) || [],
-  }));
+function restoreTiles(surfaces: RecoverySurfaceMeta[], index: Map<string, Uint8Array>) {
+  return surfaces.map((meta): SerializedRecoverySurface => {
+    const cols = Math.ceil(meta.width / TILE_SIZE);
+    const tiles: SerializedRecoverySurface['tiles'] = [];
+    for (const key of meta.tileKeys) {
+      const bytes = index.get(recoveryTileKey(meta.id, key));
+      const w = Math.min(TILE_SIZE, meta.width - (key % cols) * TILE_SIZE);
+      const h = Math.min(TILE_SIZE, meta.height - Math.floor(key / cols) * TILE_SIZE);
+      const size = w * h;
+      if (!Number.isSafeInteger(key) || key < 0 || h <= 0 || w <= 0 || !bytes ||
+          (meta.channels ? bytes.length !== size * meta.channels :
+            bytes.length !== size && bytes.length !== size * 4)) {
+        throw new Error(`Bloque de recuperación ausente o incompleto: ${meta.id} (${key}).`);
+      }
+      tiles.push([key, bytes]);
+    }
+    const { id, width, height, channels, version } = meta;
+    return { id, width, height, channels, version, defaultFill: [...meta.defaultFill], tiles };
+  });
+}
+
+export function hydrateSurfacesFromTileRecords(
+  surfaces: RecoverySurfaceMeta[],
+  records: RecoveryTileRecord[],
+  session?: string
+): SerializedRecoverySurface[] {
+  return restoreTiles(surfaces, indexTiles(records, session));
+}
+
+export function decodeRecoverySnapshot(
+  meta: ProjectRecoveryMetaV2,
+  records: RecoveryTileRecord[]
+): ProjectRecoverySnapshot {
+  const sessionId = meta.sessionId || meta.id;
+  const index = indexTiles(records, sessionId);
+  const pbr16BitBuffers = new Map<string, NativeMap>();
+  for (const { layerId, width, height, channels } of meta.pbr16Bit ?? []) {
+    const bytes = index.get(recoveryTileKey(pbrRecoveryId(layerId), 0));
+    if (!bytes || bytes.byteLength !== width * height * channels * 2) {
+      throw new Error('Mapa de 16 bits ausente o incompleto.');
+    }
+    pbr16BitBuffers.set(layerId, {
+      width, height, channels, bitDepth: 16, u16: new Uint16Array(bytes.slice().buffer),
+    });
+  }
+  return {
+    id: sessionId, sessionId, version: 1, updatedAt: meta.updatedAt,
+    hasUnsavedChanges: meta.hasUnsavedChanges,
+    document: meta.document as DocumentSettings,
+    layers: meta.layers as Layer[], activeLayerId: meta.activeLayerId,
+    savedSelections: meta.savedSelections as SavedSelectionEntry[],
+    surfaces: restoreTiles(meta.surfaces, index), pbr16BitBuffers,
+  };
 }
 
 export function shouldPromptRecovery(
@@ -618,6 +697,7 @@ export function prepareRestoredRecoveryProject(
     : restoredLayers[restoredLayers.length - 1]?.id || '';
 
   return {
+    pbr16BitBuffers: snapshot.pbr16BitBuffers ?? new Map(),
     document: restoredDoc,
     layers: restoredLayers,
     activeLayerId: resolvedActiveId,
@@ -683,15 +763,20 @@ function getRecoveryWorker(): Worker | null {
 function postRecoveryWorkerMessage(
   req:
     | Omit<Extract<RecoveryWorkerRequest, { type: 'write-incremental' }>, 'id'>
-    | Omit<Extract<RecoveryWorkerRequest, { type: 'clear-all' }>, 'id'>,
-  transfer: Transferable[] = []
+    | Omit<Extract<RecoveryWorkerRequest, { type: 'clear-all' }>, 'id'>
 ): Promise<void> {
   const worker = getRecoveryWorker();
   if (!worker) return Promise.reject(new Error('Recovery worker unavailable'));
   const id = recoveryWorkerNextId++;
   return new Promise((resolve, reject) => {
     recoveryWorkerPending.set(id, { resolve, reject });
-    worker.postMessage({ ...req, id } as RecoveryWorkerRequest, transfer);
+    try {
+      // Keep the immutable delta usable for retry even after a worker crash.
+      worker.postMessage({ ...req, id } as RecoveryWorkerRequest);
+    } catch (error) {
+      recoveryWorkerPending.delete(id);
+      reject(error);
+    }
   });
 }
 
@@ -710,117 +795,84 @@ function openRecoveryDb(): Promise<IDBDatabase> {
   });
 }
 
-async function writeIncrementalFallbackIdb(
-  plan: IncrementalRecoveryPlan,
-  sessionId: string
-): Promise<void> {
+const pendingWrites = new Map<string, Promise<void>>();
+
+function serializeRecovery<T>(id: string, operation: () => Promise<T>): Promise<T> {
+  const previous = pendingWrites.get(id) ?? Promise.resolve();
+  const result = previous.then(operation);
+  const tail = result.then(() => undefined, () => undefined);
+  pendingWrites.set(id, tail);
+  void tail.then(() => {
+    if (pendingWrites.get(id) === tail) pendingWrites.delete(id);
+  });
+  return result;
+}
+
+export type RecoverySaveResult =
+  | { ok: true; via: 'worker' | 'indexedDB' }
+  | { ok: false; error: unknown };
+
+async function commitRecovery(write: RecoveryWrite): Promise<'worker' | 'indexedDB'> {
+  if (getRecoveryWorker()) {
+    try {
+      await postRecoveryWorkerMessage({ type: 'write-incremental', ...write });
+      return 'worker';
+    } catch {
+      // The worker can fail after receiving the bytes. Retry this exact revision.
+    }
+  }
   const db = await openRecoveryDb();
   try {
-    const tx = db.transaction(
-      [RECOVERY_META_STORE_NAME, RECOVERY_TILES_STORE_NAME],
-      'readwrite'
-    );
-    const metaStore = tx.objectStore(RECOVERY_META_STORE_NAME);
-    const tilesStore = tx.objectStore(RECOVERY_TILES_STORE_NAME);
-    const txDone = new Promise<void>((resolve, reject) => {
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error);
-    });
-
-    const keepPks = new Set<string>();
-    for (const tile of plan.upsertTiles) {
-      keepPks.add(tile.pk);
-      tilesStore.put({ ...tile, sessionId });
-    }
-    for (const pk of plan.deletePks) {
-      tilesStore.delete(pk);
-    }
-    for (const sid of plan.deleteSurfaceIds) {
-      const index = tilesStore.index('by_surface');
-      const range = IDBKeyRange.only(sid);
-      const cursorReq = index.openCursor(range);
-      cursorReq.onsuccess = () => {
-        const cursor = cursorReq.result;
-        if (!cursor) return;
-        const pk = String(cursor.primaryKey);
-        const val = cursor.value as RecoveryTileRecord | undefined;
-        const matchesSession = val?.sessionId === sessionId || pk.startsWith(`${sessionId}::`);
-        if (matchesSession && !keepPks.has(pk)) {
-          tilesStore.delete(cursor.primaryKey);
-        }
-        cursor.continue();
-      };
-    }
-    metaStore.put(plan.meta);
-    await txDone;
+    await writeRecoveryTransaction(db, write);
+    return 'indexedDB';
   } finally {
     db.close();
   }
 }
 
-export async function saveRecoveryIncremental(input: {
-  sessionId?: string;
-  document: DocumentSettings;
-  layers: Layer[];
-  activeLayerId: string;
-  savedSelections: SavedSelectionEntry[];
-  surfaceStore: SurfaceStore;
-  hasUnsavedChanges: boolean;
-  selectionSurfaceId?: string;
-  selectionSnapshotOverride?: SelectionSurfaceSnapshot | null;
-  updatedAt?: number;
-}): Promise<void> {
+export async function saveRecoveryIncremental(
+  input: Parameters<typeof buildIncrementalRecoveryPlan>[0] & { replacesSessionId?: string }
+): Promise<RecoverySaveResult> {
   const sessionId = input.sessionId || getTabRecoverySessionId();
-  const prevTracker = recoveryTrackersBySession.get(sessionId) ?? new Map();
-  const plan = buildIncrementalRecoveryPlan({ ...input, sessionId }, prevTracker);
-  recoveryTrackersBySession.set(sessionId, plan.nextTracker);
-
-  const worker = getRecoveryWorker();
-  if (worker) {
-    try {
-      const transfers: Transferable[] = plan.upsertTiles.map(t => t.bytes.buffer);
-      await postRecoveryWorkerMessage(
-        {
-          type: 'write-incremental',
-          sessionId,
-          meta: plan.meta,
-          upsertTiles: plan.upsertTiles,
-          deletePks: plan.deletePks,
-          deleteSurfaceIds: plan.deleteSurfaceIds,
-        },
-        transfers
-      );
-      notifyRecoveryBroadcast('recovery-updated', sessionId);
-      return;
-    } catch {
-      // Fall through to IDB fallback
-    }
-  }
-
+  // Freeze the requested pixels before yielding. A queued revision cannot depend
+  // on its predecessor succeeding, so it captures all populated tiles.
+  const tracker = pendingWrites.has(sessionId) ? undefined : recoveryTrackersBySession.get(sessionId);
+  let plan: IncrementalRecoveryPlan;
   try {
-    await writeIncrementalFallbackIdb(plan, sessionId);
-    notifyRecoveryBroadcast('recovery-updated', sessionId);
-  } catch {
-    resetRecoveryTracker(sessionId);
+    plan = buildIncrementalRecoveryPlan({ ...input, sessionId }, tracker ?? new Map());
+  } catch (error) {
+    return { ok: false, error };
   }
+  return serializeRecovery<RecoverySaveResult>(sessionId, async () => {
+    const { nextTracker, ...write } = plan;
+    try {
+      const previous = input.replacesSessionId;
+      const via = await commitRecovery({ ...write, replacesSessionId: previous });
+      recoveryTrackersBySession.set(sessionId, nextTracker);
+      if (previous && previous !== sessionId) {
+        resetRecoveryTracker(previous);
+        notifyRecoveryBroadcast('recovery-cleared', previous);
+      }
+      notifyRecoveryBroadcast('recovery-updated', sessionId);
+      return { ok: true, via };
+    } catch (error) {
+      resetRecoveryTracker(sessionId);
+      return { ok: false, error };
+    }
+  });
 }
 
-export async function saveRecoverySnapshot(
-  snapshot: ProjectRecoverySnapshot
-): Promise<void> {
+export async function saveRecoverySnapshot(snapshot: ProjectRecoverySnapshot): Promise<void> {
+  const db = await openRecoveryDb();
   try {
-    const db = await openRecoveryDb();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(RECOVERY_LEGACY_STORE_NAME, 'readwrite');
-      const store = tx.objectStore(RECOVERY_LEGACY_STORE_NAME);
-      const req = store.put(snapshot);
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+      tx.objectStore(RECOVERY_LEGACY_STORE_NAME).put(snapshot);
     });
+  } finally {
     db.close();
-  } catch {
-    // Graceful no-op in environments without IndexedDB or quota limits
   }
 }
 
@@ -860,99 +912,67 @@ export async function listRecoverySessions(): Promise<RecoverySessionSummary[]> 
   }
 }
 
+// Read metadata and its tiles in the same snapshot, even if an autosave starts
+// between the two requests. A corrupt revision must never become a blank layer.
+async function readSession(db: IDBDatabase, id: string): Promise<ProjectRecoverySnapshot | null> {
+  const tx = db.transaction([RECOVERY_META_STORE_NAME, RECOVERY_TILES_STORE_NAME,
+    RECOVERY_LEGACY_STORE_NAME], 'readonly');
+  return new Promise((resolve, reject) => {
+    let result: ProjectRecoverySnapshot | null = null;
+    tx.onabort = () => reject(tx.error);
+    tx.oncomplete = () => resolve(result);
+    const metadata = tx.objectStore(RECOVERY_META_STORE_NAME).get(id);
+    metadata.onsuccess = () => {
+      const meta = metadata.result as ProjectRecoveryMetaV2 | undefined;
+      if (!meta) {
+        if (id === RECOVERY_RECORD_ID) {
+          const legacy = tx.objectStore(RECOVERY_LEGACY_STORE_NAME).get(id);
+          legacy.onsuccess = () => { result = legacy.result ?? null; };
+        }
+        return;
+      }
+      if (meta.version !== 2) return;
+      const tiles = tx.objectStore(RECOVERY_TILES_STORE_NAME);
+      const rows = id === RECOVERY_RECORD_ID
+        ? tiles.getAll()
+        : tiles.index('by_session').getAll(IDBKeyRange.only(id));
+      rows.onsuccess = () => {
+        try {
+          result = decodeRecoverySnapshot(meta, rows.result);
+        } catch (error) {
+          reject(error);
+        }
+      };
+    };
+  });
+}
+
 export async function loadRecoverySnapshot(
-  sessionId?: string
+  sessionId?: string,
+  onError?: (error: unknown) => void
 ): Promise<ProjectRecoverySnapshot | null> {
-  const targetSessionId = sessionId || getTabRecoverySessionId();
+  const target = sessionId || getTabRecoverySessionId();
   try {
     const db = await openRecoveryDb();
     try {
-      if (
-        db.objectStoreNames.contains(RECOVERY_META_STORE_NAME) &&
-        db.objectStoreNames.contains(RECOVERY_TILES_STORE_NAME)
-      ) {
-        const readMetaById = (id: string) =>
-          new Promise<ProjectRecoveryMetaV2 | null>(resolve => {
-            const tx = db.transaction(RECOVERY_META_STORE_NAME, 'readonly');
-            const req = tx.objectStore(RECOVERY_META_STORE_NAME).get(id);
-            req.onsuccess = () => resolve((req.result as ProjectRecoveryMetaV2) || null);
-            req.onerror = () => resolve(null);
-          });
-
-        let meta = await readMetaById(targetSessionId);
-        let matchedSession = targetSessionId;
-
-        // Fall back cleanly to legacy single-tab record only when explicit session wasn't found
-        if (!meta && !sessionId && targetSessionId !== RECOVERY_RECORD_ID) {
-          meta = await readMetaById(RECOVERY_RECORD_ID);
-          if (meta) matchedSession = RECOVERY_RECORD_ID;
-        }
-
-        if (meta && meta.version === 2) {
-          const tileRecords = await new Promise<RecoveryTileRecord[]>(resolve => {
-            const tx = db.transaction(RECOVERY_TILES_STORE_NAME, 'readonly');
-            const store = tx.objectStore(RECOVERY_TILES_STORE_NAME);
-            if (store.indexNames.contains('by_session')) {
-              const req = store.index('by_session').getAll(IDBKeyRange.only(matchedSession));
-              req.onsuccess = () => {
-                const res = (req.result as RecoveryTileRecord[]) || [];
-                if (res.length > 0 || matchedSession !== RECOVERY_RECORD_ID) {
-                  resolve(res);
-                } else {
-                  const allReq = store.getAll();
-                  allReq.onsuccess = () => resolve((allReq.result as RecoveryTileRecord[]) || []);
-                  allReq.onerror = () => resolve([]);
-                }
-              };
-              req.onerror = () => resolve([]);
-            } else {
-              const req = store.getAll();
-              req.onsuccess = () => resolve((req.result as RecoveryTileRecord[]) || []);
-              req.onerror = () => resolve([]);
-            }
-          });
-
-          const surfaces = hydrateSurfacesFromTileRecords(
-            meta.surfaces,
-            tileRecords,
-            matchedSession === RECOVERY_RECORD_ID ? undefined : matchedSession
-          );
-          return {
-            id: matchedSession,
-            sessionId: matchedSession,
-            version: 1,
-            updatedAt: meta.updatedAt,
-            hasUnsavedChanges: meta.hasUnsavedChanges,
-            document: meta.document as DocumentSettings,
-            layers: meta.layers as Layer[],
-            activeLayerId: meta.activeLayerId,
-            savedSelections: meta.savedSelections as SavedSelectionEntry[],
-            surfaces,
-          };
-        }
-      }
-
-      if (db.objectStoreNames.contains(RECOVERY_LEGACY_STORE_NAME)) {
-        const legacy = await new Promise<ProjectRecoverySnapshot | null>(resolve => {
-          const tx = db.transaction(RECOVERY_LEGACY_STORE_NAME, 'readonly');
-          const req = tx.objectStore(RECOVERY_LEGACY_STORE_NAME).get(RECOVERY_RECORD_ID);
-          req.onsuccess = () => resolve((req.result as ProjectRecoverySnapshot) || null);
-          req.onerror = () => resolve(null);
-        });
-        return legacy;
-      }
-
-      return null;
+      const snapshot = await readSession(db, target);
+      if (snapshot || sessionId || target === RECOVERY_RECORD_ID) return snapshot;
+      return await readSession(db, RECOVERY_RECORD_ID);
     } finally {
       db.close();
     }
-  } catch {
+  } catch (error) {
+    onError?.(error);
     return null;
   }
 }
 
-export async function clearRecoverySnapshot(sessionId?: string): Promise<void> {
-  const targetSessionId = sessionId || getTabRecoverySessionId();
+export function clearRecoverySnapshot(sessionId?: string): Promise<void> {
+  const target = sessionId || getTabRecoverySessionId();
+  return serializeRecovery(target, () => clearSession(target));
+}
+
+async function clearSession(targetSessionId: string): Promise<void> {
   resetRecoveryTracker(targetSessionId);
   const worker = getRecoveryWorker();
   if (worker) {
@@ -982,7 +1002,7 @@ export async function clearRecoverySnapshot(sessionId?: string): Promise<void> {
         await new Promise<void>((resolve, reject) => {
           const tx = db.transaction(stores, 'readwrite');
           tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error);
           if (db.objectStoreNames.contains(RECOVERY_META_STORE_NAME)) {
             tx.objectStore(RECOVERY_META_STORE_NAME).delete(targetSessionId);
           }
@@ -1016,109 +1036,19 @@ export async function clearRecoverySnapshot(sessionId?: string): Promise<void> {
 }
 
 export async function loadAllRecoverySnapshotsForBrowserSession(
-  browserSessionId?: string
+  browserSessionId = getTabRecoverySessionId(),
+  onError?: (error: unknown) => void
 ): Promise<ProjectRecoverySnapshot[]> {
-  const targetBrowserSessionId = browserSessionId || getTabRecoverySessionId();
-  try {
-    const db = await openRecoveryDb();
-    try {
-      const results: ProjectRecoverySnapshot[] = [];
-      if (
-        db.objectStoreNames.contains(RECOVERY_META_STORE_NAME) &&
-        db.objectStoreNames.contains(RECOVERY_TILES_STORE_NAME)
-      ) {
-        const metas = await new Promise<ProjectRecoveryMetaV2[]>(resolve => {
-          const tx = db.transaction(RECOVERY_META_STORE_NAME, 'readonly');
-          const req = tx.objectStore(RECOVERY_META_STORE_NAME).getAll();
-          req.onsuccess = () => resolve((req.result as ProjectRecoveryMetaV2[]) || []);
-          req.onerror = () => resolve([]);
-        });
-
-        let matching = metas.filter(m => {
-          if (!m || m.version !== 2 || !m.hasUnsavedChanges) return false;
-          const sid = m.sessionId || m.id;
-          return isRecoverySessionForBrowser(sid, targetBrowserSessionId);
-        });
-
-        if (matching.length === 0 && targetBrowserSessionId !== RECOVERY_RECORD_ID) {
-          matching = metas.filter(
-            m =>
-              m &&
-              m.version === 2 &&
-              m.hasUnsavedChanges &&
-              (m.sessionId || m.id) === RECOVERY_RECORD_ID
-          );
-        }
-
-        matching.sort((a, b) => b.updatedAt - a.updatedAt);
-
-        for (const meta of matching) {
-          const matchedSession = meta.sessionId || meta.id;
-          const tileRecords = await new Promise<RecoveryTileRecord[]>(resolve => {
-            const tx = db.transaction(RECOVERY_TILES_STORE_NAME, 'readonly');
-            const store = tx.objectStore(RECOVERY_TILES_STORE_NAME);
-            if (store.indexNames.contains('by_session')) {
-              const req = store.index('by_session').getAll(IDBKeyRange.only(matchedSession));
-              req.onsuccess = () => {
-                const res = (req.result as RecoveryTileRecord[]) || [];
-                if (res.length > 0 || matchedSession !== RECOVERY_RECORD_ID) {
-                  resolve(res);
-                } else {
-                  const allReq = store.getAll();
-                  allReq.onsuccess = () => resolve((allReq.result as RecoveryTileRecord[]) || []);
-                  allReq.onerror = () => resolve([]);
-                }
-              };
-              req.onerror = () => resolve([]);
-            } else {
-              const req = store.getAll();
-              req.onsuccess = () => resolve((req.result as RecoveryTileRecord[]) || []);
-              req.onerror = () => resolve([]);
-            }
-          });
-
-          const surfaces = hydrateSurfacesFromTileRecords(
-            meta.surfaces,
-            tileRecords,
-            matchedSession === RECOVERY_RECORD_ID ? undefined : matchedSession
-          );
-          const snap: ProjectRecoverySnapshot = {
-            id: matchedSession,
-            sessionId: matchedSession,
-            version: 1,
-            updatedAt: meta.updatedAt,
-            hasUnsavedChanges: meta.hasUnsavedChanges,
-            document: meta.document as DocumentSettings,
-            layers: meta.layers as Layer[],
-            activeLayerId: meta.activeLayerId,
-            savedSelections: meta.savedSelections as SavedSelectionEntry[],
-            surfaces,
-          };
-          if (shouldPromptRecovery(snap)) {
-            results.push(snap);
-          }
-        }
-      }
-
-      if (results.length === 0 && db.objectStoreNames.contains(RECOVERY_LEGACY_STORE_NAME)) {
-        const legacy = await new Promise<ProjectRecoverySnapshot | null>(resolve => {
-          const tx = db.transaction(RECOVERY_LEGACY_STORE_NAME, 'readonly');
-          const req = tx.objectStore(RECOVERY_LEGACY_STORE_NAME).get(RECOVERY_RECORD_ID);
-          req.onsuccess = () => resolve((req.result as ProjectRecoverySnapshot) || null);
-          req.onerror = () => resolve(null);
-        });
-        if (shouldPromptRecovery(legacy)) {
-          results.push(legacy);
-        }
-      }
-
-      return results;
-    } finally {
-      db.close();
-    }
-  } catch {
-    return [];
+  const sessions = (await listRecoverySessions()).filter(
+    draft => isRecoverySessionForBrowser(draft.sessionId, browserSessionId)
+  );
+  const ids = sessions.length ? sessions.map(draft => draft.sessionId) : [RECOVERY_RECORD_ID];
+  const snapshots: ProjectRecoverySnapshot[] = [];
+  for (const id of ids) {
+    const snapshot = await loadRecoverySnapshot(id, onError);
+    if (shouldPromptRecovery(snapshot)) snapshots.push(snapshot);
   }
+  return snapshots;
 }
 
 export async function clearAllRecoveryForBrowserSession(
@@ -1156,6 +1086,8 @@ export async function clearAllRecoveryForBrowserSession(
  * Clears all recovery snapshots across every session in IndexedDB and notifies open tabs.
  */
 export async function clearAllRecoverySnapshotsGlobally(): Promise<void> {
+  await Promise.all(pendingWrites.values());
+  resetRecoveryTracker();
   await clearAllRecoveryForBrowserSession();
   try {
     const db = await openRecoveryDb();
@@ -1174,7 +1106,7 @@ export async function clearAllRecoverySnapshotsGlobally(): Promise<void> {
         await new Promise<void>((resolve, reject) => {
           const tx = db.transaction(stores, 'readwrite');
           tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error);
           for (const storeName of stores) {
             tx.objectStore(storeName).clear();
           }

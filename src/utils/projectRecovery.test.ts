@@ -328,3 +328,46 @@ test('workspace tab recovery session scoping isolates background tab selectionSn
   assert.equal(bgPlan2.upsertTiles.length, 0);
 });
 
+
+test('only committed keys are restored, even after the tracker resets and a session reuses IDs', () => {
+  const session = makeWorkspaceTabRecoverySessionId('browser', 'tab');
+  const store = new SurfaceStore();
+  const surface = store.create('raster', 257, 1);
+  const input = {
+    sessionId: session, document: sampleDoc, layers: [], activeLayerId: '',
+    selectionSurfaceId: 'raster', surfaceStore: store, hasUnsavedChanges: true, savedSelections: [],
+  };
+  surface.writeRect(0, 0, 1, 1, Uint8ClampedArray.of(255, 0, 0, 255));
+  surface.writeRect(256, 0, 1, 1, Uint8ClampedArray.of(0, 0, 255, 255));
+  const first = buildIncrementalRecoveryPlan(input, new Map());
+  const rows = first.upsertTiles.map(rec => ({ ...rec, sessionId: undefined }));
+  surface.fillSolidWithDelta([0, 0, 0, 0], { x: 0, y: 0, width: 256, height: 1 });
+  const second = buildIncrementalRecoveryPlan(input, new Map());
+  assert.equal(second.reconcile, true);
+  const [restored] = hydrateSurfacesFromTileRecords(second.meta.surfaces, rows, session);
+  assert.deepEqual(restored.tiles.map(([key]) => key), [1]);
+  assert.throws(() => hydrateSurfacesFromTileRecords(second.meta.surfaces, [], session), /Bloque/);
+  assert.throws(() => hydrateSurfacesFromTileRecords(second.meta.surfaces, [
+    { ...rows[1], bytes: new Uint8Array(0) },
+  ], session), /Bloque/);
+  assert.throws(() => hydrateSurfacesFromTileRecords(second.meta.surfaces, rows, 'browser'), /Bloque/);
+  surface.fillSolidWithDelta([0, 0, 0, 0]);
+  const empty = buildIncrementalRecoveryPlan(input, new Map());
+  assert.deepEqual(hydrateSurfacesFromTileRecords(empty.meta.surfaces, rows, session)[0].tiles, []);
+});
+
+test('replacing a tile with the same version still writes the replacement', () => {
+  const surfaceStore = new SurfaceStore();
+  const input = {
+    document: sampleDoc, layers: [], activeLayerId: '', selectionSurfaceId: 'shared',
+    surfaceStore, hasUnsavedChanges: true, savedSelections: [],
+  };
+  const paint = (value: number) => surfaceStore.create('shared', 1, 1)
+    .writeRect(0, 0, 1, 1, Uint8ClampedArray.of(value, 0, 0, 255));
+  paint(42);
+  const old = buildIncrementalRecoveryPlan(input, new Map());
+  paint(77);
+  const fresh = buildIncrementalRecoveryPlan(input, old.nextTracker);
+  assert.equal(fresh.upsertTiles[0].bytes[0], 77);
+  assert.equal(buildIncrementalRecoveryPlan(input, fresh.nextTracker).upsertTiles.length, 0);
+});

@@ -396,7 +396,7 @@ export default function App() {
     null
   );
   const appendBackgroundDocTabProxyRef = useRef<
-    ((tab: Omit<WorkspaceDocumentTab, 'tabId'>) => void) | null
+    ((tab: Omit<WorkspaceDocumentTab, 'tabId'>) => string) | null
   >(null);
   const getWorkspaceTabsStateProxyRef = useRef<
     (() => { tabs: WorkspaceDocumentTab[]; activeTabId: string } | null) | null
@@ -414,6 +414,7 @@ export default function App() {
   >(null);
 
   // Project Lifecycle (.cami Open/Save/SaveAs, Unsaved Guard, Auto-Recovery, Image/SVG Import) Hook
+  const getWorkspaceTabsState = useCallback(() => getWorkspaceTabsStateProxyRef.current?.() ?? null, []);
   const projectLifecycle = useProjectLifecycle({
     doc,
     layers,
@@ -453,7 +454,7 @@ export default function App() {
     fitDocumentToScreen,
     onOpenNewDocumentTab: tab => openNewDocTabProxyRef.current?.(tab),
     onAppendBackgroundDocumentTab: tab => appendBackgroundDocTabProxyRef.current?.(tab),
-    getWorkspaceTabsState: () => getWorkspaceTabsStateProxyRef.current?.() ?? null,
+    getWorkspaceTabsState,
     hasSiblingTabs: () => hasSiblingTabsProxyRef.current?.() ?? false,
     onExecuteCloseTab: tabId => executeCloseTabProxyRef.current?.(tabId),
     onMarkTabSavedIfRevision: (tabId, rev) =>
@@ -1285,6 +1286,14 @@ export default function App() {
         </div>
       )}
 
+      {projectLifecycle.recoveryError && (
+        <div role="alert" data-testid="autosave-error"
+          className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[120] max-w-md bg-[#231a1a] border border-red-500/70 text-red-100 px-4 py-2.5 rounded-lg shadow-xl flex items-center gap-3 text-xs">
+          <span>{projectLifecycle.recoveryError}</span>
+          <button type="button" className="border rounded px-2 py-1"
+            onClick={() => void projectLifecycle.retryRecovery()}>Reintentar</button>
+        </div>
+      )}
       {projectStatusError && (
         <div
           role="alert"

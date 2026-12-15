@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { INITIAL_DOC, SELECTION_SURFACE_ID as selection } from '../constants/initialProject';
 import { SurfaceStore } from '../engine/SurfaceStore';
 import type { Layer, LayerMask } from '../types/editor';
-import { buildRecoverySnapshot, prepareRestoredRecoveryProject } from '../utils/projectRecovery';
+import { technicalMapStore } from '../pbr/technicalMapStore';
+import { buildIncrementalRecoveryPlan, decodeRecoverySnapshot, buildRecoverySnapshot, prepareRestoredRecoveryProject } from '../utils/projectRecovery';
 import { createInitialHistoryState, historyReducer, applyHistoryTileTransition } from './historyMachine';
 import { captureSelectionSurfaceSnapshot, restoreSelectionSurfaceSnapshot } from './workspaceDocuments';
 import { assetsForCami, isolateCamiOpening, isolateRecoveryOpening, layersForCami } from './workspaceIsolation';
@@ -117,4 +118,39 @@ test('groups, PBR routes and 16-bit assets follow their opening and round-trip t
   const bytes = Uint8Array.of(1, 2);
   const assets = assetsForCami(a.layers, { pbr16Bit: new Map([[packed.id, bytes]]) });
   assert.equal(assets.pbr16Bit?.get('packed'), bytes);
+});
+
+test('hidden pixels, masks and native maps survive two recovery cycles with fresh layer IDs', () => {
+  const original = openCopy(97);
+  original.layers[1].visible = false;
+  let layers = original.layers;
+  let surfaceStore = original.stagedStore;
+  let native = Uint16Array.of(12345);
+  for (let cycle = 0; cycle < 2; cycle++) {
+    const id = layers[2].id;
+    technicalMapStore.set(id, 1, 1, 1, 16, native);
+    try {
+      const input = {
+        sessionId: 'draft', document: original.document, layers, activeLayerId: layers[0].id,
+        surfaceStore, hasUnsavedChanges: true, savedSelections: [], selectionSurfaceId: selection,
+      };
+      const plan = buildIncrementalRecoveryPlan(input, new Map());
+      const next = buildIncrementalRecoveryPlan(input, plan.nextTracker);
+      assert.equal(next.upsertTiles.length, 0);
+      const snapshot = decodeRecoverySnapshot(next.meta, plan.upsertTiles);
+      const restored = isolateRecoveryOpening(prepareRestoredRecoveryProject(snapshot, selection));
+      assert.notEqual(restored.layers[2].id, id);
+      native = restored.pbr16BitBuffers.get(restored.layers[2].id)!.u16.slice();
+      assert.equal(native[0], 12345);
+      assert.throws(() => decodeRecoverySnapshot(next.meta,
+        plan.upsertTiles.filter(tile => !tile.surfaceId.startsWith('pbr16:'))), /16 bits/);
+      layers = restored.layers;
+      surfaceStore = restored.stagedStore;
+      assert.equal(layers[1].visible, false);
+      assert.equal(surfaceStore.get(layers[1].surfaceId!)!.readFullRgba()[0], 97);
+      assert.equal(surfaceStore.get(layers[1].mask!.surfaceId!)!.readGrayRect(0, 0, 1, 1)[0], 97);
+    } finally {
+      technicalMapStore.delete(id);
+    }
+  }
 });
