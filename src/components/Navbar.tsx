@@ -302,7 +302,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
   const formatCtrl = (k: string) => `Ctrl+${k.toUpperCase()}`;
   const formatCtrlShift = (k: string) => `Ctrl+Shift+${k.toUpperCase()}`;
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
-  const [isRecentSubmenuOpen, setIsRecentSubmenuOpen] = useState(false);
+  const [archivoSubmenu, setArchivoSubmenu] = useState<'none' | 'recent' | 'recovery'>('none');
   const [isGridSubmenuOpen, setIsGridSubmenuOpen] = useState(false);
   const [isImageAdjSubmenuOpen, setIsImageAdjSubmenuOpen] = useState(false);
   const [isImageRotSubmenuOpen, setIsImageRotSubmenuOpen] = useState(false);
@@ -311,7 +311,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
 
   useEffect(() => {
     if (activeMenu !== 'archivo') {
-      setIsRecentSubmenuOpen(false);
+      setArchivoSubmenu('none');
     }
     if (activeMenu !== 'vista') {
       setIsGridSubmenuOpen(false);
@@ -505,80 +505,33 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
 
                 <div
                   className="relative"
-                  onMouseEnter={() => setIsRecentSubmenuOpen(true)}
-                  onMouseLeave={() => setIsRecentSubmenuOpen(false)}
+                  onMouseEnter={() => setArchivoSubmenu('recent')}
+                  onMouseLeave={() => setArchivoSubmenu(prev => (prev === 'recent' ? 'none' : prev))}
                 >
                   <button
                     type="button"
                     data-testid="menu-recent-projects-btn"
-                    onClick={() => setIsRecentSubmenuOpen(true)}
+                    onClick={() => setArchivoSubmenu(prev => (prev === 'recent' ? 'none' : 'recent'))}
                     className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 text-left"
                   >
                     <span className="flex items-center gap-2">
                       <Clock className="w-3.5 h-3.5 text-amber-400" />
-                      <span>Recientes y borradores</span>
+                      <span>Archivos recientes</span>
                     </span>
                     <span className="flex items-center gap-1 text-[11px] text-neutral-500">
-                      {(recoveryDrafts.length > 0 || recentProjects.length > 0) && (
-                        <span>{recoveryDrafts.length + recentProjects.length}</span>
-                      )}
+                      {recentProjects.length > 0 && <span>{recentProjects.length}</span>}
                       <ChevronRight className="w-3 h-3" />
                     </span>
                   </button>
 
-                  {isRecentSubmenuOpen && (
+                  {archivoSubmenu === 'recent' && (
                     <div
                       data-testid="recent-projects-submenu"
                       className="absolute left-full top-0 ml-0.5 w-72 max-h-80 overflow-y-auto bg-neutral-900 border border-neutral-700/80 rounded-lg shadow-2xl py-1.5 z-[120] text-neutral-200"
                     >
-                      {recoveryDrafts.length > 0 && (
-                        <>
-                          <div className="px-3 py-1 text-[11px] uppercase font-semibold text-amber-400">
-                            Borradores auto-guardados ({recoveryDrafts.length})
-                          </div>
-                          {recoveryDrafts.map(draft => (
-                            <div
-                              key={draft.sessionId}
-                              className="flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 gap-2"
-                            >
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  closeMenu();
-                                  onOpenRecoveryDraft?.(draft.sessionId);
-                                }}
-                                className="flex-1 text-left min-w-0"
-                              >
-                                <div className="text-[11px] font-medium text-neutral-100 truncate">
-                                  {draft.documentName}
-                                </div>
-                                <div className="text-[11px] text-neutral-400">
-                                  {draft.width}×{draft.height}px · {new Date(draft.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                </div>
-                              </button>
-                              {onDiscardDraft && (
-                                <button
-                                  type="button"
-                                  aria-label={`Descartar borrador ${draft.documentName}`}
-                                  title="Descartar borrador"
-                                  onClick={e => {
-                                    e.stopPropagation();
-                                    onDiscardDraft(draft.sessionId);
-                                  }}
-                                  className="p-1 text-neutral-500 hover:text-red-400 rounded"
-                                >
-                                  <Trash2 className="w-3 h-3" />
-                                </button>
-                              )}
-                            </div>
-                          ))}
-                          <div className="my-1 border-t border-neutral-800" />
-                        </>
-                      )}
-
                       <div className="px-3 py-1 flex items-center justify-between">
                         <span className="text-[11px] uppercase font-semibold text-neutral-500">
-                          Historial reciente
+                          Archivos recientes
                         </span>
                         {recentProjects.length > 0 && onClearRecentProjects && (
                           <button
@@ -593,7 +546,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
 
                       {recentProjects.length === 0 ? (
                         <div className="px-3 py-2 text-[11px] text-neutral-500 italic">
-                          Sin proyectos recientes registrados aún.
+                          Sin archivos recientes registrados aún.
                         </div>
                       ) : (
                         recentProjects.map(item => (
@@ -622,6 +575,88 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
                               {new Date(item.updatedAt).toLocaleDateString()}
                             </span>
                           </button>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  className="relative"
+                  onMouseEnter={() => setArchivoSubmenu('recovery')}
+                  onMouseLeave={() => setArchivoSubmenu(prev => (prev === 'recovery' ? 'none' : prev))}
+                >
+                  <button
+                    type="button"
+                    data-testid="menu-recovery-files-btn"
+                    onClick={() => setArchivoSubmenu(prev => (prev === 'recovery' ? 'none' : 'recovery'))}
+                    className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 text-left"
+                  >
+                    <span className="flex items-center gap-2">
+                      <RotateCcw className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>Recuperar archivos</span>
+                    </span>
+                    <span className="flex items-center gap-1 text-[11px] text-neutral-500">
+                      {recoveryDrafts.length > 0 && (
+                        <span className="text-emerald-400 font-medium">{recoveryDrafts.length}</span>
+                      )}
+                      <ChevronRight className="w-3 h-3" />
+                    </span>
+                  </button>
+
+                  {archivoSubmenu === 'recovery' && (
+                    <div
+                      data-testid="recovery-files-submenu"
+                      className="absolute left-full top-0 ml-0.5 w-72 max-h-80 overflow-y-auto bg-neutral-900 border border-neutral-700/80 rounded-lg shadow-2xl py-1.5 z-[120] text-neutral-200"
+                    >
+                      <div className="px-3 py-1 text-[11px] uppercase font-semibold text-emerald-400">
+                        Borradores auto-guardados ({recoveryDrafts.length})
+                      </div>
+
+                      {recoveryDrafts.length === 0 ? (
+                        <div className="px-3 py-2 text-[11px] text-neutral-500 italic">
+                          Sin archivos para recuperar disponibles.
+                        </div>
+                      ) : (
+                        recoveryDrafts.map(draft => (
+                          <div
+                            key={draft.sessionId}
+                            className="flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 gap-2"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                closeMenu();
+                                onOpenRecoveryDraft?.(draft.sessionId);
+                              }}
+                              className="flex-1 text-left min-w-0"
+                            >
+                              <div className="text-[11px] font-medium text-neutral-100 truncate">
+                                {draft.documentName}
+                              </div>
+                              <div className="text-[11px] text-neutral-400">
+                                {draft.width}×{draft.height}px ·{' '}
+                                {new Date(draft.updatedAt).toLocaleTimeString([], {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </div>
+                            </button>
+                            {onDiscardDraft && (
+                              <button
+                                type="button"
+                                aria-label={`Descartar borrador ${draft.documentName}`}
+                                title="Descartar borrador"
+                                onClick={e => {
+                                  e.stopPropagation();
+                                  onDiscardDraft(draft.sessionId);
+                                }}
+                                className="p-1 text-neutral-500 hover:text-red-400 rounded"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            )}
+                          </div>
                         ))
                       )}
                     </div>

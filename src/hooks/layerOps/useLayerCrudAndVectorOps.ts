@@ -26,6 +26,7 @@ import {
   resolveEffectiveEditTarget,
 } from '../../state/editorMachines';
 import {
+  computeLayerDeletion,
   computeSoloVisibilityTransition,
   reorderLayersBatch,
   SoloVisibilityState,
@@ -188,14 +189,18 @@ export function useLayerCrudAndVectorOps({
     if (options?.fromCanvas && options?.shiftKey) {
       setSelectedSmartFilterId(null);
       setSelectedLayerIds(prev => {
-        if (prev.includes(layerId)) {
-          if (prev.length <= 1) return prev;
-          const next = prev.filter(id => id !== layerId);
+        const base = prev.length > 0 ? prev : activeLayerId ? [activeLayerId] : [];
+        if (base.includes(layerId)) {
+          if (base.length <= 1) return base;
+          const next = base.filter(id => id !== layerId);
           setActiveLayerId(next[next.length - 1]);
+          if (next.length > 1) setSelectedVectorObjectId(null);
           return next;
         }
         setActiveLayerId(layerId);
-        return [...prev, layerId];
+        const next = [...base, layerId];
+        if (next.length > 1) setSelectedVectorObjectId(null);
+        return next;
       });
       setActiveEditTarget('layer');
       setMaskViewMode('normal');
@@ -205,14 +210,18 @@ export function useLayerCrudAndVectorOps({
     if (options?.ctrlKey) {
       setSelectedSmartFilterId(null);
       setSelectedLayerIds(prev => {
-        if (prev.includes(layerId)) {
-          if (prev.length <= 1) return prev;
-          const next = prev.filter(id => id !== layerId);
+        const base = prev.length > 0 ? prev : activeLayerId ? [activeLayerId] : [];
+        if (base.includes(layerId)) {
+          if (base.length <= 1) return base;
+          const next = base.filter(id => id !== layerId);
           setActiveLayerId(next[next.length - 1]);
+          if (next.length > 1) setSelectedVectorObjectId(null);
           return next;
         }
         setActiveLayerId(layerId);
-        return [...prev, layerId];
+        const next = [...base, layerId];
+        if (next.length > 1) setSelectedVectorObjectId(null);
+        return next;
       });
       setActiveEditTarget('layer');
       setMaskViewMode('normal');
@@ -232,6 +241,7 @@ export function useLayerCrudAndVectorOps({
         setSelectedLayerIds(rangeIds);
         setActiveLayerId(layerId);
         setSelectedSmartFilterId(null);
+        if (rangeIds.length > 1) setSelectedVectorObjectId(null);
         setActiveEditTarget('layer');
         setMaskViewMode('normal');
         return;
@@ -960,57 +970,61 @@ export function useLayerCrudAndVectorOps({
   );
 
   const handleDeleteLayer = (id: string) => {
-    if (layers.length <= 1) return;
-    const deletedIds = new Set<string>([id]);
-    for (const l of layers) {
-      if (l.parentId === id) deletedIds.add(l.id);
-    }
-    const nextLayers = unlinkDeletedTechnicalSources(
-      releaseAbandonedClippingDependents(
-        layers,
-        layers.filter(l => !deletedIds.has(l.id)),
-        deletedIds
-      ),
-      deletedIds
-    );
+    const currentLayers = layersRef.current;
+    const deletion = computeLayerDeletion({
+      layers: currentLayers,
+      targetIds: [id],
+      activeLayerId,
+    });
+    if (!deletion) return;
+
+    const nextLayers = unlinkDeletedTechnicalSources(deletion.nextLayers, deletion.deletedIds);
+    layersRef.current = nextLayers;
     setLayers(nextLayers);
-    if (activeLayerId === id || !nextLayers.some(l => l.id === activeLayerId)) {
-      const nextActive = nextLayers[nextLayers.length - 1].id;
-      setActiveLayerId(nextActive);
-      setSelectedLayerIds([nextActive]);
+
+    if (deletion.deletedIds.has(activeLayerId) || deletion.replacedWithFallback) {
+      setActiveLayerId(deletion.nextActiveLayerId);
+      setSelectedLayerIds(deletion.nextSelectedLayerIds);
+      setSelectedVectorObjectId(null);
       setSelectedSmartFilterId(null);
       setActiveEditTarget('layer');
       setMaskViewMode('normal');
     } else {
-      setSelectedLayerIds(prev => prev.filter(layerId => layerId !== id));
+      setSelectedLayerIds(prev => {
+        const filtered = prev.filter(layerId => !deletion.deletedIds.has(layerId));
+        return filtered.length > 0 ? filtered : [deletion.nextActiveLayerId];
+      });
     }
     pushHistory('Eliminar Capa', nextLayers);
   };
 
-  const handleDeleteSelectedLayers = () => {
-    const idsToDelete = new Set(selectedLayerIds.length > 0 ? selectedLayerIds : [activeLayerId]);
-    for (const layer of layers) {
-      if (layer.parentId && idsToDelete.has(layer.parentId)) {
-        idsToDelete.add(layer.id);
-      }
-    }
-    const rawNext = releaseAbandonedClippingDependents(
-      layers,
-      layers.filter(l => !idsToDelete.has(l.id)),
-      idsToDelete
-    );
-    if (rawNext.length === 0) return;
-    const nextLayers = unlinkDeletedTechnicalSources(rawNext, idsToDelete);
+  const handleDeleteSelectedLayers = (explicitIds?: string[]) => {
+    const currentLayers = layersRef.current;
+    const candidateIds =
+      explicitIds && explicitIds.length > 0
+        ? explicitIds
+        : selectedLayerIds.length > 0
+        ? selectedLayerIds
+        : [activeLayerId];
 
+    const deletion = computeLayerDeletion({
+      layers: currentLayers,
+      targetIds: candidateIds,
+      activeLayerId,
+    });
+    if (!deletion) return;
+
+    const nextLayers = unlinkDeletedTechnicalSources(deletion.nextLayers, deletion.deletedIds);
+    layersRef.current = nextLayers;
     setLayers(nextLayers);
-    const nextActive = nextLayers[nextLayers.length - 1].id;
-    setActiveLayerId(nextActive);
-    setSelectedLayerIds([nextActive]);
+    setActiveLayerId(deletion.nextActiveLayerId);
+    setSelectedLayerIds(deletion.nextSelectedLayerIds);
+    setSelectedVectorObjectId(null);
     setSelectedSmartFilterId(null);
     setActiveEditTarget('layer');
     setMaskViewMode('normal');
     pushHistory(
-      `Eliminar ${idsToDelete.size > 1 ? `${idsToDelete.size} Capas` : 'Capa'}`,
+      `Eliminar ${deletion.deletedIds.size > 1 ? `${deletion.deletedIds.size} Capas` : 'Capa'}`,
       nextLayers
     );
   };

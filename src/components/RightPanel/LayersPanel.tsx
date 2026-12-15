@@ -11,6 +11,7 @@ import {
 } from '../../state/layersPanelMachine';
 import { LayerThumbnailStrip, ThumbnailPixelTarget } from './LayerThumbnail';
 import { AdjustmentLayerPortalMenu, LayerContextMenu } from './LayerContextMenus';
+import { AdjustmentLayerIcon, LayerMaskIcon } from './LayerActionIcons';
 import { LayersHeaderControls } from './LayersHeaderControls';
 import {
   SmartFilterDragInfo,
@@ -81,7 +82,7 @@ interface LayersPanelProps {
   onUnpackSmartObject?: (layerId: string) => void;
   onMergeLayers?: (layerIds?: string[]) => void;
   onGroupSelectedLayers?: () => void;
-  onDeleteSelectedLayers?: () => void;
+  onDeleteSelectedLayers?: (layerIds?: string[]) => void;
   onDuplicateSelectedLayers?: () => void;
   onAddAdjustmentLayer?: (type: import('../../types/adjustments').AdjustmentType) => void;
   onAddLayerMask?: (layerId: string) => void;
@@ -235,8 +236,13 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
   const [opacityInputStr, setOpacityInputStr] = useState('');
   const isDraggingOpacityRef = useRef(false);
 
-  const currentSelectedIds =
-    selectedLayerIds.length > 0 ? selectedLayerIds : [activeLayerId];
+  const currentSelectedIds = useMemo(() => {
+    const existingIds = new Set(layers.map(l => l.id));
+    const validSelected = selectedLayerIds.filter(id => existingIds.has(id));
+    if (validSelected.length > 0) return validSelected;
+    if (activeLayerId && existingIds.has(activeLayerId)) return [activeLayerId];
+    return layers[0] ? [layers[0].id] : [];
+  }, [layers, selectedLayerIds, activeLayerId]);
 
   const activeLayer = layers.find(l => l.id === activeLayerId) || layers[0];
 
@@ -1976,7 +1982,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
           fx
         </button>
 
-        {/* Add Layer Mask Button (Photoshop mask icon) */}
+        {/* Add Layer Mask Button */}
         <button
           type="button"
           data-testid="add-layer-mask-btn"
@@ -1987,7 +1993,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
             (Boolean(activeLayer?.mask) && !hasSelection)
           }
           onClick={() => activeLayer && onAddLayerMask?.(activeLayer.id)}
-          className="p-1 text-neutral-300 hover:text-[var(--camaleon-accent)] hover:bg-neutral-800 rounded transition disabled:opacity-30 disabled:hover:text-neutral-400 disabled:hover:bg-transparent flex items-center justify-center active:scale-95"
+          className="p-1 text-neutral-200 hover:text-[var(--camaleon-accent)] hover:bg-neutral-800 rounded transition disabled:opacity-30 disabled:hover:text-neutral-400 disabled:hover:bg-transparent flex items-center justify-center active:scale-95"
           title={
             !supportsMasks
               ? 'Requiere WebGL 2 para previsualización de máscaras en vivo'
@@ -2001,19 +2007,12 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
           }
           aria-label="Añadir máscara de capa"
         >
-          <svg
-            viewBox="0 0 16 16"
-            className="w-3.5 h-3.5"
-            fill="none"
-            aria-hidden="true"
-          >
-            <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="currentColor" fillOpacity="0.9" />
-            <circle cx="8" cy="8" r="3" fill="#0a0a0a" />
-          </svg>
+          <LayerMaskIcon className="w-4 h-4" />
         </button>
 
         {/* New Fill or Adjustment Layer Button */}
         <button
+          type="button"
           ref={adjustmentButtonRef}
           data-testid="add-adjustment-layer-btn"
           disabled={!supportsAdjustments}
@@ -2031,8 +2030,8 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
           }}
           className={`p-1 rounded transition flex items-center justify-center active:scale-95 disabled:opacity-30 ${
             isAdjustmentMenuOpen
-              ? 'bg-neutral-800 text-white ring-1 ring-[var(--camaleon-accent)]'
-              : 'text-neutral-300 hover:text-white hover:bg-neutral-800'
+              ? 'bg-neutral-800 text-[var(--camaleon-accent)] ring-1 ring-[var(--camaleon-accent)]'
+              : 'text-neutral-200 hover:text-white hover:bg-neutral-800'
           }`}
           title={
             supportsAdjustments
@@ -2041,14 +2040,12 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
           }
           aria-label="Nueva capa de ajuste"
         >
-          <div className="w-3.5 h-3.5 rounded-full border border-neutral-300 overflow-hidden flex shrink-0">
-            <div className="w-1/2 h-full bg-neutral-200" />
-            <div className="w-1/2 h-full bg-neutral-800" />
-          </div>
+          <AdjustmentLayerIcon className="w-4 h-4" />
         </button>
 
         {/* Duplicate button (supports multiple selected layers) */}
         <button
+          type="button"
           onClick={() => {
             if (currentSelectedIds.length > 1 && onDuplicateSelectedLayers) {
               onDuplicateSelectedLayers();
@@ -2065,10 +2062,12 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
 
         {/* Delete button (supports multiple selected layers) */}
         <button
+          type="button"
+          data-testid="layers-footer-delete-btn"
           disabled={layers.length <= 1}
           onClick={() => {
             if (currentSelectedIds.length > 1 && onDeleteSelectedLayers) {
-              onDeleteSelectedLayers();
+              onDeleteSelectedLayers(currentSelectedIds);
             } else if (activeLayer) {
               onDeleteLayer(activeLayer.id);
             }

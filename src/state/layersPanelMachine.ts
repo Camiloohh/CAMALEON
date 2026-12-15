@@ -1,4 +1,5 @@
 import { BlendMode, Layer } from '../types/editor';
+import { releaseAbandonedClippingDependents } from '../utils/clippingMasks';
 
 export interface BlendModePreviewSession {
   layerId: string;
@@ -462,3 +463,110 @@ export function collectEyeButtonIdsInSweepSegment(
   hits.sort((a, b) => (movingDown ? a.top - b.top : b.top - a.top));
   return hits.map(h => h.layerId);
 }
+
+export interface LayerDeletionResult {
+  nextLayers: Layer[];
+  deletedIds: Set<string>;
+  nextActiveLayerId: string;
+  nextSelectedLayerIds: string[];
+  replacedWithFallback: boolean;
+}
+
+/**
+ * Pure multi-layer and single-layer deletion resolver:
+ * - Expands deleted folders transitively to include all nested children.
+ * - Releases abandoned clipping dependents so surviving layers don't silently clip onto unrelated bases.
+ * - If deleting the selected layers removes every layer in a multi-layer document, creates a single
+ *   fresh empty fallback layer instead of silently doing nothing.
+ */
+export function computeLayerDeletion(params: {
+  layers: Layer[];
+  targetIds: readonly string[];
+  activeLayerId: string;
+  createFallbackLayer?: () => Layer;
+}): LayerDeletionResult | null {
+  const { layers, targetIds, activeLayerId, createFallbackLayer } = params;
+  if (layers.length <= 1) return null;
+
+  const existingIds = new Set(layers.map(l => l.id));
+  const validTargets = targetIds.filter(id => existingIds.has(id));
+  const seedIds =
+    validTargets.length > 0
+      ? validTargets
+      : activeLayerId && existingIds.has(activeLayerId)
+      ? [activeLayerId]
+      : [];
+  if (seedIds.length === 0) return null;
+
+  const deletedIds = new Set<string>(seedIds);
+  let added = true;
+  while (added) {
+    added = false;
+    for (const layer of layers) {
+      if (layer.parentId && deletedIds.has(layer.parentId) && !deletedIds.has(layer.id)) {
+        deletedIds.add(layer.id);
+        added = true;
+      }
+    }
+  }
+
+  const remaining = layers.filter(l => !deletedIds.has(l.id));
+  if (remaining.length === 0) {
+    const fallback: Layer = createFallbackLayer
+      ? createFallbackLayer()
+      : {
+          id: `layer_${Date.now()}`,
+          name: 'Capa 1',
+          type: 'empty',
+          visible: true,
+          locked: false,
+          opacity: 1,
+          blendMode: 'normal',
+          parentId: null,
+          x: 0,
+          y: 0,
+          objects: [],
+        };
+    return {
+      nextLayers: [fallback],
+      deletedIds,
+      nextActiveLayerId: fallback.id,
+      nextSelectedLayerIds: [fallback.id],
+      replacedWithFallback: true,
+    };
+  }
+
+  const nextLayers = releaseAbandonedClippingDependents(layers, remaining, deletedIds);
+  const survivedActive = nextLayers.some(l => l.id === activeLayerId);
+  let nextActiveLayerId = activeLayerId;
+  if (!survivedActive) {
+    const prevIdx = layers.findIndex(l => l.id === activeLayerId);
+    let candidate: Layer | undefined;
+    if (prevIdx !== -1) {
+      for (let i = prevIdx + 1; i < layers.length; i++) {
+        if (!deletedIds.has(layers[i].id)) {
+          candidate = nextLayers.find(l => l.id === layers[i].id);
+          if (candidate) break;
+        }
+      }
+      if (!candidate) {
+        for (let i = prevIdx - 1; i >= 0; i--) {
+          if (!deletedIds.has(layers[i].id)) {
+            candidate = nextLayers.find(l => l.id === layers[i].id);
+            if (candidate) break;
+          }
+        }
+      }
+    }
+    nextActiveLayerId = (candidate || nextLayers[nextLayers.length - 1]).id;
+  }
+
+  return {
+    nextLayers,
+    deletedIds,
+    nextActiveLayerId,
+    nextSelectedLayerIds: [nextActiveLayerId],
+    replacedWithFallback: false,
+  };
+}
+

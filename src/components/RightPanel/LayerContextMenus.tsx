@@ -9,6 +9,7 @@ import {
   normalizeFolderColor,
 } from '../../constants/folderColors';
 import { AdjustmentIcon } from './AdjustmentIcon';
+import { LayerMaskIcon } from './LayerActionIcons';
 import {
   canLayerBeClipped,
   getClippingGroupMembers,
@@ -30,7 +31,6 @@ import {
   Layers,
   Lock,
   Sparkles,
-  Square,
   Trash2,
   Unlock,
 } from 'lucide-react';
@@ -52,7 +52,7 @@ interface LayerContextMenuProps {
   onExtractLayersFromFolder?: (layerIds: string[]) => void;
   onDuplicateSelectedLayers?: () => void;
   onDuplicateLayer: (id: string) => void;
-  onDeleteSelectedLayers?: () => void;
+  onDeleteSelectedLayers?: (layerIds?: string[]) => void;
   onDeleteLayer: (id: string) => void;
   onRasterizeLayer?: (layerId: string) => void;
   onConvertToSmartObject?: (layerId: string) => void;
@@ -268,8 +268,10 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
           <div className="my-1 border-t border-neutral-800" />
 
           <button
+            type="button"
+            data-testid="ctx-delete-selected-layers"
             onClick={() => {
-              if (onDeleteSelectedLayers) onDeleteSelectedLayers();
+              if (onDeleteSelectedLayers) onDeleteSelectedLayers(currentSelectedIds);
               else onDeleteLayer(contextMenu.layer.id);
               onClose();
             }}
@@ -339,7 +341,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                   }}
                   className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-neutral-800 hover:text-white transition"
                 >
-                  <Square className="w-3.5 h-3.5 text-purple-400" />
+                  <LayerMaskIcon className="w-3.5 h-3.5 text-purple-400" />
                   <span>Añadir máscara de filtros</span>
                 </button>
               ) : (
@@ -646,7 +648,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                   }}
                   className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-[var(--camaleon-accent)]/20 hover:text-[var(--camaleon-accent)] disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-neutral-400 transition"
                 >
-                  <Square className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
+                  <LayerMaskIcon className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
                   <span>Añadir máscara de capa</span>
                 </button>
               )}

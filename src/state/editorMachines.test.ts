@@ -957,4 +957,71 @@ test('collectEyeButtonIdsInSweepSegment hits every intermediate eye button witho
   assert.deepEqual(outsideHits, []);
 });
 
+test('computeLayerDeletion deletes multiple selected layers, expands folders, and creates empty fallback when all layers are deleted', async () => {
+  const { computeLayerDeletion } = await import('./layersPanelMachine');
+  const makeLayer = (id: string, extra: Partial<Layer> = {}): Layer => ({
+    id,
+    name: id,
+    type: 'raster',
+    visible: true,
+    locked: false,
+    opacity: 1,
+    blendMode: 'normal',
+    x: 0,
+    y: 0,
+    ...extra,
+  });
+
+  const layers: Layer[] = [
+    makeLayer('bg'),
+    makeLayer('group_1', { type: 'group' }),
+    makeLayer('child_1', { parentId: 'group_1' }),
+    makeLayer('child_2', { parentId: 'group_1', clippingMask: true }),
+    makeLayer('top'),
+  ];
+
+  // 1. Delete two layers while leaving others intact
+  const partial = computeLayerDeletion({
+    layers,
+    targetIds: ['child_1', 'top'],
+    activeLayerId: 'top',
+  });
+  assert.ok(partial);
+  assert.equal(partial.replacedWithFallback, false);
+  assert.deepEqual(
+    partial.nextLayers.map(l => l.id),
+    ['bg', 'group_1', 'child_2']
+  );
+  // child_2 lost its clipping base child_1 so clippingMask is released cleanly
+  assert.equal(partial.nextLayers.find(l => l.id === 'child_2')?.clippingMask, false);
+  assert.equal(partial.nextSelectedLayerIds.length, 1);
+
+  // 2. Selecting folder + remaining root layers (deletes every layer in doc) replaces with 1 clean empty fallback layer
+  const deleteAllViaGroup = computeLayerDeletion({
+    layers,
+    targetIds: ['group_1', 'bg', 'top'],
+    activeLayerId: 'group_1',
+    createFallbackLayer: () =>
+      makeLayer('fallback_1', { name: 'Capa 1', type: 'empty', objects: [] }),
+  });
+  assert.ok(deleteAllViaGroup);
+  assert.equal(deleteAllViaGroup.replacedWithFallback, true);
+  assert.deepEqual(
+    deleteAllViaGroup.nextLayers.map(l => l.id),
+    ['fallback_1']
+  );
+  assert.equal(deleteAllViaGroup.nextLayers[0].type, 'empty');
+  assert.equal(deleteAllViaGroup.nextActiveLayerId, 'fallback_1');
+  assert.deepEqual(deleteAllViaGroup.nextSelectedLayerIds, ['fallback_1']);
+  assert.ok(deleteAllViaGroup.deletedIds.has('child_1'));
+  assert.ok(deleteAllViaGroup.deletedIds.has('child_2'));
+
+  // 3. Single-layer document refuses deletion
+  const sole = computeLayerDeletion({
+    layers: [makeLayer('only')],
+    targetIds: ['only'],
+    activeLayerId: 'only',
+  });
+  assert.equal(sole, null);
+});
 

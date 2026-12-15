@@ -79,7 +79,7 @@ interface RightSidebarProps {
   onUnpackSmartObject?: (layerId: string) => void;
   onMergeLayers?: (layerIds?: string[]) => void;
   onGroupSelectedLayers?: () => void;
-  onDeleteSelectedLayers?: () => void;
+  onDeleteSelectedLayers?: (layerIds?: string[]) => void;
   onDuplicateSelectedLayers?: () => void;
   selectedVectorObject?: VectorObject | null;
   onUpdateVectorObject?: (id: string, updates: Partial<VectorObject>, actionName?: string | null) => void;

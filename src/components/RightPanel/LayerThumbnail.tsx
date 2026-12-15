@@ -2,6 +2,7 @@ import React from 'react';
 import { Layer, SelectionMode } from '../../types/editor';
 import { LayerEditTarget } from '../../state/editorMachines';
 import { AdjustmentIcon } from './AdjustmentIcon';
+import { AdjustmentLayerIcon } from './LayerActionIcons';
 import { buildGradientCssPreview } from '../../utils/gradientEngine';
 import { DEFAULT_FOLDER_COLOR, normalizeFolderColor } from '../../constants/folderColors';
 import {
@@ -42,15 +43,7 @@ export const LayerTypeIcon: React.FC<{ layer: Layer }> = ({ layer }) => {
     if (adjType) {
       return <AdjustmentIcon type={adjType} className="w-3.5 h-3.5 shrink-0" />;
     }
-    return (
-      <div
-        className="w-3.5 h-3.5 rounded-full border border-neutral-300 overflow-hidden flex shrink-0"
-        title="Capa de ajuste"
-      >
-        <div className="w-1/2 h-full bg-neutral-200" />
-        <div className="w-1/2 h-full bg-neutral-800" />
-      </div>
-    );
+    return <AdjustmentLayerIcon className="w-3.5 h-3.5 text-neutral-300 shrink-0" />;
   }
   if (layer.type === 'gradient' && layer.gradientData) {
     return (
