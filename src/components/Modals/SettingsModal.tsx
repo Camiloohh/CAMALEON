@@ -39,14 +39,32 @@ import {
   Sparkles,
   HardDrive,
   Trash2,
+  Download,
+  Loader2,
+  Database,
+  FolderOpen,
+  Archive,
+  Brush,
+  Puzzle,
+  WifiOff,
+  CheckCircle2,
 } from 'lucide-react';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 import {
   AIModelId,
   AI_MODEL_REGISTRY,
+  DownloadProgressInfo,
   clearAllAICaches,
   getAllModelsCacheStatus,
 } from '../../ai/aiModelManager';
+import { downloadAiModelToCache } from '../../ai/aiRuntime';
+import {
+  StudioCacheCategory,
+  StudioCacheInventory,
+  clearAllStudioCaches,
+  clearStudioCacheCategory,
+  getStudioCacheInventory,
+} from '../../utils/storageCacheManager';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -61,6 +79,10 @@ interface SettingsModalProps {
   themeConfig: ThemeConfig;
   onPreviewTheme?: (theme: ThemeConfig | null) => void;
   onSaveTheme: (theme: ThemeConfig) => void;
+  onClearRecentProjects?: () => void;
+  onRefreshRecoveryDrafts?: () => void;
+  onClearCustomFontsState?: () => void;
+  onClearPluginsState?: () => Promise<void> | void;
 }
 
 const shortcutLabels: Record<keyof KeyboardShortcutsConfig, { name: string; category: string; description: string }> = {
@@ -164,6 +186,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   themeConfig,
   onPreviewTheme,
   onSaveTheme,
+  onClearRecentProjects,
+  onRefreshRecoveryDrafts,
+  onClearCustomFontsState,
+  onClearPluginsState,
 }) => {
   const [activeTab, setActiveTab] = useState<'shortcuts' | 'general' | 'theme'>('general');
   const [localShortcuts, setLocalShortcuts] = useState<KeyboardShortcutsConfig>({ ...shortcuts });
@@ -176,8 +202,31 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     'object-detection': false,
     'lama-inpaint': false,
   });
+  const [downloadingModelId, setDownloadingModelId] = useState<AIModelId | null>(null);
+  const [modelDownloadProgress, setModelDownloadProgress] = useState<DownloadProgressInfo | null>(null);
+  const [modelDownloadError, setModelDownloadError] = useState<{ modelId: AIModelId; message: string } | null>(null);
+  const [cacheInventory, setCacheInventory] = useState<StudioCacheInventory>({
+    recentProjectsCount: 0,
+    recoveryDraftsCount: 0,
+    customFontsCount: 0,
+    presetsItemCount: 0,
+    pluginsCount: 0,
+    pwaCacheBucketsCount: 0,
+  });
+  const [clearingCacheTarget, setClearingCacheTarget] = useState<StudioCacheCategory | 'all' | null>(null);
+  const [confirmClearAllCache, setConfirmClearAllCache] = useState(false);
+  const [cacheFeedback, setCacheFeedback] = useState<string | null>(null);
   const prevIsOpenRef = useRef(false);
   const saveTimerRef = useRef<number | null>(null);
+
+  const refreshCacheInventory = async () => {
+    try {
+      const inv = await getStudioCacheInventory();
+      setCacheInventory(inv);
+    } catch {
+      // Ignore storage inspection failures
+    }
+  };
 
   // Synchronize local states only when modal transitions to open
   useEffect(() => {
@@ -193,7 +242,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setLocalPreferences({ ...generalPreferences });
       setLocalTheme(normalizeThemeConfig(themeConfig));
       setSavedSuccess(false);
+      setModelDownloadError(null);
+      setConfirmClearAllCache(false);
+      setCacheFeedback(null);
       getAllModelsCacheStatus().then(setAiCacheStatus).catch(() => {});
+      void refreshCacheInventory();
     } else if (!isOpen && wasOpen && saveTimerRef.current !== null) {
       window.clearTimeout(saveTimerRef.current);
       saveTimerRef.current = null;
@@ -254,6 +307,81 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const handleResetGeneral = () => {
     setLocalPreferences({ ...DEFAULT_GENERAL_PREFERENCES });
     setLocalHistorySteps(50);
+  };
+
+  const handleDownloadAiModel = async (mid: AIModelId) => {
+    if (downloadingModelId) return;
+    setDownloadingModelId(mid);
+    setModelDownloadError(null);
+    setModelDownloadProgress({
+      loadedBytes: 0,
+      totalBytes: Math.round(AI_MODEL_REGISTRY[mid].estimatedMB * 1024 * 1024),
+      percent: 0,
+      statusText: `Iniciando descarga de ${AI_MODEL_REGISTRY[mid].featureLabel}...`,
+    });
+    try {
+      await downloadAiModelToCache(mid, info => {
+        setModelDownloadProgress(info);
+      });
+      const next = await getAllModelsCacheStatus();
+      setAiCacheStatus(next);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'No se pudo descargar el modelo.';
+      setModelDownloadError({ modelId: mid, message: msg });
+    } finally {
+      setDownloadingModelId(null);
+      setModelDownloadProgress(null);
+    }
+  };
+
+  const handleClearCacheCategory = async (category: StudioCacheCategory, label: string) => {
+    if (clearingCacheTarget) return;
+    setClearingCacheTarget(category);
+    setConfirmClearAllCache(false);
+    setCacheFeedback(null);
+    try {
+      await clearStudioCacheCategory(category, {
+        clearRecentProjects: onClearRecentProjects,
+        clearPlugins: onClearPluginsState
+          ? async () => {
+              await onClearPluginsState();
+            }
+          : undefined,
+      });
+      if (category === 'recovery-drafts' || category === 'recent-projects') {
+        onRefreshRecoveryDrafts?.();
+      }
+      if (category === 'fonts') {
+        onClearCustomFontsState?.();
+      }
+      await refreshCacheInventory();
+      setCacheFeedback(`${label} limpiado correctamente.`);
+    } finally {
+      setClearingCacheTarget(null);
+    }
+  };
+
+  const handleClearAllStudioCache = async () => {
+    if (clearingCacheTarget) return;
+    setClearingCacheTarget('all');
+    setConfirmClearAllCache(false);
+    setCacheFeedback(null);
+    try {
+      await clearAllStudioCaches({
+        clearRecentProjects: onClearRecentProjects,
+        clearPlugins: onClearPluginsState
+          ? async () => {
+              await onClearPluginsState();
+            }
+          : undefined,
+      });
+      onRefreshRecoveryDrafts?.();
+      onClearCustomFontsState?.();
+      await refreshCacheInventory();
+      setCacheFeedback('Todo el caché del estudio ha sido limpiado.');
+    } finally {
+      setClearingCacheTarget(null);
+    }
   };
 
   const updateThemeField = (updater: (prev: ThemeConfig) => ThemeConfig) => {
@@ -603,51 +731,119 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
               {/* Modelos de IA Local (Caché del navegador) */}
               <div className="p-4 bg-neutral-950/60 rounded-xl border border-neutral-800 space-y-3">
-                <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
+                <div className="flex items-center justify-between gap-2 border-b border-neutral-800 pb-2">
                   <div className="flex items-center gap-2">
                     <HardDrive className="w-4 h-4 text-[var(--camaleon-accent)]" />
-                    <h3 className="font-semibold text-white text-xs uppercase tracking-wider">
-                      Modelos de IA Local (ONNX / WebGPU)
-                    </h3>
+                    <div>
+                      <h3 className="font-semibold text-white text-xs uppercase tracking-wider">
+                        Modelos de IA Local (ONNX / WebGPU)
+                      </h3>
+                      <p className="text-[11px] text-neutral-500">Descarga y guarda los modelos en caché para usarlos sin esperas.</p>
+                    </div>
                   </div>
                   <button
                     type="button"
                     data-testid="clear-ai-cache-btn"
+                    disabled={Boolean(downloadingModelId)}
                     onClick={async () => {
+                      setModelDownloadError(null);
                       await clearAllAICaches();
                       const next = await getAllModelsCacheStatus();
                       setAiCacheStatus(next);
                     }}
-                    className="px-2.5 py-1 bg-neutral-800 hover:bg-red-950/60 hover:text-red-300 border border-neutral-700 rounded-lg text-[11px] text-neutral-300 flex items-center gap-1 transition cursor-pointer"
+                    className="px-2.5 py-1 bg-neutral-800 hover:bg-red-950/60 hover:text-red-300 border border-neutral-700 rounded-lg text-[11px] text-neutral-300 flex items-center gap-1 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
                   >
                     <Trash2 className="w-3 h-3" />
                     <span>Limpiar caché IA</span>
                   </button>
                 </div>
 
-                <div className="space-y-1.5 text-xs">
+                <div className="space-y-2 text-xs">
                   {(['object-selection', 'object-detection', 'lama-inpaint'] as AIModelId[]).map(mid => {
                     const meta = AI_MODEL_REGISTRY[mid];
                     const ready = aiCacheStatus[mid];
+                    const isDownloading = downloadingModelId === mid;
+                    const rowError = modelDownloadError?.modelId === mid ? modelDownloadError.message : null;
+                    const pct = isDownloading ? Math.max(0, Math.min(100, modelDownloadProgress?.percent ?? 0)) : 0;
+                    const loadedMB = isDownloading ? (modelDownloadProgress?.loadedBytes ?? 0) / (1024 * 1024) : 0;
+                    const totalMB = isDownloading
+                      ? Math.max(meta.estimatedMB, (modelDownloadProgress?.totalBytes ?? 0) / (1024 * 1024))
+                      : meta.estimatedMB;
+
                     return (
                       <div
                         key={mid}
-                        className="flex items-center justify-between px-2.5 py-2 rounded-lg bg-neutral-900/80 border border-neutral-800/80"
+                        className="px-3 py-2.5 rounded-lg bg-neutral-900/80 border border-neutral-800/80 space-y-2"
                       >
-                        <div className="min-w-0 pr-2">
-                          <div className="font-medium text-neutral-200 truncate">{meta.title}</div>
-                          <div className="text-[11px] text-neutral-500 font-mono">~{meta.estimatedMB.toFixed(1)} MB</div>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0 pr-2">
+                            <div className="font-medium text-neutral-200 truncate">{meta.title}</div>
+                            <div className="text-[11px] text-neutral-500 font-mono">
+                              {meta.featureLabel} · ~{meta.estimatedMB.toFixed(1)} MB
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span
+                              data-testid={`ai-cache-status-${mid}`}
+                              className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
+                                ready
+                                  ? 'bg-[var(--camaleon-accent)]/15 text-[var(--camaleon-accent)] border border-[var(--camaleon-accent)]/30'
+                                  : 'bg-neutral-800 text-neutral-400 border border-neutral-700'
+                              }`}
+                            >
+                              {ready ? 'En caché' : 'Sin descargar'}
+                            </span>
+                            {!ready && (
+                              <button
+                                type="button"
+                                data-testid={`ai-download-model-btn-${mid}`}
+                                disabled={Boolean(downloadingModelId)}
+                                onClick={() => void handleDownloadAiModel(mid)}
+                                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shadow-sm"
+                                style={{ backgroundColor: localTheme.accentColor, color: accentContrastText }}
+                              >
+                                {isDownloading ? (
+                                  <>
+                                    <Loader2 className="w-3 h-3 animate-spin" />
+                                    <span>Descargando...</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Download className="w-3 h-3" />
+                                    <span>Descargar</span>
+                                  </>
+                                )}
+                              </button>
+                            )}
+                          </div>
                         </div>
-                        <span
-                          data-testid={`ai-cache-status-${mid}`}
-                          className={`px-2 py-0.5 rounded text-[11px] font-semibold shrink-0 ${
-                            ready
-                              ? 'bg-[var(--camaleon-accent)]/15 text-[var(--camaleon-accent)] border border-[var(--camaleon-accent)]/30'
-                              : 'bg-neutral-800 text-neutral-400 border border-neutral-700'
-                          }`}
-                        >
-                          {ready ? 'En caché' : 'Sin descargar'}
-                        </span>
+
+                        {isDownloading && (
+                          <div data-testid={`ai-model-progress-${mid}`} className="space-y-1 pt-0.5">
+                            <div className="flex items-center justify-between text-[11px] text-neutral-400">
+                              <span className="truncate pr-2">{modelDownloadProgress?.statusText || 'Descargando modelo...'}</span>
+                              <span className="font-mono shrink-0">
+                                {loadedMB.toFixed(1)} / {totalMB.toFixed(1)} MB ({pct}%)
+                              </span>
+                            </div>
+                            <div className="w-full h-1.5 bg-neutral-800 rounded-full overflow-hidden">
+                              <div
+                                className="h-full transition-all duration-150"
+                                style={{ width: `${Math.max(4, pct)}%`, backgroundColor: localTheme.accentColor }}
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        {rowError && (
+                          <div
+                            data-testid={`ai-model-error-${mid}`}
+                            className="p-2 rounded bg-red-950/50 border border-red-700/50 text-[11px] text-red-300 flex items-center gap-1.5"
+                          >
+                            <AlertTriangle className="w-3.5 h-3.5 text-red-400 shrink-0" />
+                            <span className="truncate">{rowError}</span>
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -674,6 +870,174 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <span>Gestor de Fuentes</span>
                   </button>
                 )}
+              </div>
+
+              {/* Almacenamiento y Caché del Estudio */}
+              <div
+                data-testid="studio-cache-section"
+                className="p-4 bg-neutral-950/60 rounded-xl border border-neutral-800 space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-2">
+                  <div className="flex items-center gap-2">
+                    <Database className="w-4 h-4" style={{ color: localTheme.accentColor }} />
+                    <div>
+                      <h3 className="font-semibold text-white text-xs uppercase tracking-wider">
+                        Almacenamiento y Caché del Estudio
+                      </h3>
+                      <p className="text-[11px] text-neutral-500">
+                        Libera espacio borrando proyectos recientes, borradores, fuentes instaladas o presets.
+                      </p>
+                    </div>
+                  </div>
+
+                  {!confirmClearAllCache ? (
+                    <button
+                      type="button"
+                      data-testid="clear-all-studio-cache-btn"
+                      disabled={Boolean(clearingCacheTarget)}
+                      onClick={() => setConfirmClearAllCache(true)}
+                      className="px-2.5 py-1 bg-neutral-800 hover:bg-red-950/60 hover:text-red-300 border border-neutral-700 rounded-lg text-[11px] text-neutral-300 flex items-center gap-1 transition cursor-pointer disabled:opacity-40"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>Limpiar todo el caché</span>
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        data-testid="confirm-clear-all-studio-cache-btn"
+                        disabled={Boolean(clearingCacheTarget)}
+                        onClick={() => void handleClearAllStudioCache()}
+                        className="px-2.5 py-1 bg-red-600 hover:bg-red-500 text-white rounded-lg text-[11px] font-semibold transition cursor-pointer disabled:opacity-50"
+                      >
+                        {clearingCacheTarget === 'all' ? 'Limpiando...' : 'Confirmar limpieza'}
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="cancel-clear-all-studio-cache-btn"
+                        disabled={Boolean(clearingCacheTarget)}
+                        onClick={() => setConfirmClearAllCache(false)}
+                        className="px-2 py-1 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 rounded-lg text-[11px] transition cursor-pointer"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {cacheFeedback && (
+                  <div
+                    data-testid="studio-cache-feedback"
+                    className="px-3 py-2 rounded-lg bg-emerald-950/40 border border-emerald-700/50 text-emerald-300 text-xs flex items-center gap-2"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span>{cacheFeedback}</span>
+                  </div>
+                )}
+
+                <div className="space-y-1.5 text-xs">
+                  {(
+                    [
+                      {
+                        category: 'recent-projects' as StudioCacheCategory,
+                        label: 'Proyectos recientes',
+                        description: 'Historial y miniaturas de la lista de archivos recientes',
+                        count: cacheInventory.recentProjectsCount,
+                        unitSingular: 'proyecto',
+                        unitPlural: 'proyectos',
+                        icon: FolderOpen,
+                      },
+                      {
+                        category: 'recovery-drafts' as StudioCacheCategory,
+                        label: 'Borradores y recuperación',
+                        description: 'Copias de autoguardado y snapshots de recuperación local',
+                        count: cacheInventory.recoveryDraftsCount,
+                        unitSingular: 'borrador',
+                        unitPlural: 'borradores',
+                        icon: Archive,
+                      },
+                      {
+                        category: 'fonts' as StudioCacheCategory,
+                        label: 'Fuentes tipográficas instaladas',
+                        description: 'Archivos .ttf, .otf y .woff guardados en el navegador',
+                        count: cacheInventory.customFontsCount,
+                        unitSingular: 'fuente',
+                        unitPlural: 'fuentes',
+                        icon: Type,
+                      },
+                      {
+                        category: 'presets' as StudioCacheCategory,
+                        label: 'Pinceles, paletas y presets',
+                        description: 'Pinceles personalizados, degradados, filtros y colores recientes',
+                        count: cacheInventory.presetsItemCount,
+                        unitSingular: 'elemento',
+                        unitPlural: 'elementos',
+                        icon: Brush,
+                      },
+                      {
+                        category: 'plugins' as StudioCacheCategory,
+                        label: 'Plugins instalados',
+                        description: 'Extensiones locales registradas en el estudio',
+                        count: cacheInventory.pluginsCount,
+                        unitSingular: 'plugin',
+                        unitPlural: 'plugins',
+                        icon: Puzzle,
+                      },
+                      {
+                        category: 'pwa-assets' as StudioCacheCategory,
+                        label: 'Caché offline y recursos PWA',
+                        description: 'Recursos estáticos en caché (conserva modelos de IA)',
+                        count: cacheInventory.pwaCacheBucketsCount,
+                        unitSingular: 'caché',
+                        unitPlural: 'cachés',
+                        icon: WifiOff,
+                      },
+                    ] as const
+                  ).map(item => {
+                    const Icon = item.icon;
+                    const isClearing = clearingCacheTarget === item.category || clearingCacheTarget === 'all';
+                    const countLabel =
+                      item.count === 0
+                        ? 'Vacío'
+                        : `${item.count} ${item.count === 1 ? item.unitSingular : item.unitPlural}`;
+                    return (
+                      <div
+                        key={item.category}
+                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-neutral-900/80 border border-neutral-800/80"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                          <Icon className="w-4 h-4 text-neutral-400 shrink-0" />
+                          <div className="min-w-0">
+                            <div className="font-medium text-neutral-200 truncate">{item.label}</div>
+                            <div className="text-[11px] text-neutral-500 truncate">{item.description}</div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span
+                            data-testid={`cache-count-${item.category}`}
+                            className={`px-2 py-0.5 rounded text-[11px] font-mono ${
+                              item.count > 0
+                                ? 'bg-neutral-800 text-neutral-200 border border-neutral-700'
+                                : 'bg-neutral-900 text-neutral-500 border border-neutral-800'
+                            }`}
+                          >
+                            {countLabel}
+                          </span>
+                          <button
+                            type="button"
+                            data-testid={`cache-clear-btn-${item.category}`}
+                            disabled={Boolean(clearingCacheTarget) || item.count === 0}
+                            onClick={() => void handleClearCacheCategory(item.category, item.label)}
+                            className="px-2.5 py-1 bg-neutral-800 hover:bg-red-950/60 hover:text-red-300 border border-neutral-700 rounded-lg text-[11px] text-neutral-300 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            {isClearing ? 'Borrando...' : 'Borrar'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}

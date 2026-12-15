@@ -309,6 +309,12 @@ export const AppWorkspaceModals: React.FC<AppWorkspaceModalsProps> = ({
           themeConfig={themeConfig}
           onPreviewTheme={setThemePreview}
           onSaveTheme={onSaveTheme}
+          onClearRecentProjects={projectLifecycle.handleClearRecentProjects}
+          onRefreshRecoveryDrafts={() => {
+            void projectLifecycle.refreshRecentAndDrafts();
+          }}
+          onClearCustomFontsState={() => setCustomFonts([])}
+          onClearPluginsState={pluginSystem.handleClearAllPlugins}
         />
       )}
 

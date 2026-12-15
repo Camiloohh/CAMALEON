@@ -1151,3 +1151,40 @@ export async function clearAllRecoveryForBrowserSession(
   }
   await Promise.all(Array.from(sessionIds).map(id => clearRecoverySnapshot(id)));
 }
+
+/**
+ * Clears all recovery snapshots across every session in IndexedDB and notifies open tabs.
+ */
+export async function clearAllRecoverySnapshotsGlobally(): Promise<void> {
+  await clearAllRecoveryForBrowserSession();
+  try {
+    const db = await openRecoveryDb();
+    try {
+      const stores: string[] = [];
+      if (db.objectStoreNames.contains(RECOVERY_META_STORE_NAME)) {
+        stores.push(RECOVERY_META_STORE_NAME);
+      }
+      if (db.objectStoreNames.contains(RECOVERY_TILES_STORE_NAME)) {
+        stores.push(RECOVERY_TILES_STORE_NAME);
+      }
+      if (db.objectStoreNames.contains(RECOVERY_LEGACY_STORE_NAME)) {
+        stores.push(RECOVERY_LEGACY_STORE_NAME);
+      }
+      if (stores.length > 0) {
+        await new Promise<void>((resolve, reject) => {
+          const tx = db.transaction(stores, 'readwrite');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+          for (const storeName of stores) {
+            tx.objectStore(storeName).clear();
+          }
+        });
+      }
+      notifyRecoveryBroadcast('recovery-cleared', getTabRecoverySessionId());
+    } finally {
+      db.close();
+    }
+  } catch {
+    // Graceful no-op when IndexedDB is unavailable
+  }
+}

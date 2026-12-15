@@ -777,6 +777,38 @@ export async function uninstallCustomFont(id: string): Promise<CustomFont[]> {
 }
 
 /**
+ * Clears all installed custom fonts from IndexedDB, legacy localStorage, memory, and document.fonts.
+ */
+export async function clearAllCustomFonts(): Promise<void> {
+  try {
+    const db = await openFontDatabase();
+    await new Promise<void>((resolve, reject) => {
+      try {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).clear();
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
+        tx.onerror = () => reject(tx.error);
+      } catch (err) {
+        cachedFontDbPromise = null;
+        reject(err);
+      }
+    });
+  } catch (err) {
+    console.warn('Could not clear fonts IndexedDB store:', err);
+  }
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  inMemoryCustomFonts = [];
+  updateCustomFontsStyleSheet([]);
+}
+
+/**
  * Merges custom fonts unpacked from a .cami project into local storage, IndexedDB,
  * CSS @font-face rules, and document.fonts, returning the merged font list.
  */

@@ -20,6 +20,7 @@ import {
 } from '../plugins/pluginHostBridge';
 import { PluginRuntimeManager } from '../plugins/pluginManager';
 import {
+  clearPluginStore,
   listInstalledPlugins,
   removeInstalledPlugin,
   saveInstalledPlugin,
@@ -367,6 +368,16 @@ export function usePluginSystem({
   const clearPluginLogs = useCallback((pluginId: string) => {
     managerRef.current?.clearPluginLogs(pluginId);
   }, []);
+
+  const handleClearAllPlugins = useCallback(async () => {
+    setIsBusyPluginOp(true);
+    try {
+      await clearPluginStore();
+      await syncWithRecords([]);
+    } finally {
+      setIsBusyPluginOp(false);
+    }
+  }, [syncWithRecords]);
 
   const captureActiveLayerPixelsSafe = useCallback(
     async (
@@ -912,6 +923,7 @@ export function usePluginSystem({
     confirmPendingPackageInstall,
     handleTogglePluginEnabled,
     handleUninstallPlugin,
+    handleClearAllPlugins,
     clearPluginLogs,
     previewPluginFilterBuffer,
     applyPluginFilterToActiveLayer,

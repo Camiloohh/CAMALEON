@@ -12,7 +12,9 @@ import {
   rgbaToLaMaImageTensor,
 } from './aiGeometry';
 import {
+  AIModelId,
   DownloadProgressInfo,
+  fetchAndCacheOnnxModel,
   markModelDownloaded,
 } from './aiModelManager';
 import { TiledSurface } from '../engine/TiledSurface';
@@ -322,4 +324,23 @@ export async function runLaMaInpaintOnCanvas(
     patchedRgba,
     featherAlpha,
   };
+}
+
+/**
+ * Downloads, verifies SHA-256, and persists a local AI model to Browser Cache Storage
+ * directly from the Settings panel without requiring an active canvas operation.
+ */
+export async function downloadAiModelToCache(
+  modelId: AIModelId,
+  onProgress?: (info: DownloadProgressInfo) => void
+): Promise<void> {
+  if (modelId === 'object-selection') {
+    await preloadObjectSelectionModel(onProgress);
+    return;
+  }
+  if (modelId === 'object-detection') {
+    await preloadObjectDetectionModel(onProgress);
+    return;
+  }
+  await fetchAndCacheOnnxModel('lama-inpaint', onProgress);
 }
