@@ -432,6 +432,8 @@ interface CachedSurfaceBinary {
   defaultFillKey: string;
   resetEpoch: number;
   version: number;
+  tileCount: number;
+  tiles: WeakMap<Uint8ClampedArray, { key: number; version: number }>;
   bytes: Uint8Array;
 }
 
@@ -443,7 +445,7 @@ interface CachedCompressedTile {
 
 /**
  * Incremental persistence cache:
- * 1) Reuses full `.tiles` container bytes when `surfaceId + geometry + resetEpoch + version` match.
+ * 1) Reuses a container only when metadata and all tile buffers, positions and versions match.
  * 2) Reuses per-tile compressed payloads via CoW `WeakMap<Uint8ClampedArray, ...>` paired with `tileVersion`,
  *    so editing 2 tiles on a 4K layer only re-encodes those 2 tiles on subsequent saves.
  */
@@ -479,8 +481,17 @@ export class CamiTileEncodeCache {
       cached.channels === surface.channels &&
       cached.defaultFillKey === dfKey &&
       cached.resetEpoch === surface.resetEpoch &&
-      cached.version === surface.version
+      cached.version === surface.version &&
+      cached.tileCount === surface.tiles.size
     ) {
+      // IDs and counters can coincide across independent loads and divergent clones.
+      // Unchanged copy-on-write snapshots still share the original tile buffers.
+      for (const [key, buf] of surface.tiles) {
+        const tile = cached.tiles.get(buf);
+        if (!tile || tile.key !== key || tile.version !== (surface.tileVersions.get(key) ?? 1)) {
+          return null;
+        }
+      }
       // Touch LRU
       this.surfaceCache.delete(surface.id);
       this.surfaceCache.set(surface.id, cached);
@@ -498,7 +509,14 @@ export class CamiTileEncodeCache {
     if (bytes.byteLength > this.maxCachedBytes * 0.5) {
       return;
     }
+    // Weak keys keep the LRU from pinning raw pixel buffers after a document closes.
+    const tiles: CachedSurfaceBinary['tiles'] = new WeakMap();
+    for (const [key, buf] of surface.tiles) {
+      tiles.set(buf, { key, version: surface.tileVersions.get(key) ?? 1 });
+    }
     this.surfaceCache.set(surface.id, {
+      tileCount: surface.tiles.size,
+      tiles,
       surfaceId: surface.id,
       width: surface.width,
       height: surface.height,
@@ -548,7 +566,7 @@ export class CamiTileEncodeCache {
    * and an async batch encoder (e.g. Web Worker pool) ONLY for dirty/uncached tiles.
    */
   public async encodeSurfaceIncremental(
-    surface: TiledSurface,
+    source: TiledSurface,
     encodeTilesBatch: (
       jobs: TileEncodeJobInput[]
     ) => Promise<TileEncodeJobResult[]> = async jobs =>
@@ -557,11 +575,13 @@ export class CamiTileEncodeCache {
         return { key: j.key, tx: j.tx, ty: j.ty, codec: res.codec, payload: res.payload };
       })
   ): Promise<{ bytes: Uint8Array; cacheHit: 'full' | 'partial' | 'miss'; encodedTileCount: number }> {
-    const fullHit = this.getCachedSurface(surface);
+    const fullHit = this.getCachedSurface(source);
     if (fullHit) {
       return { bytes: fullHit, cacheHit: 'full', encodedTileCount: 0 };
     }
 
+    // Keep metadata and buffers from the same revision across the worker await.
+    const surface = source.clone(source.id);
     const readyChunks = new Map<number, EncodedTileChunk>();
     const missingJobs: Array<{ job: TileEncodeJobInput; bufRef: Uint8ClampedArray; ver: number }> = [];
 
