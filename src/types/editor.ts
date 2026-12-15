@@ -208,6 +208,8 @@ export interface LayerMask {
 }
 
 export interface Layer {
+  /** Internal opening identity. Omitted from .cami manifests. */
+  workspaceOrigin?: { runtimeId: string; fileId: string };
   id: string;
   name: string;
   type:

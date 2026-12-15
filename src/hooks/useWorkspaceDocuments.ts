@@ -16,6 +16,7 @@ import {
   historyReducer,
   HydratedLayerHistoryPatch,
 } from '../state/historyMachine';
+import { technicalMapStore } from '../pbr/technicalMapStore';
 import { surfaceStore } from '../engine/SurfaceStore';
 import { TiledSurface } from '../engine/TiledSurface';
 import { SELECTION_SURFACE_ID } from '../constants/initialProject';
@@ -309,6 +310,12 @@ export function useWorkspaceDocuments(params: UseWorkspaceDocumentsParams) {
       );
       if (!nextActiveTab || remainingTabs.length === 0) return;
 
+      const closed = updatedList.find(tab => tab.tabId === closingTabId);
+      if (closed) {
+        for (const layer of closed.layers) {
+          if (layer.technicalMapMeta) technicalMapStore.delete(layer.id);
+        }
+      }
       tabsRef.current = remainingTabs;
       setTabs(remainingTabs);
       if (closingTabId === activeTabIdRef.current) {

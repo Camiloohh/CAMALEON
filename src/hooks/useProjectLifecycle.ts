@@ -54,7 +54,6 @@ import {
   loadRecoverySnapshot,
   makeWorkspaceTabRecoverySessionId,
   prepareRestoredRecoveryProject,
-  ProjectRecoverySnapshot,
   RECOVERY_DEBOUNCE_MS,
   RecoverySessionSummary,
   resetRecoveryTracker,
@@ -92,6 +91,12 @@ import {
   decodeImageBlobWithColorAudit,
   DecodedColorManagedResult,
 } from '../utils/decodeColorManagedRgba';
+import {
+  assetsForCami,
+  isolateCamiOpening,
+  isolateRecoveryOpening,
+  layersForCami,
+} from '../state/workspaceIsolation';
 import { SELECTION_SURFACE_ID } from '../constants/initialProject';
 import {
   LocalFileHandle,
@@ -230,7 +235,17 @@ export function useProjectLifecycle({
   const savingTabsRef = useRef<Set<string>>(new Set());
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const saveNoticeTimerRef = useRef<number | null>(null);
-  const pendingHydratorsRef = useRef<Set<DeferredCamiLayerHydrator>>(new Set());
+  const pendingHydratorsRef = useRef(new Map<string, DeferredCamiLayerHydrator>());
+
+  useEffect(() => {
+    const state = getWorkspaceTabsState?.();
+    if (!state) return;
+    for (const [id, reader] of pendingHydratorsRef.current) {
+      if (state.tabs.some(tab => tab.tabId === id)) continue;
+      pendingHydratorsRef.current.delete(id);
+      void reader.dispose();
+    }
+  });
 
   useEffect(() => {
     const hydrators = pendingHydratorsRef.current;
@@ -238,7 +253,7 @@ export function useProjectLifecycle({
       if (saveNoticeTimerRef.current !== null) {
         window.clearTimeout(saveNoticeTimerRef.current);
       }
-      for (const hydrator of hydrators) {
+      for (const hydrator of hydrators.values()) {
         void hydrator.dispose();
       }
       hydrators.clear();
@@ -349,7 +364,7 @@ export function useProjectLifecycle({
     };
 
     if (!openAsNewTab && !hasSiblingTabs?.()) {
-      for (const hydrator of pendingHydratorsRef.current) {
+      for (const hydrator of pendingHydratorsRef.current.values()) {
         void hydrator.dispose();
       }
       pendingHydratorsRef.current.clear();
@@ -507,13 +522,13 @@ export function useProjectLifecycle({
   };
 
   const captureIsolatedSaveSnapshot = useCallback(
-    (targetDoc: DocumentSettings, targetLayers: Layer[]) => {
+    (targetDoc: DocumentSettings, targetLayers: Layer[], selections: SavedSelectionEntry[]) => {
       const docSnapshot: DocumentSettings = {
         ...targetDoc,
         guides: targetDoc.guides ? targetDoc.guides.map(g => ({ ...g })) : undefined,
       };
       const layersSnapshot = cloneLayersLightweight(targetLayers);
-      const savedSelectionsSnapshot = savedSelectionsRef.current.map(s => ({ ...s }));
+      const savedSelectionsSnapshot = selections.map(s => ({ ...s }));
       const fontsSnapshot = customFontsRef.current.map(f => ({ ...f }));
       const isolatedStore = new SurfaceStore();
 
@@ -558,7 +573,7 @@ export function useProjectLifecycle({
         pbr16BitBuffers,
       };
     },
-    [customFontsRef, savedSelectionsRef]
+    [customFontsRef]
   );
 
   const applyHydratedPatches = useCallback(
@@ -584,41 +599,36 @@ export function useProjectLifecycle({
       setLayers(prev => applyHydratedPatchesToLayerList(prev, patchByLayerId));
       dispatchHistory({ type: 'PATCH_HYDRATED_LAYERS', patches: patchByLayerId });
       onPatchWorkspaceTabsHydratedLayers?.(patchByLayerId);
-
-      for (const hydrator of pendingHydratorsRef.current) {
-        if (!hydrator.hasPending()) {
-          pendingHydratorsRef.current.delete(hydrator);
-        }
-      }
     },
     [dispatchHistory, layersRef, onPatchWorkspaceTabsHydratedLayers, setLayers]
   );
 
+  // A save must wait for any in-flight visibility change, including its history patch.
+  const hydrationQueues = useRef(new WeakMap<DeferredCamiLayerHydrator, Promise<void>>());
   const ensureDeferredLayersHydrated = useCallback(
-    async (layerIds?: readonly string[]): Promise<void> => {
-      if (pendingHydratorsRef.current.size === 0) return;
-      const activeHydrators = Array.from(pendingHydratorsRef.current);
-      const patchLists = await Promise.all(
-        activeHydrators.map(h =>
-          layerIds && layerIds.length > 0 ? h.hydrateLayers(layerIds) : h.hydrateAll()
-        )
-      );
-      const merged = patchLists.flat();
-      if (merged.length > 0) {
-        applyHydratedPatches(merged);
-      }
-      for (const h of pendingHydratorsRef.current) {
-        if (!h.hasPending()) {
-          pendingHydratorsRef.current.delete(h);
-        }
-      }
+    async (layerIds?: readonly string[], owner = getWorkspaceTabsState?.()?.activeTabId || 'default') => {
+      const reader = pendingHydratorsRef.current.get(owner);
+      if (!reader) return [];
+      const previous = hydrationQueues.current.get(reader) ?? Promise.resolve();
+      const task = previous.then(async () => {
+        if (pendingHydratorsRef.current.get(owner) !== reader) return [];
+        const patches = layerIds ? await reader.hydrateLayers(layerIds) : await reader.hydrateAll();
+        if (pendingHydratorsRef.current.get(owner) !== reader) return [];
+        if (patches.length) applyHydratedPatches(patches);
+        if (!reader.hasPending()) pendingHydratorsRef.current.delete(owner);
+        return patches;
+      });
+      // Propagate the error to this caller but allow the next request to retry.
+      hydrationQueues.current.set(reader, task.then(() => undefined, () => undefined));
+      return task;
     },
-    [applyHydratedPatches]
+    [applyHydratedPatches, getWorkspaceTabsState]
   );
 
   // Hydrate deferred hidden layers seamlessly when they become visible, soloed, or selected
   useEffect(() => {
-    if (pendingHydratorsRef.current.size === 0) return;
+    const reader = pendingHydratorsRef.current.get(getWorkspaceTabsState?.()?.activeTabId || 'default');
+    if (!reader) return;
     const layerById = new Map(layers.map(l => [l.id, l]));
     const neededIds = new Set<string>();
     if (activeLayerId) neededIds.add(activeLayerId);
@@ -630,38 +640,37 @@ export function useProjectLifecycle({
         neededIds.add(layer.id);
       }
     }
-    const pendingToHydrate: string[] = [];
-    for (const hydrator of pendingHydratorsRef.current) {
-      for (const id of neededIds) {
-        if (hydrator.isLayerPending(id)) {
-          pendingToHydrate.push(id);
-        }
-      }
-    }
+    const pendingToHydrate = [...neededIds].filter(id => reader.isLayerPending(id));
     if (pendingToHydrate.length > 0) {
       void ensureDeferredLayersHydrated(pendingToHydrate);
     }
-  }, [activeLayerId, ensureDeferredLayersHydrated, layers, selectedLayerIds]);
+  }, [activeLayerId, ensureDeferredLayersHydrated, getWorkspaceTabsState, layers, selectedLayerIds]);
 
   const buildCamaleonProjectArchive = useCallback(
     async (
       targetDoc: DocumentSettings,
       targetLayers: Layer[],
+      owner: string,
       options?: {
         onProgress?: (pct: number) => void;
         onStreamChunk?: (chunk: Uint8Array) => Promise<void> | void;
       }
     ): Promise<Blob> => {
       const onProgress = options?.onProgress;
-      // Ensure every deferred hidden layer is hydrated in RAM BEFORE capturing snapshots or overwriting disk
-      await ensureDeferredLayersHydrated();
-      const hydratedTargetLayers =
-        layersRef.current.length === targetLayers.length &&
-        targetLayers.every((tl, idx) => layersRef.current[idx]?.id === tl.id)
-          ? layersRef.current
-          : targetLayers;
-
-      const snap = captureIsolatedSaveSnapshot(targetDoc, hydratedTargetLayers);
+      const patches = await ensureDeferredLayersHydrated(undefined, owner);
+      const state = getWorkspaceTabsState?.();
+      const tab = state?.tabs.find(t => t.tabId === owner);
+      if (state && !tab) throw new Error('Se cerró la pestaña durante el guardado.');
+      const active = !state || state.activeTabId === owner;
+      const current = active ? layersRef.current : tab!.layers;
+      const sameLayers = current.length === targetLayers.length &&
+        targetLayers.every((layer, i) => current[i]?.id === layer.id);
+      const hydrated = sameLayers ? current : applyHydratedPatchesToLayerList(
+        targetLayers, new Map(patches.map(patch => [patch.layerId, patch]))
+      );
+      const snap = captureIsolatedSaveSnapshot(
+        targetDoc, hydrated, active ? savedSelectionsRef.current : tab!.savedSelections
+      );
       onProgress?.(4);
 
       const [
@@ -724,14 +733,13 @@ export function useProjectLifecycle({
 
       return exportCamaleonProject(
         snap.docSnapshot,
-        materialized,
+        layersForCami(materialized),
         thumb,
         encodedSelections,
         snap.fontsSnapshot,
         {
-          ...binaryAssets,
+          ...assetsForCami(materialized, { ...binaryAssets, pbr16Bit }),
           savedSelections: selectionBinaryMap,
-          pbr16Bit: pbr16Bit.size > 0 ? pbr16Bit : undefined,
         },
         {
           onProgress: p01 => onProgress?.(60 + p01 * 38),
@@ -739,7 +747,7 @@ export function useProjectLifecycle({
         }
       );
     },
-    [captureIsolatedSaveSnapshot, ensureDeferredLayersHydrated, layersRef]
+    [captureIsolatedSaveSnapshot, ensureDeferredLayersHydrated, getWorkspaceTabsState, layersRef, savedSelectionsRef]
   );
 
   const finalizeSavedTabIfStillCurrentRevision = useCallback(
@@ -824,7 +832,7 @@ export function useProjectLifecycle({
           setTabSaveProgress(tabId, 0);
           await yieldPaintFrame();
           const writeRes = await streamToLocalFileHandle(startLinkedHandle, async writeChunk => {
-            await buildCamaleonProjectArchive(targetDoc, targetLayers, {
+            await buildCamaleonProjectArchive(targetDoc, targetLayers, tabId, {
               onProgress: pct => setTabSaveProgress(tabId, pct),
               onStreamChunk: writeChunk,
             });
@@ -853,7 +861,7 @@ export function useProjectLifecycle({
             setTabSaveProgress(tabId, 0);
             await yieldPaintFrame();
             const writeRes = await streamToLocalFileHandle(picked.handle, async writeChunk => {
-              await buildCamaleonProjectArchive(nextDoc, targetLayers, {
+              await buildCamaleonProjectArchive(nextDoc, targetLayers, tabId, {
                 onProgress: pct => setTabSaveProgress(tabId, pct),
                 onStreamChunk: writeChunk,
               });
@@ -880,7 +888,7 @@ export function useProjectLifecycle({
         // 3. Fallback standard browser download
         setTabSaveProgress(tabId, 0);
         await yieldPaintFrame();
-        const blob = await buildCamaleonProjectArchive(targetDoc, targetLayers, {
+        const blob = await buildCamaleonProjectArchive(targetDoc, targetLayers, tabId, {
           onProgress: pct => setTabSaveProgress(tabId, pct),
         });
         setTabSaveProgress(tabId, 99);
@@ -933,6 +941,7 @@ export function useProjectLifecycle({
           return;
         }
         if (picked.status === 'ok') {
+          if (tabId !== (getWorkspaceTabsState?.()?.activeTabId || 'default')) return;
           const targetDoc = docRef.current;
           const targetLayers = layersRef.current;
           const saveStartMutationVersion = historyStateRef.current.mutationVersion ?? 0;
@@ -940,7 +949,7 @@ export function useProjectLifecycle({
           const nextDoc: DocumentSettings = { ...targetDoc, name: nextName };
           setTabSaveProgress(tabId, 0);
           const writeRes = await streamToLocalFileHandle(picked.handle, async writeChunk => {
-            await buildCamaleonProjectArchive(nextDoc, targetLayers, {
+            await buildCamaleonProjectArchive(nextDoc, targetLayers, tabId, {
               onProgress: pct => setTabSaveProgress(tabId, pct),
               onStreamChunk: writeChunk,
             });
@@ -1021,14 +1030,15 @@ export function useProjectLifecycle({
     const targetDoc = docRef.current;
     const targetLayers = layersRef.current;
     try {
-      const blob = await buildCamaleonProjectArchive(targetDoc, targetLayers);
+      const owner = getWorkspaceTabsState?.()?.activeTabId || 'default';
+      const blob = await buildCamaleonProjectArchive(targetDoc, targetLayers, owner);
       const cleanName = `${targetDoc.name.trim()}_Copia`.replace(/[\\/:*?"<>|]/g, '_');
       triggerDownloadBlob(blob, `${cleanName}.cami`);
     } catch (err) {
       console.error(err);
       setProjectStatusError('Error al guardar copia de proyecto.');
     }
-  }, [buildCamaleonProjectArchive, docRef, layersRef, setProjectStatusError, triggerDownloadBlob]);
+  }, [buildCamaleonProjectArchive, docRef, getWorkspaceTabsState, layersRef, setProjectStatusError, triggerDownloadBlob]);
 
   const handleOpenProjectFile = useCallback(
     async (file: File, fileHandle?: LocalFileHandle | null) => {
@@ -1066,6 +1076,7 @@ export function useProjectLifecycle({
           const parsed = await parsePsdBufferToProject(buffer, file.name, {
             onProgress: emitImportProgress,
           });
+          if (importRunIdRef.current !== runId) return;
           const importedDoc: DocumentSettings = {
             ...parsed.document,
             name: resolveImportedProjectDocumentName(parsed.document.name, file.name),
@@ -1093,7 +1104,6 @@ export function useProjectLifecycle({
           );
 
           if (openAsNewTab && onOpenNewDocumentTab) {
-            surfaceStore.mergeFrom(parsed.stagedStore);
             onOpenNewDocumentTab({
               doc: importedDoc,
               layers: parsed.layers,
@@ -1117,7 +1127,10 @@ export function useProjectLifecycle({
                 axisX: Math.round(importedDoc.width / 2),
               },
             });
+            surfaceStore.mergeFrom(parsed.stagedStore);
           } else {
+            for (const reader of pendingHydratorsRef.current.values()) void reader.dispose();
+            pendingHydratorsRef.current.clear();
             surfaceStore.replaceAllFrom(parsed.stagedStore);
             technicalMapStore.clear();
           }
@@ -1173,7 +1186,7 @@ export function useProjectLifecycle({
         }
 
         const { prepareOpenCamaleonProject } = await import('../utils/projectFile');
-        const prepared = await prepareOpenCamaleonProject(
+        const prepared = isolateCamiOpening(await prepareOpenCamaleonProject(
           file,
           (dataUrl, w, h, colorSpaceOrOptions) =>
             imageWorkerClient.decodeDataUrlToRgba(dataUrl, w, h, colorSpaceOrOptions),
@@ -1184,12 +1197,31 @@ export function useProjectLifecycle({
             onProgress: emitImportProgress,
             lazyHiddenLayers: true,
           }
-        );
+        ));
+        if (importRunIdRef.current !== runId) {
+          await prepared.deferredHydrator?.dispose();
+          return;
+        }
 
         const importedDoc: DocumentSettings = {
           ...prepared.document,
           name: resolveImportedProjectDocumentName(prepared.document.name, file.name),
         };
+
+        if (prepared.customFonts && prepared.customFonts.length > 0) {
+          emitImportProgress({
+            stepId: 'install-fonts',
+            label: 'Instalando fuentes personalizadas',
+            detail: `${prepared.customFonts.length} fuentes`,
+            percent: 95,
+          });
+          const mergedFonts = await mergeImportedCustomFonts(prepared.customFonts);
+          if (importRunIdRef.current !== runId) {
+            await prepared.deferredHydrator?.dispose();
+            return;
+          }
+          setCustomFonts(mergedFonts);
+        }
 
         emitImportProgress({
           stepId: 'mount-canvas',
@@ -1216,7 +1248,6 @@ export function useProjectLifecycle({
           fileHandle && isCamaleonProjectFileName(file.name) ? fileHandle : null;
 
         if (openAsNewTab && onOpenNewDocumentTab) {
-          surfaceStore.mergeFrom(prepared.stagedStore);
           onOpenNewDocumentTab({
             doc: importedDoc,
             layers: prepared.layers,
@@ -1240,8 +1271,10 @@ export function useProjectLifecycle({
               axisX: Math.round(importedDoc.width / 2),
             },
           });
+          // handleOpenNewTabEntry snapshots the outgoing selection before this merge.
+          surfaceStore.mergeFrom(prepared.stagedStore);
         } else {
-          for (const hydrator of pendingHydratorsRef.current) {
+          for (const hydrator of pendingHydratorsRef.current.values()) {
             void hydrator.dispose();
           }
           pendingHydratorsRef.current.clear();
@@ -1250,7 +1283,8 @@ export function useProjectLifecycle({
         }
 
         if (prepared.deferredHydrator?.hasPending()) {
-          pendingHydratorsRef.current.add(prepared.deferredHydrator);
+          const owner = getWorkspaceTabsState?.()?.activeTabId || 'default';
+          pendingHydratorsRef.current.set(owner, prepared.deferredHydrator);
         }
 
         if (prepared.pbr16BitBuffers) {
@@ -1261,17 +1295,6 @@ export function useProjectLifecycle({
         docRef.current = importedDoc;
         layersRef.current = prepared.layers;
         resetSoloVisibility();
-
-        if (prepared.customFonts && prepared.customFonts.length > 0) {
-          emitImportProgress({
-            stepId: 'install-fonts',
-            label: 'Instalando fuentes personalizadas',
-            detail: `${prepared.customFonts.length} fuentes`,
-            percent: 98,
-          });
-          const mergedFonts = await mergeImportedCustomFonts(prepared.customFonts);
-          setCustomFonts(mergedFonts);
-        }
 
         syncSelectionFromSurface(prepared.selectionSurface);
         setSavedSelections(prepared.savedSelections);
@@ -1331,6 +1354,7 @@ export function useProjectLifecycle({
       dispatchHistory,
       docRef,
       fitDocumentToScreen,
+      getWorkspaceTabsState,
       hasSiblingTabs,
       historyStateRef,
       layersRef,
@@ -1434,13 +1458,12 @@ export function useProjectLifecycle({
   ]);
 
   const mountRecoveredSnapshot = useCallback(
-    (snap: ProjectRecoverySnapshot) => {
+    (prepared: ReturnType<typeof prepareRestoredRecoveryProject>) => {
       clearLinkedFileHandle();
-      const prepared = prepareRestoredRecoveryProject(snap, SELECTION_SURFACE_ID);
       if (hasSiblingTabs?.()) {
         surfaceStore.mergeFrom(prepared.stagedStore);
       } else {
-        for (const hydrator of pendingHydratorsRef.current) {
+        for (const hydrator of pendingHydratorsRef.current.values()) {
           void hydrator.dispose();
         }
         pendingHydratorsRef.current.clear();
@@ -1506,11 +1529,11 @@ export function useProjectLifecycle({
       .map(s => s.sessionId || s.id)
       .filter((sid): sid is string => Boolean(sid));
 
-    mountRecoveredSnapshot(primary);
+    mountRecoveredSnapshot(isolateRecoveryOpening(prepareRestoredRecoveryProject(primary, SELECTION_SURFACE_ID)));
 
     if (onAppendBackgroundDocumentTab && additional.length > 0) {
       for (const extraSnap of additional) {
-        const prepared = prepareRestoredRecoveryProject(extraSnap, SELECTION_SURFACE_ID);
+        const prepared = isolateRecoveryOpening(prepareRestoredRecoveryProject(extraSnap, SELECTION_SURFACE_ID));
         const selectionSnapshot = captureSelectionSurfaceSnapshot(
           prepared.stagedStore,
           SELECTION_SURFACE_ID
@@ -1573,9 +1596,8 @@ export function useProjectLifecycle({
         void refreshRecentAndDrafts();
         return;
       }
+      const prepared = isolateRecoveryOpening(prepareRestoredRecoveryProject(snap, SELECTION_SURFACE_ID));
       if (onOpenNewDocumentTab && (historyStateRef.current.hasUnsavedChanges || hasSiblingTabs?.())) {
-        const prepared = prepareRestoredRecoveryProject(snap, SELECTION_SURFACE_ID);
-        surfaceStore.mergeFrom(prepared.stagedStore);
         const recoveredHistory = createInitialHistoryState(
           prepared.document,
           prepared.layers,
@@ -1608,7 +1630,7 @@ export function useProjectLifecycle({
           },
         });
       }
-      mountRecoveredSnapshot(snap);
+      mountRecoveredSnapshot(prepared);
     },
     [
       hasSiblingTabs,

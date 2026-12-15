@@ -338,7 +338,7 @@ function resolvePlanSurfaceSource(
       width: Math.max(1, Math.round(snap.width)),
       height: Math.max(1, Math.round(snap.height)),
       channels: 4,
-      defaultFill: [255, 255, 255, 0],
+      defaultFill: snap.defaultFill ?? [255, 255, 255, 0],
       version: snap.version,
       resetEpoch: 0,
       entries: () => snap.tiles,

@@ -16,6 +16,7 @@ import { LayerEditTarget, MaskViewMode } from './editorMachines';
 import { LocalFileHandle } from '../utils/localFileAccess';
 
 export interface SelectionSurfaceSnapshot {
+  defaultFill?: [number, number, number, number];
   width: number;
   height: number;
   version: number;
@@ -58,6 +59,7 @@ export function captureSelectionSurfaceSnapshot(
     tiles.push([key, new Uint8Array(buf)]);
   }
   return {
+    defaultFill: [...surf.defaultFill],
     width: surf.width,
     height: surf.height,
     version: surf.version,
@@ -74,7 +76,7 @@ export function restoreSelectionSurfaceSnapshot(
 ): TiledSurface {
   const targetW = Math.max(1, Math.round(snapshot?.width || docWidth));
   const targetH = Math.max(1, Math.round(snapshot?.height || docHeight));
-  const surf = store.create(selectionSurfaceId, targetW, targetH, [255, 255, 255, 0]);
+  const surf = store.create(selectionSurfaceId, targetW, targetH, snapshot?.defaultFill ?? [255, 255, 255, 0]);
   if (snapshot) {
     for (const [key, bytes] of snapshot.tiles) {
       surf.tiles.set(key, new Uint8ClampedArray(bytes));
