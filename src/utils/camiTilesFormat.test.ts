@@ -160,3 +160,52 @@ test('runWithConcurrency caps simultaneous tasks and preserves input order', asy
   assert.ok(peakInFlight <= 3 && peakInFlight >= 2, `Expected peak concurrency <= 3, got ${peakInFlight}`);
   assert.deepEqual(results, [0, 10, 20, 30, 40, 50, 60, 70]);
 });
+
+test('independent CTIL loads with identical IDs and versions retain their own pixels', async () => {
+  const cache = new CamiTileEncodeCache();
+  const load = (rgba: number[]) => {
+    const input = new TiledSurface('input', 1, 1);
+    input.writeRect(0, 0, 1, 1, Uint8ClampedArray.from(rgba));
+    return decodeTiledSurfaceBinary(encodeTiledSurfaceBinarySync(input), 'surf_L1', PROJECT_IMPORT_LIMITS);
+  };
+  const red = load([255, 0, 0, 255]);
+  const blue = load([0, 0, 255, 255]);
+  assert.equal(red.version, blue.version);
+  assert.equal(red.resetEpoch, blue.resetEpoch);
+  for (const surface of [red, blue, red]) {
+    const result = await cache.encodeSurfaceIncremental(surface.clone(surface.id));
+    const decoded = decodeTiledSurfaceBinary(result.bytes, 'result', PROJECT_IMPORT_LIMITS);
+    assert.deepEqual(decoded.readFullRgba(), surface.readFullRgba());
+  }
+});
+
+test('divergent clones with the same version only reuse their unchanged tile', async () => {
+  const cache = new CamiTileEncodeCache();
+  const base = new TiledSurface('mask', TILE_SIZE + 1, 1, [255, 255, 255, 255], 1);
+  base.writeRect(0, 0, 1, 1, Uint8ClampedArray.of(17, 17, 17, 255));
+  const left = base.clone(base.id);
+  const right = base.clone(base.id);
+  left.writeRect(TILE_SIZE, 0, 1, 1, Uint8ClampedArray.of(64, 64, 64, 255));
+  right.writeRect(TILE_SIZE, 0, 1, 1, Uint8ClampedArray.of(128, 128, 128, 255));
+  assert.equal(left.version, right.version);
+  await cache.encodeSurfaceIncremental(left);
+  const saved = await cache.encodeSurfaceIncremental(right);
+  assert.equal(saved.cacheHit, 'partial');
+  assert.equal(saved.encodedTileCount, 1);
+  const decoded = decodeTiledSurfaceBinary(saved.bytes, 'result', PROJECT_IMPORT_LIMITS);
+  assert.deepEqual(decoded.readFullRgba(), right.readFullRgba());
+});
+
+test('editing during asynchronous encoding cannot cache old bytes under a new version', async () => {
+  const cache = new CamiTileEncodeCache();
+  const surface = new TiledSurface('pending', 1, 1);
+  const red = Uint8ClampedArray.of(255, 0, 0, 255);
+  const blue = Uint8ClampedArray.of(0, 0, 255, 255);
+  surface.writeRect(0, 0, 1, 1, red);
+  const pending = cache.encodeSurfaceIncremental(surface);
+  surface.writeRect(0, 0, 1, 1, blue);
+  const first = await pending;
+  const second = await cache.encodeSurfaceIncremental(surface);
+  assert.deepEqual(decodeTiledSurfaceBinary(first.bytes, 'first', PROJECT_IMPORT_LIMITS).readFullRgba(), red);
+  assert.deepEqual(decodeTiledSurfaceBinary(second.bytes, 'second', PROJECT_IMPORT_LIMITS).readFullRgba(), blue);
+});
