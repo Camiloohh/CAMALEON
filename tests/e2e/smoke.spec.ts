@@ -218,3 +218,23 @@ test('accesibilidad, zoom y escala del diálogo de configuración', async ({ edi
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-active-modal="none"]')).toBeVisible();
 });
+
+test('Brillo y contraste usa el modo fotográfico al crear y restablecer una capa', async ({ editor: page }) => {
+  await page.getByTestId('add-adjustment-layer-btn').click();
+  await page.getByRole('button', { name: 'Brillo / Contraste...', exact: true }).click();
+  const brightness = page.getByRole('spinbutton', { name: 'Brillo', exact: true });
+  const contrast = page.getByRole('spinbutton', { name: 'Contraste', exact: true });
+  const legacy = page.getByRole('checkbox', { name: 'Usar cálculo anterior' });
+  await expect(legacy).toBeVisible();
+  await expect(legacy).not.toBeChecked();
+  await contrast.fill('-100');
+  await brightness.fill('100');
+  await expect(contrast).toHaveValue('-100');
+  await expect(brightness).toHaveValue('100');
+  await legacy.check();
+  await expect(legacy).toBeChecked();
+  await page.getByRole('button', { name: 'Restablecer', exact: true }).click();
+  await expect(contrast).toHaveValue('0');
+  await expect(brightness).toHaveValue('0');
+  await expect(legacy).not.toBeChecked();
+});
