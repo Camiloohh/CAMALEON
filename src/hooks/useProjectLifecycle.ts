@@ -119,6 +119,24 @@ import {
   resolveImportedProjectDocumentName,
 } from '../utils/projectImportProgress';
 
+function resolveImportProfile(currentDoc: DocumentSettings, currentSettings?: ColorManagementSettings) {
+  const settings =
+    currentSettings ||
+    (typeof window !== 'undefined'
+      ? loadColorManagementSettings()
+      : DEFAULT_COLOR_MANAGEMENT_SETTINGS);
+  const workingProfile =
+    currentDoc.workingProfile || settings.workingRgbProfile || currentDoc.colorSpace || 'srgb';
+  const workingProfileName =
+    currentDoc.workingProfileName || settings.workingProfileName;
+  const targetIccBytes = resolveCustomProfileBytes(
+    workingProfile,
+    settings.customProfiles,
+    currentDoc.workingCustomIccBase64
+  );
+  return { settings, workingProfile, workingProfileName, targetIccBytes };
+}
+
 function yieldPaintFrame(): Promise<void> {
   return new Promise(resolve => {
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
@@ -1947,21 +1965,8 @@ export function useProjectLifecycle({
 
       try {
         setProjectStatusError(null);
-        const currentDoc = docRef.current;
-        const settings =
-          colorSettingsRef?.current ||
-          (typeof window !== 'undefined'
-            ? loadColorManagementSettings()
-            : DEFAULT_COLOR_MANAGEMENT_SETTINGS);
-        const workingProfile =
-          currentDoc.workingProfile || settings.workingRgbProfile || currentDoc.colorSpace || 'srgb';
-        const workingProfileName =
-          currentDoc.workingProfileName || settings.workingProfileName;
-        const targetIccBytes = resolveCustomProfileBytes(
-          workingProfile,
-          settings.customProfiles,
-          currentDoc.workingCustomIccBase64
-        );
+        const { settings, workingProfile, workingProfileName, targetIccBytes } =
+          resolveImportProfile(docRef.current, colorSettingsRef?.current);
 
         const decoded = await decodeImageBlobWithColorAudit(file, 0, 0, {
           workingProfile,
@@ -2066,21 +2071,8 @@ export function useProjectLifecycle({
       }
 
       try {
-        const currentDoc = docRef.current;
-        const settings =
-          colorSettingsRef?.current ||
-          (typeof window !== 'undefined'
-            ? loadColorManagementSettings()
-            : DEFAULT_COLOR_MANAGEMENT_SETTINGS);
-        const workingProfile =
-          currentDoc.workingProfile || settings.workingRgbProfile || currentDoc.colorSpace || 'srgb';
-        const workingProfileName =
-          currentDoc.workingProfileName || settings.workingProfileName;
-        const targetIccBytes = resolveCustomProfileBytes(
-          workingProfile,
-          settings.customProfiles,
-          currentDoc.workingCustomIccBase64
-        );
+        const { settings, workingProfile, workingProfileName, targetIccBytes } =
+          resolveImportProfile(docRef.current, colorSettingsRef?.current);
 
         // Re-decode cleanly from original file blob when user switches policy so we never double-apply transforms
         const resolved = await decodeImageBlobWithColorAudit(m.file, m.nativeW, m.nativeH, {

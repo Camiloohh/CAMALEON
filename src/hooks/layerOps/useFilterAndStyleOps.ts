@@ -82,6 +82,48 @@ import {
 } from '../../utils/layerStyles';
 import { toSmartObjectOriginalType } from './types';
 
+function layersAfterSurfaceEdit(
+  layers: Layer[],
+  layerId: string,
+  currentDoc: DocumentSettings,
+  { surf, convertedToRaster }: { surf: TiledSurface; convertedToRaster: boolean }
+): Layer[] {
+  const thumb = surfaceStore.renderThumbnailDataUrl(surf.id);
+  const nextBounds = surf.computeContentBounds();
+
+  return layers.map(l => {
+    if (l.id !== layerId) return l;
+    if (convertedToRaster) {
+      return {
+        ...l,
+        type: 'raster' as const,
+        x: 0,
+        y: 0,
+        width: currentDoc.width,
+        height: currentDoc.height,
+        rotation: 0,
+        surfaceId: surf.id,
+        surfaceVersion: surf.version,
+        surfaceWidth: currentDoc.width,
+        surfaceHeight: currentDoc.height,
+        thumbnailUrl: thumb,
+        imageDataUrl: '',
+        svgDataUrl: undefined,
+        contentBounds: nextBounds,
+        objects: [],
+      };
+    }
+    return {
+      ...l,
+      surfaceId: surf.id,
+      surfaceVersion: surf.version,
+      thumbnailUrl: thumb,
+      imageDataUrl: '',
+      contentBounds: nextBounds,
+    };
+  });
+}
+
 export interface UseFilterAndStyleOpsParams {
   docRef: React.MutableRefObject<DocumentSettings>;
   layersRef: React.MutableRefObject<Layer[]>;
@@ -894,40 +936,7 @@ export function useFilterAndStyleOps({
       }
       if (!delta && !convertedToRaster) return;
 
-      const thumb = surfaceStore.renderThumbnailDataUrl(surf.id);
-      const nextBounds = surf.computeContentBounds();
-
-      const updatedLayers = layersRef.current.map(l => {
-        if (l.id !== layerId) return l;
-        if (convertedToRaster) {
-          return {
-            ...l,
-            type: 'raster' as const,
-            x: 0,
-            y: 0,
-            width: currentDoc.width,
-            height: currentDoc.height,
-            rotation: 0,
-            surfaceId: surf.id,
-            surfaceVersion: surf.version,
-            surfaceWidth: currentDoc.width,
-            surfaceHeight: currentDoc.height,
-            thumbnailUrl: thumb,
-            imageDataUrl: '',
-            svgDataUrl: undefined,
-            contentBounds: nextBounds,
-            objects: [],
-          };
-        }
-        return {
-          ...l,
-          surfaceId: surf.id,
-          surfaceVersion: surf.version,
-          thumbnailUrl: thumb,
-          imageDataUrl: '',
-          contentBounds: nextBounds,
-        };
-      });
+      const updatedLayers = layersAfterSurfaceEdit(layersRef.current, layerId, currentDoc, editable);
       const nextLayers = recomputeTechnicalDependencies(updatedLayers, [layerId]);
       layersRef.current = nextLayers;
       setLayers(nextLayers);
@@ -1057,40 +1066,7 @@ export function useFilterAndStyleOps({
         selectionClip: selClip,
       });
       if (!delta && !convertedToRaster) return;
-      const thumb = surfaceStore.renderThumbnailDataUrl(surf.id);
-      const nextBounds = surf.computeContentBounds();
-
-      const nextLayers = layersRef.current.map(l => {
-        if (l.id !== layerId) return l;
-        if (convertedToRaster) {
-          return {
-            ...l,
-            type: 'raster' as const,
-            x: 0,
-            y: 0,
-            width: currentDoc.width,
-            height: currentDoc.height,
-            rotation: 0,
-            surfaceId: surf.id,
-            surfaceVersion: surf.version,
-            surfaceWidth: currentDoc.width,
-            surfaceHeight: currentDoc.height,
-            thumbnailUrl: thumb,
-            imageDataUrl: '',
-            svgDataUrl: undefined,
-            contentBounds: nextBounds,
-            objects: [],
-          };
-        }
-        return {
-          ...l,
-          surfaceId: surf.id,
-          surfaceVersion: surf.version,
-          thumbnailUrl: thumb,
-          imageDataUrl: '',
-          contentBounds: nextBounds,
-        };
-      });
+      const nextLayers = layersAfterSurfaceEdit(layersRef.current, layerId, currentDoc, editable);
       layersRef.current = nextLayers;
       setLayers(nextLayers);
       setSelectedVectorObjectId(null);
