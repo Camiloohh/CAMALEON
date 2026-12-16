@@ -174,14 +174,6 @@ export function buildBrightnessContrastLut(data: BrightnessContrastData): Uint8A
   const b = Math.max(-100, Math.min(100, finiteOr(data.brightness, 0)));
   const c = Math.max(-100, Math.min(100, finiteOr(data.contrast, 0)));
 
-  if (data.useLegacy) {
-    const factor = c > 0 ? (259 * (c + 255)) / (255 * (259 - c)) : 1 + c / 100;
-    for (let i = 0; i < 256; i++) {
-      lut[i] = clampByte(factor * (i + b * 1.28 - 128) + 128);
-    }
-    return lut;
-  }
-
   // Equivalent to sigmoidal-contrast 4x0% and 6x50% at full strength.
   // Compose before quantization. Negative sliders use the inverse curves.
   const brighten = toneCurve(b, 2);

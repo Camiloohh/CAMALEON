@@ -10,7 +10,7 @@ import type {
 } from '../components/canvas/CreativeFilterOverlay';
 import type { ActiveLiquifySession } from '../components/canvas/LiquifyWorkspaceOverlay';
 import type { MotionBlurCanvasState } from '../components/canvas/MotionBlurCenterOverlay';
-import { getSelectionAlphaAt } from '../engine/selectionEngine';
+import { buildOrUpdateLayerMaskFromSelection, getSelectionAlphaAt } from '../engine/selectionEngine';
 import { surfaceStore } from '../engine/SurfaceStore';
 import type { LiveLayerTransformOverride } from '../engine/WebGL2Compositor';
 import { findBrightestDocPoint } from '../filters/creativeCpuFilters';
@@ -37,7 +37,7 @@ import {
   hasActiveTechnicalVisualPreview,
 } from '../pbr';
 import { ActiveModalState } from '../state/editorMachines';
-import type { SmartFilterItem } from '../types/adjustments';
+import { isPixelAdjustmentType, type AdjustmentLayerData, type SmartFilterItem } from '../types/adjustments';
 import { DocumentSettings, Layer, SelectionState } from '../types/editor';
 import { createSmartFilterItem } from '../utils/smartFilterEngine';
 
@@ -98,6 +98,36 @@ export function useLiquifyAndFilterPreview({
 }: UseLiquifyAndFilterPreviewParams) {
   const [smartFilterCompareOriginal, setSmartFilterCompareOriginal] = useState(false);
   const filterPreviewSeqRef = useRef(0);
+  const [adjustmentPreview, setAdjustmentPreview] = useState<{
+    layerId: string;
+    filter: SmartFilterItem;
+    seq: number;
+  } | null>(null);
+  const [previewMask, setPreviewMask] = useState<Layer['mask']>();
+
+  const handleAdjustmentPreview = useCallback((layerId: string, data: AdjustmentLayerData | null) => {
+    if (!data || !isPixelAdjustmentType(data.type)) {
+      setAdjustmentPreview(null);
+      return;
+    }
+    const filter = createSmartFilterItem(data.type, 'live_adjustment_preview', data);
+    setAdjustmentPreview({ layerId, filter, seq: ++filterPreviewSeqRef.current });
+  }, []);
+
+  // Make one temporary grayscale mask per dialog, never per slider event.
+  useEffect(() => {
+    if (activeModalType !== 'raster-adj-confirm' || !selectionStateRef.current.hasSelection ||
+        activeLayerObj?.smartFiltersMask) return;
+    const { mask } = buildOrUpdateLayerMaskFromSelection(
+      getSelectionSurface(), doc.width, doc.height, 'replace', surfaceStore
+    );
+    setPreviewMask(mask);
+    return () => {
+      if (mask.surfaceId) surfaceStore.delete(mask.surfaceId);
+      setPreviewMask(undefined);
+    };
+  }, [activeModalType, activeLayerObj?.smartFiltersMask, doc.width, doc.height, getSelectionSurface, selectionStateRef]);
+
   const [filterModalPreview, setFilterModalPreview] = useState<{
     layerId: string;
     data: ProfessionalFilterData;
@@ -473,6 +503,14 @@ export function useLiquifyAndFilterPreview({
           },
         });
       }
+    } else if (activeModalType === 'raster-adj-confirm' && adjustmentPreview) {
+      const { layerId, filter, seq } = adjustmentPreview;
+      const target = layers.find(layer => layer.id === layerId);
+      map.set(layerId, {
+        smartFiltersOverride: [...(target?.smartFilters ?? []), filter],
+        filterMask: previewMask,
+      });
+      ver = 100 + seq;
     } else if (
       activeModalType === 'filter-confirm' &&
       filterModalPreview &&
@@ -517,6 +555,8 @@ export function useLiquifyAndFilterPreview({
   }, [
     activeLayerObj,
     activeModalType,
+    adjustmentPreview,
+    previewMask,
     doc.height,
     doc.width,
     filterModalPreview,
@@ -719,6 +759,8 @@ export function useLiquifyAndFilterPreview({
     activeMotionBlurOverlay,
     activeCreativeOverlay,
     handleStartLiquifySession,
+    handleAdjustmentPreview,
+    previewMask,
     handleFilterModalPreviewChange,
     handleOpenLiquifyWorkspaceFromPanel,
     handleLiquifyStrokeStart,

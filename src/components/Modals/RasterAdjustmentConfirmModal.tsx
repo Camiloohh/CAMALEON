@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { AlertTriangle, Component, GripHorizontal, Sparkles, X } from 'lucide-react';
+import { Eye, Component, GripHorizontal, Sparkles, X } from 'lucide-react';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 import { Layer } from '../../types/editor';
 import {
@@ -26,6 +26,7 @@ interface RasterAdjustmentConfirmModalProps {
   layerName: string;
   layerType: Layer['type'];
   adjustmentType: PixelAdjustmentType;
+  onPreview: (layerId: string, data: AdjustmentLayerData | null) => void;
   onConfirm: (
     mode: 'smart-object' | 'destructive',
     adjustmentType: PixelAdjustmentType,
@@ -41,6 +42,7 @@ export const RasterAdjustmentConfirmModal: React.FC<RasterAdjustmentConfirmModal
   layerName,
   layerType,
   adjustmentType,
+  onPreview,
   onConfirm,
   onCancel,
 }) => {
@@ -49,12 +51,13 @@ export const RasterAdjustmentConfirmModal: React.FC<RasterAdjustmentConfirmModal
   );
   const [isBusy, setIsBusy] = useState(false);
 
+  const [preview, setPreview] = useState(true);
+
   useEffect(() => {
-    if (isOpen) {
-      setData(createDefaultAdjustmentData(adjustmentType));
-      setIsBusy(false);
-    }
-  }, [isOpen, adjustmentType, layerId]);
+    onPreview(layerId, isOpen && preview ? data : null);
+  }, [data, isOpen, layerId, onPreview, preview]);
+
+  useEffect(() => () => onPreview(layerId, null), [layerId, onPreview]);
 
   if (!isOpen) return null;
 
@@ -97,7 +100,7 @@ export const RasterAdjustmentConfirmModal: React.FC<RasterAdjustmentConfirmModal
           <div>
             <h2 className="text-sm font-semibold text-white">{title}</h2>
             <p className="text-[11px] text-neutral-400">
-              Capa destino: <span className="text-neutral-200 font-medium">{layerName}</span> ({layerType})
+              <span className="text-neutral-200 font-medium">{layerName}</span>
             </p>
           </div>
         </div>
@@ -112,20 +115,6 @@ export const RasterAdjustmentConfirmModal: React.FC<RasterAdjustmentConfirmModal
       </div>
 
       <div className="p-5 space-y-4 text-xs max-h-[75vh] overflow-y-auto">
-        <div className="flex items-start gap-2.5 p-3 rounded-lg bg-amber-950/40 border border-amber-600/40 text-amber-100">
-          <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-          <div className="space-y-1 leading-relaxed">
-            <p className="font-semibold text-amber-200">
-              Esta capa no es un Objeto Inteligente
-            </p>
-            <p className="text-[11px] text-amber-100/85">
-              Aplicar un ajuste directamente modificará los píxeles de forma permanente (operación destructiva).
-              Si prefieres editar este ajuste libremente después, convierte primero la capa en Objeto Inteligente para crear un Filtro Inteligente no destructivo.
-            </p>
-          </div>
-        </div>
-
-        {/* Reused Adjustment Control for configuring initial parameters */}
         <div className="bg-neutral-950/60 p-3.5 rounded-lg border border-neutral-800">
           {data.type === 'brightness-contrast' && (
             <BrightnessContrastControl data={data} onChange={handleDataChange} onReset={handleReset} />
@@ -160,22 +149,35 @@ export const RasterAdjustmentConfirmModal: React.FC<RasterAdjustmentConfirmModal
         <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-neutral-800">
           <button
             type="button"
+            aria-pressed={preview}
+            data-testid="adjustment-preview"
+            disabled={isBusy}
+            onClick={() => setPreview(value => !value)}
+            className="mr-auto flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-neutral-400 hover:text-white aria-pressed:bg-neutral-800 aria-pressed:text-[var(--camaleon-accent)]"
+          >
+            <Eye className="h-4 w-4" />
+            Vista previa
+          </button>
+          <button
+            type="button"
             disabled={isBusy}
             onClick={onCancel}
             className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 transition"
           >
             Cancelar
           </button>
-          <button
-            type="button"
-            disabled={isBusy}
-            data-testid="confirm-destructive-adj-btn"
-            onClick={() => void runConfirm('destructive')}
-            className="px-3.5 py-1.5 rounded-lg bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/50 text-amber-200 font-medium flex items-center gap-1.5 transition disabled:opacity-50"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>Aplicar directamente</span>
-          </button>
+          {layerType !== 'smart_object' && (
+            <button
+              type="button"
+              disabled={isBusy}
+              data-testid="confirm-destructive-adj-btn"
+              onClick={() => void runConfirm('destructive')}
+              className="px-3.5 py-1.5 rounded-lg bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/50 text-amber-200 font-medium flex items-center gap-1.5 transition disabled:opacity-50"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+              <span>Aplicar</span>
+            </button>
+          )}
           <button
             type="button"
             disabled={isBusy}
@@ -184,7 +186,7 @@ export const RasterAdjustmentConfirmModal: React.FC<RasterAdjustmentConfirmModal
             className="px-4 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-semibold flex items-center gap-1.5 transition shadow-sm disabled:opacity-50"
           >
             <Component className="w-3.5 h-3.5" />
-            <span>Convertir a Objeto Inteligente (No destructivo)</span>
+            <span>Filtro inteligente</span>
           </button>
         </div>
       </div>

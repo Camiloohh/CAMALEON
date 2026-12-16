@@ -943,6 +943,34 @@ export function sanitizeSvgDataUrl(dataUrl: string): string {
   return sanitizeSvgMarkup(decodedSvg).sanitizedDataUrl;
 }
 
+// Reflect a compound SVG in its own viewBox without flattening gradients or clipping paths.
+export function mirrorSvgDataUrl(dataUrl: string, horizontal: boolean): string {
+  const safe = sanitizeSvgDataUrl(dataUrl);
+  const svg = decodeURIComponent(safe.slice(safe.indexOf(',') + 1));
+  const { root } = parseSvgAst(svg, SVG_SECURITY_LIMITS);
+  const box = getAttr(root, 'viewBox')?.trim().split(/[\s,]+/).map(Number);
+  const [x, y, w, h] = box?.length === 4 && box.every(Number.isFinite) && box[2] > 0 && box[3] > 0
+    ? box
+    : [0, 0, parseLengthPx(getAttr(root, 'width'), 600), parseLengthPx(getAttr(root, 'height'), 600)];
+  const flipX = `matrix(-1 0 0 1 ${2 * x + w} 0)`;
+  const flipY = `matrix(1 0 0 -1 0 ${2 * y + h})`;
+  const both = `matrix(-1 0 0 -1 ${2 * x + w} ${2 * y + h})`;
+  // Reuse the wrapper on repeated commands so the tree never grows with each flip.
+  const matrices = ['', flipX, flipY, both];
+  const child = root.children.length === 1 ? root.children[0] : undefined;
+  const previous = child && 'tag' in child && child.lowerTag === 'g' && child.attrs.length === 1
+    ? matrices.indexOf(getAttr(child, 'transform') || '') : 0;
+  if (previous > 0 && child && 'tag' in child) root.children = child.children;
+  const next = Math.max(0, previous) ^ (horizontal ? 1 : 2);
+  if (next) {
+    root.children = [{
+      tag: 'g', lowerTag: 'g', selfClosing: false, children: root.children,
+      attrs: [{ name: 'transform', value: matrices[next] }],
+    }];
+  }
+  return sanitizeSvgMarkup(serializeSvgAst(root)).sanitizedDataUrl;
+}
+
 function decodeBase64ToBytes(b64: string): Uint8Array {
   const clean = b64.replace(/\s+/g, '');
   if (typeof atob === 'function') {

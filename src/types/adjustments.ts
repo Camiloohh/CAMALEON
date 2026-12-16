@@ -85,7 +85,6 @@ export interface BrightnessContrastData {
   type: 'brightness-contrast';
   brightness: number; // -100 to 100
   contrast: number; // -100 to 100
-  useLegacy?: boolean;
 }
 
 export interface LevelsData {
@@ -216,7 +215,6 @@ export const DEFAULT_BRIGHTNESS_CONTRAST: BrightnessContrastData = {
   type: 'brightness-contrast',
   brightness: 0,
   contrast: 0,
-  useLegacy: false,
 };
 
 export const DEFAULT_LEVELS: LevelsData = {

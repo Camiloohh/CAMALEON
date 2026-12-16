@@ -1,0 +1,121 @@
+import { test, expect, type Page } from '@playwright/test';
+
+async function edit(page: Page, name: RegExp) {
+  await page.getByRole('button', { name: 'Edición', exact: true }).click();
+  await page.getByRole('button', { name }).click();
+}
+
+async function adjustment(page: Page, id: string) {
+  await page.getByTestId('menu-imagen-btn').click();
+  await page.getByTestId('menu-imagen-ajustes-btn').click();
+  await page.getByTestId('menu-imagen-adj-' + id).click();
+  await expect(page.getByTestId('raster-adjustment-confirm-modal')).toBeVisible();
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    // Exercise the internal clipboard and sample canvas pixels after the frame is presented.
+    Object.defineProperty(navigator, 'clipboard', { value: undefined });
+    HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, {
+      apply(target, canvas, args) {
+        if (args[0] === 'webgl2') args[1] = { ...args[1], preserveDrawingBuffer: true };
+        return Reflect.apply(target, canvas, args);
+      },
+    });
+  });
+  await page.goto('/');
+  await expect(page.getByTestId('webgl-compositor-canvas')).toBeVisible();
+});
+
+test('copiar sin marco y comparar brillo sin modificar la capa', async ({ page }) => {
+  const layers = page.locator('[data-layer-id]');
+  const initial = await layers.count();
+  await edit(page, /^Copiar selección/);
+  await edit(page, /^Pegar como capa/);
+  await expect(layers).toHaveCount(initial + 1);
+  await expect(layers.first()).toContainText('(Pegado)');
+  const pixels = () => page.getByTestId('webgl-compositor-canvas').evaluate((el: HTMLCanvasElement) => {
+    const c = document.createElement('canvas');
+    c.width = 96;
+    c.height = 72;
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(el, 0, 0, c.width, c.height);
+    return ctx.getImageData(0, 0, c.width, c.height).data.reduce((sum, channel) => sum + channel, 0);
+  });
+  await adjustment(page, 'brightness-contrast');
+  const toggle = page.getByTestId('adjustment-preview');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText(/Esta capa no es un Objeto Inteligente|Usar cálculo anterior/)).toHaveCount(0);
+  const before = await pixels();
+  await page.getByRole('spinbutton', { name: 'Brillo', exact: true }).fill('-75');
+  await expect.poll(pixels).not.toBe(before);
+  await toggle.click();
+  await expect.poll(pixels).toBe(before);
+  await toggle.click();
+  await expect.poll(pixels).not.toBe(before);
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await expect.poll(pixels).toBe(before);
+});
+
+test('volteos, vista previa y corte en una selección de una imagen importada', async ({ page }) => {
+  test.setTimeout(60_000);
+  const png = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 1440;
+    c.height = 900;
+    const ctx = c.getContext('2d')!;
+    ['#8a3030', '#208034', '#173498', '#127f7f'].forEach((color, i) => {
+      ctx.fillStyle = color;
+      ctx.fillRect((i % 2) * 720, Math.floor(i / 2) * 450, 720, 450);
+    });
+    return c.toDataURL().split(',')[1];
+  });
+  await page.locator('input[accept^="image/png"]').setInputFiles({
+    name: 'Cuadrantes.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64'),
+  });
+  await expect(page.locator('[data-layer-id]').first()).toContainText('Cuadrantes');
+  const box = (await page.getByTestId('canvas-artboard').boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const sample = () => page.getByTestId('webgl-compositor-canvas').evaluate((el: HTMLCanvasElement, center) => {
+    const bounds = el.getBoundingClientRect();
+    const c = document.createElement('canvas');
+    c.width = el.width;
+    c.height = el.height;
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(el, 0, 0);
+    return [[-60, -50], [60, -50], [-60, 50], [60, 50]].map(([dx, dy]) => {
+      const sx = (center.x + dx - bounds.x) * c.width / bounds.width;
+      const sy = (center.y + dy - bounds.y) * c.height / bounds.height;
+      return Array.from(ctx.getImageData(sx, sy, 1, 1).data.slice(0, 3));
+    });
+  }, { x, y });
+  const red = [138, 48, 48], green = [32, 128, 52], blue = [23, 52, 152], teal = [18, 127, 127];
+  await expect.poll(sample).toEqual([red, green, blue, teal]);
+  await edit(page, /^Voltear Horizontal/);
+  await expect.poll(sample).toEqual([green, red, teal, blue]);
+  await edit(page, /^Voltear Vertical/);
+  const flipped = [teal, blue, green, red];
+  await expect.poll(sample).toEqual(flipped);
+
+  await page.keyboard.press('m');
+  await page.mouse.move(x - 110, y - 110);
+  await page.mouse.down();
+  await page.mouse.move(x, y, { steps: 5 });
+  await page.mouse.up();
+  await adjustment(page, 'invert');
+  await expect.poll(sample).toEqual([[237, 128, 128], blue, green, red]);
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await expect.poll(sample).toEqual(flipped);
+  await adjustment(page, 'invert');
+  await page.getByTestId('confirm-smart-object-adj-btn').click();
+  await expect(page.getByTestId('raster-adjustment-confirm-modal')).toBeHidden();
+  await expect.poll(sample).toEqual([[237, 128, 128], blue, green, red]);
+  await edit(page, /^Deshacer/);
+  await expect.poll(sample).toEqual(flipped);
+  await edit(page, /^Cortar selección/);
+  await expect.poll(async () => (await sample())[0]).not.toEqual(teal);
+  expect((await sample()).slice(1)).toEqual([blue, green, red]);
+  await edit(page, /^Pegar como capa/);
+  await expect.poll(sample).toEqual(flipped);
+});

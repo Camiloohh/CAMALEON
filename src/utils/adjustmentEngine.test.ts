@@ -300,7 +300,7 @@ test('brightness and contrast agree with normalized ImageMagick sigmoid samples'
   }
 });
 
-test('tone curves keep endpoints, ordering and color at the extremes, with legacy opt-in', () => {
+test('tone curves keep endpoints, ordering and color at the extremes', () => {
   for (const brightness of [-100, -1, 0, 1, 100]) {
     for (const contrast of [-100, -1, 0, 1, 100]) {
       const lut = buildBrightnessContrastLut({ type: 'brightness-contrast', brightness, contrast });
@@ -314,8 +314,6 @@ test('tone curves keep endpoints, ordering and color at the extremes, with legac
   const adj = { type: 'brightness-contrast', brightness: 0, contrast: -100 } as const;
   applyAdjustmentLayer(img, adj);
   assert.deepEqual([...img.data], [57, 128, 199, 127]);
-  applyAdjustmentLayer(img, { ...adj, useLegacy: true });
-  assert.deepEqual([...img.data], [128, 128, 128, 127]);
 });
 
 test('saturation preserves neutral grays and ranges refer to the original hue', () => {

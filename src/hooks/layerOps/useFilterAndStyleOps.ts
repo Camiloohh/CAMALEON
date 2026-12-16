@@ -65,6 +65,7 @@ import {
   wouldCreateTechnicalDependencyCycle,
 } from '../../pbr';
 import { ActiveModalState, LayerEditTarget, MaskViewMode } from '../../state/editorMachines';
+import { buildOrUpdateLayerMaskFromSelection } from '../../engine/selectionEngine';
 import { surfaceStore } from '../../engine/SurfaceStore';
 import { TiledSurface, TileSurfaceDelta } from '../../engine/TiledSurface';
 import { renderDocumentToSurfaceSmart } from '../../engine/gpuExporter';
@@ -976,11 +977,6 @@ export function useFilterAndStyleOps({
       const activeL = currentLayers.find(l => l.id === activeLayerId);
       if (!activeL) return;
 
-      if (activeL.type === 'smart_object') {
-        handleAddSmartFilter(activeL.id, type);
-        return;
-      }
-
       if (activeL.type === 'group' || activeL.type === 'adjustment') {
         setProjectStatusError(
           'Selecciona una capa rasterizada, de forma, texto o un Objeto Inteligente para aplicar un ajuste.'
@@ -996,7 +992,7 @@ export function useFilterAndStyleOps({
         adjustmentType: type,
       });
     },
-    [activeLayerId, handleAddSmartFilter, layersRef, openModal, setProjectStatusError]
+    [activeLayerId, layersRef, openModal, setProjectStatusError]
   );
 
   const handleConfirmRasterAdjustment = useCallback(
@@ -1034,15 +1030,19 @@ export function useFilterAndStyleOps({
         const convertedBase: Layer = {
           ...target,
           type: 'smart_object',
-          name: target.name.includes('(Objeto Inteligente)')
+          name: target.type === 'smart_object' || target.name.includes('(Objeto Inteligente)')
             ? target.name
             : `${target.name} (Objeto Inteligente)`,
           smartObjectData: smartData,
         };
-        const withFilter = addSmartFilterToLayer(convertedBase, filter, () =>
-          createWhiteLayerMask(docRef.current.width, docRef.current.height)
-        );
-        const nextLayers = currentLayers.map(l => (l.id === layerId ? withFilter : l));
+        const withFilter = addSmartFilterToLayer(convertedBase, filter, () => {
+          const { width, height } = docRef.current;
+          return selectionStateRef.current.hasSelection
+            ? buildOrUpdateLayerMaskFromSelection(getSelectionSurface(), width, height, 'replace', surfaceStore).mask
+            : createWhiteLayerMask(width, height);
+        });
+        const updatedLayers = currentLayers.map(l => (l.id === layerId ? withFilter : l));
+        const nextLayers = recomputeTechnicalDependencies(updatedLayers, [layerId]);
         layersRef.current = nextLayers;
         setLayers(nextLayers);
         setActiveLayerId(layerId);
@@ -1050,7 +1050,8 @@ export function useFilterAndStyleOps({
         setActiveEditTarget('layer');
         setMaskViewMode('normal');
         setSelectedSmartFilterId(filter.id);
-        pushHistory(`Convertir y Añadir Filtro (${filterName})`, nextLayers);
+        onOpenPropertiesPanel?.();
+        pushHistory(`Añadir Filtro (${filterName})`, nextLayers);
         return;
       }
 
@@ -1079,6 +1080,10 @@ export function useFilterAndStyleOps({
     },
     [
       closeModal,
+      recomputeTechnicalDependencies,
+      getSelectionSurface,
+      selectionStateRef,
+      onOpenPropertiesPanel,
       docRef,
       resolveEditableSurface,
       layersRef,

@@ -87,6 +87,8 @@ export function invertSelectionWithDelta(selSurface: TiledSurface): TileSurfaceD
   const beforeTiles: Array<[number, Uint8ClampedArray | null]> = [];
   const afterTiles: Array<[number, Uint8ClampedArray | null]> = [];
 
+  // Prune uniform tiles against the inverted background, including fully selected blocks.
+  selSurface.defaultFill = nextDefaultFill;
   for (const [key, buf] of selSurface.tiles.entries()) {
     const beforeCopy = new Uint8ClampedArray(buf);
     const afterCopy = new Uint8ClampedArray(buf.length);
@@ -104,7 +106,6 @@ export function invertSelectionWithDelta(selSurface: TiledSurface): TileSurfaceD
     afterTiles.push([key, persisted ? new Uint8ClampedArray(persisted) : null]);
   }
 
-  selSurface.defaultFill = nextDefaultFill;
   selSurface.gpuNeedsFullReset = true;
   selSurface.version += 1;
 

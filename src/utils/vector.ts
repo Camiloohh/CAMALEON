@@ -100,6 +100,12 @@ function safeFinite(val: unknown, fallback = 0): number {
  * Converts a VectorObject to a sanitized SVG element string
  */
 export function vectorObjectToSvgString(obj: VectorObject): string {
+  if (obj.mirrorX || obj.mirrorY) {
+    const x = obj.mirrorX ? 2 * safeFinite(obj.x) + safeFinite(obj.width) : 0;
+    const y = obj.mirrorY ? 2 * safeFinite(obj.y) + safeFinite(obj.height) : 0;
+    const inner = vectorObjectToSvgString({ ...obj, mirrorX: false, mirrorY: false, rotation: -obj.rotation });
+    return `<g transform="translate(${x} ${y}) scale(${obj.mirrorX ? -1 : 1} ${obj.mirrorY ? -1 : 1})">${inner}</g>`;
+  }
   if (obj.svgMarkup) {
     try {
       const wrapped = sanitizeSvgMarkup(
@@ -288,11 +294,12 @@ export function renderVectorObjectToContext(
     ctx.globalAlpha *= Math.max(0, Math.min(1, obj.opacity));
   }
 
-  if (obj.rotation) {
+  if (obj.rotation || obj.mirrorX || obj.mirrorY) {
     const cx = obj.x + obj.width / 2;
     const cy = obj.y + obj.height / 2;
     ctx.translate(cx, cy);
-    ctx.rotate((obj.rotation * Math.PI) / 180);
+    ctx.rotate(((obj.rotation || 0) * Math.PI) / 180);
+    if (obj.mirrorX || obj.mirrorY) ctx.scale(obj.mirrorX ? -1 : 1, obj.mirrorY ? -1 : 1);
     ctx.translate(-cx, -cy);
   }
 

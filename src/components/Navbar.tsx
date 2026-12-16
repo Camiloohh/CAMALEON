@@ -121,7 +121,8 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
   onCutSelection,
   onPasteSelection,
   onPasteFromClipboardOrSelection,
-  onDeleteSelectionPixels,
+  canCopySelection,
+  canCutSelection,
   viewFlipH = false,
   viewRotation = 0,
   onToggleFlipView,
@@ -375,7 +376,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
                 <div className="my-1 border-t border-neutral-800" />
 
                 <button
-                  disabled={!hasSelection}
+                  disabled={!canCopySelection}
                   onClick={() => {
                     closeMenu();
                     onCopySelection?.();
@@ -390,7 +391,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
                 </button>
 
                 <button
-                  disabled={!hasSelection}
+                  disabled={!canCutSelection}
                   onClick={() => {
                     closeMenu();
                     onCutSelection?.();
@@ -421,21 +422,6 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
                     <span>Pegar como capa</span>
                   </span>
                   <span className="text-[11px] text-neutral-500 font-mono">Ctrl+V</span>
-                </button>
-
-                <button
-                  disabled={!hasSelection}
-                  onClick={() => {
-                    closeMenu();
-                    onDeleteSelectionPixels?.();
-                  }}
-                  className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-red-950/30 disabled:opacity-40 text-left text-red-300"
-                >
-                  <span className="flex items-center gap-2">
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Borrar píxeles seleccionados</span>
-                  </span>
-                  <span className="text-[11px] text-neutral-500 font-mono">Supr</span>
                 </button>
 
                 <div className="my-1 border-t border-neutral-800" />

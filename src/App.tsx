@@ -20,6 +20,7 @@ import {
   SELECTION_SURFACE_ID,
 } from './constants/initialProject';
 import { getRendererCapabilities, RendererBackend } from './engine/rendererCapabilities';
+import { canCopyPixels, canCutPixels } from './engine/selectionClipboard';
 import { surfaceStore } from './engine/SurfaceStore';
 import { compressOldHistoryDeltas } from './engine/tileDeltaCompression';
 import { fitDocumentToScreen, useAppWorkspaceActions } from './hooks/useAppWorkspaceActions';
@@ -228,6 +229,7 @@ export default function App() {
 
   // Selection Engine + Local AI Controller Hook
   const selectionAi = useSelectionAndAiController({
+    setProjectStatusError,
     docRef,
     layersRef,
     activeLayerId,
@@ -588,6 +590,7 @@ export default function App() {
     if (freeTransform?.cutoutSurfaceId) ids.push(freeTransform.cutoutSurfaceId);
     if (freeTransform?.baseSurfaceId) ids.push(freeTransform.baseSurfaceId);
     if (freeTransform?.origLayerSurfaceId) ids.push(freeTransform.origLayerSurfaceId);
+    if (liquifyPreview.previewMask?.surfaceId) ids.push(liquifyPreview.previewMask.surfaceId);
     if (liquifyPreview.techVisualPreview?.surfaceId) {
       ids.push(liquifyPreview.techVisualPreview.surfaceId);
     }
@@ -598,6 +601,7 @@ export default function App() {
     freeTransform?.cutoutSurfaceId,
     freeTransform?.baseSurfaceId,
     freeTransform?.origLayerSurfaceId,
+    liquifyPreview.previewMask?.surfaceId,
     liquifyPreview.techVisualPreview?.surfaceId,
   ]);
 
@@ -804,7 +808,8 @@ export default function App() {
         onCutSelection={selectionAi.handleCutSelection}
         onPasteSelection={selectionAi.handlePasteSelection}
         onPasteFromClipboardOrSelection={actions.handlePasteFromClipboardOrSelection}
-        onDeleteSelectionPixels={selectionAi.handleDeleteSelectionPixels}
+        canCopySelection={canCopyPixels(activeLayerObj)}
+        canCutSelection={canCutPixels(activeLayerObj)}
         viewFlipH={prefs.viewFlipH}
         viewRotation={prefs.viewRotation}
         onToggleFlipView={prefs.handleToggleFlipView}
@@ -1269,6 +1274,7 @@ export default function App() {
         projectLifecycle={projectLifecycle}
         filterModalPreview={liquifyPreview.filterModalPreview}
         setFilterModalPreview={liquifyPreview.setFilterModalPreview}
+        onAdjustmentPreview={liquifyPreview.handleAdjustmentPreview}
         onFilterModalPreviewChange={liquifyPreview.handleFilterModalPreviewChange}
         onLocateBrightestFlare={liquifyPreview.handleLocateBrightestFlare}
         onPreviewLayerStyles={actions.handlePreviewLayerStyles}

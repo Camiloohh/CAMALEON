@@ -136,7 +136,7 @@ export function isLayerEligibleForPdfVector(layer: Layer): boolean {
   }
   return layer.objects.every(
     o =>
-      Math.abs(o.rotation || 0) <= 0.01 &&
+      !o.mirrorX && !o.mirrorY && Math.abs(o.rotation || 0) <= 0.01 &&
       !o.strokeDash?.length &&
       !(o.type === 'path' && !o.points?.length && o.d)
   );

@@ -21,7 +21,8 @@ import {
 } from '../types/editor';
 import { ActiveModalState, LayerEditTarget, MaskViewMode } from '../state/editorMachines';
 import { surfaceStore } from '../engine/SurfaceStore';
-import { TileSurfaceDelta } from '../engine/TiledSurface';
+import { canCopyPixels, canCutPixels, extractLayerPixels, createCutMask, layerRect } from '../engine/selectionClipboard';
+import { TiledSurface, TileSurfaceDelta } from '../engine/TiledSurface';
 import {
   renderDocumentToCanvasSmart,
   renderDocumentToRgbaSmart,
@@ -46,7 +47,6 @@ import {
   selectFromLayerTransparencyWithDelta,
 } from '../engine/selectionEngine';
 import {
-  copySelectedPixelsToSurface,
   deleteSelectedPixelsWithDelta,
 } from '../engine/selectionOps';
 import { sampleBezierPathToPolygon } from '../utils/penGeometry';
@@ -76,6 +76,7 @@ export interface UseSelectionAndAiControllerParams {
   docRef: React.MutableRefObject<DocumentSettings>;
   layersRef: React.MutableRefObject<Layer[]>;
   activeLayerId: string;
+  setProjectStatusError: (message: string | null) => void;
   historyIndex: number;
   activeModalType: ActiveModalState['type'];
   closeModal: () => void;
@@ -99,6 +100,7 @@ export function useSelectionAndAiController({
   docRef,
   layersRef,
   activeLayerId,
+  setProjectStatusError,
   historyIndex,
   activeModalType,
   closeModal,
@@ -820,7 +822,7 @@ export function useSelectionAndAiController({
         }
         const cs = docRef.current.colorSpace === 'display-p3' ? 'display-p3' : 'srgb';
         const pngBlob = await surfaceStore.toPngBlobAsync(surfaceId, cs);
-        if (!pngBlob) return;
+        if (!pngBlob || selectionClipboardIdRef.current !== clipId) return;
         const textBlob = new Blob([buildInternalClipboardMarker(clipId)], {
           type: 'text/plain',
         });
@@ -837,117 +839,67 @@ export function useSelectionAndAiController({
     [docRef]
   );
 
-  const handleCopySelection = useCallback(async () => {
-    if (!selectionStateRef.current.hasSelection) return;
-    const activeL = layersRef.current.find(l => l.id === activeLayerId);
-    if (!activeL || activeL.type !== 'raster') return;
-    const docW = docRef.current.width;
-    const docH = docRef.current.height;
-    const lW = Math.max(1, Math.round(activeL.width || docW));
-    const lH = Math.max(1, Math.round(activeL.height || docH));
-    const sid = activeL.surfaceId || `surf_${activeL.id}`;
-    let surf = surfaceStore.get(sid);
-    if (!surf && activeL.imageDataUrl) {
-      const decoded = await imageWorkerClient.decodeDataUrlToRgba(activeL.imageDataUrl, lW, lH);
-      surf = surfaceStore.create(sid, lW, lH, [0, 0, 0, 0]);
-      surf.loadFromFullRgba(decoded);
-    }
-    if (!surf) return;
-    const clipId = `surf_clip_sel_${Date.now()}`;
-    const extracted = copySelectedPixelsToSurface(
-      surf,
-      getSelectionSurface(),
-      { x: activeL.x, y: activeL.y, width: lW, height: lH, rotation: activeL.rotation || 0 },
-      docW,
-      docH,
-      clipId,
-      surfaceStore
-    );
-    if (!extracted) return;
-    setSelectionClipboard({
-      surfaceId: extracted.surface.id,
-      x: extracted.bounds.x,
-      y: extracted.bounds.y,
-      width: extracted.bounds.width,
-      height: extracted.bounds.height,
-      sourceLayerName: activeL.name,
-    });
-    void syncSelectionToSystemClipboard(extracted.surface.id, clipId);
-  }, [activeLayerId, docRef, getSelectionSurface, layersRef, syncSelectionToSystemClipboard]);
-
-  const handleCutSelection = useCallback(async () => {
-    if (!selectionStateRef.current.hasSelection) return;
-    const activeL = layersRef.current.find(l => l.id === activeLayerId);
-    if (!activeL || activeL.type !== 'raster' || activeL.locked) return;
-    const docW = docRef.current.width;
-    const docH = docRef.current.height;
-    const lW = Math.max(1, Math.round(activeL.width || docW));
-    const lH = Math.max(1, Math.round(activeL.height || docH));
-    const sid = activeL.surfaceId || `surf_${activeL.id}`;
-    let surf = surfaceStore.get(sid);
-    if (!surf && activeL.imageDataUrl) {
-      const decoded = await imageWorkerClient.decodeDataUrlToRgba(activeL.imageDataUrl, lW, lH);
-      surf = surfaceStore.create(sid, lW, lH, [0, 0, 0, 0]);
-      surf.loadFromFullRgba(decoded);
-    }
-    if (!surf) return;
-    const selSurf = getSelectionSurface();
-    const layerRect = {
-      x: activeL.x,
-      y: activeL.y,
-      width: lW,
-      height: lH,
-      rotation: activeL.rotation || 0,
-    };
-    const clipId = `surf_clip_sel_${Date.now()}`;
-    const extracted = copySelectedPixelsToSurface(
-      surf,
-      selSurf,
-      layerRect,
-      docW,
-      docH,
-      clipId,
-      surfaceStore
-    );
-    if (extracted) {
-      setSelectionClipboard({
-        surfaceId: extracted.surface.id,
-        x: extracted.bounds.x,
-        y: extracted.bounds.y,
-        width: extracted.bounds.width,
-        height: extracted.bounds.height,
-        sourceLayerName: activeL.name,
-      });
-      void syncSelectionToSystemClipboard(extracted.surface.id, clipId);
-    }
-    const delta = deleteSelectedPixelsWithDelta(surf, selSurf, layerRect);
-    if (!delta) return;
-    const thumb = surfaceStore.renderThumbnailDataUrl(surf.id);
-    const bounds = surf.computeContentBounds();
-    const nextLayers = layersRef.current.map(l =>
-      l.id === activeL.id
-        ? {
-            ...l,
-            surfaceId: surf!.id,
-            surfaceVersion: surf!.version,
-            thumbnailUrl: thumb,
-            imageDataUrl: '',
-            contentBounds: bounds,
+  const clipboardRequest = useRef(0);
+  const transferSelection = useCallback(async (cut: boolean) => {
+    const layers = layersRef.current;
+    const layer = layers.find(item => item.id === activeLayerId);
+    if (!canCopyPixels(layer) || (cut && !canCutPixels(layer))) return;
+    const doc = docRef.current;
+    const request = ++clipboardRequest.current;
+    const clipId = `surf_clip_sel_${Date.now()}_${request}`;
+    const selection = selectionStateRef.current.hasSelection
+      ? getSelectionSurface().clone('clipboard-selection')
+      : new TiledSurface('clipboard-all', doc.width, doc.height, [255, 255, 255, 255]);
+    const isCurrent = () => request === clipboardRequest.current &&
+      docRef.current === doc && layersRef.current.includes(layer);
+    try {
+      const clip = await extractLayerPixels(layer, layers, doc, selection, clipId);
+      if (!clip || !isCurrent()) {
+        if (clip) surfaceStore.delete(clipId);
+        if (isCurrent()) setProjectStatusError('La zona seleccionada no contiene píxeles.');
+        return;
+      }
+      if (cut) {
+        const surface = layer.type === 'raster' && surfaceStore.get(layer.surfaceId || `surf_${layer.id}`);
+        let updated: Layer;
+        let delta: TileSurfaceDelta | null = null;
+        if (surface) {
+          delta = deleteSelectedPixelsWithDelta(surface, selection, layerRect(layer, doc));
+          if (!delta) {
+            surfaceStore.delete(clipId);
+            return;
           }
-        : l
-    );
-    layersRef.current = nextLayers;
-    setLayers(nextLayers);
-    pushHistory('Cortar Selección', nextLayers, docRef.current, [delta]);
-  }, [
-    activeLayerId,
-    docRef,
-    getSelectionSurface,
-    layersRef,
-    pushHistory,
-    setLayers,
-    syncSelectionToSystemClipboard,
-  ]);
+          updated = {
+            ...layer, surfaceId: surface.id, surfaceVersion: surface.version,
+            thumbnailUrl: surfaceStore.renderThumbnailDataUrl(surface.id), imageDataUrl: '',
+            contentBounds: surface.computeContentBounds(),
+          };
+        } else {
+          const mask = await createCutMask(layer, selection);
+          if (!isCurrent()) {
+            if (mask.surfaceId) surfaceStore.delete(mask.surfaceId);
+            surfaceStore.delete(clipId);
+            return;
+          }
+          updated = { ...layer, mask };
+        }
+        const next = layersRef.current.map(item => item.id === layer.id ? updated : item);
+        layersRef.current = next;
+        setLayers(next);
+        pushHistory('Cortar selección', next, doc, delta ? [delta] : undefined);
+      }
+      const entry = { surfaceId: clipId, ...clip.bounds, sourceLayerName: layer.name };
+      selectionClipboardRef.current = entry;
+      setSelectionClipboard(entry);
+      void syncSelectionToSystemClipboard(clipId, clipId);
+    } catch {
+      surfaceStore.delete(clipId);
+      if (isCurrent()) setProjectStatusError(cut ? 'No se pudo cortar la selección.' : 'No se pudo copiar la selección.');
+    }
+  }, [activeLayerId, docRef, getSelectionSurface, layersRef, pushHistory, setLayers, setProjectStatusError, syncSelectionToSystemClipboard]);
+
+  const handleCopySelection = useCallback(() => transferSelection(false), [transferSelection]);
+  const handleCutSelection = useCallback(() => transferSelection(true), [transferSelection]);
 
   const handlePasteSelection = useCallback(() => {
     const clip = selectionClipboardRef.current;

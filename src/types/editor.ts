@@ -172,6 +172,8 @@ export interface VectorObject {
   vertexRadii?: number[]; // per-vertex corner rounding radii (Alt single-corner editing)
   cornerRadii?: RectCornerRadii; // independent corner radii for rect
   cornerRadiiLinked?: boolean; // whether rect corners are linked together
+  mirrorX?: boolean;
+  mirrorY?: boolean;
   lineFlipped?: boolean; // diagonal flip for line shapes (bottom-left to top-right)
 }
 

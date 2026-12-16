@@ -182,6 +182,7 @@ interface AppWorkspaceModalsProps {
       seq: number;
     } | null>
   >;
+  onAdjustmentPreview: (layerId: string, data: import('../../types/adjustments').AdjustmentLayerData | null) => void;
   onFilterModalPreviewChange: (
     layerId: string,
     data: ProfessionalFilterData | null,
@@ -230,6 +231,7 @@ export const AppWorkspaceModals: React.FC<AppWorkspaceModalsProps> = ({
   projectLifecycle,
   filterModalPreview,
   setFilterModalPreview,
+  onAdjustmentPreview,
   onFilterModalPreviewChange,
   onLocateBrightestFlare,
   onPreviewLayerStyles,
@@ -494,6 +496,8 @@ export const AppWorkspaceModals: React.FC<AppWorkspaceModalsProps> = ({
 
       {activeModal.type === 'raster-adj-confirm' && (
         <RasterAdjustmentConfirmModal
+          key={`${activeModal.layerId}:${activeModal.adjustmentType}`}
+          onPreview={onAdjustmentPreview}
           isOpen
           layerId={activeModal.layerId}
           layerName={activeModal.layerName}

@@ -32,10 +32,11 @@ import { TiledSurface, TileSurfaceDelta } from '../../engine/TiledSurface';
 import { renderDocumentToRgbaSmart, renderDocumentToSurfaceSmart } from '../../engine/gpuExporter';
 import { canPerformOperationWithCapabilities, RendererCapabilities } from '../../engine/rendererCapabilities';
 import { imageWorkerClient } from '../../engine/workerClient';
-import { copySelectedPixelsFromRgba, copySelectedPixelsToSurface } from '../../engine/selectionOps';
+import { extractLayerPixels } from '../../engine/selectionClipboard';
 import { getVisualLayerOrder } from '../../utils/vector';
 import { computeTextBoundingBox } from '../../utils/textLayout';
-import { trimRgbaToTightBounds } from '../../utils/rasterBounds';
+import { flipEditableLayer, flipNativeSamples, flipSurface, type FlipAxis } from '../../engine/layerFlip';
+import { isRasterBackedLayer, trimRgbaToTightBounds } from '../../utils/rasterBounds';
 import { SELECTION_SURFACE_ID } from '../../constants/initialProject';
 import {
   applyGradientToSurfaceWithDelta,
@@ -43,7 +44,6 @@ import {
   createDefaultGradientData,
   GRADIENT_SHAPE_LABELS,
   offsetGradientData,
-  transformGradientDataForDocumentOp,
 } from '../../utils/gradientEngine';
 import {
   canLayerBeClipped,
@@ -1191,87 +1191,11 @@ export function useLayerCrudAndVectorOps({
         return;
       }
 
-      const docW = Math.max(1, Math.round(docRef.current.width));
-      const docH = Math.max(1, Math.round(docRef.current.height));
       const newLayerId = `layer_dup_sel_${Date.now()}`;
       const cutoutSurfaceId = `surf_${newLayerId}`;
-      let extracted: {
-        surface: TiledSurface;
-        bounds: { x: number; y: number; width: number; height: number };
-      } | null = null;
-
-      const isPlainRaster =
-        activeL.type === 'raster' &&
-        !activeL.mask &&
-        !(activeL.smartFilters && activeL.smartFilters.length > 0);
-
-      if (isPlainRaster) {
-        const lW = Math.max(1, Math.round(activeL.width || docW));
-        const lH = Math.max(1, Math.round(activeL.height || docH));
-        const sid = activeL.surfaceId || `surf_${activeL.id}`;
-        let surf = surfaceStore.get(sid);
-        if (!surf && activeL.imageDataUrl) {
-          const decoded = await imageWorkerClient.decodeDataUrlToRgba(
-            activeL.imageDataUrl,
-            lW,
-            lH,
-            docRef.current.colorSpace
-          );
-          surf = surfaceStore.create(sid, lW, lH, [0, 0, 0, 0]);
-          surf.loadFromFullRgba(decoded);
-        }
-        if (surf) {
-          extracted = copySelectedPixelsToSurface(
-            surf,
-            getSelectionSurface(),
-            { x: activeL.x, y: activeL.y, width: lW, height: lH, rotation: activeL.rotation || 0 },
-            docW,
-            docH,
-            cutoutSurfaceId,
-            surfaceStore
-          );
-        }
-      } else {
-        const baseNormalized: Layer = {
-          ...activeL,
-          visible: true,
-          opacity: 1,
-          blendMode: 'normal',
-          parentId: null,
-          clippingMask: false,
-        };
-        let isolatedLayers: Layer[] = [baseNormalized];
-        if (activeL.type === 'group') {
-          const collectSubtree = (pid: string): Layer[] => {
-            const out: Layer[] = [];
-            for (const cand of layersRef.current) {
-              if (cand.parentId === pid) {
-                out.push(cand);
-                if (cand.type === 'group') out.push(...collectSubtree(cand.id));
-              }
-            }
-            return out;
-          };
-          isolatedLayers = [baseNormalized, ...collectSubtree(activeL.id)];
-        }
-        const rgba = await renderDocumentToRgbaSmart(
-          { ...docRef.current, backgroundColor: 'transparent' },
-          isolatedLayers,
-          surfaceStore,
-          {
-            includeBackground: false,
-            blendColorPolicy: docRef.current.blendColorPolicy,
-          }
-        );
-        extracted = copySelectedPixelsFromRgba(
-          rgba,
-          docW,
-          docH,
-          getSelectionSurface(),
-          cutoutSurfaceId,
-          surfaceStore
-        );
-      }
+      const extracted = await extractLayerPixels(
+        activeL, layersRef.current, docRef.current, getSelectionSurface(), cutoutSurfaceId
+      );
 
       if (extracted) {
         const thumb = surfaceStore.renderThumbnailDataUrl(extracted.surface.id);
@@ -2226,61 +2150,73 @@ export function useLayerCrudAndVectorOps({
     pushHistory('Eliminar Objeto Vectorial', nextLayers);
   };
 
-  const handleFlipHorizontal = () => {
-    const activeL = layers.find(l => l.id === activeLayerId);
-    if (activeL?.type === 'gradient' && activeL.gradientData) {
-      handleUpdateGradientLayer(
-        activeL.id,
-        transformGradientDataForDocumentOp(
-          activeL.gradientData,
-          docRef.current.width,
-          docRef.current.height,
-          'flip-h'
-        ),
-        { actionName: 'Voltear Degradado Horizontal' }
-      );
+  const flipActiveLayer = async (axis: FlipAxis) => {
+    const layer = layersRef.current.find(item => item.id === activeLayerId);
+    if (!layer || layer.locked) {
+      setProjectStatusError('Selecciona una capa desbloqueada para voltear.');
       return;
     }
-    if (selectedVectorObjectId) {
-      const obj = activeL?.objects?.find(o => o.id === selectedVectorObjectId);
-      if (obj) {
-        handleUpdateVectorObject(
-          activeLayerId,
-          selectedVectorObjectId,
-          { rotation: (obj.rotation + 180) % 360 },
-          'Voltear Horizontal'
-        );
+    const currentDoc = docRef.current;
+    const action = axis === 'flip-h' ? 'Voltear horizontal' : 'Voltear vertical';
+    let updated: Layer | null = null;
+    const deltas: TileSurfaceDelta[] = [];
+    const maskKey = activeEditTarget === 'mask' ? 'mask'
+      : activeEditTarget === 'filter-mask' ? 'smartFiltersMask' : null;
+    const mask = maskKey && layer[maskKey];
+    if (maskKey && mask) {
+      const surface = mask.surfaceId && surfaceStore.get(mask.surfaceId);
+      if (surface) {
+        deltas.push(flipSurface(surface, axis));
+        updated = { ...layer, [maskKey]: { ...mask, rotation: -(mask.rotation || 0),
+          surfaceVersion: surface.version, thumbnailUrl: surfaceStore.renderThumbnailDataUrl(surface.id) } };
       }
+    } else if (isRasterBackedLayer(layer)) {
+      const id = layer.surfaceId || `surf_${layer.id}`;
+      let surface = surfaceStore.get(id);
+      const url = layer.imageDataUrl || layer.smartObjectData?.originalImageDataUrl;
+      if (!surface && url) {
+        const w = Math.round(layer.surfaceWidth || layer.width || currentDoc.width);
+        const h = Math.round(layer.surfaceHeight || layer.height || currentDoc.height);
+        const rgba = await imageWorkerClient.decodeDataUrlToRgba(url, w, h, currentDoc.colorSpace);
+        if (!layersRef.current.includes(layer) || currentDoc !== docRef.current) return;
+        surface = surfaceStore.create(id, w, h);
+        surface.loadFromFullRgba(rgba);
+      }
+      if (surface) {
+        deltas.push(flipSurface(surface, axis));
+        updated = {
+          ...layer, surfaceId: id, surfaceVersion: surface.version, imageDataUrl: '',
+          rotation: -(layer.rotation || 0), contentBounds: surface.computeContentBounds(),
+          thumbnailUrl: surfaceStore.renderThumbnailDataUrl(id),
+        };
+      }
+    } else {
+      updated = flipEditableLayer(layer, selectedVectorObjectId, axis, currentDoc.width, currentDoc.height);
     }
+    if (!updated) {
+      setProjectStatusError('Esta capa no tiene contenido que se pueda voltear.');
+      return;
+    }
+    const result = layersRef.current.map(item => item.id === layer.id ? updated : item);
+    const next = deltas.length ? technicalMapStore.trackRecomputed(deltas[0], () => {
+      const native = !mask && technicalMapStore.get(layer.id);
+      if (native) {
+        const { width, height, channels, bitDepth, u16 } = native;
+        technicalMapStore.set(layer.id, width, height, channels, bitDepth,
+          flipNativeSamples(u16, width, height, channels, axis));
+      }
+      return recomputeTechnicalDependencies(result, [layer.id]);
+    }) : result;
+    layersRef.current = next;
+    setLayers(next);
+    pushHistory(action, next, undefined, deltas);
   };
 
-  const handleFlipVertical = () => {
-    const activeL = layers.find(l => l.id === activeLayerId);
-    if (activeL?.type === 'gradient' && activeL.gradientData) {
-      handleUpdateGradientLayer(
-        activeL.id,
-        transformGradientDataForDocumentOp(
-          activeL.gradientData,
-          docRef.current.width,
-          docRef.current.height,
-          'flip-v'
-        ),
-        { actionName: 'Voltear Degradado Vertical' }
-      );
-      return;
-    }
-    if (selectedVectorObjectId) {
-      const obj = activeL?.objects?.find(o => o.id === selectedVectorObjectId);
-      if (obj) {
-        handleUpdateVectorObject(
-          activeLayerId,
-          selectedVectorObjectId,
-          { rotation: (obj.rotation + 90) % 360 },
-          'Voltear Vertical'
-        );
-      }
-    }
+  const handleFlip = (axis: FlipAxis) => {
+    void flipActiveLayer(axis).catch(() => setProjectStatusError('No se pudo voltear la capa.'));
   };
+  const handleFlipHorizontal = () => handleFlip('flip-h');
+  const handleFlipVertical = () => handleFlip('flip-v');
 
   const handleGlobalColorChange = useCallback(
     (newColor: string, commit: boolean = true) => {

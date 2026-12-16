@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, Component, GripHorizontal, Link2, Sparkles, X } from 'lucide-react';
+import { Component, GripHorizontal, Link2, Sparkles, X } from 'lucide-react';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 import { Layer } from '../../types/editor';
 import { ProfessionalFilterData, ProfessionalFilterType } from '../../filters/types';
@@ -163,20 +163,6 @@ export const FilterConfirmModal: React.FC<FilterConfirmModalProps> = ({
       </div>
 
       <div className="p-4 space-y-3.5 text-xs max-h-[64vh] overflow-y-auto">
-        {layerType !== 'smart_object' && !isStage2Pbr && !isSpecialLayerFilter && (
-          <div className="flex items-start gap-2.5 p-3 rounded-lg bg-amber-950/40 border border-amber-600/40 text-amber-100">
-            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-            <div className="space-y-1 leading-relaxed">
-              <p className="font-semibold text-amber-200">
-                Esta capa no es un Objeto Inteligente
-              </p>
-              <p className="text-[11px] text-amber-100/85">
-                Puedes convertir la capa a Objeto Inteligente para conservar los parámetros de forma editable (no destructivo) o aplicar el filtro destructivamente sobre los píxeles.
-              </p>
-            </div>
-          </div>
-        )}
-
         {isSpecialLayerFilter && (
           <div className="flex items-start gap-2.5 p-3 rounded-lg bg-sky-950/35 border border-sky-700/40 text-sky-100">
             <Sparkles className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />

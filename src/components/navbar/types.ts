@@ -79,7 +79,8 @@ export interface NavbarProps {
   onCutSelection?: () => void;
   onPasteSelection?: () => void;
   onPasteFromClipboardOrSelection?: () => void;
-  onDeleteSelectionPixels?: () => void;
+  canCopySelection: boolean;
+  canCutSelection: boolean;
   viewFlipH?: boolean;
   viewRotation?: number;
   onToggleFlipView?: () => void;
