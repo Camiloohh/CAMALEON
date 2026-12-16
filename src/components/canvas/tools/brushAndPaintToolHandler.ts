@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { Point } from '../../../types/editor';
+import { Layer, Point } from '../../../types/editor';
 import { hexToRgba } from '../../../utils/color';
 import {
   resolveEffectiveBrushPaintColor,
@@ -300,6 +300,51 @@ export const brushAndPaintToolHandler: CanvasToolHandler = {
       return true;
     }
 
+    function preparePaintTarget(layer: Layer) {
+      const original = resolveTargetSurface(layer, 'layer');
+      const layerRect: LayerSpatialRect = {
+        x: layer.x || 0,
+        y: layer.y || 0,
+        width: layer.width || original.width,
+        height: layer.height || original.height,
+        rotation: layer.rotation || 0,
+      };
+      expandCounterRef.current += 1;
+      const request = {
+        surface: original,
+        newSurfaceId: `layer_${layer.id}_exp_${Date.now()}_${expandCounterRef.current}`,
+        docWidth: document.width,
+        docHeight: document.height,
+        pointerDocPt: coords,
+        pointerMarginPx: Math.max(64, Math.ceil(toolSettings.brushSize)),
+        layerRect,
+      };
+      // Keep the native sampling grid of technical maps, even on scaled layers.
+      const expanded = (!layer.technicalMapMeta && prepareScaledSurfaceForPaint(request)) ||
+        expandSurfaceToCoverDocAndPoint(request);
+      const surf = expanded?.surface ?? original;
+      const expandedLayerRect = expanded?.nextRect ?? null;
+      const effLayerRect = expandedLayerRect
+        ? { ...expandedLayerRect, rotation: layerRect.rotation }
+        : layerRect;
+      if (expandedLayerRect) {
+        surfaceStore.set(surf);
+        transformOverridesRef.current.set(layer.id, { surfaceId: surf.id, ...expandedLayerRect });
+      }
+      const layerCoords = mapDocToSurfaceCoords(
+        coords,
+        effLayerRect.x,
+        effLayerRect.y,
+        effLayerRect.width,
+        effLayerRect.height,
+        surf.width,
+        surf.height,
+        effLayerRect.rotation
+      );
+      const layerSelClip = buildActiveSelectionClip(surf.width, surf.height, effLayerRect);
+      return { surf, effLayerRect, expandedLayerRect, layerCoords, layerSelClip };
+    }
+
     if (activeTool === 'brush' || activeTool === 'eraser' || activeTool === 'fill') {
       if (!activeLayer) return true;
       if (isLayerOrParentLocked(layersRef.current, activeLayer)) {
@@ -320,66 +365,9 @@ export const brushAndPaintToolHandler: CanvasToolHandler = {
         return true;
       }
 
-      let surf = resolveTargetSurface(activeLayer, 'layer');
-      let effLayerRect: LayerSpatialRect = {
-        x: activeLayer.x || 0,
-        y: activeLayer.y || 0,
-        width: activeLayer.width || surf.width,
-        height: activeLayer.height || surf.height,
-        rotation: activeLayer.rotation || 0,
-      };
-      let expandedLayerRect: { x: number; y: number; width: number; height: number } | null = null;
-      expandCounterRef.current += 1;
-      const layerExpId = `layer_${activeLayer.id}_exp_${Date.now()}_${expandCounterRef.current}`;
-      const expanded =
-        // Keep the native sampling grid for technical maps, even on scaled layers.
-        (!activeLayer.technicalMapMeta && prepareScaledSurfaceForPaint({
-          surface: surf,
-          newSurfaceId: layerExpId,
-          docWidth: document.width,
-          docHeight: document.height,
-          pointerDocPt: coords,
-          pointerMarginPx: Math.max(64, Math.ceil(toolSettings.brushSize)),
-          layerRect: effLayerRect,
-        })) ||
-        expandSurfaceToCoverDocAndPoint({
-          surface: surf,
-          newSurfaceId: layerExpId,
-          docWidth: document.width,
-          docHeight: document.height,
-          pointerDocPt: coords,
-          pointerMarginPx: Math.max(64, Math.ceil(toolSettings.brushSize)),
-          layerRect: effLayerRect,
-        });
-      if (expanded) {
-        surfaceStore.set(expanded.surface);
-        surf = expanded.surface;
-        expandedLayerRect = expanded.nextRect;
-        effLayerRect = {
-          ...expanded.nextRect,
-          rotation: effLayerRect.rotation,
-        };
-        transformOverridesRef.current.set(activeLayer.id, {
-          surfaceId: surf.id,
-          x: expanded.nextRect.x,
-          y: expanded.nextRect.y,
-          width: expanded.nextRect.width,
-          height: expanded.nextRect.height,
-        });
-      }
-
+      const { surf, effLayerRect, expandedLayerRect, layerCoords, layerSelClip } =
+        preparePaintTarget(activeLayer);
       const rgba = hexToRgba(toolSettings.brushColor, 255);
-      const layerCoords = mapDocToSurfaceCoords(
-        coords,
-        effLayerRect.x,
-        effLayerRect.y,
-        effLayerRect.width,
-        effLayerRect.height,
-        surf.width,
-        surf.height,
-        effLayerRect.rotation
-      );
-      const layerSelClip = buildActiveSelectionClip(surf.width, surf.height, effLayerRect);
 
       if (activeTool === 'fill') {
         void tiledFloodFillAsync(
@@ -524,65 +512,8 @@ export const brushAndPaintToolHandler: CanvasToolHandler = {
         }
       }
 
-      let surf = resolveTargetSurface(activeLayer, 'layer');
-      let effLayerRect: LayerSpatialRect = {
-        x: activeLayer.x || 0,
-        y: activeLayer.y || 0,
-        width: activeLayer.width || surf.width,
-        height: activeLayer.height || surf.height,
-        rotation: activeLayer.rotation || 0,
-      };
-      let expandedLayerRect: { x: number; y: number; width: number; height: number } | null = null;
-      expandCounterRef.current += 1;
-      const layerExpId = `layer_${activeLayer.id}_exp_${Date.now()}_${expandCounterRef.current}`;
-      const expanded =
-        // Keep the native sampling grid for technical maps, even on scaled layers.
-        (!activeLayer.technicalMapMeta && prepareScaledSurfaceForPaint({
-          surface: surf,
-          newSurfaceId: layerExpId,
-          docWidth: document.width,
-          docHeight: document.height,
-          pointerDocPt: coords,
-          pointerMarginPx: Math.max(64, Math.ceil(toolSettings.brushSize)),
-          layerRect: effLayerRect,
-        })) ||
-        expandSurfaceToCoverDocAndPoint({
-          surface: surf,
-          newSurfaceId: layerExpId,
-          docWidth: document.width,
-          docHeight: document.height,
-          pointerDocPt: coords,
-          pointerMarginPx: Math.max(64, Math.ceil(toolSettings.brushSize)),
-          layerRect: effLayerRect,
-        });
-      if (expanded) {
-        surfaceStore.set(expanded.surface);
-        surf = expanded.surface;
-        expandedLayerRect = expanded.nextRect;
-        effLayerRect = {
-          ...expanded.nextRect,
-          rotation: effLayerRect.rotation,
-        };
-        transformOverridesRef.current.set(activeLayer.id, {
-          surfaceId: surf.id,
-          x: expanded.nextRect.x,
-          y: expanded.nextRect.y,
-          width: expanded.nextRect.width,
-          height: expanded.nextRect.height,
-        });
-      }
-
-      const layerCoords = mapDocToSurfaceCoords(
-        coords,
-        effLayerRect.x,
-        effLayerRect.y,
-        effLayerRect.width,
-        effLayerRect.height,
-        surf.width,
-        surf.height,
-        effLayerRect.rotation
-      );
-      const layerSelClip = buildActiveSelectionClip(surf.width, surf.height, effLayerRect);
+      const { surf, effLayerRect, expandedLayerRect, layerCoords, layerSelClip } =
+        preparePaintTarget(activeLayer);
       const { sourceSnapshot, baseLayerSnapshot } = buildRetouchSourceSnapshot(
         layersRef.current,
         document,

@@ -238,3 +238,93 @@ test('Brillo y contraste usa el modo fotográfico al crear y restablecer una cap
   await expect(brightness).toHaveValue('0');
   await expect(legacy).not.toBeChecked();
 });
+
+const saveAs = async (page: Page) => {
+  await fileMenu(page).click();
+  await page.getByRole('button', { name: /^Guardar como\.\.\./ }).click();
+};
+
+test('Guardar como cancela sin descargar y Guardar reutiliza el archivo elegido', async ({ editor: page }) => {
+  const downloads: string[] = [];
+  page.on('download', download => downloads.push(download.suggestedFilename()));
+  await page.evaluate(() => {
+    const status = document.documentElement.dataset;
+    let requests = 0;
+    let writes = 0;
+    Object.defineProperty(window, 'showOpenFilePicker', { value: async () => [] });
+    Object.defineProperty(window, 'showSaveFilePicker', {
+      value: async () => {
+        status.requests = String(++requests);
+        if (requests === 1) throw new DOMException('Cancelado', 'AbortError');
+        return {
+          kind: 'file', name: 'Destino.cami',
+          createWritable: async () => {
+            let bytes = 0;
+            return {
+              write: async (chunk: Uint8Array) => { bytes += chunk.byteLength; },
+              close: async () => { if (bytes > 0) status.writes = String(++writes); },
+            };
+          },
+        };
+      },
+    });
+  });
+  await saveAs(page);
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-requests', '1');
+  await expect(page.locator('[data-active-modal="none"]')).toBeVisible();
+  await saveAs(page);
+  await expect(tabs(page)).toContainText('Destino', { timeout: 15_000 });
+  await expect(html).toHaveAttribute('data-writes', '1');
+  await fileMenu(page).click();
+  await page.getByRole('button', { name: /^Guardar \(en disco\)/ }).click();
+  await expect(html).toHaveAttribute('data-writes', '2', { timeout: 15_000 });
+  await expect(html).toHaveAttribute('data-requests', '2');
+  expect(downloads).toEqual([]);
+});
+
+test('Guardar como sin selector conserva el nombre en la descarga y el manifiesto', async ({ editor: page }) => {
+  await page.evaluate(() => {
+    Object.defineProperty(window, 'showSaveFilePicker', { value: undefined });
+  });
+  await saveAs(page);
+  await page.locator('#save-as-name-input').fill('Copia de prueba');
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Guardar .cami', exact: true }).click();
+  const download = await pending;
+  expect(download.suggestedFilename()).toBe('Copia de prueba.cami');
+  const archive = await JSZip.loadAsync(await readFile(await download.path()), { checkCRC32: true });
+  const manifest = JSON.parse(await archive.file('manifest.json')!.async('text'));
+  expect(manifest.document.name).toBe('Copia de prueba');
+  await expect(tabs(page)).toContainText('Copia de prueba');
+});
+
+test('cambiar de pestaña mientras se elige un destino no guarda el otro documento', async ({ editor: page }) => {
+  await page.getByTestId('new-doc-tab-btn').click();
+  await page.getByRole('button', { name: /Crear Proyecto/i }).click();
+  await expect(tabs(page)).toHaveCount(2);
+  await page.evaluate(() => {
+    Object.defineProperty(window, 'showOpenFilePicker', { value: async () => [] });
+    Object.defineProperty(window, 'showSaveFilePicker', {
+      value: () => new Promise(resolve => {
+        document.documentElement.dataset.picker = 'waiting';
+        window.addEventListener('finish-picker', () => resolve({
+          kind: 'file', name: 'Incorrecto.cami',
+          createWritable: async () => { document.documentElement.dataset.written = 'yes'; },
+        }), { once: true });
+      }),
+    });
+  });
+  await saveAs(page);
+  await expect(page.locator('html')).toHaveAttribute('data-picker', 'waiting');
+  await tabs(page).first().click();
+  await expect(tabs(page).first()).toHaveAttribute('data-active', 'true');
+  await page.evaluate(async () => {
+    window.dispatchEvent(new Event('finish-picker'));
+    // Let picker continuation and the pre-write paint frame finish.
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  });
+  await expect(page.locator('html')).not.toHaveAttribute('data-written', 'yes');
+  await expect(page.locator('[data-active-modal="none"]')).toBeVisible();
+  await expect(page.getByTestId('document-tabs-bar')).not.toContainText('Incorrecto');
+});

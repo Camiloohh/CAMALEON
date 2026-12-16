@@ -45,7 +45,7 @@ import type {
   SerializedSavedSelectionPayload,
 } from '../utils/projectFile';
 import { technicalMapStore } from '../pbr/technicalMapStore';
-import { resolveSaveAsTarget } from '../utils/projectSave';
+import { resolveSaveAsTarget, sanitizeProjectFileName } from '../utils/projectSave';
 import {
   clearAllRecoveryForBrowserSession,
   clearRecoverySnapshot,
@@ -118,6 +118,13 @@ import {
   ProjectImportProgressState,
   resolveImportedProjectDocumentName,
 } from '../utils/projectImportProgress';
+
+function yieldPaintFrame(): Promise<void> {
+  return new Promise(resolve => {
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
+    else setTimeout(resolve, 0);
+  });
+}
 
 export interface UseProjectLifecycleParams {
   doc: DocumentSettings;
@@ -812,100 +819,86 @@ export function useProjectLifecycle({
     async (
       docOverride?: DocumentSettings,
       layersOverride?: Layer[],
-      options?: { forcePickHandle?: boolean; skipPicker?: boolean }
+      options?: { saveAs?: boolean; skipPicker?: boolean }
     ): Promise<boolean> => {
-      const tabId = getWorkspaceTabsState?.()?.activeTabId || 'default';
+      const currentTabId = () => getWorkspaceTabsState?.()?.activeTabId || 'default';
+      const tabId = currentTabId();
       if (savingTabsRef.current.has(tabId)) {
         showSaveInProgressNotice('El proyecto aún se está guardando...');
         return false;
       }
 
-      const targetDoc = docOverride ?? docRef.current;
-      const targetLayers = layersOverride ?? layersRef.current;
-      const saveStartMutationVersion = historyStateRef.current.mutationVersion ?? 0;
-      const startLinkedHandle = activeFileHandleRef.current;
-      savingTabsRef.current.add(tabId);
+      const saveAs = options?.saveAs === true;
+      const linked = activeFileHandleRef.current;
+      const captureTarget = () => ({
+        doc: docOverride ?? docRef.current,
+        layers: layersOverride ?? layersRef.current,
+        revision: historyStateRef.current.mutationVersion ?? 0,
+      });
+      const initial = captureTarget();
+      const onProgress = (pct: number) => setTabSaveProgress(tabId, pct);
 
-      const yieldPaintFrame = () =>
-        new Promise<void>(resolve => {
-          if (typeof requestAnimationFrame === 'function') {
-            requestAnimationFrame(() => resolve());
-          } else {
-            setTimeout(resolve, 0);
-          }
-        });
-
-      try {
-        // 1. Overwrite already-linked local file handle via streaming chunks directly to disk
-        if (!options?.forcePickHandle && startLinkedHandle) {
-          setTabSaveProgress(tabId, 0);
-          await yieldPaintFrame();
-          const writeRes = await streamToLocalFileHandle(startLinkedHandle, async writeChunk => {
-            await buildCamaleonProjectArchive(targetDoc, targetLayers, tabId, {
-              onProgress: pct => setTabSaveProgress(tabId, pct),
-              onStreamChunk: writeChunk,
+      async function writeProject(
+        target: ReturnType<typeof captureTarget>,
+        destination: { kind: 'linked' | 'picked'; handle: LocalFileHandle } | { kind: 'download' }
+      ): Promise<boolean> {
+        const doc = destination.kind === 'picked'
+          ? { ...target.doc, name: stripProjectFileExtension(destination.handle.name) }
+          : target.doc;
+        onProgress(0);
+        await yieldPaintFrame();
+        if (destination.kind === 'download') {
+          const blob = await buildCamaleonProjectArchive(doc, target.layers, tabId, { onProgress });
+          onProgress(99);
+          triggerDownloadBlob(blob, `${sanitizeProjectFileName(doc.name)}.cami`);
+        } else {
+          const { handle } = destination;
+          const result = await streamToLocalFileHandle(handle, async writeChunk => {
+            await buildCamaleonProjectArchive(doc, target.layers, tabId, {
+              onProgress, onStreamChunk: writeChunk,
             });
           });
-          if (writeRes === 'ok') {
-            setTabSaveProgress(tabId, 100);
-            finalizeSavedTabIfStillCurrentRevision(tabId, saveStartMutationVersion, targetDoc);
-            return true;
-          }
-          // Permission revoked or broken handle: clear and fall through to picker/download
-          if (getWorkspaceTabsState?.()?.activeTabId === tabId) {
-            clearLinkedFileHandle();
-          }
-          onUpdateTabLinkedFile?.(tabId, null, null);
-        }
-
-        // 2. Ask user where to save via native File System Access picker and stream directly to disk
-        if (!options?.skipPicker && isFileSystemAccessSupported()) {
-          const picked = await pickSaveLocalProjectHandle(targetDoc.name);
-          if (picked.status === 'cancelled') {
-            return false;
-          }
-          if (picked.status === 'ok') {
-            const nextName = stripProjectFileExtension(picked.handle.name);
-            const nextDoc: DocumentSettings = { ...targetDoc, name: nextName };
-            setTabSaveProgress(tabId, 0);
-            await yieldPaintFrame();
-            const writeRes = await streamToLocalFileHandle(picked.handle, async writeChunk => {
-              await buildCamaleonProjectArchive(nextDoc, targetLayers, tabId, {
-                onProgress: pct => setTabSaveProgress(tabId, pct),
-                onStreamChunk: writeChunk,
-              });
-            });
-            if (writeRes === 'ok') {
-              setTabSaveProgress(tabId, 100);
-              if (onUpdateTabLinkedFile) {
-                onUpdateTabLinkedFile(tabId, picked.handle, picked.handle.name);
-              } else {
-                activeFileHandleRef.current = picked.handle;
-                setLinkedFileName(picked.handle.name);
-              }
-              if (!docOverride && getWorkspaceTabsState?.()?.activeTabId === tabId) {
-                docRef.current = nextDoc;
-                setDoc(nextDoc);
-              }
-              finalizeSavedTabIfStillCurrentRevision(tabId, saveStartMutationVersion, nextDoc);
-              return true;
+          if (result !== 'ok') return false;
+          if (destination.kind === 'picked') {
+            if (onUpdateTabLinkedFile) onUpdateTabLinkedFile(tabId, handle, handle.name);
+            else if (currentTabId() === tabId) {
+              activeFileHandleRef.current = handle;
+              setLinkedFileName(handle.name);
+            }
+            if (!docOverride && currentTabId() === tabId) {
+              // Preserve edits made while the file was being written.
+              docRef.current = { ...docRef.current, name: doc.name };
+              setDoc(docRef.current);
             }
           }
-          // If 'unsupported' (e.g. iframe SecurityError) or write failed, fall back to download
         }
-
-        // 3. Fallback standard browser download
-        setTabSaveProgress(tabId, 0);
-        await yieldPaintFrame();
-        const blob = await buildCamaleonProjectArchive(targetDoc, targetLayers, tabId, {
-          onProgress: pct => setTabSaveProgress(tabId, pct),
-        });
-        setTabSaveProgress(tabId, 99);
-        const cleanName = targetDoc.name.trim().replace(/[\\/:*?"<>|]/g, '_') || 'proyecto';
-        triggerDownloadBlob(blob, `${cleanName}.cami`);
-        setTabSaveProgress(tabId, 100);
-        finalizeSavedTabIfStillCurrentRevision(tabId, saveStartMutationVersion, targetDoc);
+        onProgress(100);
+        finalizeSavedTabIfStillCurrentRevision(tabId, target.revision, doc);
         return true;
+      }
+
+      savingTabsRef.current.add(tabId);
+      try {
+        if (!saveAs && linked && !options?.skipPicker) {
+          if (await writeProject(initial, { kind: 'linked', handle: linked })) return true;
+          if (currentTabId() === tabId) clearLinkedFileHandle();
+          onUpdateTabLinkedFile?.(tabId, null, null);
+        }
+        if (!options?.skipPicker && isFileSystemAccessSupported()) {
+          const picked = await pickSaveLocalProjectHandle(initial.doc.name);
+          if (picked.status === 'cancelled') return false;
+          if (picked.status === 'ok') {
+            if (saveAs && currentTabId() !== tabId) return false;
+            // Save As selects a name first. Save keeps the initial revision.
+            const target = saveAs ? captureTarget() : initial;
+            if (await writeProject(target, { kind: 'picked', handle: picked.handle })) return true;
+          }
+        }
+        if (saveAs) {
+          if (currentTabId() === tabId) openModal({ type: 'save-as' });
+          return false;
+        }
+        return await writeProject(initial, { kind: 'download' });
       } catch (err) {
         console.error(err);
         setProjectStatusError('Error al guardar el archivo .cami.');
@@ -925,6 +918,7 @@ export function useProjectLifecycle({
       historyStateRef,
       layersRef,
       onUpdateTabLinkedFile,
+      openModal,
       setDoc,
       setProjectStatusError,
       setTabSaveProgress,
@@ -934,79 +928,8 @@ export function useProjectLifecycle({
   );
 
   const handleSaveProjectAs = useCallback(async () => {
-    const tabId = getWorkspaceTabsState?.()?.activeTabId || 'default';
-    if (savingTabsRef.current.has(tabId)) {
-      showSaveInProgressNotice('El proyecto aún se está guardando...');
-      return;
-    }
-
-    if (isFileSystemAccessSupported()) {
-      savingTabsRef.current.add(tabId);
-      let handledOrFailed = false;
-      try {
-        const picked = await pickSaveLocalProjectHandle(docRef.current.name);
-        if (picked.status === 'cancelled') {
-          handledOrFailed = true;
-          return;
-        }
-        if (picked.status === 'ok') {
-          if (tabId !== (getWorkspaceTabsState?.()?.activeTabId || 'default')) return;
-          const targetDoc = docRef.current;
-          const targetLayers = layersRef.current;
-          const saveStartMutationVersion = historyStateRef.current.mutationVersion ?? 0;
-          const nextName = stripProjectFileExtension(picked.handle.name);
-          const nextDoc: DocumentSettings = { ...targetDoc, name: nextName };
-          setTabSaveProgress(tabId, 0);
-          const writeRes = await streamToLocalFileHandle(picked.handle, async writeChunk => {
-            await buildCamaleonProjectArchive(nextDoc, targetLayers, tabId, {
-              onProgress: pct => setTabSaveProgress(tabId, pct),
-              onStreamChunk: writeChunk,
-            });
-          });
-          if (writeRes === 'ok') {
-            setTabSaveProgress(tabId, 100);
-            if (onUpdateTabLinkedFile) {
-              onUpdateTabLinkedFile(tabId, picked.handle, picked.handle.name);
-            } else {
-              activeFileHandleRef.current = picked.handle;
-              setLinkedFileName(picked.handle.name);
-            }
-            if (getWorkspaceTabsState?.()?.activeTabId === tabId) {
-              docRef.current = nextDoc;
-              setDoc(nextDoc);
-            }
-            finalizeSavedTabIfStillCurrentRevision(tabId, saveStartMutationVersion, nextDoc);
-            handledOrFailed = true;
-            return;
-          }
-        }
-      } catch (err) {
-        console.error(err);
-        setProjectStatusError('Error al guardar el archivo .cami.');
-        handledOrFailed = true;
-        return;
-      } finally {
-        savingTabsRef.current.delete(tabId);
-        clearTabSaveProgress(tabId);
-      }
-      if (handledOrFailed) return;
-    }
-    openModal({ type: 'save-as' });
-  }, [
-    buildCamaleonProjectArchive,
-    clearTabSaveProgress,
-    docRef,
-    finalizeSavedTabIfStillCurrentRevision,
-    getWorkspaceTabsState,
-    historyStateRef,
-    layersRef,
-    onUpdateTabLinkedFile,
-    openModal,
-    setDoc,
-    setProjectStatusError,
-    setTabSaveProgress,
-    showSaveInProgressNotice,
-  ]);
+    await handleSaveProject(undefined, undefined, { saveAs: true });
+  }, [handleSaveProject]);
 
   const handleConfirmSaveAs = useCallback(
     async (rawName: string) => {
@@ -1059,15 +982,6 @@ export function useProjectLifecycle({
         if (importRunIdRef.current !== runId) return;
         setImportProgress(prev => (prev ? applyImportProgressEvent(prev, event) : prev));
       };
-
-      const yieldPaintFrame = () =>
-        new Promise<void>(resolve => {
-          if (typeof requestAnimationFrame === 'function') {
-            requestAnimationFrame(() => resolve());
-          } else {
-            setTimeout(resolve, 0);
-          }
-        });
 
       try {
         setProjectStatusError(null);

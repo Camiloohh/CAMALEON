@@ -154,10 +154,107 @@ function collectActiveTileKeys(
   return Array.from(keySet);
 }
 
-/**
- * Applies ImageAdjustments (and optional tone-curve LUT) per-tile using the worker pool
- * with zero-copy Transferable buffers and sparse TileSurfaceDelta output.
- */
+interface TileOperation {
+  selectionClip?: SelectionClipContext;
+  haloPx: number;
+  concurrency: number;
+  // Only point adjustments have a uniform-fill shortcut. Spatial professional
+  // filters may depend on document coordinates even for a solid input.
+  transformFill?: (fill: RgbaTuple) => RgbaTuple;
+  process: (
+    pixels: Uint8ClampedArray, width: number, height: number, x: number, y: number
+  ) => Promise<Uint8ClampedArray>;
+}
+
+async function applyTileOperation(
+  surface: TiledSurface,
+  { selectionClip, haloPx, concurrency, transformFill, process }: TileOperation
+): Promise<TileSurfaceDelta | null> {
+  const clip = selectionClip && {
+    ...selectionClip,
+    surfWidth: selectionClip.surfWidth || surface.width,
+    surfHeight: selectionClip.surfHeight || surface.height,
+  };
+  const prevDefaultFill: RgbaTuple = [...surface.defaultFill];
+  const nextDefaultFill = transformFill && !clip && prevDefaultFill[3] > 0
+    ? transformFill(prevDefaultFill)
+    : prevDefaultFill;
+  const defaultChanged = nextDefaultFill.some((v, i) => v !== prevDefaultFill[i]);
+  if (transformFill && !clip && surface.tiles.size === 0) {
+    return defaultChanged ? surface.fillSolidWithDelta(nextDefaultFill) : null;
+  }
+
+  const keys = collectActiveTileKeys(surface, haloPx, true);
+  if (keys.length === 0) return null;
+  // Keep original neighbors available across batches via copy-on-write.
+  const source = haloPx > 0 && keys.length > concurrency ? surface.clone(surface.id) : surface;
+  const beforeTiles: TileSurfaceDelta['beforeTiles'] = [];
+  const afterTiles: TileSurfaceDelta['afterTiles'] = [];
+
+  async function processTile(key: number) {
+    const { x, y, width, height } = surface.getTileCoordsByKey(key);
+    const existing = surface.getTile(key) ?? null;
+    let outTile: Uint8ClampedArray;
+    if (haloPx === 0) {
+      // The worker takes ownership. Never transfer a tile used for undo.
+      const copy = existing
+        ? new Uint8ClampedArray(existing)
+        : surface.createFilledTileBuffer(width, height, prevDefaultFill);
+      outTile = await process(copy, width, height, x, y);
+    } else {
+      const left = Math.max(0, x - haloPx);
+      const top = Math.max(0, y - haloPx);
+      const pw = Math.min(surface.width, x + width + haloPx) - left;
+      const ph = Math.min(surface.height, y + height + haloPx) - top;
+      const patch = await process(source.readRect(left, top, pw, ph), pw, ph, left, top);
+      outTile = new Uint8ClampedArray(width * height * 4);
+      for (let row = 0; row < height; row++) {
+        const start = ((y - top + row) * pw + x - left) * 4;
+        outTile.set(patch.subarray(start, start + width * 4), row * width * 4);
+      }
+    }
+
+    if (clip) {
+      const base = existing ?? surface.createFilledTileBuffer(width, height, prevDefaultFill);
+      if (!blendTileWithSelectionClip(base, outTile, x, y, width, height, clip)) return null;
+    }
+    return { key, existing, outTile };
+  }
+
+  for (let i = 0; i < keys.length; i += concurrency) {
+    const results = await Promise.all(keys.slice(i, i + concurrency).map(processTile));
+    for (const item of results) {
+      if (!item) continue;
+      const { key, existing, outTile } = item;
+      if (existing) markTileBufferShared(existing);
+      beforeTiles.push([key, existing]);
+      if (surface.isTileSolidFill(outTile, nextDefaultFill)) {
+        surface.tiles.delete(key);
+        afterTiles.push([key, null]);
+      } else {
+        markTileBufferShared(outTile);
+        surface.tiles.set(key, outTile);
+        afterTiles.push([key, outTile]);
+      }
+      surface.markTileDirty(key);
+    }
+  }
+
+  if (!defaultChanged && beforeTiles.length === 0) return null;
+  if (defaultChanged) {
+    surface.defaultFill = nextDefaultFill;
+    surface.gpuNeedsFullReset = true;
+    surface.version += 1;
+  }
+  return {
+    surfaceId: surface.id,
+    prevDefaultFill,
+    nextDefaultFill: [...surface.defaultFill],
+    beforeTiles,
+    afterTiles,
+  };
+}
+
 export async function applyImageAdjustmentsTiled(
   surface: TiledSurface,
   adjustments: ImageAdjustments,
@@ -167,166 +264,17 @@ export async function applyImageAdjustmentsTiled(
   }
 ): Promise<TileSurfaceDelta | null> {
   const curveLut = options?.curveLut;
-  const rawClip = options?.selectionClip;
-  const selectionClip: SelectionClipContext | undefined = rawClip
-    ? {
-        ...rawClip,
-        surfWidth: rawClip.surfWidth || surface.width,
-        surfHeight: rawClip.surfHeight || surface.height,
-      }
-    : undefined;
-  const prevDefaultFill: RgbaTuple = [...surface.defaultFill] as RgbaTuple;
-  const hasSpatial = adjustments.blur > 0 || adjustments.sharpen > 0;
-
-  // Fast O(1) path for uniform empty/solid surfaces when unclipped
-  if (surface.tiles.size === 0 && !selectionClip) {
-    if (prevDefaultFill[3] === 0) return null;
-    const nextFill = transformSinglePixelAdjustments(prevDefaultFill, adjustments, curveLut);
-    if (
-      nextFill[0] === prevDefaultFill[0] &&
-      nextFill[1] === prevDefaultFill[1] &&
-      nextFill[2] === prevDefaultFill[2] &&
-      nextFill[3] === prevDefaultFill[3]
-    ) {
-      return null;
-    }
-    return surface.fillSolidWithDelta(nextFill);
-  }
-
-  // If spatial filter (blur/sharpen) on uniform surface with selection clip, still need active tiles
-  const haloPx = 2 * Math.min(20, Math.max(0, Math.round(adjustments.blur))) +
-    (adjustments.sharpen > 0 ? 1 : 0);
-
-  const activeKeys = collectActiveTileKeys(surface, haloPx, true);
-  if (activeKeys.length === 0) return null;
-
-  const nextDefaultFill: RgbaTuple =
-    !selectionClip && prevDefaultFill[3] > 0
-      ? transformSinglePixelAdjustments(prevDefaultFill, adjustments, curveLut)
-      : [...prevDefaultFill] as RgbaTuple;
-
-  const beforeTiles: Array<[number, Uint8ClampedArray | null]> = [];
-  const afterTiles: Array<[number, Uint8ClampedArray | null]> = [];
-
-  // Process tiles in concurrent worker-pool batches to bound peak transfer RAM
-  const CONCURRENCY = 8;
-  // Later batches must sample unfiltered neighbors. clone() shares tile buffers
-  // until a write, so this does not duplicate the document's pixels.
-  const source = hasSpatial && activeKeys.length > CONCURRENCY ? surface.clone(surface.id) : surface;
-  for (let i = 0; i < activeKeys.length; i += CONCURRENCY) {
-    const chunk = activeKeys.slice(i, i + CONCURRENCY);
-    const results = await Promise.all(
-      chunk.map(async key => {
-        const tc = surface.getTileCoordsByKey(key);
-        const existing = surface.getTile(key) ?? null;
-
-        let outTile: Uint8ClampedArray;
-        if (!hasSpatial) {
-          const srcCopy = existing
-            ? new Uint8ClampedArray(existing)
-            : surface.createFilledTileBuffer(tc.width, tc.height, prevDefaultFill);
-          outTile = await imageWorkerClient.applyAdjustmentsOffThread(
-            srcCopy,
-            tc.width,
-            tc.height,
-            adjustments,
-            curveLut,
-            true
-          );
-        } else {
-          const px0 = Math.max(0, tc.x - haloPx);
-          const py0 = Math.max(0, tc.y - haloPx);
-          const px1 = Math.min(surface.width, tc.x + tc.width + haloPx);
-          const py1 = Math.min(surface.height, tc.y + tc.height + haloPx);
-          const pw = px1 - px0;
-          const ph = py1 - py0;
-          const patch = source.readRect(px0, py0, pw, ph);
-          const processedPatch = await imageWorkerClient.applyAdjustmentsOffThread(
-            patch,
-            pw,
-            ph,
-            adjustments,
-            curveLut,
-            true
-          );
-          outTile = new Uint8ClampedArray(tc.width * tc.height * 4);
-          const ox = tc.x - px0;
-          const oy = tc.y - py0;
-          for (let row = 0; row < tc.height; row++) {
-            const srcStart = ((oy + row) * pw + ox) * 4;
-            outTile.set(
-              processedPatch.subarray(srcStart, srcStart + tc.width * 4),
-              row * tc.width * 4
-            );
-          }
-        }
-
-        if (selectionClip) {
-          const baseBuf = existing ?? surface.createFilledTileBuffer(tc.width, tc.height, prevDefaultFill);
-          const changed = blendTileWithSelectionClip(
-            baseBuf,
-            outTile,
-            tc.x,
-            tc.y,
-            tc.width,
-            tc.height,
-            selectionClip
-          );
-          if (!changed) {
-            return { key, existing, outTile: null as Uint8ClampedArray | null, changed: false };
-          }
-        }
-
-        return { key, existing, outTile, changed: true };
-      })
-    );
-
-    for (const item of results) {
-      if (!item.changed || !item.outTile) continue;
-      if (item.existing) markTileBufferShared(item.existing);
-      beforeTiles.push([item.key, item.existing]);
-
-      if (surface.isTileSolidFill(item.outTile, nextDefaultFill)) {
-        surface.tiles.delete(item.key);
-        afterTiles.push([item.key, null]);
-      } else {
-        markTileBufferShared(item.outTile);
-        surface.tiles.set(item.key, item.outTile);
-        afterTiles.push([item.key, item.outTile]);
-      }
-      surface.markTileDirty(item.key);
-    }
-  }
-
-  const defaultChanged =
-    nextDefaultFill[0] !== prevDefaultFill[0] ||
-    nextDefaultFill[1] !== prevDefaultFill[1] ||
-    nextDefaultFill[2] !== prevDefaultFill[2] ||
-    nextDefaultFill[3] !== prevDefaultFill[3];
-
-  if (!defaultChanged && beforeTiles.length === 0) {
-    return null;
-  }
-
-  if (defaultChanged) {
-    surface.defaultFill = nextDefaultFill;
-    surface.gpuNeedsFullReset = true;
-    surface.version += 1;
-  }
-
-  return {
-    surfaceId: surface.id,
-    prevDefaultFill,
-    nextDefaultFill: [...surface.defaultFill] as RgbaTuple,
-    beforeTiles,
-    afterTiles,
-  };
+  return applyTileOperation(surface, {
+    selectionClip: options?.selectionClip,
+    haloPx: 2 * Math.min(20, Math.max(0, Math.round(adjustments.blur))) +
+      (adjustments.sharpen > 0 ? 1 : 0),
+    concurrency: 8,
+    transformFill: fill => transformSinglePixelAdjustments(fill, adjustments, curveLut),
+    process: (data, w, h) =>
+      imageWorkerClient.applyAdjustmentsOffThread(data, w, h, adjustments, curveLut, true),
+  });
 }
 
-/**
- * Applies a destructive AdjustmentLayerData operation per-tile using the worker pool
- * with zero-copy Transferable buffers and sparse TileSurfaceDelta output.
- */
 export async function applyAdjustmentLayerTiled(
   surface: TiledSurface,
   adjustment: AdjustmentLayerData,
@@ -334,127 +282,16 @@ export async function applyAdjustmentLayerTiled(
     selectionClip?: SelectionClipContext;
   }
 ): Promise<TileSurfaceDelta | null> {
-  const rawClip = options?.selectionClip;
-  const selectionClip: SelectionClipContext | undefined = rawClip
-    ? {
-        ...rawClip,
-        surfWidth: rawClip.surfWidth || surface.width,
-        surfHeight: rawClip.surfHeight || surface.height,
-      }
-    : undefined;
-  const prevDefaultFill: RgbaTuple = [...surface.defaultFill] as RgbaTuple;
-
-  if (surface.tiles.size === 0 && !selectionClip) {
-    if (prevDefaultFill[3] === 0) return null;
-    const nextFill = transformSinglePixelAdjustmentLayer(prevDefaultFill, adjustment);
-    if (
-      nextFill[0] === prevDefaultFill[0] &&
-      nextFill[1] === prevDefaultFill[1] &&
-      nextFill[2] === prevDefaultFill[2] &&
-      nextFill[3] === prevDefaultFill[3]
-    ) {
-      return null;
-    }
-    return surface.fillSolidWithDelta(nextFill);
-  }
-
-  const activeKeys = collectActiveTileKeys(surface, 0, true);
-  if (activeKeys.length === 0) return null;
-
-  const nextDefaultFill: RgbaTuple =
-    !selectionClip && prevDefaultFill[3] > 0
-      ? transformSinglePixelAdjustmentLayer(prevDefaultFill, adjustment)
-      : [...prevDefaultFill] as RgbaTuple;
-
-  const beforeTiles: Array<[number, Uint8ClampedArray | null]> = [];
-  const afterTiles: Array<[number, Uint8ClampedArray | null]> = [];
-
-  const CONCURRENCY = 8;
-  for (let i = 0; i < activeKeys.length; i += CONCURRENCY) {
-    const chunk = activeKeys.slice(i, i + CONCURRENCY);
-    const results = await Promise.all(
-      chunk.map(async key => {
-        const tc = surface.getTileCoordsByKey(key);
-        const existing = surface.getTile(key) ?? null;
-        const srcCopy = existing
-          ? new Uint8ClampedArray(existing)
-          : surface.createFilledTileBuffer(tc.width, tc.height, prevDefaultFill);
-        const outTile = await imageWorkerClient.applyAdjustmentLayerBandOffThread(
-          srcCopy,
-          tc.width,
-          tc.height,
-          adjustment,
-          undefined,
-          true
-        );
-
-        if (selectionClip) {
-          const baseBuf = existing ?? surface.createFilledTileBuffer(tc.width, tc.height, prevDefaultFill);
-          const changed = blendTileWithSelectionClip(
-            baseBuf,
-            outTile,
-            tc.x,
-            tc.y,
-            tc.width,
-            tc.height,
-            selectionClip
-          );
-          if (!changed) {
-            return { key, existing, outTile: null as Uint8ClampedArray | null, changed: false };
-          }
-        }
-        return { key, existing, outTile, changed: true };
-      })
-    );
-
-    for (const item of results) {
-      if (!item.changed || !item.outTile) continue;
-      if (item.existing) markTileBufferShared(item.existing);
-      beforeTiles.push([item.key, item.existing]);
-
-      if (surface.isTileSolidFill(item.outTile, nextDefaultFill)) {
-        surface.tiles.delete(item.key);
-        afterTiles.push([item.key, null]);
-      } else {
-        markTileBufferShared(item.outTile);
-        surface.tiles.set(item.key, item.outTile);
-        afterTiles.push([item.key, item.outTile]);
-      }
-      surface.markTileDirty(item.key);
-    }
-  }
-
-  const defaultChanged =
-    nextDefaultFill[0] !== prevDefaultFill[0] ||
-    nextDefaultFill[1] !== prevDefaultFill[1] ||
-    nextDefaultFill[2] !== prevDefaultFill[2] ||
-    nextDefaultFill[3] !== prevDefaultFill[3];
-
-  if (!defaultChanged && beforeTiles.length === 0) {
-    return null;
-  }
-
-  if (defaultChanged) {
-    surface.defaultFill = nextDefaultFill;
-    surface.gpuNeedsFullReset = true;
-    surface.version += 1;
-  }
-
-  return {
-    surfaceId: surface.id,
-    prevDefaultFill,
-    nextDefaultFill: [...surface.defaultFill] as RgbaTuple,
-    beforeTiles,
-    afterTiles,
-  };
+  return applyTileOperation(surface, {
+    selectionClip: options?.selectionClip,
+    haloPx: 0,
+    concurrency: 8,
+    transformFill: fill => transformSinglePixelAdjustmentLayer(fill, adjustment),
+    process: (data, w, h) =>
+      imageWorkerClient.applyAdjustmentLayerBandOffThread(data, w, h, adjustment, undefined, true),
+  });
 }
 
-/**
- * Applies a Stage 1 Professional Filter destructively onto a TiledSurface using
- * padded tile neighborhoods across the multi-worker pool with zero-copy transfers,
- * document-space coordinates (for Mosaic/Halftone/Motion Blur/Liquify),
- * optional active selection clipping, and sparse TileSurfaceDelta Undo/Redo output.
- */
 export async function applyProfessionalFilterTiled(
   surface: TiledSurface,
   filterData: ProfessionalFilterData,
@@ -468,19 +305,6 @@ export async function applyProfessionalFilterTiled(
     layerHeight?: number;
   }
 ): Promise<TileSurfaceDelta | null> {
-  const rawClip = options?.selectionClip;
-  const selectionClip: SelectionClipContext | undefined = rawClip
-    ? {
-        ...rawClip,
-        surfWidth: rawClip.surfWidth || surface.width,
-        surfHeight: rawClip.surfHeight || surface.height,
-      }
-    : undefined;
-  const prevDefaultFill: RgbaTuple = [...surface.defaultFill] as RgbaTuple;
-  const haloPx = Math.max(4, Math.min(280, computeFilterMaxExtentPx(filterData)));
-  const activeKeys = collectActiveTileKeys(surface, haloPx, true);
-  if (activeKeys.length === 0) return null;
-
   const docWidth = Math.max(1, options?.docWidth ?? surface.width);
   const docHeight = Math.max(1, options?.docHeight ?? surface.height);
   const layerX = options?.layerX ?? 0;
@@ -488,100 +312,18 @@ export async function applyProfessionalFilterTiled(
   const scaleX = (options?.layerWidth ?? surface.width) / Math.max(1, surface.width);
   const scaleY = (options?.layerHeight ?? surface.height) / Math.max(1, surface.height);
 
-  const beforeTiles: Array<[number, Uint8ClampedArray | null]> = [];
-  const afterTiles: Array<[number, Uint8ClampedArray | null]> = [];
-
-  const CONCURRENCY = 6;
-  const source = activeKeys.length > CONCURRENCY ? surface.clone(surface.id) : surface;
-  for (let i = 0; i < activeKeys.length; i += CONCURRENCY) {
-    const chunk = activeKeys.slice(i, i + CONCURRENCY);
-    const results = await Promise.all(
-      chunk.map(async key => {
-        const tc = surface.getTileCoordsByKey(key);
-        const existing = surface.getTile(key) ?? null;
-
-        const px0 = Math.max(0, tc.x - haloPx);
-        const py0 = Math.max(0, tc.y - haloPx);
-        const px1 = Math.min(surface.width, tc.x + tc.width + haloPx);
-        const py1 = Math.min(surface.height, tc.y + tc.height + haloPx);
-        const pw = Math.max(1, px1 - px0);
-        const ph = Math.max(1, py1 - py0);
-
-        const patch = source.readRect(px0, py0, pw, ph);
-        const processedPatch = await imageWorkerClient.applyProfessionalFilterOffThread(
-          patch,
-          pw,
-          ph,
-          filterData,
-          {
-            docWidth,
-            docHeight,
-            offsetX: layerX + px0 * scaleX,
-            offsetY: layerY + py0 * scaleY,
-            scaleX,
-            scaleY,
-          },
-          true
-        );
-
-        const outTile = new Uint8ClampedArray(tc.width * tc.height * 4);
-        const ox = tc.x - px0;
-        const oy = tc.y - py0;
-        for (let row = 0; row < tc.height; row++) {
-          const srcStart = ((oy + row) * pw + ox) * 4;
-          outTile.set(
-            processedPatch.subarray(srcStart, srcStart + tc.width * 4),
-            row * tc.width * 4
-          );
-        }
-
-        if (selectionClip) {
-          const baseBuf =
-            existing ?? surface.createFilledTileBuffer(tc.width, tc.height, prevDefaultFill);
-          const changed = blendTileWithSelectionClip(
-            baseBuf,
-            outTile,
-            tc.x,
-            tc.y,
-            tc.width,
-            tc.height,
-            selectionClip
-          );
-          if (!changed) {
-            return { key, existing, outTile: null as Uint8ClampedArray | null, changed: false };
-          }
-        }
-
-        return { key, existing, outTile, changed: true };
-      })
-    );
-
-    for (const item of results) {
-      if (!item.changed || !item.outTile) continue;
-      if (item.existing) markTileBufferShared(item.existing);
-      beforeTiles.push([item.key, item.existing]);
-
-      if (surface.isTileSolidFill(item.outTile, prevDefaultFill)) {
-        surface.tiles.delete(item.key);
-        afterTiles.push([item.key, null]);
-      } else {
-        markTileBufferShared(item.outTile);
-        surface.tiles.set(item.key, item.outTile);
-        afterTiles.push([item.key, item.outTile]);
-      }
-      surface.markTileDirty(item.key);
-    }
-  }
-
-  if (beforeTiles.length === 0) {
-    return null;
-  }
-
-  return {
-    surfaceId: surface.id,
-    prevDefaultFill,
-    nextDefaultFill: [...surface.defaultFill] as RgbaTuple,
-    beforeTiles,
-    afterTiles,
-  };
+  return applyTileOperation(surface, {
+    selectionClip: options?.selectionClip,
+    haloPx: Math.max(4, Math.min(280, computeFilterMaxExtentPx(filterData))),
+    concurrency: 6,
+    process: (data, w, h, x, y) =>
+      imageWorkerClient.applyProfessionalFilterOffThread(data, w, h, filterData, {
+        docWidth,
+        docHeight,
+        offsetX: layerX + x * scaleX,
+        offsetY: layerY + y * scaleY,
+        scaleX,
+        scaleY,
+      }, true),
+  });
 }

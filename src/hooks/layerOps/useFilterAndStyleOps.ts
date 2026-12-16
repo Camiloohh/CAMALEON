@@ -124,6 +124,21 @@ export interface UseFilterAndStyleOpsParams {
   ) => void;
 }
 
+const NEUTRAL_ADJUSTMENTS: ImageAdjustments = {
+  brightness: 0,
+  contrast: 0,
+  saturation: 0,
+  hue: 0,
+  exposure: 0,
+  invert: false,
+  grayscale: false,
+  sepia: false,
+  threshold: 0,
+  posterize: 0,
+  blur: 0,
+  sharpen: 0,
+};
+
 export function useFilterAndStyleOps({
   docRef,
   layersRef,
@@ -153,43 +168,86 @@ export function useFilterAndStyleOps({
 }: UseFilterAndStyleOpsParams) {
   const [copiedLayerStyle, setCopiedLayerStyle] = useState<LayerStylesConfig | null>(null);
 
-  const handleApplyAdjustments = useCallback(
-    async (adjustments: ImageAdjustments) => {
-      const activeL = layersRef.current.find(l => l.id === activeLayerId);
-      if (!activeL || activeL.type !== 'raster') return;
+  const resolveEditableSurface = useCallback(
+    async (target: Layer, currentDoc: DocumentSettings) => {
+      let surf: TiledSurface | undefined;
+      let layerW = Math.max(1, Math.round(target.width || currentDoc.width));
+      let layerH = Math.max(1, Math.round(target.height || currentDoc.height));
+      let layerX = target.x || 0;
+      let layerY = target.y || 0;
+      let layerRot = target.rotation || 0;
+      let convertedToRaster = false;
 
-      const w = Math.max(1, Math.round(activeL.width || docRef.current.width));
-      const h = Math.max(1, Math.round(activeL.height || docRef.current.height));
-      const surfId = activeL.surfaceId || `surf_${activeL.id}`;
-      let surf = surfaceStore.get(surfId);
-      if (!surf && activeL.imageDataUrl) {
-        const decoded = await imageWorkerClient.decodeDataUrlToRgba(
-          activeL.imageDataUrl,
-          w,
-          h,
-          docRef.current.colorSpace
+      if (target.type === 'raster') {
+        const surfId = target.surfaceId || `surf_${target.id}`;
+        surf = surfaceStore.get(surfId);
+        if (!surf && target.imageDataUrl) {
+          const decoded = await imageWorkerClient.decodeDataUrlToRgba(
+            target.imageDataUrl,
+            layerW,
+            layerH,
+            currentDoc.colorSpace
+          );
+          surf = surfaceStore.create(surfId, layerW, layerH, [0, 0, 0, 0]);
+          surf.loadFromFullRgba(decoded);
+        }
+      } else if (target.type !== 'empty') {
+        const surfId = `surf_${target.id}_${Date.now()}`;
+        surf = await renderDocumentToSurfaceSmart(
+          surfId,
+          currentDoc,
+          [
+            {
+              ...target,
+              visible: true,
+              opacity: 1,
+              parentId: null,
+              blendMode: 'normal',
+              mask: undefined,
+            },
+          ],
+          surfaceStore,
+          { includeBackground: false }
         );
-        surf = surfaceStore.create(surfId, w, h, [0, 0, 0, 0]);
-        surf.loadFromFullRgba(decoded);
+        layerW = currentDoc.width;
+        layerH = currentDoc.height;
+        layerX = 0;
+        layerY = 0;
+        layerRot = 0;
+        convertedToRaster = true;
       }
-      if (!surf) return;
 
+      if (!surf) return null;
       const selClip = selectionStateRef.current.hasSelection
         ? {
             selSurface: getSelectionSurface(),
             layerRect: {
-              x: activeL.x,
-              y: activeL.y,
-              width: w,
-              height: h,
-              rotation: activeL.rotation || 0,
+              x: layerX,
+              y: layerY,
+              width: layerW,
+              height: layerH,
+              rotation: layerRot,
             },
             surfWidth: surf.width,
             surfHeight: surf.height,
           }
         : undefined;
+      return { surf, convertedToRaster, selClip, layerX, layerY, layerW, layerH };
+    },
+    [getSelectionSurface, selectionStateRef]
+  );
+
+  const handleApplyAdjustments = useCallback(
+    async (adjustments: ImageAdjustments, curveLut?: Uint8Array) => {
+      const activeL = layersRef.current.find(l => l.id === activeLayerId);
+      if (!activeL || activeL.type !== 'raster') return;
+
+      const editable = await resolveEditableSurface(activeL, docRef.current);
+      if (!editable) return;
+      const { surf, selClip } = editable;
 
       const delta = await applyImageAdjustmentsTiled(surf, adjustments, {
+        curveLut,
         selectionClip: selClip,
       });
       if (!delta) return;
@@ -201,8 +259,8 @@ export function useFilterAndStyleOps({
         l.id === activeL.id
           ? {
               ...l,
-              surfaceId: surf!.id,
-              surfaceVersion: surf!.version,
+              surfaceId: surf.id,
+              surfaceVersion: surf.version,
               thumbnailUrl: thumb,
               imageDataUrl: '',
               contentBounds: nextBounds,
@@ -212,16 +270,15 @@ export function useFilterAndStyleOps({
       const nextLayers = recomputeTechnicalDependencies(updatedLayers, [activeL.id]);
       layersRef.current = nextLayers;
       setLayers(nextLayers);
-      pushHistory('Ajuste de Imagen', nextLayers, undefined, [delta]);
+      pushHistory(curveLut ? 'Curvas Tonales' : 'Ajuste de Imagen', nextLayers, undefined, [delta]);
     },
     [
       activeLayerId,
       docRef,
-      getSelectionSurface,
+      resolveEditableSurface,
       layersRef,
       pushHistory,
       recomputeTechnicalDependencies,
-      selectionStateRef,
       setLayers,
     ]
   );
@@ -229,16 +286,10 @@ export function useFilterAndStyleOps({
   const handleApplyFastFilter = useCallback(
     (filterName: 'invert' | 'grayscale' | 'sepia' | 'blur' | 'sharpen') => {
       const adj: ImageAdjustments = {
-        brightness: 0,
-        contrast: 0,
-        saturation: 0,
-        hue: 0,
-        exposure: 0,
+        ...NEUTRAL_ADJUSTMENTS,
         invert: filterName === 'invert',
         grayscale: filterName === 'grayscale',
         sepia: filterName === 'sepia',
-        threshold: 0,
-        posterize: 0,
         blur: filterName === 'blur' ? 4 : 0,
         sharpen: filterName === 'sharpen' ? 2 : 0,
       };
@@ -248,91 +299,8 @@ export function useFilterAndStyleOps({
   );
 
   const handleApplyCurves = useCallback(
-    async (lut: Uint8Array) => {
-      const activeL = layersRef.current.find(l => l.id === activeLayerId);
-      if (!activeL || activeL.type !== 'raster') return;
-
-      const w = Math.max(1, Math.round(activeL.width || docRef.current.width));
-      const h = Math.max(1, Math.round(activeL.height || docRef.current.height));
-      const surfId = activeL.surfaceId || `surf_${activeL.id}`;
-      let surf = surfaceStore.get(surfId);
-      if (!surf && activeL.imageDataUrl) {
-        const decoded = await imageWorkerClient.decodeDataUrlToRgba(
-          activeL.imageDataUrl,
-          w,
-          h,
-          docRef.current.colorSpace
-        );
-        surf = surfaceStore.create(surfId, w, h, [0, 0, 0, 0]);
-        surf.loadFromFullRgba(decoded);
-      }
-      if (!surf) return;
-
-      const selClip = selectionStateRef.current.hasSelection
-        ? {
-            selSurface: getSelectionSurface(),
-            layerRect: {
-              x: activeL.x,
-              y: activeL.y,
-              width: w,
-              height: h,
-              rotation: activeL.rotation || 0,
-            },
-            surfWidth: surf.width,
-            surfHeight: surf.height,
-          }
-        : undefined;
-
-      const delta = await applyImageAdjustmentsTiled(
-        surf,
-        {
-          brightness: 0,
-          contrast: 0,
-          saturation: 0,
-          hue: 0,
-          exposure: 0,
-          invert: false,
-          grayscale: false,
-          sepia: false,
-          threshold: 0,
-          posterize: 0,
-          blur: 0,
-          sharpen: 0,
-        },
-        { curveLut: lut, selectionClip: selClip }
-      );
-      if (!delta) return;
-
-      const thumb = surfaceStore.renderThumbnailDataUrl(surf.id);
-      const nextBounds = surf.computeContentBounds();
-
-      const updatedLayers = layersRef.current.map(l =>
-        l.id === activeL.id
-          ? {
-              ...l,
-              surfaceId: surf!.id,
-              surfaceVersion: surf!.version,
-              thumbnailUrl: thumb,
-              imageDataUrl: '',
-              contentBounds: nextBounds,
-            }
-          : l
-      );
-      const nextLayers = recomputeTechnicalDependencies(updatedLayers, [activeL.id]);
-      layersRef.current = nextLayers;
-      setLayers(nextLayers);
-      pushHistory('Curvas Tonales', nextLayers, undefined, [delta]);
-    },
-    [
-      activeLayerId,
-      docRef,
-      getSelectionSurface,
-      layersRef,
-      pushHistory,
-      recomputeTechnicalDependencies,
-      selectionStateRef,
-      setLayers,
-    ]
+    (lut: Uint8Array) => handleApplyAdjustments(NEUTRAL_ADJUSTMENTS, lut),
+    [handleApplyAdjustments]
   );
 
   const handleSelectSmartFilter = useCallback(
@@ -778,72 +746,12 @@ export function useFilterAndStyleOps({
       }
 
       // Destructive filter directly on raster surface (rasterizing vector/shape/text layers first)
-      let surf: TiledSurface | undefined;
-      let layerW = Math.max(1, Math.round(target.width || currentDoc.width));
-      let layerH = Math.max(1, Math.round(target.height || currentDoc.height));
-      let layerX = target.x || 0;
-      let layerY = target.y || 0;
-      let layerRot = target.rotation || 0;
-      let convertedToRaster = false;
-
-      if (target.type === 'raster') {
-        const surfId = target.surfaceId || `surf_${target.id}`;
-        surf = surfaceStore.get(surfId);
-        if (!surf && target.imageDataUrl) {
-          const decoded = await imageWorkerClient.decodeDataUrlToRgba(
-            target.imageDataUrl,
-            layerW,
-            layerH,
-            currentDoc.colorSpace
-          );
-          surf = surfaceStore.create(surfId, layerW, layerH, [0, 0, 0, 0]);
-          surf.loadFromFullRgba(decoded);
-        }
-      } else if (target.type !== 'empty') {
-        const surfId = `surf_${target.id}_${Date.now()}`;
-        surf = await renderDocumentToSurfaceSmart(
-          surfId,
-          currentDoc,
-          [
-            {
-              ...target,
-              visible: true,
-              opacity: 1,
-              parentId: null,
-              blendMode: 'normal',
-              mask: undefined,
-            },
-          ],
-          surfaceStore,
-          { includeBackground: false }
-        );
-        layerW = currentDoc.width;
-        layerH = currentDoc.height;
-        layerX = 0;
-        layerY = 0;
-        layerRot = 0;
-        convertedToRaster = true;
-      }
-
-      if (!surf) {
+      const editable = await resolveEditableSurface(target, currentDoc);
+      if (!editable) {
         setProjectStatusError('La capa activa no contiene píxeles para filtrar.');
         return;
       }
-
-      const selClip = selectionStateRef.current.hasSelection
-        ? {
-            selSurface: getSelectionSurface(),
-            layerRect: {
-              x: layerX,
-              y: layerY,
-              width: layerW,
-              height: layerH,
-              rotation: layerRot,
-            },
-            surfWidth: surf.width,
-            surfHeight: surf.height,
-          }
-        : undefined;
+      const { surf, convertedToRaster, selClip, layerX, layerY, layerW, layerH } = editable;
 
       let delta: TileSurfaceDelta | null = null;
       if (isStage2PbrFilterType(filterType)) {
@@ -1000,8 +908,8 @@ export function useFilterAndStyleOps({
             width: currentDoc.width,
             height: currentDoc.height,
             rotation: 0,
-            surfaceId: surf!.id,
-            surfaceVersion: surf!.version,
+            surfaceId: surf.id,
+            surfaceVersion: surf.version,
             surfaceWidth: currentDoc.width,
             surfaceHeight: currentDoc.height,
             thumbnailUrl: thumb,
@@ -1013,8 +921,8 @@ export function useFilterAndStyleOps({
         }
         return {
           ...l,
-          surfaceId: surf!.id,
-          surfaceVersion: surf!.version,
+          surfaceId: surf.id,
+          surfaceVersion: surf.version,
           thumbnailUrl: thumb,
           imageDataUrl: '',
           contentBounds: nextBounds,
@@ -1036,12 +944,11 @@ export function useFilterAndStyleOps({
       closeModal,
       createTechnicalLayerResolver,
       docRef,
-      getSelectionSurface,
+      resolveEditableSurface,
       layersRef,
       onOpenPropertiesPanel,
       pushHistory,
       recomputeTechnicalDependencies,
-      selectionStateRef,
       setActiveEditTarget,
       setActiveLayerId,
       setLayers,
@@ -1139,72 +1046,12 @@ export function useFilterAndStyleOps({
       }
 
       const currentDoc = docRef.current;
-      let surf: TiledSurface | undefined;
-      let layerW = Math.max(1, Math.round(target.width || currentDoc.width));
-      let layerH = Math.max(1, Math.round(target.height || currentDoc.height));
-      let layerX = target.x || 0;
-      let layerY = target.y || 0;
-      let layerRot = target.rotation || 0;
-      let convertedToRaster = false;
-
-      if (target.type === 'raster') {
-        const surfId = target.surfaceId || `surf_${target.id}`;
-        surf = surfaceStore.get(surfId);
-        if (!surf && target.imageDataUrl) {
-          const decoded = await imageWorkerClient.decodeDataUrlToRgba(
-            target.imageDataUrl,
-            layerW,
-            layerH,
-            currentDoc.colorSpace
-          );
-          surf = surfaceStore.create(surfId, layerW, layerH, [0, 0, 0, 0]);
-          surf.loadFromFullRgba(decoded);
-        }
-      } else if (target.type !== 'empty') {
-        const surfId = `surf_${target.id}_${Date.now()}`;
-        surf = await renderDocumentToSurfaceSmart(
-          surfId,
-          currentDoc,
-          [
-            {
-              ...target,
-              visible: true,
-              opacity: 1,
-              parentId: null,
-              blendMode: 'normal',
-              mask: undefined,
-            },
-          ],
-          surfaceStore,
-          { includeBackground: false }
-        );
-        layerW = currentDoc.width;
-        layerH = currentDoc.height;
-        layerX = 0;
-        layerY = 0;
-        layerRot = 0;
-        convertedToRaster = true;
-      }
-
-      if (!surf) {
+      const editable = await resolveEditableSurface(target, currentDoc);
+      if (!editable) {
         setProjectStatusError('La capa activa no contiene píxeles para ajustar.');
         return;
       }
-
-      const selClip = selectionStateRef.current.hasSelection
-        ? {
-            selSurface: getSelectionSurface(),
-            layerRect: {
-              x: layerX,
-              y: layerY,
-              width: layerW,
-              height: layerH,
-              rotation: layerRot,
-            },
-            surfWidth: surf.width,
-            surfHeight: surf.height,
-          }
-        : undefined;
+      const { surf, convertedToRaster, selClip } = editable;
 
       const delta = await applyAdjustmentLayerTiled(surf, adjData, {
         selectionClip: selClip,
@@ -1224,8 +1071,8 @@ export function useFilterAndStyleOps({
             width: currentDoc.width,
             height: currentDoc.height,
             rotation: 0,
-            surfaceId: surf!.id,
-            surfaceVersion: surf!.version,
+            surfaceId: surf.id,
+            surfaceVersion: surf.version,
             surfaceWidth: currentDoc.width,
             surfaceHeight: currentDoc.height,
             thumbnailUrl: thumb,
@@ -1237,8 +1084,8 @@ export function useFilterAndStyleOps({
         }
         return {
           ...l,
-          surfaceId: surf!.id,
-          surfaceVersion: surf!.version,
+          surfaceId: surf.id,
+          surfaceVersion: surf.version,
           thumbnailUrl: thumb,
           imageDataUrl: '',
           contentBounds: nextBounds,
@@ -1257,10 +1104,9 @@ export function useFilterAndStyleOps({
     [
       closeModal,
       docRef,
-      getSelectionSurface,
+      resolveEditableSurface,
       layersRef,
       pushHistory,
-      selectionStateRef,
       setActiveEditTarget,
       setActiveLayerId,
       setLayers,

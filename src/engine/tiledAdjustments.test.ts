@@ -145,3 +145,29 @@ test('large blurs sample the original neighbor across worker batches', async () 
     for (const x of positions.slice(1)) assert.deepEqual(surf.readRect(x - 5, 0, 10, 3), reference);
   }
 });
+
+test('clipped image and adjustment edits share partial coverage, sparse undo and redo', async () => {
+  const mask = new TiledSurface('selection', 520, 1, [0, 0, 0, 0]);
+  mask.writeRect(255, 0, 2, 1, Uint8ClampedArray.of(255, 255, 255, 128, 255, 255, 255, 255));
+  const options = { selectionClip: {
+    selSurface: mask, surfWidth: 520, surfHeight: 1,
+    layerRect: { x: 0, y: 0, width: 520, height: 1, rotation: 0 },
+  } };
+  for (const kind of ['direct', 'adjustment']) {
+    const surf = new TiledSurface(kind, 520, 1, [0, 0, 0, 255]);
+    const delta = kind === 'direct'
+      ? await applyImageAdjustmentsTiled(surf, { ...NEUTRAL_ADJ, invert: true }, options)
+      : await applyAdjustmentLayerTiled(surf, { type: 'invert' }, options);
+    assert.ok(delta);
+    assert.equal(delta.beforeTiles.length, 2);
+    const after = surf.readFullRgba();
+    assert.equal(after[254 * 4], 0);
+    assert.equal(after[255 * 4], 128);
+    assert.equal(after[256 * 4], 255);
+    assert.equal(after[257 * 4], 0);
+    surf.applyDeltaBackward(delta);
+    assert.equal(surf.tiles.size, 0);
+    surf.applyDeltaForward(delta);
+    assert.deepEqual(surf.readFullRgba(), after);
+  }
+});

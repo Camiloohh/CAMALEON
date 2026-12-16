@@ -1857,6 +1857,61 @@ async function extractLayerAssetsFromReader(
   };
 }
 
+async function readProjectExtras(
+  reader: ZipArchiveReader,
+  manifest: ProjectManifest,
+  limits: ProjectImportLimits,
+  tracker: ZipByteTracker,
+  concurrency: number
+) {
+  const customFonts: CustomFont[] = await runWithConcurrency(
+    manifest.customFonts ?? [],
+    concurrency,
+    async fontEntry => {
+      const bytes = await reader.readEntry(
+        fontEntry.fontFile,
+        limits.maxEntryBytes,
+        limits,
+        tracker,
+        `El proyecto está incompleto: falta la fuente "${fontEntry.fontFile}".`
+      );
+      if (looksLikeDisguisedMarkup(bytes)) {
+        throw new Error(
+          `El recurso de fuente "${fontEntry.fontFile}" contiene marcado no permitido.`
+        );
+      }
+      const base64 = bytesToBase64(bytes);
+      const mimeType =
+        normalizeFontMimeType(fontEntry.mimeType, fontEntry.format, fontEntry.fileName) ||
+        inferFontMimeType(fontEntry.format, fontEntry.fileName);
+      return {
+        id: fontEntry.id,
+        name: sanitizeFontFamilyName(fontEntry.name, 'Fuente Importada'),
+        format: fontEntry.format,
+        fileName: fontEntry.fileName,
+        fileSize: fontEntry.fileSize,
+        dateAdded: fontEntry.dateAdded || Date.now(),
+        dataUrl: `data:${mimeType};base64,${base64}`,
+      };
+    }
+  );
+
+  let thumbnailUrl: string | undefined;
+  if (reader.hasEntry('thumbnail.png')) {
+    const thumbBytes = await reader.readEntry(
+      'thumbnail.png',
+      limits.maxEntryBytes,
+      limits,
+      tracker,
+      'Falta miniatura'
+    );
+    const header = inspectEncodedRasterHeader(thumbBytes, limits, 'thumbnail.png');
+    thumbnailUrl = `data:${header.mime};base64,${bytesToBase64(thumbBytes)}`;
+  }
+
+  return { customFonts, thumbnailUrl };
+}
+
 /**
  * Parses, validates, and reconstructs a .cami (or legacy .camaleon) ZIP file
  * while enforcing resource limits, path safety, manifest integrity, image/CTIL header
@@ -2011,50 +2066,9 @@ export async function importCamaleonProject(
       }
     );
 
-    const reconstructedCustomFonts: CustomFont[] = await runWithConcurrency(
-      manifest.customFonts ?? [],
-      concurrency,
-      async fontEntry => {
-        const bytes = await reader.readEntry(
-          fontEntry.fontFile,
-          limits.maxEntryBytes,
-          limits,
-          tracker,
-          `El proyecto está incompleto: falta la fuente "${fontEntry.fontFile}".`
-        );
-        if (looksLikeDisguisedMarkup(bytes)) {
-          throw new Error(
-            `El recurso de fuente "${fontEntry.fontFile}" contiene marcado no permitido.`
-          );
-        }
-        const base64 = bytesToBase64(bytes);
-        const mimeType =
-          normalizeFontMimeType(fontEntry.mimeType, fontEntry.format, fontEntry.fileName) ||
-          inferFontMimeType(fontEntry.format, fontEntry.fileName);
-        return {
-          id: fontEntry.id,
-          name: sanitizeFontFamilyName(fontEntry.name, 'Fuente Importada'),
-          format: fontEntry.format,
-          fileName: fontEntry.fileName,
-          fileSize: fontEntry.fileSize,
-          dateAdded: fontEntry.dateAdded || Date.now(),
-          dataUrl: `data:${mimeType};base64,${base64}`,
-        };
-      }
+    const { customFonts, thumbnailUrl } = await readProjectExtras(
+      reader, manifest, limits, tracker, concurrency
     );
-
-    let thumbnailUrl: string | undefined;
-    if (reader.hasEntry('thumbnail.png')) {
-      const thumbBytes = await reader.readEntry(
-        'thumbnail.png',
-        limits.maxEntryBytes,
-        limits,
-        tracker,
-        'Falta miniatura'
-      );
-      const header = inspectEncodedRasterHeader(thumbBytes, limits, 'thumbnail.png');
-      thumbnailUrl = `data:${header.mime};base64,${bytesToBase64(thumbBytes)}`;
-    }
 
     return {
       document: {
@@ -2066,7 +2080,7 @@ export async function importCamaleonProject(
       layers: sanitizedLayers,
       thumbnailUrl,
       savedSelections: reconstructedSelections.length > 0 ? reconstructedSelections : undefined,
-      customFonts: reconstructedCustomFonts.length > 0 ? reconstructedCustomFonts : undefined,
+      customFonts: customFonts.length > 0 ? customFonts : undefined,
       binaryAssets,
       pbr16BitBuffers: pbr16BitBuffers.size > 0 ? pbr16BitBuffers : undefined,
     };
@@ -2551,50 +2565,9 @@ export async function prepareOpenCamaleonProject(
       }
     );
 
-    const customFonts: CustomFont[] = await runWithConcurrency(
-      manifest.customFonts ?? [],
-      concurrency,
-      async fontEntry => {
-        const bytes = await reader.readEntry(
-          fontEntry.fontFile,
-          limits.maxEntryBytes,
-          limits,
-          tracker,
-          `El proyecto está incompleto: falta la fuente "${fontEntry.fontFile}".`
-        );
-        if (looksLikeDisguisedMarkup(bytes)) {
-          throw new Error(
-            `El recurso de fuente "${fontEntry.fontFile}" contiene marcado no permitido.`
-          );
-        }
-        const base64 = bytesToBase64(bytes);
-        const mimeType =
-          normalizeFontMimeType(fontEntry.mimeType, fontEntry.format, fontEntry.fileName) ||
-          inferFontMimeType(fontEntry.format, fontEntry.fileName);
-        return {
-          id: fontEntry.id,
-          name: sanitizeFontFamilyName(fontEntry.name, 'Fuente Importada'),
-          format: fontEntry.format,
-          fileName: fontEntry.fileName,
-          fileSize: fontEntry.fileSize,
-          dateAdded: fontEntry.dateAdded || Date.now(),
-          dataUrl: `data:${mimeType};base64,${base64}`,
-        };
-      }
+    const { customFonts, thumbnailUrl } = await readProjectExtras(
+      reader, manifest, limits, tracker, concurrency
     );
-
-    let thumbnailUrl: string | undefined;
-    if (reader.hasEntry('thumbnail.png')) {
-      const thumbBytes = await reader.readEntry(
-        'thumbnail.png',
-        limits.maxEntryBytes,
-        limits,
-        tracker,
-        'Falta miniatura'
-      );
-      const header = inspectEncodedRasterHeader(thumbBytes, limits, 'thumbnail.png');
-      thumbnailUrl = `data:${header.mime};base64,${bytesToBase64(thumbBytes)}`;
-    }
 
     const stagedStore = new SurfaceStore();
     const pbr16BitBuffers = new Map<string, Pbr16BitBufferPayload>();

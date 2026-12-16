@@ -353,6 +353,11 @@ test('prepareOpenCamaleonProject hydrates raster smart objects cleanly and NEVER
     '__selection_mask__'
   );
 
+  const direct = await importCamaleonProject(blob);
+  assert.equal(direct.customFonts, undefined);
+  assert.deepEqual(prepared.customFonts, []);
+  assert.equal(direct.thumbnailUrl, undefined);
+  assert.equal(prepared.thumbnailUrl, undefined);
   assert.equal(prepared.layers[0].type, 'smart_object');
   assert.equal(prepared.layers[0].surfaceId, 'surf_incoming_so_1');
   assert.ok(prepared.layers[0].contentBounds);
@@ -412,7 +417,9 @@ test('exportCamaleonProject and prepareOpenCamaleonProject preserve bundled cust
     },
   ];
 
-  const blob = await exportCamaleonProject(doc, layers, undefined, undefined, customFonts);
+  const blob = await exportCamaleonProject(doc, layers, samplePng, undefined, customFonts);
+  const loaded = await importCamaleonProject(blob);
+  assert.equal(loaded.thumbnailUrl, samplePng);
 
   const decodedDims: Array<{ w: number; h: number }> = [];
   const prepared = await prepareOpenCamaleonProject(
@@ -437,6 +444,8 @@ test('exportCamaleonProject and prepareOpenCamaleonProject preserve bundled cust
   assert.equal(restoredSurf.width, 3840);
   assert.equal(restoredSurf.height, 2160);
 
+  assert.equal(prepared.thumbnailUrl, loaded.thumbnailUrl);
+  assert.deepEqual(prepared.customFonts, loaded.customFonts);
   // Bundled custom fonts must be restored cleanly
   assert.equal(prepared.customFonts.length, 1);
   assert.equal(prepared.customFonts[0].name, 'Brand Sans');
