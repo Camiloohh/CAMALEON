@@ -26,13 +26,18 @@ npm test
 npm run build
 ```
 
-Si modificaste flujos de interfaz, canvas o plugins en navegador, ejecuta también:
+Si modificaste la interfaz, el lienzo o los plugins de navegador, ejecuta Playwright después de compilar. Instala Chromium la primera vez y al actualizar Playwright. Deja libre el puerto 3000 para probar la compilación de producción.
 
 ```bash
+npx playwright install chromium
 npm run test:e2e
 ```
 
-Y si agregas o actualizas plugins de ejemplo en `examples/plugins/`:
+Para comprobar que el resultado es estable, puedes ejecutar la suite dos veces sin reintentos con `npm run test:e2e -- --repeat-each=2 --retries=0`. Cada prueba de interfaz abre el editor en un contexto nuevo. Puedes aislar un recorrido con `npm run test:e2e -- -g "teclado"`.
+
+Si falla una prueba, busca su `trace.zip` en `test-results/`. En GitHub Actions, descarga y descomprime el artefacto `playwright-traces-<intento>` de la ejecución fallida. Está disponible durante siete días. Para inspeccionar las acciones y el estado de la página, ejecuta `npx playwright show-trace ruta/al/trace.zip` con la ruta del archivo correspondiente.
+
+Si agregas o actualizas plugins de ejemplo en `examples/plugins/`:
 
 ```bash
 npm run plugin:validate -- examples/plugins/halftone-raster
