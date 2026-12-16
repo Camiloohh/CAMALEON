@@ -842,19 +842,19 @@ export function useProjectLifecycle({
         target: ReturnType<typeof captureTarget>,
         destination: { kind: 'linked' | 'picked'; handle: LocalFileHandle } | { kind: 'download' }
       ): Promise<boolean> {
-        const doc = destination.kind === 'picked'
+        const savedDoc = destination.kind === 'picked'
           ? { ...target.doc, name: stripProjectFileExtension(destination.handle.name) }
           : target.doc;
         onProgress(0);
         await yieldPaintFrame();
         if (destination.kind === 'download') {
-          const blob = await buildCamaleonProjectArchive(doc, target.layers, tabId, { onProgress });
+          const blob = await buildCamaleonProjectArchive(savedDoc, target.layers, tabId, { onProgress });
           onProgress(99);
-          triggerDownloadBlob(blob, `${sanitizeProjectFileName(doc.name)}.cami`);
+          triggerDownloadBlob(blob, `${sanitizeProjectFileName(savedDoc.name)}.cami`);
         } else {
           const { handle } = destination;
           const result = await streamToLocalFileHandle(handle, async writeChunk => {
-            await buildCamaleonProjectArchive(doc, target.layers, tabId, {
+            await buildCamaleonProjectArchive(savedDoc, target.layers, tabId, {
               onProgress, onStreamChunk: writeChunk,
             });
           });
@@ -867,13 +867,13 @@ export function useProjectLifecycle({
             }
             if (!docOverride && currentTabId() === tabId) {
               // Preserve edits made while the file was being written.
-              docRef.current = { ...docRef.current, name: doc.name };
+              docRef.current = { ...docRef.current, name: savedDoc.name };
               setDoc(docRef.current);
             }
           }
         }
         onProgress(100);
-        finalizeSavedTabIfStillCurrentRevision(tabId, target.revision, doc);
+        finalizeSavedTabIfStillCurrentRevision(tabId, target.revision, savedDoc);
         return true;
       }
 
