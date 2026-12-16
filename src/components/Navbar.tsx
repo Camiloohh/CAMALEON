@@ -1,17 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
-import {
-  DocumentSettings,
-  KeyboardShortcutsConfig,
-  MirrorConfig,
-  ModifySelectionKind,
-} from '../types/editor';
 import { DEFAULT_KEYBOARD_SHORTCUTS } from '../constants/shortcuts';
 import {
-  FilePlus2,
-  FolderOpen,
-  Save,
-  ImagePlus,
-  FileCode,
   Download,
   Undo2,
   Redo2,
@@ -54,226 +43,20 @@ import {
   ArrowRightLeft,
   AlertTriangle,
   CornerDownRight,
-  Clock,
   Puzzle,
   LayoutPanelLeft,
 } from 'lucide-react';
-import {
-  PIXEL_ADJUSTMENT_TYPES,
-  PixelAdjustmentType,
-  getAdjustmentTypeName,
-} from '../types/adjustments';
-import { DocumentRotateOp } from '../utils/smartFilterEngine';
-import { SnapConfig } from '../utils/snapping';
-import { GuideLine } from '../utils/guides';
+import { PIXEL_ADJUSTMENT_TYPES, getAdjustmentTypeName } from '../types/adjustments';
 import { COMPOSITION_GUIDE_OPTIONS } from '../utils/compositionGuides';
 import { AdjustmentIcon } from './RightPanel/AdjustmentIcon';
-import { ProfessionalFilterType } from '../filters/types';
 import { FILTER_MENU_CATEGORIES, getFilterDescriptor } from '../filters/registry';
-import { WorkingColorSpace } from '../utils/imageColorManagement';
-import { ColorManagementSettings } from '../utils/colorManagement/types';
 import { getProfileShortLabel } from '../utils/colorManagement/iccProfiles';
-import {
-  getRendererCapabilities,
-  RendererCapabilities,
-} from '../engine/rendererCapabilities';
+import { getRendererCapabilities } from '../engine/rendererCapabilities';
 import { requestExternalZoom } from '../state/editorUiStore';
 import { PWAInstallButton } from './PWAStatusControls';
-import type { RecentProjectEntry } from '../utils/recentProjects';
-import type { RecoverySessionSummary } from '../utils/projectRecovery';
-import type { ClippingMenuActionState } from '../utils/clippingMasks';
-import type {
-  RegisteredPluginCommandItem,
-  RegisteredPluginFilterItem,
-  RegisteredPluginPanelItem,
-} from '../plugins/types';
-
-type FileSubmenuId = 'recent-projects' | 'recovery-files';
-
-interface FileSubmenuProps {
-  id: FileSubmenuId;
-  active: FileSubmenuId | null;
-  setActive: React.Dispatch<React.SetStateAction<FileSubmenuId | null>>;
-  icon: React.ReactNode;
-  label: string;
-  count: number;
-  children: React.ReactNode;
-}
-
-function FileSubmenu({ id, active, setActive, icon, label, count, children }: FileSubmenuProps) {
-  const trigger = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  const expanded = active === id;
-  const open = () => setActive(id);
-  const close = () => setActive(current => (current === id ? null : current));
-
-  return (
-    <div
-      className="relative"
-      onPointerEnter={event => {
-        if (event.pointerType === 'mouse') open();
-      }}
-      onPointerLeave={event => {
-        // Touch releases the pointer on tap, before the synthetic click.
-        if (event.pointerType === 'mouse') close();
-      }}
-      onBlur={event => {
-        if (!event.currentTarget.contains(event.relatedTarget)) close();
-      }}
-      onKeyDown={event => {
-        if (expanded && (event.key === 'Escape' || event.key === 'ArrowLeft')) {
-          event.preventDefault();
-          event.stopPropagation();
-          close();
-          trigger.current?.focus();
-        } else if (event.key === 'ArrowRight' && event.target === trigger.current) {
-          event.preventDefault();
-          event.stopPropagation();
-          open();
-          requestAnimationFrame(() => panel.current?.querySelector('button')?.focus());
-        }
-      }}
-    >
-      <button
-        ref={trigger}
-        type="button"
-        data-testid={`menu-${id}-btn`}
-        aria-expanded={expanded}
-        aria-controls={expanded ? `${id}-submenu` : undefined}
-        onClick={open}
-        className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 text-left"
-      >
-        <span className="flex items-center gap-2">
-          {icon}
-          <span>{label}</span>
-        </span>
-        <span className="flex items-center gap-1 text-[11px] text-neutral-500">
-          {count > 0 && (
-            <span className={id === 'recovery-files' ? 'text-emerald-400 font-medium' : undefined}>
-              {count}
-            </span>
-          )}
-          <ChevronRight className="w-3 h-3" />
-        </span>
-      </button>
-      {expanded && (
-        <div
-          ref={panel}
-          id={`${id}-submenu`}
-          data-testid={`${id}-submenu`}
-          className="absolute left-full top-0 w-72 max-h-80 overflow-y-auto bg-neutral-900 border border-neutral-700/80 rounded-lg shadow-2xl py-1.5 z-[120] text-neutral-200"
-        >
-          {children}
-        </div>
-      )}
-    </div>
-  );
-}
-
-interface NavbarProps {
-  document: DocumentSettings;
-  onUpdateDocumentName: (name: string) => void;
-  hasUnsavedChanges: boolean;
-  canUndo: boolean;
-  canRedo: boolean;
-  onUndo: () => void;
-  onRedo: () => void;
-  onFitToScreen: () => void;
-  onNewDocument: () => void;
-  onOpenProjectFile: (file: File) => void;
-  onOpenProjectPicker?: (fallbackOpenInput: () => void) => void;
-  linkedFileName?: string | null;
-  onSaveProject: () => void;
-  onSaveProjectAs: () => void;
-  onSaveProjectCopy: () => void;
-  onImportImage: (file: File) => void;
-  onImportFiles?: (files: File[]) => void;
-  onImportSvg: (svgString: string) => void;
-  onOpenExportModal: () => void;
-  onOpenPbrBatchExport?: () => void;
-  onOpenResearchModal: () => void;
-  onOpenSettingsModal: () => void;
-  mirror: MirrorConfig;
-  onToggleMirror: () => void;
-  onDuplicateActiveLayer: () => void;
-  onDeleteActiveLayer: () => void;
-  onFlipHorizontal: () => void;
-  onFlipVertical: () => void;
-  onOpenCurvesModal: () => void;
-  onApplyFastFilter: (filterName: 'invert' | 'grayscale' | 'sepia' | 'blur' | 'sharpen') => void;
-  onOpenProfessionalFilter?: (type: ProfessionalFilterType) => void;
-  onFreeTransform?: () => void;
-  onOpenFontsModal?: () => void;
-  snapConfig?: SnapConfig;
-  onUpdateSnapConfig?: (config: Partial<SnapConfig>) => void;
-  onOpenSnapSettings?: () => void;
-  onClearActiveGuides?: () => void;
-  guides?: GuideLine[];
-  onAddGuide?: (orientation: 'horizontal' | 'vertical', position: number) => void;
-  onClearGuides?: () => void;
-  accentColor?: string;
-  surfaceColor?: string;
-  onAddAdjustmentLayer?: (type: import('../types/adjustments').AdjustmentType) => void;
-  onAddGradientLayer?: () => void;
-  onAddEmptyLayer?: () => void;
-  onAddFolder?: () => void;
-  onOpenBrushesPanel?: () => void;
-  shortcuts?: KeyboardShortcutsConfig;
-  hasSelection?: boolean;
-  canPaste?: boolean;
-  savedSelectionsCount?: number;
-  onSelectAll?: () => void;
-  onDeselect?: () => void;
-  onInvertSelection?: () => void;
-  onOpenModifySelection?: (kind: ModifySelectionKind) => void;
-  onSelectFromTransparency?: () => void;
-  onOpenSaveSelection?: () => void;
-  onOpenLoadSelection?: () => void;
-  onCopySelection?: () => void;
-  onCutSelection?: () => void;
-  onPasteSelection?: () => void;
-  onPasteFromClipboardOrSelection?: () => void;
-  onDeleteSelectionPixels?: () => void;
-  viewFlipH?: boolean;
-  viewRotation?: number;
-  onToggleFlipView?: () => void;
-  onResetViewTransform?: () => void;
-  onActivateAiSelect?: () => void;
-  onAiDetectObjects?: () => void;
-  onAiInpaintSelection?: () => void;
-  rendererCapabilities?: RendererCapabilities;
-  onApplyImageAdjustment?: (type: PixelAdjustmentType) => void;
-  onOpenImageSize?: () => void;
-  onOpenCanvasSize?: () => void;
-  onRotateDocument?: (op: DocumentRotateOp) => void;
-  onChangeDocumentColorSpace?: (colorSpace: WorkingColorSpace) => void;
-  colorSettings?: ColorManagementSettings;
-  onOpenColorSettings?: () => void;
-  onOpenAssignProfile?: () => void;
-  onOpenConvertProfile?: () => void;
-  onToggleSoftProof?: () => void;
-  onOpenSoftProofSetup?: () => void;
-  onToggleGamutWarning?: () => void;
-  onToggleCompareOriginal?: () => void;
-  onToggleRawUnmanaged?: () => void;
-  onToggleClippingMask?: () => void;
-  clippingMenuState?: ClippingMenuActionState;
-  onReleaseClippingGroup?: () => void;
-  onMergeClippingGroup?: () => void;
-  onOpenLayerStyles?: () => void;
-  recentProjects?: RecentProjectEntry[];
-  recoveryDrafts?: RecoverySessionSummary[];
-  onOpenRecoveryDraft?: (sessionId: string) => void;
-  onDiscardDraft?: (sessionId: string) => void;
-  onClearRecentProjects?: () => void;
-  pluginFilters?: RegisteredPluginFilterItem[];
-  pluginCommands?: RegisteredPluginCommandItem[];
-  pluginPanels?: RegisteredPluginPanelItem[];
-  onOpenPluginsManager?: () => void;
-  onRunPluginFilter?: (pluginId: string, filterId: string) => void;
-  onRunPluginCommand?: (pluginId: string, commandId: string) => void;
-  onOpenPluginPanel?: (pluginId: string, panelId: string) => void;
-}
+import { Submenu } from './navbar/Submenu';
+import { FileMenu } from './navbar/FileMenu';
+import type { NavbarProps } from './navbar/types';
 
 export const Navbar: React.FC<NavbarProps> = React.memo(({
   document,
@@ -384,43 +167,25 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
   const formatCtrl = (k: string) => `Ctrl+${k.toUpperCase()}`;
   const formatCtrlShift = (k: string) => `Ctrl+Shift+${k.toUpperCase()}`;
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
-  const [archivoSubmenu, setArchivoSubmenu] = useState<FileSubmenuId | null>(null);
   const [isGridSubmenuOpen, setIsGridSubmenuOpen] = useState(false);
-  const [isImageAdjSubmenuOpen, setIsImageAdjSubmenuOpen] = useState(false);
-  const [isImageRotSubmenuOpen, setIsImageRotSubmenuOpen] = useState(false);
-  const [isImageColorSubmenuOpen, setIsImageColorSubmenuOpen] = useState(false);
+  const [imageSubmenu, setImageSubmenu] = useState<string | null>(null);
   const [hoveredFilterCategory, setHoveredFilterCategory] = useState<string | null>(null);
 
   useEffect(() => {
-    if (activeMenu !== 'archivo') {
-      setArchivoSubmenu(null);
-    }
     if (activeMenu !== 'vista') {
       setIsGridSubmenuOpen(false);
     }
     if (activeMenu !== 'imagen') {
-      setIsImageAdjSubmenuOpen(false);
-      setIsImageRotSubmenuOpen(false);
-      setIsImageColorSubmenuOpen(false);
+      setImageSubmenu(null);
     }
     if (activeMenu !== 'filtro') {
       setHoveredFilterCategory(null);
     }
   }, [activeMenu]);
 
-  const projectFileInputRef = useRef<HTMLInputElement>(null);
-  const imageInputRef = useRef<HTMLInputElement>(null);
-  const svgInputRef = useRef<HTMLInputElement>(null);
   const navRef = useRef<HTMLElement>(null);
 
   const fileMenuRef = useRef<HTMLDivElement>(null);
-
-  const openProjectPicker = () => {
-    closeMenu();
-    const openInput = () => projectFileInputRef.current?.click();
-    if (onOpenProjectPicker) onOpenProjectPicker(openInput);
-    else openInput();
-  };
 
   // Close dropdown on click outside or Escape key
   useEffect(() => {
@@ -444,47 +209,6 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
     };
   }, [activeMenu]);
 
-  const handleProjectFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      onOpenProjectFile(file);
-      e.target.value = '';
-    }
-  };
-
-  const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFiles = e.target.files ? Array.from(e.target.files) : [];
-    if (selectedFiles.length > 0) {
-      if (onImportFiles) {
-        onImportFiles(selectedFiles);
-      } else {
-        for (const f of selectedFiles) {
-          onImportImage(f);
-        }
-      }
-      e.target.value = '';
-    }
-  };
-
-  const handleSvgFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 15 * 1024 * 1024) {
-        onImportSvg('');
-        e.target.value = '';
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          onImportSvg(reader.result);
-        }
-      };
-      reader.readAsText(file);
-      e.target.value = '';
-    }
-  };
-
   const toggleMenu = (name: string) => {
     setActiveMenu(prev => (prev === name ? null : name));
   };
@@ -498,30 +222,6 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
       style={{ backgroundColor: surfaceColor || 'var(--camaleon-surface)' }}
       className="h-12 border-b border-neutral-800 bg-neutral-950 text-neutral-200 px-3 flex items-center justify-between select-none z-[100] shrink-0 relative transition-colors duration-200"
     >
-      {/* Hidden file inputs */}
-      <input
-        ref={projectFileInputRef}
-        type="file"
-        accept=".cami,.camaleon,.psd,application/zip,image/vnd.adobe.photoshop"
-        onChange={handleProjectFileChange}
-        className="hidden"
-      />
-      <input
-        ref={imageInputRef}
-        type="file"
-        multiple
-        accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.svg"
-        onChange={handleImageFileChange}
-        className="hidden"
-      />
-      <input
-        ref={svgInputRef}
-        type="file"
-        accept=".svg,image/svg+xml"
-        onChange={handleSvgFileChange}
-        className="hidden"
-      />
-
       {/* Left: Branding & App Menus */}
       <div className="flex items-center gap-3">
         <div className="flex items-center pr-1">
@@ -547,291 +247,31 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
 
         {/* Menu Tabs: Archivo, Edición, Filtros, Ventana, Configuración */}
         <nav className="flex items-center gap-0.5 text-xs">
-          {/* 1. Archivo */}
-          <div ref={fileMenuRef} className="relative">
-            <button
-              onClick={() => toggleMenu('archivo')}
-              aria-expanded={activeMenu === 'archivo'}
-              aria-haspopup="menu"
-              className={`px-2.5 py-1 rounded hover:bg-neutral-800 transition flex items-center gap-1 ${
-                activeMenu === 'archivo' ? 'bg-neutral-800 text-white font-medium' : 'text-neutral-300'
-              }`}
-            >
-              <span>Archivo</span>
-              <ChevronDown className="w-3 h-3 opacity-60" />
-            </button>
-
-            {activeMenu === 'archivo' && (
-              <div className="absolute left-0 top-full mt-1 w-60 bg-neutral-900 border border-neutral-700/80 rounded-lg shadow-2xl py-1 z-[110] animate-in fade-in-50 duration-100 text-neutral-200">
-                <button
-                  onClick={() => {
-                    closeMenu();
-                    onNewDocument();
-                  }}
-                  className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 text-left"
-                >
-                  <span className="flex items-center gap-2">
-                    <FilePlus2 className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-                    <span>Nuevo archivo...</span>
-                  </span>
-                  <span className="text-[11px] text-neutral-500 font-mono">Ctrl+N</span>
-                </button>
-
-                <button
-                  onClick={openProjectPicker}
-                  className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 text-left"
-                >
-                  <span className="flex items-center gap-2">
-                    <FolderOpen className="w-3.5 h-3.5 text-blue-400" />
-                    <span>Abrir proyecto / PSD...</span>
-                  </span>
-                  <span className="text-[11px] text-neutral-500 font-mono">Ctrl+O</span>
-                </button>
-
-                <FileSubmenu
-                  id="recent-projects"
-                  active={archivoSubmenu}
-                  setActive={setArchivoSubmenu}
-                  icon={<Clock className="w-3.5 h-3.5 text-amber-400" />}
-                  label="Archivos recientes"
-                  count={recentProjects.length}
-                >
-                  <div className="px-3 py-1 flex items-center justify-between">
-                    <span className="text-[11px] uppercase font-semibold text-neutral-500">
-                      Archivos recientes
-                    </span>
-                    {recentProjects.length > 0 && onClearRecentProjects && (
-                      <button
-                        type="button"
-                        onClick={onClearRecentProjects}
-                        className="text-[11px] text-neutral-500 hover:text-neutral-300"
-                      >
-                        Limpiar
-                      </button>
-                    )}
-                  </div>
-
-                  {recentProjects.length === 0 ? (
-                    <div className="px-3 py-2 text-[11px] text-neutral-500 italic">
-                      Sin archivos recientes registrados aún.
-                    </div>
-                  ) : (
-                    recentProjects.map(item => {
-                      const draft = item.sessionId && onOpenRecoveryDraft
-                        ? recoveryDrafts.find(d => d.sessionId === item.sessionId)
-                        : undefined;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => {
-                            if (draft) {
-                              closeMenu();
-                              onOpenRecoveryDraft?.(draft.sessionId);
-                            } else {
-                              openProjectPicker();
-                            }
-                          }}
-                          className="w-full px-3 py-1.5 hover:bg-neutral-800 text-left flex items-center justify-between gap-2"
-                        >
-                          <div className="min-w-0">
-                            <div className="text-[11px] text-neutral-200 truncate">{item.name}</div>
-                            <div className="text-[11px] text-neutral-500">
-                              {item.width}×{item.height}px · {item.source.toUpperCase()}
-                            </div>
-                            <div className="text-[11px] text-neutral-300">
-                              {draft ? 'Restaurar borrador' : 'Volver a elegir archivo'}
-                            </div>
-                          </div>
-                          <span className="text-[11px] text-neutral-500 shrink-0">
-                            {new Date(item.updatedAt).toLocaleDateString()}
-                          </span>
-                        </button>
-                      );
-                    })
-                  )}
-                </FileSubmenu>
-
-                <FileSubmenu
-                  id="recovery-files"
-                  active={archivoSubmenu}
-                  setActive={setArchivoSubmenu}
-                  icon={<RotateCcw className="w-3.5 h-3.5 text-emerald-400" />}
-                  label="Recuperar archivos"
-                  count={recoveryDrafts.length}
-                >
-                  <div className="px-3 py-1 text-[11px] uppercase font-semibold text-emerald-400">
-                    Borradores auto-guardados ({recoveryDrafts.length})
-                  </div>
-
-                  {recoveryDrafts.length === 0 ? (
-                    <div className="px-3 py-2 text-[11px] text-neutral-500 italic">
-                      Sin archivos para recuperar disponibles.
-                    </div>
-                  ) : (
-                    recoveryDrafts.map(draft => (
-                      <div
-                        key={draft.sessionId}
-                        className="flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 gap-2"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => {
-                            closeMenu();
-                            onOpenRecoveryDraft?.(draft.sessionId);
-                          }}
-                          className="flex-1 text-left min-w-0"
-                        >
-                          <div className="text-[11px] font-medium text-neutral-100 truncate">
-                            {draft.documentName}
-                          </div>
-                          <div className="text-[11px] text-neutral-400">
-                            {draft.width}×{draft.height}px ·{' '}
-                            {new Date(draft.updatedAt).toLocaleTimeString([], {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </div>
-                        </button>
-                        {onDiscardDraft && (
-                          <button
-                            type="button"
-                            aria-label={`Descartar borrador ${draft.documentName}`}
-                            title="Descartar borrador"
-                            onClick={e => {
-                              e.stopPropagation();
-                              onDiscardDraft(draft.sessionId);
-                            }}
-                            className="p-1 text-neutral-500 hover:text-red-400 rounded"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        )}
-                      </div>
-                    ))
-                  )}
-                </FileSubmenu>
-
-                <div className="my-1 border-t border-neutral-800" />
-
-                <button
-                  onClick={() => {
-                    closeMenu();
-                    onSaveProject();
-                  }}
-                  title={
-                    linkedFileName
-                      ? `Sobrescribir directamente en disco: ${linkedFileName}`
-                      : 'Guardar proyecto (.cami)'
-                  }
-                  className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 text-left"
-                >
-                  <span className="flex items-center gap-2 min-w-0">
-                    <Save className="w-3.5 h-3.5 text-teal-400 shrink-0" />
-                    <span className="truncate">
-                      {linkedFileName ? 'Guardar (en disco)' : 'Guardar'}
-                    </span>
-                  </span>
-                  <span className="text-[11px] text-neutral-500 font-mono shrink-0">{formatCtrl(sc.save)}</span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    closeMenu();
-                    onSaveProjectAs();
-                  }}
-                  className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 text-left"
-                >
-                  <span className="flex items-center gap-2 pl-5">
-                    <span>Guardar como...</span>
-                  </span>
-                  <span className="text-[11px] text-neutral-500 font-mono">Ctrl+Shift+S</span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    closeMenu();
-                    onSaveProjectCopy();
-                  }}
-                  className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 text-left"
-                >
-                  <span className="flex items-center gap-2 pl-5">
-                    <span>Guardar una copia</span>
-                  </span>
-                </button>
-
-                <div className="my-1 border-t border-neutral-800" />
-
-                <button
-                  onClick={() => {
-                    closeMenu();
-                    imageInputRef.current?.click();
-                  }}
-                  className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-neutral-800 text-left"
-                >
-                  <ImagePlus className="w-3.5 h-3.5 text-indigo-400" />
-                  <span>Importar imagen como capa...</span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    closeMenu();
-                    svgInputRef.current?.click();
-                  }}
-                  className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-neutral-800 text-left"
-                >
-                  <FileCode className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Importar SVG vectorial...</span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    closeMenu();
-                    onOpenFontsModal?.();
-                  }}
-                  className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-neutral-800 text-left"
-                >
-                  <Type className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-                  <span>Instalar fuentes personalizadas...</span>
-                </button>
-
-                <div className="my-1 border-t border-neutral-800" />
-
-                <button
-                  onClick={() => {
-                    closeMenu();
-                    onOpenExportModal();
-                  }}
-                  className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-[var(--camaleon-accent)]/20 text-[var(--camaleon-accent)] font-medium text-left"
-                >
-                  <span className="flex items-center gap-2">
-                    <Download className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-                    <span>Exportar como...</span>
-                  </span>
-                  <span className="text-[11px] font-mono text-[var(--camaleon-accent)]">PNG/PDF/PSD</span>
-                </button>
-
-                {onOpenPbrBatchExport && (
-                  <button
-                    type="button"
-                    data-testid="menu-archivo-pbr-pack"
-                    onClick={() => {
-                      closeMenu();
-                      onOpenPbrBatchExport();
-                    }}
-                    className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 text-neutral-200 text-left"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Layers className="w-3.5 h-3.5 text-sky-400" />
-                      <span>Exportar Pack PBR 3D...</span>
-                    </span>
-                    <span className="text-[11px] font-mono text-sky-300">8/16b ZIP</span>
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-
+          <FileMenu
+            activeMenu={activeMenu}
+            fileMenuRef={fileMenuRef}
+            toggleMenu={toggleMenu}
+            closeMenu={closeMenu}
+            saveShortcut={formatCtrl(sc.save)}
+            onNewDocument={onNewDocument}
+            onOpenProjectFile={onOpenProjectFile}
+            onOpenProjectPicker={onOpenProjectPicker}
+            linkedFileName={linkedFileName}
+            onSaveProject={onSaveProject}
+            onSaveProjectAs={onSaveProjectAs}
+            onSaveProjectCopy={onSaveProjectCopy}
+            onImportImage={onImportImage}
+            onImportFiles={onImportFiles}
+            onImportSvg={onImportSvg}
+            onOpenExportModal={onOpenExportModal}
+            onOpenPbrBatchExport={onOpenPbrBatchExport}
+            onOpenFontsModal={onOpenFontsModal}
+            recentProjects={recentProjects}
+            recoveryDrafts={recoveryDrafts}
+            onOpenRecoveryDraft={onOpenRecoveryDraft}
+            onDiscardDraft={onDiscardDraft}
+            onClearRecentProjects={onClearRecentProjects}
+          />
           {/* 2. Edición */}
           <div className="relative">
             <button
@@ -1046,64 +486,39 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
 
             {activeMenu === 'imagen' && (
               <div className="absolute left-0 top-full mt-1 w-60 bg-neutral-900 border border-neutral-700/80 rounded-lg shadow-2xl py-1 z-[110] text-neutral-200 text-xs">
-                {/* Ajustes > submenu */}
-                <div
-                  className="relative"
-                  onMouseEnter={() => {
-                    setIsImageAdjSubmenuOpen(true);
-                    setIsImageRotSubmenuOpen(false);
-                    setIsImageColorSubmenuOpen(false);
-                  }}
-                  onMouseLeave={() => setIsImageAdjSubmenuOpen(false)}
+                <Submenu
+                  id="imagen-ajustes"
+                  panelId="menu-imagen-ajustes-submenu"
+                  panelSize="w-60"
+                  active={imageSubmenu}
+                  setActive={setImageSubmenu}
+                  label="Ajustes"
+                  icon={<Sliders className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />}
                 >
-                  <button
-                    type="button"
-                    data-testid="menu-imagen-ajustes-btn"
-                    onClick={() => {
-                      setIsImageAdjSubmenuOpen(prev => !prev);
-                      setIsImageRotSubmenuOpen(false);
-                      setIsImageColorSubmenuOpen(false);
-                    }}
-                    className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 text-left"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Sliders className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-                      <span>Ajustes</span>
-                    </span>
-                    <ChevronRight className="w-3.5 h-3.5 text-neutral-400" />
-                  </button>
-
-                  {isImageAdjSubmenuOpen && (
-                    <div
-                      data-testid="menu-imagen-ajustes-submenu"
-                      className="absolute left-full top-0 ml-0.5 w-60 bg-neutral-900 border border-neutral-700/90 rounded-lg shadow-2xl py-1 z-[120] text-neutral-200"
-                    >
-                      {PIXEL_ADJUSTMENT_TYPES.map((adjType, idx) => (
-                        <React.Fragment key={adjType}>
-                          {(idx === 3 || idx === 7) && (
-                            <div className="my-1 border-t border-neutral-800" />
-                          )}
-                          <button
-                            type="button"
-                            data-testid={`menu-imagen-adj-${adjType}`}
-                            onClick={() => {
-                              closeMenu();
-                              onApplyImageAdjustment?.(adjType);
-                            }}
-                            className="w-full flex items-center gap-2.5 px-3 py-1.5 hover:bg-[var(--camaleon-accent)]/15 hover:text-white text-left transition"
-                          >
-                            <AdjustmentIcon type={adjType} className="w-3.5 h-3.5 shrink-0" />
-                            <span>
-                              {adjType === 'invert'
-                                ? getAdjustmentTypeName(adjType)
-                                : `${getAdjustmentTypeName(adjType)}...`}
-                            </span>
-                          </button>
-                        </React.Fragment>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                  {PIXEL_ADJUSTMENT_TYPES.map((adjType, idx) => (
+                    <React.Fragment key={adjType}>
+                      {(idx === 3 || idx === 7) && (
+                        <div className="my-1 border-t border-neutral-800" />
+                      )}
+                      <button
+                        type="button"
+                        data-testid={`menu-imagen-adj-${adjType}`}
+                        onClick={() => {
+                          closeMenu();
+                          onApplyImageAdjustment?.(adjType);
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-1.5 hover:bg-[var(--camaleon-accent)]/15 hover:text-white text-left transition"
+                      >
+                        <AdjustmentIcon type={adjType} className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          {adjType === 'invert'
+                            ? getAdjustmentTypeName(adjType)
+                            : `${getAdjustmentTypeName(adjType)}...`}
+                        </span>
+                      </button>
+                    </React.Fragment>
+                  ))}
+                </Submenu>
 
                 <div className="my-1 border-t border-neutral-800" />
 
@@ -1139,218 +554,168 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
 
                 <div className="my-1 border-t border-neutral-800" />
 
-                {/* Perfil de color > submenu */}
-                <div
-                  className="relative"
-                  onMouseEnter={() => {
-                    setIsImageColorSubmenuOpen(true);
-                    setIsImageAdjSubmenuOpen(false);
-                    setIsImageRotSubmenuOpen(false);
-                  }}
-                  onMouseLeave={() => setIsImageColorSubmenuOpen(false)}
-                >
-                  <button
-                    type="button"
-                    data-testid="menu-imagen-colorspace-btn"
-                    onClick={() => {
-                      setIsImageColorSubmenuOpen(prev => !prev);
-                      setIsImageAdjSubmenuOpen(false);
-                      setIsImageRotSubmenuOpen(false);
-                    }}
-                    className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 text-left"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Palette className="w-3.5 h-3.5 text-pink-400" />
-                      <span>Perfil de color</span>
-                    </span>
-                    <span className="flex items-center gap-1 text-[11px] text-neutral-400">
+                <Submenu
+                  id="imagen-colorspace"
+                  panelId="menu-imagen-colorspace-submenu"
+                  panelSize="w-64"
+                  active={imageSubmenu}
+                  setActive={setImageSubmenu}
+                  label="Perfil de color"
+                  icon={<Palette className="w-3.5 h-3.5 text-pink-400" />}
+                  detail={
                       <span className="font-mono">
                         {getProfileShortLabel(
                           document.workingProfile || document.colorSpace,
                           document.workingProfileName
                         )}
                       </span>
-                      <ChevronRight className="w-3.5 h-3.5 text-neutral-400" />
-                    </span>
-                  </button>
-
-                  {isImageColorSubmenuOpen && (
-                    <div
-                      data-testid="menu-imagen-colorspace-submenu"
-                      className="absolute left-full top-0 ml-0.5 w-64 bg-neutral-900 border border-neutral-700/90 rounded-lg shadow-2xl py-1 z-[120] text-neutral-200"
-                    >
-                      <button
-                        type="button"
-                        data-testid="menu-imagen-colorspace-srgb"
-                        onClick={() => {
-                          closeMenu();
-                          onChangeDocumentColorSpace?.('srgb');
-                        }}
-                        className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 text-left"
-                      >
-                        <div>
-                          <div className="font-medium">sRGB IEC61966-2.1</div>
-                          <div className="text-[11px] text-neutral-400">
-                            Estándar web y dispositivos comunes
-                          </div>
-                        </div>
-                        {(document.workingProfile || document.colorSpace) === 'srgb' && (
-                          <Check className="w-3.5 h-3.5 text-[var(--camaleon-accent)] shrink-0" />
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        data-testid="menu-imagen-colorspace-p3"
-                        onClick={() => {
-                          closeMenu();
-                          onChangeDocumentColorSpace?.('display-p3');
-                        }}
-                        className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 text-left"
-                      >
-                        <div>
-                          <div className="font-medium">Display P3</div>
-                          <div className="text-[11px] text-neutral-400">
-                            Amplia gama cromática (Apple / HDR)
-                          </div>
-                        </div>
-                        {(document.workingProfile || document.colorSpace) === 'display-p3' && (
-                          <Check className="w-3.5 h-3.5 text-[var(--camaleon-accent)] shrink-0" />
-                        )}
-                      </button>
-
-                      <div className="my-1 border-t border-neutral-800" />
-
-                      <button
-                        type="button"
-                        data-testid="menu-imagen-assign-profile"
-                        onClick={() => {
-                          closeMenu();
-                          onOpenAssignProfile?.();
-                        }}
-                        className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-neutral-800 text-left"
-                      >
-                        <Tag className="w-3.5 h-3.5 text-neutral-400" />
-                        <span>Asignar perfil...</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        data-testid="menu-imagen-convert-profile"
-                        onClick={() => {
-                          closeMenu();
-                          onOpenConvertProfile?.();
-                        }}
-                        className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-neutral-800 text-left"
-                      >
-                        <ArrowRightLeft className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-                        <span>Convertir a perfil...</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {/* Rotación de imagen > submenu */}
-                <div
-                  className="relative"
-                  onMouseEnter={() => {
-                    setIsImageRotSubmenuOpen(true);
-                    setIsImageAdjSubmenuOpen(false);
-                    setIsImageColorSubmenuOpen(false);
-                  }}
-                  onMouseLeave={() => setIsImageRotSubmenuOpen(false)}
+                  }
                 >
                   <button
                     type="button"
-                    data-testid="menu-imagen-rotacion-btn"
+                    data-testid="menu-imagen-colorspace-srgb"
                     onClick={() => {
-                      setIsImageRotSubmenuOpen(prev => !prev);
-                      setIsImageAdjSubmenuOpen(false);
-                      setIsImageColorSubmenuOpen(false);
+                      closeMenu();
+                      onChangeDocumentColorSpace?.('srgb');
                     }}
                     className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 text-left"
                   >
-                    <span className="flex items-center gap-2">
-                      <RotateCw className="w-3.5 h-3.5 text-amber-400" />
-                      <span>Rotación de imagen</span>
-                    </span>
-                    <ChevronRight className="w-3.5 h-3.5 text-neutral-400" />
+                    <div>
+                      <div className="font-medium">sRGB IEC61966-2.1</div>
+                      <div className="text-[11px] text-neutral-400">
+                        Estándar web y dispositivos comunes
+                      </div>
+                    </div>
+                    {(document.workingProfile || document.colorSpace) === 'srgb' && (
+                      <Check className="w-3.5 h-3.5 text-[var(--camaleon-accent)] shrink-0" />
+                    )}
                   </button>
 
-                  {isImageRotSubmenuOpen && (
-                    <div
-                      data-testid="menu-imagen-rotacion-submenu"
-                      className="absolute left-full top-0 ml-0.5 w-60 bg-neutral-900 border border-neutral-700/90 rounded-lg shadow-2xl py-1 z-[120] text-neutral-200"
-                    >
-                      <button
-                        type="button"
-                        data-testid="menu-imagen-rot-cw90"
-                        onClick={() => {
-                          closeMenu();
-                          void onRotateDocument?.('cw90');
-                        }}
-                        className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-neutral-800 text-left"
-                      >
-                        <RotateCw className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-                        <span>90° horario</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        data-testid="menu-imagen-rot-ccw90"
-                        onClick={() => {
-                          closeMenu();
-                          void onRotateDocument?.('ccw90');
-                        }}
-                        className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-neutral-800 text-left"
-                      >
-                        <RotateCcw className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-                        <span>90° antihorario</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        data-testid="menu-imagen-rot-180"
-                        onClick={() => {
-                          closeMenu();
-                          void onRotateDocument?.('180');
-                        }}
-                        className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-neutral-800 text-left"
-                      >
-                        <RotateCw className="w-3.5 h-3.5 text-neutral-400" />
-                        <span>180°</span>
-                      </button>
-
-                      <div className="my-1 border-t border-neutral-800" />
-
-                      <button
-                        type="button"
-                        data-testid="menu-imagen-rot-fliph"
-                        onClick={() => {
-                          closeMenu();
-                          void onRotateDocument?.('flip-h');
-                        }}
-                        className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-neutral-800 text-left"
-                      >
-                        <FlipHorizontal className="w-3.5 h-3.5 text-neutral-400" />
-                        <span>Voltear lienzo horizontalmente</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        data-testid="menu-imagen-rot-flipv"
-                        onClick={() => {
-                          closeMenu();
-                          void onRotateDocument?.('flip-v');
-                        }}
-                        className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-neutral-800 text-left"
-                      >
-                        <FlipVertical className="w-3.5 h-3.5 text-neutral-400" />
-                        <span>Voltear lienzo verticalmente</span>
-                      </button>
+                  <button
+                    type="button"
+                    data-testid="menu-imagen-colorspace-p3"
+                    onClick={() => {
+                      closeMenu();
+                      onChangeDocumentColorSpace?.('display-p3');
+                    }}
+                    className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 text-left"
+                  >
+                    <div>
+                      <div className="font-medium">Display P3</div>
+                      <div className="text-[11px] text-neutral-400">
+                        Amplia gama cromática (Apple / HDR)
+                      </div>
                     </div>
-                  )}
-                </div>
+                    {(document.workingProfile || document.colorSpace) === 'display-p3' && (
+                      <Check className="w-3.5 h-3.5 text-[var(--camaleon-accent)] shrink-0" />
+                    )}
+                  </button>
+
+                  <div className="my-1 border-t border-neutral-800" />
+
+                  <button
+                    type="button"
+                    data-testid="menu-imagen-assign-profile"
+                    onClick={() => {
+                      closeMenu();
+                      onOpenAssignProfile?.();
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-neutral-800 text-left"
+                  >
+                    <Tag className="w-3.5 h-3.5 text-neutral-400" />
+                    <span>Asignar perfil...</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="menu-imagen-convert-profile"
+                    onClick={() => {
+                      closeMenu();
+                      onOpenConvertProfile?.();
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-neutral-800 text-left"
+                  >
+                    <ArrowRightLeft className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
+                    <span>Convertir a perfil...</span>
+                  </button>
+                </Submenu>
+
+                <Submenu
+                  id="imagen-rotacion"
+                  panelId="menu-imagen-rotacion-submenu"
+                  panelSize="w-60"
+                  active={imageSubmenu}
+                  setActive={setImageSubmenu}
+                  label="Rotación de imagen"
+                  icon={<RotateCw className="w-3.5 h-3.5 text-amber-400" />}
+                >
+                  <button
+                    type="button"
+                    data-testid="menu-imagen-rot-cw90"
+                    onClick={() => {
+                      closeMenu();
+                      void onRotateDocument?.('cw90');
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-neutral-800 text-left"
+                  >
+                    <RotateCw className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
+                    <span>90° horario</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="menu-imagen-rot-ccw90"
+                    onClick={() => {
+                      closeMenu();
+                      void onRotateDocument?.('ccw90');
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-neutral-800 text-left"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
+                    <span>90° antihorario</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="menu-imagen-rot-180"
+                    onClick={() => {
+                      closeMenu();
+                      void onRotateDocument?.('180');
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-neutral-800 text-left"
+                  >
+                    <RotateCw className="w-3.5 h-3.5 text-neutral-400" />
+                    <span>180°</span>
+                  </button>
+
+                  <div className="my-1 border-t border-neutral-800" />
+
+                  <button
+                    type="button"
+                    data-testid="menu-imagen-rot-fliph"
+                    onClick={() => {
+                      closeMenu();
+                      void onRotateDocument?.('flip-h');
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-neutral-800 text-left"
+                  >
+                    <FlipHorizontal className="w-3.5 h-3.5 text-neutral-400" />
+                    <span>Voltear lienzo horizontalmente</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="menu-imagen-rot-flipv"
+                    onClick={() => {
+                      closeMenu();
+                      void onRotateDocument?.('flip-v');
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-neutral-800 text-left"
+                  >
+                    <FlipVertical className="w-3.5 h-3.5 text-neutral-400" />
+                    <span>Voltear lienzo verticalmente</span>
+                  </button>
+                </Submenu>
               </div>
             )}
           </div>

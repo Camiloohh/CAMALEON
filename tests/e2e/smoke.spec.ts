@@ -328,3 +328,40 @@ test('cambiar de pestaña mientras se elige un destino no guarda el otro documen
   await expect(page.locator('[data-active-modal="none"]')).toBeVisible();
   await expect(page.getByTestId('document-tabs-bar')).not.toContainText('Incorrecto');
 });
+
+test('las opciones siguen la herramienta activa y cierran el editor de degradado', async ({ editor: page }) => {
+  const gradient = page.getByTestId('gradient-editor-popover');
+  await page.keyboard.press('n');
+  await page.getByTestId('gradient-options-swatch').click();
+  await expect(gradient).toBeVisible();
+  await page.keyboard.press('t');
+  await expect(page.getByTestId('text-tracking-input')).toBeVisible();
+  await expect(gradient).toHaveCount(0);
+  await page.keyboard.press('c');
+  await expect(page.getByTestId('crop-snap-toggle')).toBeVisible();
+  await expect(page.getByTestId('text-tracking-input')).toHaveCount(0);
+  await page.keyboard.press('b');
+  await expect(page.getByTestId('hardness-preview-icon')).toBeVisible();
+  await page.keyboard.press('n');
+  await expect(page.getByTestId('gradient-options-bar')).toBeVisible();
+  await expect(gradient).toHaveCount(0);
+});
+
+test('Imagen mantiene un solo submenú y devuelve el foco al salir', async ({ editor: page }) => {
+  await page.getByTestId('menu-imagen-btn').click();
+  const adjustments = page.getByTestId('menu-imagen-ajustes-btn');
+  await adjustments.hover();
+  await adjustments.click();
+  await expect(page.getByTestId('menu-imagen-ajustes-submenu')).toBeVisible();
+  const profile = page.getByTestId('menu-imagen-colorspace-btn');
+  await profile.hover();
+  await expect(page.getByTestId('menu-imagen-ajustes-submenu')).toHaveCount(0);
+  await expect(page.getByTestId('menu-imagen-colorspace-submenu')).toBeVisible();
+  const rotation = page.getByTestId('menu-imagen-rotacion-btn');
+  await rotation.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByTestId('menu-imagen-rot-cw90')).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(rotation).toBeFocused();
+  await expect(page.getByTestId('menu-imagen-rotacion-submenu')).toHaveCount(0);
+});
