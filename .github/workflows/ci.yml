@@ -47,10 +47,11 @@ jobs:
         run: bunx playwright install chromium --with-deps
 
       - name: E2E smoke tests
+        id: e2e
         run: bun run test:e2e
 
       - name: Upload failed Playwright traces
-        if: failure()
+        if: failure() && steps.e2e.outcome == 'failure'
         uses: actions/upload-artifact@v4
         with:
           name: playwright-traces-${{ github.run_attempt }}

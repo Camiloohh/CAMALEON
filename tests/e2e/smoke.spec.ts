@@ -3,7 +3,7 @@ import { expect, test as base, type Page } from '@playwright/test';
 import JSZip from 'jszip';
 
 const test = base.extend<{ editor: Page }>({
-  editor: async ({ page }, use) => {
+  editor: async ({ page }, runTest) => {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => {
@@ -13,7 +13,7 @@ const test = base.extend<{ editor: Page }>({
     });
     await page.goto('/');
     await expect(page.getByTestId('canvas-artboard')).toBeVisible();
-    await use(page);
+    await runTest(page);
     expect(errors).toEqual([]);
   },
 });
