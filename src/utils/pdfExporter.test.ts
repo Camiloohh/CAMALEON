@@ -166,7 +166,7 @@ const group: Layer = {
   opacity: 1, blendMode: 'normal', x: 0, y: 0,
 };
 const inner: Layer = { ...group, id: 'inner', parentId: group.id };
-function textLayer(id: string, parentId?: string): Layer {
+function makeTextLayer(id: string, parentId?: string): Layer {
   return {
     ...group, id, parentId, type: 'text', objects: [{
       id: id + '_object', type: 'text', text: id, x: 10, y: 20, width: 200, height: 40,
@@ -176,11 +176,11 @@ function textLayer(id: string, parentId?: string): Layer {
 }
 
 test('hybrid PDF text streams exclude hidden or transparent ancestors and hidden clipping bases', async () => {
-  const content = textLayer('HIDDEN', inner.id);
+  const content = makeTextLayer('HIDDEN', inner.id);
   for (const root of [{ ...group, visible: false }, { ...group, opacity: 0 }]) {
     const result = await exportCamaleonToPdfBlob(sampleDoc, [
-      root, inner, content, { ...textLayer('BASE'), visible: false },
-      { ...textLayer('CLIPPED'), clippingMask: true }, textLayer('VISIBLE'),
+      root, inner, content, { ...makeTextLayer('BASE'), visible: false },
+      { ...makeTextLayer('CLIPPED'), clippingMask: true }, makeTextLayer('VISIBLE'),
     ], new SurfaceStore());
     const decoded = decodePdfStreams(new Uint8Array(await result.blob.arrayBuffer()));
     assert.match(decoded, /VISIBLE/);
@@ -191,7 +191,7 @@ test('hybrid PDF text streams exclude hidden or transparent ancestors and hidden
 });
 
 test('hybrid PDF preserves simple nested vectors and roots detached raster leaves', () => {
-  const leaf = textLayer('nested', inner.id);
+  const leaf = makeTextLayer('nested', inner.id);
   const bitmap: Layer = { ...group, type: 'raster', id: 'bitmap', parentId: inner.id };
   const batches = planHybridPdf([group, inner, leaf, bitmap], true);
   assert.deepEqual(batches, [
@@ -202,9 +202,9 @@ test('hybrid PDF preserves simple nested vectors and roots detached raster leave
 });
 
 test('hybrid PDF keeps groups, masks, clipping and underlying blend inputs in the compositor', () => {
-  const title = textLayer('top');
-  const leaf = textLayer('inside', inner.id);
-  const base = textLayer('bottom');
+  const title = makeTextLayer('top');
+  const leaf = makeTextLayer('inside', inner.id);
+  const base = makeTextLayer('bottom');
   const mask = {
     id: 'mask', enabled: true, linked: true, imageDataUrl: '', density: 100,
     feather: 0, x: 0, y: 0, width: 600, height: 900,
