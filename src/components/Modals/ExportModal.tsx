@@ -24,7 +24,7 @@ import type {
 import {
   computePdfPrintPageLayout,
   type PdfExportMode,
-} from '../../utils/pdfExporter';
+} from '../../utils/pdfLayout';
 import { renderDocumentToCanvasSmart } from '../../engine/gpuExporter';
 import { resolveFilterParams } from '../../plugins/manifest';
 import type {

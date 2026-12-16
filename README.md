@@ -63,7 +63,7 @@ La aplicación se sirve en `http://localhost:3000` (con cabeceras `Cross-Origin-
 | `bun run build` | Compila el bundle de producción en `dist/` con separación automática de chunks. |
 | `bun run preview` | Previsualiza el build de producción generado. |
 | `bun run typecheck` | Ejecuta `tsc --noEmit` con modo estricto (`strict: true`). |
-| `bun run lint` | Ejecuta `tsc --noEmit` seguido de `oxlint .` (0 errores y 0 avisos). |
+| `bun run lint` | Ejecuta `oxlint .`. La comprobación de tipos se ejecuta por separado con `bun run typecheck`. |
 | `bun run test` | Descubre y ejecuta todos los archivos `*.test.ts` bajo `src/`. |
 | `bun run test:e2e` | Ejecuta la suite E2E de navegador con `@playwright/test`. |
 | `bun run plugin:validate -- <ruta>` | Valida un directorio de plugin, `.js` o paquete `.cplug`/`.zip` contra SDK v2. |
