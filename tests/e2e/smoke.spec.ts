@@ -1,130 +1,220 @@
-import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { expect, test as base, type Page } from '@playwright/test';
+import JSZip from 'jszip';
 
-test.describe('Camaleon Studio E2E Smoke', () => {
-  test('boots cleanly, supports multi-document tabs, recent/recovery menu, tools, and export controls', async ({
-    page,
-  }) => {
-    const runtimeErrors: string[] = [];
-    page.on('pageerror', err => {
-      runtimeErrors.push(`pageerror: ${err.message}`);
-    });
-    page.on('console', msg => {
-      if (msg.type() === 'error') {
-        const text = msg.text();
-        if (
-          text.includes('Uncaught') ||
-          text.includes('TypeError') ||
-          text.includes('ReferenceError')
-        ) {
-          runtimeErrors.push(`console.error: ${text}`);
-        }
+const test = base.extend<{ editor: Page }>({
+  editor: async ({ page }, use) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => {
+      if (message.type() === 'error' && /Uncaught|TypeError|ReferenceError/.test(message.text())) {
+        errors.push(message.text());
       }
     });
-
     await page.goto('/');
+    await expect(page.getByTestId('canvas-artboard')).toBeVisible();
+    await use(page);
+    expect(errors).toEqual([]);
+  },
+});
 
-    // 1. Boot, canvas artboard, DocumentTabsBar, and PWA manifest link
-    const artboard = page.locator('[data-testid="canvas-artboard"]');
-    const tabsBar = page.locator('[data-testid="document-tabs-bar"]');
-    await expect(artboard).toBeVisible();
-    await expect(tabsBar).toBeVisible();
-    await expect(page.locator('[data-testid^="doc-tab-"]')).toHaveCount(1);
+const fileMenu = (page: Page) => page.getByRole('button', { name: 'Archivo', exact: true });
+const tabs = (page: Page) => page.getByTestId('document-tabs-bar').getByRole('tab');
+const submenus = ['recent-projects', 'recovery-files'] as const;
 
-    const manifestHref = await page
-      .locator('link[rel="manifest"]')
-      .first()
-      .getAttribute('href');
-    expect(manifestHref).toBeTruthy();
+async function openExport(page: Page) {
+  await fileMenu(page).click();
+  await page.getByRole('button', { name: /Exportar como\.\.\./i }).click();
+  await expect(page.getByTestId('export-submit-btn')).toBeVisible();
+}
 
-    // 2. Multi-Document Workspace Tabs: create 2nd tab, switch back, close 2nd tab
-    await page.locator('[data-testid="new-doc-tab-btn"]').click();
-    await expect(page.locator('[data-active-modal="new-doc"]')).toBeVisible();
+test('arranque con lienzo, pestaña inicial y manifiesto', async ({ editor: page }) => {
+  await expect(page.getByTestId('document-tabs-bar')).toBeVisible();
+  await expect(tabs(page)).toHaveCount(1);
+  await expect(page.locator('link[rel="manifest"]').first()).toHaveAttribute('href', /\S/);
+});
 
-    await page.getByRole('button', { name: /Crear Proyecto/i }).click();
-    const docTabs = page.locator('[data-testid^="doc-tab-"]');
-    await expect(docTabs).toHaveCount(2);
+test('pestañas independientes al crear, alternar y cerrar', async ({ editor: page }) => {
+  const documents = tabs(page);
+  const original = await documents.first().getAttribute('data-testid');
+  await page.getByTestId('new-doc-tab-btn').click();
+  await expect(page.locator('[data-active-modal="new-doc"]')).toBeVisible();
+  await page.getByRole('button', { name: /Crear Proyecto/i }).click();
+  await expect(documents).toHaveCount(2);
+  await expect(documents.last()).toHaveAttribute('data-active', 'true');
+  await documents.first().click();
+  await expect(documents.first()).toHaveAttribute('data-active', 'true');
+  await documents.last().getByTestId(/^close-doc-tab-/).click();
+  await expect(documents).toHaveCount(1);
+  await expect(documents).toHaveAttribute('data-testid', original!);
+});
 
-    const firstTabTestId = await docTabs.nth(0).getAttribute('data-testid');
-    const secondTabTestId = await docTabs.nth(1).getAttribute('data-testid');
-    expect(firstTabTestId).toBeTruthy();
-    expect(secondTabTestId).toBeTruthy();
+test('atajos de pincel y selección', async ({ editor: page }) => {
+  const chrome = page.locator('.camaleon-ui-chrome');
+  await page.keyboard.press('b');
+  await expect(chrome).toHaveAttribute('data-active-tool', 'brush');
+  await page.keyboard.press('v');
+  await expect(chrome).toHaveAttribute('data-active-tool', 'select');
+});
 
-    if (firstTabTestId) {
-      await page.locator(`[data-testid="${firstTabTestId}"]`).click();
-      await expect(
-        page.locator('[data-testid^="doc-tab-"][data-active="true"]')
-      ).toHaveAttribute('data-testid', firstTabTestId);
-    }
+test('mouse abre cada submenú y permite hacer clic y entrar al panel', async ({ editor: page }) => {
+  await fileMenu(page).click();
+  for (const id of submenus) {
+    const trigger = page.getByTestId(`menu-${id}-btn`);
+    const panel = page.getByTestId(`${id}-submenu`);
+    await trigger.hover();
+    await expect(panel).toBeVisible();
+    await trigger.click();
+    await expect(panel).toBeVisible();
+    await panel.hover({ position: { x: 5, y: 12 } });
+    await expect(panel).toBeVisible();
+    await fileMenu(page).hover();
+    await expect(panel).toBeHidden();
+  }
+  await page.getByTestId('menu-recent-projects-btn').click();
+  await page.mouse.click(800, 500);
+  await expect(fileMenu(page)).toHaveAttribute('aria-expanded', 'false');
+});
 
-    if (secondTabTestId) {
-      const tab2Id = secondTabTestId.replace('doc-tab-', '');
-      await page.locator(`[data-testid="close-doc-tab-${tab2Id}"]`).click();
-      await expect(docTabs).toHaveCount(1);
-    }
-
-    // 3. Tool switching + Archivo -> Recientes y borradores submenu
-    await page.keyboard.press('b');
-    await expect(page.locator('.camaleon-ui-chrome[data-active-tool="brush"]')).toBeVisible();
-    await page.keyboard.press('v');
-    await expect(page.locator('.camaleon-ui-chrome[data-active-tool="select"]')).toBeVisible();
-
-    await page.getByRole('button', { name: 'Archivo', exact: true }).click();
-    await page.locator('[data-testid="menu-recent-projects-btn"]').click();
-    await expect(page.locator('[data-testid="recent-projects-submenu"]')).toBeVisible();
-
-    // 4. Open ExportModal and validate scope, scale @2x, PDF CMYK/bleed, and PSD CMYK controls
-    await page.getByRole('button', { name: /Exportar como\.\.\./i }).click();
-    await expect(page.locator('[data-testid="export-submit-btn"]')).toBeVisible();
-    await expect(page.locator('[data-testid="export-scope-document"]')).toBeVisible();
-    await expect(page.locator('[data-testid="export-scope-active-layer"]')).toBeVisible();
-    await expect(page.locator('[data-testid="export-scale-2x"]')).toBeVisible();
-
-    await page.locator('[data-testid="export-format-pdf"]').click();
-    await expect(page.locator('[data-testid="pdf-mode-hybrid"]')).toBeVisible();
-    await expect(page.locator('[data-testid="pdf-crop-marks"]')).toBeVisible();
-    await expect(page.locator('[data-testid="pdf-cmyk-mode"]')).toBeVisible();
-    await expect(page.locator('[data-testid="pdf-bleed-3mm"]')).toBeVisible();
-
-    await page.locator('[data-testid="export-format-psd"]').click();
-    await expect(page.locator('[data-testid="psd-mode-cmyk"]')).toBeVisible();
-
+test('teclado abre, cierra y devuelve el foco en Archivo', async ({ editor: page }) => {
+  await fileMenu(page).press('Enter');
+  for (const id of submenus) {
+    const trigger = page.getByTestId(`menu-${id}-btn`);
+    const panel = page.getByTestId(`${id}-submenu`);
+    await trigger.press('Enter');
+    await expect(panel).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.locator('[data-active-modal="none"]')).toBeVisible();
+    await expect(panel).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await trigger.press('ArrowRight');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('ArrowLeft');
+    await expect(panel).toBeHidden();
+  }
+  await page.keyboard.press('Escape');
+  await expect(fileMenu(page)).toHaveAttribute('aria-expanded', 'false');
+});
 
-    // 5. UX & Accessibility checks: lang="es", unlocked browser zoom outside canvas, accessible modals & UI scale
-    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
-    const viewportContent = await page.locator('meta[name="viewport"]').getAttribute('content');
-    expect(viewportContent).toBeTruthy();
-    expect(viewportContent).not.toContain('user-scalable=no');
-    expect(viewportContent).not.toContain('maximum-scale=1');
+test.describe('pantalla táctil', () => {
+  test.use({ hasTouch: true });
 
-    const canvasWorkspaceTouchAction = await page
-      .locator('[data-testid="canvas-artboard"]')
-      .evaluate(el => {
-        let cur: HTMLElement | null = el as HTMLElement;
-        while (cur) {
-          if (getComputedStyle(cur).touchAction === 'none') return 'none';
-          cur = cur.parentElement;
-        }
-        return 'other';
-      });
-    expect(canvasWorkspaceTouchAction).toBe('none');
-
-    const settingsTrigger = page.getByRole('button', { name: 'Configuración', exact: true });
-    await settingsTrigger.click();
-    const dialog = page.locator('[role="dialog"][aria-modal="true"]');
-    await expect(dialog).toBeVisible();
-    await page.getByRole('button', { name: /Personalización/i }).click();
-    await page.locator('[data-testid="ui-scale-preset-120"]').click();
-    await expect(page.locator('[data-testid="ui-scale-value"]')).toHaveText('120%');
-    const uiScaleVar = await page.evaluate(() =>
-      getComputedStyle(document.documentElement).getPropertyValue('--camaleon-ui-scale').trim()
-    );
-    expect(uiScaleVar).toBe('1.2');
-    await page.keyboard.press('Escape');
-    await expect(page.locator('[data-active-modal="none"]')).toBeVisible();
-
-    // 6. Assert zero uncaught runtime console/page errors
-    expect(runtimeErrors).toEqual([]);
+  test('toque abre, cambia de submenú y cierra al tocar fuera', async ({ editor: page }) => {
+    await fileMenu(page).tap();
+    await page.getByTestId('menu-recent-projects-btn').tap();
+    await expect(page.getByTestId('recent-projects-submenu')).toBeVisible();
+    await page.getByTestId('menu-recovery-files-btn').tap();
+    await expect(page.getByTestId('recent-projects-submenu')).toBeHidden();
+    await expect(page.getByTestId('recovery-files-submenu')).toBeVisible();
+    await page.touchscreen.tap(800, 500);
+    await expect(fileMenu(page)).toHaveAttribute('aria-expanded', 'false');
   });
+});
+
+test('recientes restaura un borrador autoguardado sin reemplazar la edición', async ({ editor: page }) => {
+  await page.getByRole('button', { name: 'Duplicar capa', exact: true }).click();
+  await expect(tabs(page)).toHaveAttribute('data-has-unsaved', 'true');
+  await fileMenu(page).click();
+  await page.getByTestId('menu-recent-projects-btn').click();
+  const restore = page.getByRole('button', { name: /Restaurar borrador/ });
+  await expect(restore).toBeVisible({ timeout: 15_000 });
+  await restore.click();
+  await expect(tabs(page)).toHaveCount(2);
+  await expect(tabs(page).last()).toHaveAttribute('data-has-unsaved', 'true');
+});
+
+test('controles de exportación de documento, capa, PDF y PSD', async ({ editor: page }) => {
+  await openExport(page);
+  for (const id of ['export-scope-document', 'export-scope-active-layer', 'export-scale-2x']) {
+    await expect(page.getByTestId(id)).toBeVisible();
+  }
+  await page.getByTestId('export-format-pdf').click();
+  for (const id of ['pdf-mode-hybrid', 'pdf-crop-marks', 'pdf-cmyk-mode', 'pdf-bleed-3mm']) {
+    await expect(page.getByTestId(id)).toBeVisible();
+  }
+  await page.getByTestId('export-format-psd').click();
+  await expect(page.getByTestId('psd-mode-cmyk')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-active-modal="none"]')).toBeVisible();
+});
+
+test('el navegador decodifica el PNG descargado al doble de tamaño', async ({ editor: page }) => {
+  const size = await page.getByTestId('canvas-artboard').evaluate(el => [el.clientWidth, el.clientHeight]);
+  await openExport(page);
+  await page.getByTestId('export-format-png').click();
+  await page.getByTestId('export-scale-2x').click();
+  const pending = page.waitForEvent('download');
+  await page.getByTestId('export-submit-btn').click();
+  const download = await pending;
+  expect(download.suggestedFilename()).toMatch(/\.png$/i);
+  const png = await readFile(await download.path());
+  expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+  const decoded = await page.evaluate(async base64 => {
+    const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const dimensions = [bitmap.width, bitmap.height];
+    bitmap.close();
+    return dimensions;
+  }, png.toString('base64'));
+  expect(decoded).toEqual(size.map(n => n * 2));
+});
+
+test('descarga una copia .cami, lee su manifiesto y la reabre desde recientes', async ({ editor: page }) => {
+  await fileMenu(page).click();
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Guardar una copia' }).click();
+  const copy = await pending;
+  expect(copy.suggestedFilename()).toMatch(/_Copia\.cami$/);
+  const buffer = await readFile(await copy.path());
+  const archive = await JSZip.loadAsync(buffer, { checkCRC32: true });
+  const manifest = JSON.parse(await archive.file('manifest.json')!.async('text'));
+  expect(manifest.layers.length).toBeGreaterThan(0);
+  const file = { name: 'Prueba.cami', mimeType: 'application/zip', buffer };
+  await page.locator('input[accept^=".cami"]').setInputFiles(file);
+  await expect(tabs(page).first()).toContainText('Prueba');
+  // Exercise the standard file input fallback, including browsers without a native picker.
+  await page.evaluate(() => {
+    Object.defineProperty(window, 'showOpenFilePicker', { value: undefined });
+  });
+  await fileMenu(page).click();
+  await page.getByTestId('menu-recent-projects-btn').click();
+  const choose = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: /Prueba.*Volver a elegir archivo/ }).click();
+  await (await choose).setFiles({ ...file, name: 'Reabierto.cami' });
+  const active = tabs(page).filter({ hasText: 'Reabierto' });
+  await expect(active).toHaveAttribute('aria-selected', 'true');
+  await expect(active).toContainText(`${manifest.document.width}×${manifest.document.height}`);
+});
+
+test('accesibilidad, zoom y escala del diálogo de configuración', async ({ editor: page }) => {
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  const viewportContent = await page.locator('meta[name="viewport"]').getAttribute('content');
+  expect(viewportContent).toBeTruthy();
+  expect(viewportContent).not.toContain('user-scalable=no');
+  expect(viewportContent).not.toContain('maximum-scale=1');
+
+  const canvasWorkspaceTouchAction = await page
+    .locator('[data-testid="canvas-artboard"]')
+    .evaluate(el => {
+      let cur: HTMLElement | null = el as HTMLElement;
+      while (cur) {
+        if (getComputedStyle(cur).touchAction === 'none') return 'none';
+        cur = cur.parentElement;
+      }
+      return 'other';
+    });
+  expect(canvasWorkspaceTouchAction).toBe('none');
+
+  const settingsTrigger = page.getByRole('button', { name: 'Configuración', exact: true });
+  await settingsTrigger.click();
+  const dialog = page.locator('[role="dialog"][aria-modal="true"]');
+  await expect(dialog).toBeVisible();
+  await page.getByRole('button', { name: /Personalización/i }).click();
+  await page.locator('[data-testid="ui-scale-preset-120"]').click();
+  await expect(page.locator('[data-testid="ui-scale-value"]')).toHaveText('120%');
+  const uiScaleVar = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('--camaleon-ui-scale').trim()
+  );
+  expect(uiScaleVar).toBe('1.2');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-active-modal="none"]')).toBeVisible();
 });

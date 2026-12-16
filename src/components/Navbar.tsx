@@ -88,6 +88,88 @@ import type {
   RegisteredPluginPanelItem,
 } from '../plugins/types';
 
+type FileSubmenuId = 'recent-projects' | 'recovery-files';
+
+interface FileSubmenuProps {
+  id: FileSubmenuId;
+  active: FileSubmenuId | null;
+  setActive: React.Dispatch<React.SetStateAction<FileSubmenuId | null>>;
+  icon: React.ReactNode;
+  label: string;
+  count: number;
+  children: React.ReactNode;
+}
+
+function FileSubmenu({ id, active, setActive, icon, label, count, children }: FileSubmenuProps) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const expanded = active === id;
+  const open = () => setActive(id);
+  const close = () => setActive(current => (current === id ? null : current));
+
+  return (
+    <div
+      className="relative"
+      onPointerEnter={event => {
+        if (event.pointerType === 'mouse') open();
+      }}
+      onPointerLeave={event => {
+        // Touch releases the pointer on tap, before the synthetic click.
+        if (event.pointerType === 'mouse') close();
+      }}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) close();
+      }}
+      onKeyDown={event => {
+        if (expanded && (event.key === 'Escape' || event.key === 'ArrowLeft')) {
+          event.preventDefault();
+          event.stopPropagation();
+          close();
+          trigger.current?.focus();
+        } else if (event.key === 'ArrowRight' && event.target === trigger.current) {
+          event.preventDefault();
+          event.stopPropagation();
+          open();
+          requestAnimationFrame(() => panel.current?.querySelector('button')?.focus());
+        }
+      }}
+    >
+      <button
+        ref={trigger}
+        type="button"
+        data-testid={`menu-${id}-btn`}
+        aria-expanded={expanded}
+        aria-controls={expanded ? `${id}-submenu` : undefined}
+        onClick={open}
+        className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 text-left"
+      >
+        <span className="flex items-center gap-2">
+          {icon}
+          <span>{label}</span>
+        </span>
+        <span className="flex items-center gap-1 text-[11px] text-neutral-500">
+          {count > 0 && (
+            <span className={id === 'recovery-files' ? 'text-emerald-400 font-medium' : undefined}>
+              {count}
+            </span>
+          )}
+          <ChevronRight className="w-3 h-3" />
+        </span>
+      </button>
+      {expanded && (
+        <div
+          ref={panel}
+          id={`${id}-submenu`}
+          data-testid={`${id}-submenu`}
+          className="absolute left-full top-0 w-72 max-h-80 overflow-y-auto bg-neutral-900 border border-neutral-700/80 rounded-lg shadow-2xl py-1.5 z-[120] text-neutral-200"
+        >
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
 interface NavbarProps {
   document: DocumentSettings;
   onUpdateDocumentName: (name: string) => void;
@@ -302,7 +384,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
   const formatCtrl = (k: string) => `Ctrl+${k.toUpperCase()}`;
   const formatCtrlShift = (k: string) => `Ctrl+Shift+${k.toUpperCase()}`;
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
-  const [archivoSubmenu, setArchivoSubmenu] = useState<'none' | 'recent' | 'recovery'>('none');
+  const [archivoSubmenu, setArchivoSubmenu] = useState<FileSubmenuId | null>(null);
   const [isGridSubmenuOpen, setIsGridSubmenuOpen] = useState(false);
   const [isImageAdjSubmenuOpen, setIsImageAdjSubmenuOpen] = useState(false);
   const [isImageRotSubmenuOpen, setIsImageRotSubmenuOpen] = useState(false);
@@ -311,7 +393,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
 
   useEffect(() => {
     if (activeMenu !== 'archivo') {
-      setArchivoSubmenu('none');
+      setArchivoSubmenu(null);
     }
     if (activeMenu !== 'vista') {
       setIsGridSubmenuOpen(false);
@@ -331,11 +413,21 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
   const svgInputRef = useRef<HTMLInputElement>(null);
   const navRef = useRef<HTMLElement>(null);
 
+  const fileMenuRef = useRef<HTMLDivElement>(null);
+
+  const openProjectPicker = () => {
+    closeMenu();
+    const openInput = () => projectFileInputRef.current?.click();
+    if (onOpenProjectPicker) onOpenProjectPicker(openInput);
+    else openInput();
+  };
+
   // Close dropdown on click outside or Escape key
   useEffect(() => {
     if (!activeMenu) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (navRef.current && e.target instanceof Node && !navRef.current.contains(e.target)) {
+    const handleClickOutside = (e: PointerEvent) => {
+      const menu = activeMenu === 'archivo' ? fileMenuRef.current : navRef.current;
+      if (menu && e.target instanceof Node && !menu.contains(e.target)) {
         setActiveMenu(null);
       }
     };
@@ -344,10 +436,10 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
         setActiveMenu(null);
       }
     };
-    window.addEventListener('mousedown', handleClickOutside);
+    window.addEventListener('pointerdown', handleClickOutside, true);
     window.addEventListener('keydown', handleEscape);
     return () => {
-      window.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('pointerdown', handleClickOutside, true);
       window.removeEventListener('keydown', handleEscape);
     };
   }, [activeMenu]);
@@ -456,7 +548,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
         {/* Menu Tabs: Archivo, Edición, Filtros, Ventana, Configuración */}
         <nav className="flex items-center gap-0.5 text-xs">
           {/* 1. Archivo */}
-          <div className="relative">
+          <div ref={fileMenuRef} className="relative">
             <button
               onClick={() => toggleMenu('archivo')}
               aria-expanded={activeMenu === 'archivo'}
@@ -486,14 +578,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
                 </button>
 
                 <button
-                  onClick={() => {
-                    closeMenu();
-                    if (onOpenProjectPicker) {
-                      onOpenProjectPicker(() => projectFileInputRef.current?.click());
-                    } else {
-                      projectFileInputRef.current?.click();
-                    }
-                  }}
+                  onClick={openProjectPicker}
                   className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 text-left"
                 >
                   <span className="flex items-center gap-2">
@@ -503,165 +588,129 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
                   <span className="text-[11px] text-neutral-500 font-mono">Ctrl+O</span>
                 </button>
 
-                <div
-                  className="relative"
-                  onMouseEnter={() => setArchivoSubmenu('recent')}
-                  onMouseLeave={() => setArchivoSubmenu(prev => (prev === 'recent' ? 'none' : prev))}
+                <FileSubmenu
+                  id="recent-projects"
+                  active={archivoSubmenu}
+                  setActive={setArchivoSubmenu}
+                  icon={<Clock className="w-3.5 h-3.5 text-amber-400" />}
+                  label="Archivos recientes"
+                  count={recentProjects.length}
                 >
-                  <button
-                    type="button"
-                    data-testid="menu-recent-projects-btn"
-                    onClick={() => setArchivoSubmenu(prev => (prev === 'recent' ? 'none' : 'recent'))}
-                    className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 text-left"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Clock className="w-3.5 h-3.5 text-amber-400" />
-                      <span>Archivos recientes</span>
+                  <div className="px-3 py-1 flex items-center justify-between">
+                    <span className="text-[11px] uppercase font-semibold text-neutral-500">
+                      Archivos recientes
                     </span>
-                    <span className="flex items-center gap-1 text-[11px] text-neutral-500">
-                      {recentProjects.length > 0 && <span>{recentProjects.length}</span>}
-                      <ChevronRight className="w-3 h-3" />
-                    </span>
-                  </button>
+                    {recentProjects.length > 0 && onClearRecentProjects && (
+                      <button
+                        type="button"
+                        onClick={onClearRecentProjects}
+                        className="text-[11px] text-neutral-500 hover:text-neutral-300"
+                      >
+                        Limpiar
+                      </button>
+                    )}
+                  </div>
 
-                  {archivoSubmenu === 'recent' && (
-                    <div
-                      data-testid="recent-projects-submenu"
-                      className="absolute left-full top-0 ml-0.5 w-72 max-h-80 overflow-y-auto bg-neutral-900 border border-neutral-700/80 rounded-lg shadow-2xl py-1.5 z-[120] text-neutral-200"
-                    >
-                      <div className="px-3 py-1 flex items-center justify-between">
-                        <span className="text-[11px] uppercase font-semibold text-neutral-500">
-                          Archivos recientes
-                        </span>
-                        {recentProjects.length > 0 && onClearRecentProjects && (
+                  {recentProjects.length === 0 ? (
+                    <div className="px-3 py-2 text-[11px] text-neutral-500 italic">
+                      Sin archivos recientes registrados aún.
+                    </div>
+                  ) : (
+                    recentProjects.map(item => {
+                      const draft = item.sessionId && onOpenRecoveryDraft
+                        ? recoveryDrafts.find(d => d.sessionId === item.sessionId)
+                        : undefined;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            if (draft) {
+                              closeMenu();
+                              onOpenRecoveryDraft?.(draft.sessionId);
+                            } else {
+                              openProjectPicker();
+                            }
+                          }}
+                          className="w-full px-3 py-1.5 hover:bg-neutral-800 text-left flex items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-[11px] text-neutral-200 truncate">{item.name}</div>
+                            <div className="text-[11px] text-neutral-500">
+                              {item.width}×{item.height}px · {item.source.toUpperCase()}
+                            </div>
+                            <div className="text-[11px] text-neutral-300">
+                              {draft ? 'Restaurar borrador' : 'Volver a elegir archivo'}
+                            </div>
+                          </div>
+                          <span className="text-[11px] text-neutral-500 shrink-0">
+                            {new Date(item.updatedAt).toLocaleDateString()}
+                          </span>
+                        </button>
+                      );
+                    })
+                  )}
+                </FileSubmenu>
+
+                <FileSubmenu
+                  id="recovery-files"
+                  active={archivoSubmenu}
+                  setActive={setArchivoSubmenu}
+                  icon={<RotateCcw className="w-3.5 h-3.5 text-emerald-400" />}
+                  label="Recuperar archivos"
+                  count={recoveryDrafts.length}
+                >
+                  <div className="px-3 py-1 text-[11px] uppercase font-semibold text-emerald-400">
+                    Borradores auto-guardados ({recoveryDrafts.length})
+                  </div>
+
+                  {recoveryDrafts.length === 0 ? (
+                    <div className="px-3 py-2 text-[11px] text-neutral-500 italic">
+                      Sin archivos para recuperar disponibles.
+                    </div>
+                  ) : (
+                    recoveryDrafts.map(draft => (
+                      <div
+                        key={draft.sessionId}
+                        className="flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 gap-2"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            closeMenu();
+                            onOpenRecoveryDraft?.(draft.sessionId);
+                          }}
+                          className="flex-1 text-left min-w-0"
+                        >
+                          <div className="text-[11px] font-medium text-neutral-100 truncate">
+                            {draft.documentName}
+                          </div>
+                          <div className="text-[11px] text-neutral-400">
+                            {draft.width}×{draft.height}px ·{' '}
+                            {new Date(draft.updatedAt).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </div>
+                        </button>
+                        {onDiscardDraft && (
                           <button
                             type="button"
-                            onClick={onClearRecentProjects}
-                            className="text-[11px] text-neutral-500 hover:text-neutral-300"
+                            aria-label={`Descartar borrador ${draft.documentName}`}
+                            title="Descartar borrador"
+                            onClick={e => {
+                              e.stopPropagation();
+                              onDiscardDraft(draft.sessionId);
+                            }}
+                            className="p-1 text-neutral-500 hover:text-red-400 rounded"
                           >
-                            Limpiar
+                            <Trash2 className="w-3 h-3" />
                           </button>
                         )}
                       </div>
-
-                      {recentProjects.length === 0 ? (
-                        <div className="px-3 py-2 text-[11px] text-neutral-500 italic">
-                          Sin archivos recientes registrados aún.
-                        </div>
-                      ) : (
-                        recentProjects.map(item => (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => {
-                              closeMenu();
-                              if (item.sessionId && recoveryDrafts.some(d => d.sessionId === item.sessionId)) {
-                                onOpenRecoveryDraft?.(item.sessionId);
-                              } else if (onOpenProjectPicker) {
-                                onOpenProjectPicker(() => projectFileInputRef.current?.click());
-                              } else {
-                                projectFileInputRef.current?.click();
-                              }
-                            }}
-                            className="w-full px-3 py-1.5 hover:bg-neutral-800 text-left flex items-center justify-between gap-2"
-                          >
-                            <div className="min-w-0">
-                              <div className="text-[11px] text-neutral-200 truncate">{item.name}</div>
-                              <div className="text-[11px] text-neutral-500">
-                                {item.width}×{item.height}px · {item.source.toUpperCase()}
-                              </div>
-                            </div>
-                            <span className="text-[11px] text-neutral-500 shrink-0">
-                              {new Date(item.updatedAt).toLocaleDateString()}
-                            </span>
-                          </button>
-                        ))
-                      )}
-                    </div>
+                    ))
                   )}
-                </div>
-
-                <div
-                  className="relative"
-                  onMouseEnter={() => setArchivoSubmenu('recovery')}
-                  onMouseLeave={() => setArchivoSubmenu(prev => (prev === 'recovery' ? 'none' : prev))}
-                >
-                  <button
-                    type="button"
-                    data-testid="menu-recovery-files-btn"
-                    onClick={() => setArchivoSubmenu(prev => (prev === 'recovery' ? 'none' : 'recovery'))}
-                    className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 text-left"
-                  >
-                    <span className="flex items-center gap-2">
-                      <RotateCcw className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Recuperar archivos</span>
-                    </span>
-                    <span className="flex items-center gap-1 text-[11px] text-neutral-500">
-                      {recoveryDrafts.length > 0 && (
-                        <span className="text-emerald-400 font-medium">{recoveryDrafts.length}</span>
-                      )}
-                      <ChevronRight className="w-3 h-3" />
-                    </span>
-                  </button>
-
-                  {archivoSubmenu === 'recovery' && (
-                    <div
-                      data-testid="recovery-files-submenu"
-                      className="absolute left-full top-0 ml-0.5 w-72 max-h-80 overflow-y-auto bg-neutral-900 border border-neutral-700/80 rounded-lg shadow-2xl py-1.5 z-[120] text-neutral-200"
-                    >
-                      <div className="px-3 py-1 text-[11px] uppercase font-semibold text-emerald-400">
-                        Borradores auto-guardados ({recoveryDrafts.length})
-                      </div>
-
-                      {recoveryDrafts.length === 0 ? (
-                        <div className="px-3 py-2 text-[11px] text-neutral-500 italic">
-                          Sin archivos para recuperar disponibles.
-                        </div>
-                      ) : (
-                        recoveryDrafts.map(draft => (
-                          <div
-                            key={draft.sessionId}
-                            className="flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 gap-2"
-                          >
-                            <button
-                              type="button"
-                              onClick={() => {
-                                closeMenu();
-                                onOpenRecoveryDraft?.(draft.sessionId);
-                              }}
-                              className="flex-1 text-left min-w-0"
-                            >
-                              <div className="text-[11px] font-medium text-neutral-100 truncate">
-                                {draft.documentName}
-                              </div>
-                              <div className="text-[11px] text-neutral-400">
-                                {draft.width}×{draft.height}px ·{' '}
-                                {new Date(draft.updatedAt).toLocaleTimeString([], {
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                })}
-                              </div>
-                            </button>
-                            {onDiscardDraft && (
-                              <button
-                                type="button"
-                                aria-label={`Descartar borrador ${draft.documentName}`}
-                                title="Descartar borrador"
-                                onClick={e => {
-                                  e.stopPropagation();
-                                  onDiscardDraft(draft.sessionId);
-                                }}
-                                className="p-1 text-neutral-500 hover:text-red-400 rounded"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                              </button>
-                            )}
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  )}
-                </div>
+                </FileSubmenu>
 
                 <div className="my-1 border-t border-neutral-800" />
 

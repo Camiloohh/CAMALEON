@@ -48,3 +48,12 @@ jobs:
 
       - name: E2E smoke tests
         run: bun run test:e2e
+
+      - name: Upload failed Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces-${{ github.run_attempt }}
+          path: test-results/**/trace.zip
+          if-no-files-found: ignore
+          retention-days: 7
