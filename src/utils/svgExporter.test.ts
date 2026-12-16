@@ -511,3 +511,32 @@ test('buildDocumentSvg exports gradient-fill stop-opacity/reverse and hue-satura
   assert.match(svg, /<feFlood flood-color="#33cc33"/);
   assert.match(svg, /<feBlend in="hueTint" in2="gray" mode="color"/);
 });
+
+test('SVG keeps full tone tables and distinguishes adjacent threshold and posterization values', async () => {
+  const base: Layer = {
+    id: 'base', name: 'Base', type: 'adjustment', visible: true, locked: false,
+    x: 0, y: 0, opacity: 1, blendMode: 'normal',
+    adjustmentData: { type: 'color-fill', color: '#808080' },
+  };
+  const doc: DocumentSettings = {
+    id: 'tone', name: 'Tone', mode: 'hybrid', width: 256, height: 1,
+    unit: 'px', dpi: 72, colorSpace: 'srgb', backgroundColor: 'transparent',
+  };
+  async function table(adjustmentData: Layer['adjustmentData']) {
+    const svg = await buildDocumentSvg({
+      document: doc, layers: [base, { ...base, id: 'adj', adjustmentData }], includeBackground: false,
+    });
+    const values = svg.match(/<feFuncR [^>]*tableValues="([^"]+)"/)?.[1];
+    assert.ok(values);
+    const bytes = values.split(' ').map(n => Math.round(Number(n) * 255));
+    assert.equal(bytes.length, 256);
+    return bytes;
+  }
+  const contrast = await table({ type: 'brightness-contrast', brightness: 0, contrast: -100 });
+  assert.equal(contrast[32], 57);
+  assert.equal(contrast[224], 199);
+  const cut = await table({ type: 'threshold', threshold: 129 });
+  assert.deepEqual(cut.slice(128, 130), [0, 255]);
+  const poster = await table({ type: 'posterize', levels: 200 });
+  assert.equal(new Set(poster).size, 200);
+});

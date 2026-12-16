@@ -274,8 +274,8 @@ void main() {
 
 export const ADJUSTMENT_FRAG_SHADER = `#version 300 es
 precision highp float;
-uniform sampler2D uDstTex;
-uniform sampler2D uLutTex;
+uniform highp sampler2D uDstTex;
+uniform highp sampler2D uLutTex;
 uniform int uAdjType;
 uniform int uBlendMode;
 uniform float uOpacity;
@@ -313,6 +313,17 @@ in vec2 vUv;
 out vec4 outColor;
 ${BLEND_FUNCTIONS_GLSL}
 ${MASK_SAMPLER_GLSL}
+
+// Same gamut compression and luma coefficients as writeWithLuminosity.
+vec3 withLuminosity(vec3 color, float target) {
+  float lum = dot(color, vec3(0.299, 0.587, 0.114));
+  float below = lum - min(color.r, min(color.g, color.b));
+  float above = max(color.r, max(color.g, color.b)) - lum;
+  float scale = 1.0;
+  if (below > target) scale = target / below;
+  if (above > 1.0 - target) scale = min(scale, (1.0 - target) / above);
+  return target + (color - lum) * scale;
+}
 
 vec3 rgb2hsl(vec3 c) {
   float maxC = max(max(c.r, c.g), c.b);
@@ -434,23 +445,15 @@ void main() {
       adj = hsl2rgb(uColorizeHsl.x, uColorizeHsl.y, nl);
     } else {
       vec3 hsl = rgb2hsl(rgb);
-      hsl.x = mod(hsl.x + uMasterHsl.x + 360.0, 360.0);
-      hsl.y = clamp(hsl.y + uMasterHsl.y, 0.0, 1.0);
-      hsl.z = uMasterHsl.z > 0.0 ? hsl.z + (1.0 - hsl.z) * uMasterHsl.z : hsl.z * (1.0 + uMasterHsl.z);
-      hsl.z = clamp(hsl.z, 0.0, 1.0);
-      if (uHasRanges > 0.5 && hsl.y > 0.05) {
-        vec3 rng = vec3(0.0);
-        if (hsl.x >= 330.0 || hsl.x < 30.0) rng = uRanges[0];
-        else if (hsl.x < 90.0) rng = uRanges[1];
-        else if (hsl.x < 150.0) rng = uRanges[2];
-        else if (hsl.x < 210.0) rng = uRanges[3];
-        else if (hsl.x < 270.0) rng = uRanges[4];
-        else rng = uRanges[5];
-        hsl.x = mod(hsl.x + rng.x + 360.0, 360.0);
-        hsl.y = clamp(hsl.y + rng.y, 0.0, 1.0);
-        hsl.z = rng.z > 0.0 ? hsl.z + (1.0 - hsl.z) * rng.z : hsl.z * (1.0 + rng.z);
-        hsl.z = clamp(hsl.z, 0.0, 1.0);
+      vec3 delta = uMasterHsl;
+      if (uHasRanges > 0.5 && hsl.y > 0.0) {
+        int sector = int(floor((hsl.x + 30.0) / 60.0)) % 6;
+        delta += uRanges[sector];
       }
+      hsl.x += delta.x;
+      hsl.y *= 1.0 + delta.y;
+      float dl = clamp(delta.z, -1.0, 1.0);
+      hsl.z = dl > 0.0 ? hsl.z + (1.0 - hsl.z) * dl : hsl.z * (1.0 + dl);
       adj = hsl2rgb(hsl.x, hsl.y, hsl.z);
     }
   } else if (uAdjType == 2) {
@@ -460,10 +463,7 @@ void main() {
     float wM = max(0.0, 1.0 - abs(origLum - 0.5) * 2.0);
     vec3 delta = (uShadows * wS + uMidtones * wM + uHighlights * wH) * (1.2 / 255.0);
     adj = clamp(rgb + delta, 0.0, 1.0);
-    if (uPreserveLum > 0.5) {
-      float newLum = dot(adj, vec3(0.299, 0.587, 0.114));
-      if (newLum > 0.001) adj = clamp(adj * (origLum / newLum), 0.0, 1.0);
-    }
+    if (uPreserveLum > 0.5) adj = withLuminosity(adj, origLum);
   } else if (uAdjType == 3) {
     float mx = max(max(rgb.r, rgb.g), rgb.b);
     float mn = min(min(rgb.r, rgb.g), rgb.b);
@@ -487,15 +487,12 @@ void main() {
   } else if (uAdjType == 4) {
     float origLum = dot(rgb, vec3(0.299, 0.587, 0.114));
     adj = mix(rgb, rgb * uFilterColor, uFilterDensity);
-    if (uPreserveLum > 0.5) {
-      float newLum = dot(adj, vec3(0.299, 0.587, 0.114));
-      if (newLum > 0.001) adj = clamp(adj * (origLum / newLum), 0.0, 1.0);
-    }
+    if (uPreserveLum > 0.5) adj = withLuminosity(adj, origLum);
   } else if (uAdjType == 5) {
     adj = 1.0 - rgb;
   } else if (uAdjType == 6) {
-    float lum = dot(rgb, vec3(0.299, 0.587, 0.114));
-    adj = vec3(lum >= uThresholdVal ? 1.0 : 0.0);
+    float lum = dot(round(rgb * 255.0), vec3(299.0, 587.0, 114.0));
+    adj = vec3(lum >= round(uThresholdVal * 255.0) * 1000.0 ? 1.0 : 0.0);
   }
 
   if (uBlendLinear > 0.5) {

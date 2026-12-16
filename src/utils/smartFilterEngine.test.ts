@@ -203,7 +203,7 @@ test('transformRectForDocumentOp & transformVectorObjectForDocumentOp transform 
 });
 
 test('copySmartFiltersBetweenLayers duplicates single filter or entire stack onto another layer cleanly', async () => {
-  const { canLayerReceiveSmartFilters, copySmartFiltersBetweenLayers, createSmartFilterItem } =
+  const { canLayerReceiveSmartFilters, copySmartFiltersBetweenLayers } =
     await import('./smartFilterEngine');
 
   const f1 = createSmartFilterItem('gaussian-blur', 'sf_blur');
@@ -331,3 +331,13 @@ test('copySmartFiltersBetweenLayers duplicates single filter or entire stack ont
   assert.equal(invalidRes, null);
 });
 
+
+test('smart brightness and contrast use the photographic curve without changing the original', () => {
+  const input = Uint8ClampedArray.of(32, 128, 224, 255);
+  const filter = createSmartFilterItem('brightness-contrast', 'tone', {
+    type: 'brightness-contrast', brightness: 100, contrast: -100,
+  });
+  const layer = addSmartFilterToLayer(makeSmartObjectLayer(), filter);
+  assert.deepEqual([...applySmartFilterStackToRgba(input, 1, 1, layer)], [87, 177, 239, 255]);
+  assert.deepEqual([...input], [32, 128, 224, 255]);
+});

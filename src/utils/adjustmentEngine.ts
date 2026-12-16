@@ -155,29 +155,64 @@ export function buildCurveLut(points: CurveControlPoint[]): Uint8Array {
   return lut;
 }
 
-/**
- * Builds a 256-entry lookup table for Brightness / Contrast.
- */
+// Normalized ImageMagick sigmoid, expressed with tanh. In the centered
+// domain x spans [-1, 1] for contrast and [0, 1] for brightness.
+// https://usage.imagemagick.org/color_mods/#sigmoidal
+function toneCurve(amount: number, maxSlope: number) {
+  if (amount === 0) return (x: number) => x;
+  // The leading change around zero is quadratic in slope. The square root
+  // keeps small slider movements useful. The limits are editor calibration.
+  const slope = maxSlope * Math.sqrt(Math.abs(amount) / 100);
+  const range = Math.tanh(slope);
+  return amount > 0
+    ? (x: number) => Math.tanh(slope * x) / range
+    : (x: number) => Math.atanh(range * x) / slope;
+}
+
 export function buildBrightnessContrastLut(data: BrightnessContrastData): Uint8Array {
   const lut = new Uint8Array(256);
   const b = Math.max(-100, Math.min(100, finiteOr(data.brightness, 0)));
   const c = Math.max(-100, Math.min(100, finiteOr(data.contrast, 0)));
 
-  const factor = c > 0 ? (259 * (c + 255)) / (255 * (259 - c)) : 1 + c / 100;
-  const bShift = b * 1.28;
-
-  for (let i = 0; i < 256; i++) {
-    let val = i;
-    if (b !== 0) {
-      val += bShift;
+  if (data.useLegacy) {
+    const factor = c > 0 ? (259 * (c + 255)) / (255 * (259 - c)) : 1 + c / 100;
+    for (let i = 0; i < 256; i++) {
+      lut[i] = clampByte(factor * (i + b * 1.28 - 128) + 128);
     }
-    if (c !== 0) {
-      val = factor * (val - 128) + 128;
-    }
-    lut[i] = clampByte(val);
+    return lut;
   }
 
+  // Equivalent to sigmoidal-contrast 4x0% and 6x50% at full strength.
+  // Compose before quantization. Negative sliders use the inverse curves.
+  const brighten = toneCurve(b, 2);
+  const contrast = toneCurve(c, 1.5);
+  for (let i = 0; i < 256; i++) {
+    const centered = 2 * brighten(i / 255) - 1;
+    lut[i] = clampByte(127.5 * (1 + contrast(centered)));
+  }
   return lut;
+}
+
+// Integer weights avoid rounding an exact gray (e.g. 128) below its own threshold.
+export function pixelLuma(r: number, g: number, b: number): number {
+  return (299 * r + 587 * g + 114 * b) / 1000;
+}
+
+// SetLum / ClipColor with the editor's existing luma weights. Scale all
+// channels together around the requested luma to keep the result in gamut.
+// https://www.w3.org/TR/compositing-1/#blendingnonseparable
+function writeWithLuminosity(
+  data: Uint8ClampedArray, i: number, r: number, g: number, b: number, target: number
+) {
+  const lum = pixelLuma(r, g, b);
+  const below = lum - Math.min(r, g, b);
+  const above = Math.max(r, g, b) - lum;
+  let scale = 1;
+  if (below > target) scale = target / below;
+  if (above > 255 - target) scale = Math.min(scale, (255 - target) / above);
+  data[i] = Math.round(target + (r - lum) * scale);
+  data[i + 1] = Math.round(target + (g - lum) * scale);
+  data[i + 2] = Math.round(target + (b - lum) * scale);
 }
 
 /**
@@ -358,7 +393,7 @@ export function computeHistogram(imageData: ImageData): {
     red[r]++;
     green[g]++;
     blue[b]++;
-    const lum = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+    const lum = Math.round(pixelLuma(r, g, b));
     composite[lum]++;
   }
 
@@ -452,31 +487,12 @@ export function applyAdjustmentLayer(
       const colS = Math.max(0, Math.min(1, finiteOr(adjustment.colorizeSaturation, 25) / 100));
       const colL = Math.max(-1, Math.min(1, finiteOr(adjustment.colorizeLightness, 0) / 100));
 
-      const master = adjustment.ranges.master;
+      const { master, reds, yellows, greens, cyans, blues, magentas } = adjustment.ranges;
+      const ranges = [reds, yellows, greens, cyans, blues, magentas];
       const masterHue = finiteOr(master.hue, 0);
       const masterSat = finiteOr(master.saturation, 0);
       const masterLight = finiteOr(master.lightness, 0);
-
-      const hasSpecificRanges =
-        adjustment.ranges.reds.hue !== 0 ||
-        adjustment.ranges.reds.saturation !== 0 ||
-        adjustment.ranges.reds.lightness !== 0 ||
-        adjustment.ranges.yellows.hue !== 0 ||
-        adjustment.ranges.yellows.saturation !== 0 ||
-        adjustment.ranges.yellows.lightness !== 0 ||
-        adjustment.ranges.greens.hue !== 0 ||
-        adjustment.ranges.greens.saturation !== 0 ||
-        adjustment.ranges.greens.lightness !== 0 ||
-        adjustment.ranges.cyans.hue !== 0 ||
-        adjustment.ranges.cyans.saturation !== 0 ||
-        adjustment.ranges.cyans.lightness !== 0 ||
-        adjustment.ranges.blues.hue !== 0 ||
-        adjustment.ranges.blues.saturation !== 0 ||
-        adjustment.ranges.blues.lightness !== 0 ||
-        adjustment.ranges.magentas.hue !== 0 ||
-        adjustment.ranges.magentas.saturation !== 0 ||
-        adjustment.ranges.magentas.lightness !== 0;
-
+      const hasSpecificRanges = ranges.some(r => r.hue !== 0 || r.saturation !== 0 || r.lightness !== 0);
       if (!isColorize && masterHue === 0 && masterSat === 0 && masterLight === 0 && !hasSpecificRanges) {
         break;
       }
@@ -488,7 +504,7 @@ export function applyAdjustmentLayer(
         const b = data[i + 2];
 
         if (isColorize) {
-          const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          const lum = pixelLuma(r, g, b) / 255;
           let newL = lum;
           if (colL > 0) newL = lum + (1 - lum) * colL;
           else if (colL < 0) newL = lum * (1 + colL);
@@ -498,41 +514,16 @@ export function applyAdjustmentLayer(
           data[i + 1] = newG;
           data[i + 2] = newB;
         } else {
-          let [h, s, l] = rgbToHsl(r, g, b);
-
-          if (masterHue !== 0) h = ((h + masterHue) % 360 + 360) % 360;
-          if (masterSat !== 0) {
-            s = Math.max(0, Math.min(1, s + masterSat / 100));
-          }
-          if (masterLight !== 0) {
-            const deltaL = Math.max(-1, Math.min(1, masterLight / 100));
-            l = deltaL > 0 ? l + (1 - l) * deltaL : l * (1 + deltaL);
-            l = Math.max(0, Math.min(1, l));
-          }
-
-          if (hasSpecificRanges && s > 0.05) {
-            let targetRange = adjustment.ranges.master;
-            if (h >= 330 || h < 30) targetRange = adjustment.ranges.reds;
-            else if (h >= 30 && h < 90) targetRange = adjustment.ranges.yellows;
-            else if (h >= 90 && h < 150) targetRange = adjustment.ranges.greens;
-            else if (h >= 150 && h < 210) targetRange = adjustment.ranges.cyans;
-            else if (h >= 210 && h < 270) targetRange = adjustment.ranges.blues;
-            else if (h >= 270 && h < 330) targetRange = adjustment.ranges.magentas;
-
-            const rHue = finiteOr(targetRange.hue, 0);
-            const rSat = finiteOr(targetRange.saturation, 0);
-            const rLight = finiteOr(targetRange.lightness, 0);
-            if (rHue !== 0) h = ((h + rHue) % 360 + 360) % 360;
-            if (rSat !== 0) {
-              s = Math.max(0, Math.min(1, s + rSat / 100));
-            }
-            if (rLight !== 0) {
-              const deltaL = Math.max(-1, Math.min(1, rLight / 100));
-              l = deltaL > 0 ? l + (1 - l) * deltaL : l * (1 + deltaL);
-              l = Math.max(0, Math.min(1, l));
-            }
-          }
-
+          const [hue, sat, light] = rgbToHsl(r, g, b);
+          // Select by the original hue. Gray has no hue, and increasing
+          // saturation must not turn a neutral pixel red (GIMP Hue-Saturation).
+          const range = hasSpecificRanges && sat > 0
+            ? ranges[Math.floor((hue + 30) / 60) % 6]
+            : undefined;
+          const h = hue + masterHue + finiteOr(range?.hue, 0);
+          const s = sat * (1 + (masterSat + finiteOr(range?.saturation, 0)) / 100);
+          const delta = Math.max(-1, Math.min(1, (masterLight + finiteOr(range?.lightness, 0)) / 100));
+          const l = delta > 0 ? light + (1 - light) * delta : light * (1 + delta);
           const [newR, newG, newB] = hslToRgb(h, s, l);
           data[i] = newR;
           data[i + 1] = newG;
@@ -568,7 +559,7 @@ export function applyAdjustmentLayer(
         let g = data[i + 1];
         let b = data[i + 2];
 
-        const origLum = 0.299 * r + 0.587 * g + 0.114 * b;
+        const origLum = pixelLuma(r, g, b);
         const norm = origLum / 255;
 
         // Weights
@@ -588,18 +579,12 @@ export function applyAdjustmentLayer(
         b = Math.max(0, Math.min(255, b + deltaB));
 
         if (preserveLum) {
-          const newLum = 0.299 * r + 0.587 * g + 0.114 * b;
-          if (newLum > 0.001) {
-            const factor = origLum / newLum;
-            r = Math.max(0, Math.min(255, r * factor));
-            g = Math.max(0, Math.min(255, g * factor));
-            b = Math.max(0, Math.min(255, b * factor));
-          }
+          writeWithLuminosity(data, i, r, g, b, origLum);
+        } else {
+          data[i] = Math.round(r);
+          data[i + 1] = Math.round(g);
+          data[i + 2] = Math.round(b);
         }
-
-        data[i] = Math.round(r);
-        data[i + 1] = Math.round(g);
-        data[i + 2] = Math.round(b);
       }
       break;
     }
@@ -694,25 +679,19 @@ export function applyAdjustmentLayer(
         const g = data[i + 1];
         const b = data[i + 2];
 
-        const origLum = 0.299 * r + 0.587 * g + 0.114 * b;
+        const origLum = pixelLuma(r, g, b);
 
-        let newR = r * (1 - density) + ((r * fR) / 255) * density;
-        let newG = g * (1 - density) + ((g * fG) / 255) * density;
-        let newB = b * (1 - density) + ((b * fB) / 255) * density;
+        const newR = r * (1 - density) + ((r * fR) / 255) * density;
+        const newG = g * (1 - density) + ((g * fG) / 255) * density;
+        const newB = b * (1 - density) + ((b * fB) / 255) * density;
 
         if (preserveLum) {
-          const newLum = 0.299 * newR + 0.587 * newG + 0.114 * newB;
-          if (newLum > 0.001) {
-            const factor = origLum / newLum;
-            newR = Math.max(0, Math.min(255, newR * factor));
-            newG = Math.max(0, Math.min(255, newG * factor));
-            newB = Math.max(0, Math.min(255, newB * factor));
-          }
+          writeWithLuminosity(data, i, newR, newG, newB, origLum);
+        } else {
+          data[i] = Math.round(newR);
+          data[i + 1] = Math.round(newG);
+          data[i + 2] = Math.round(newB);
         }
-
-        data[i] = Math.round(newR);
-        data[i + 1] = Math.round(newG);
-        data[i + 2] = Math.round(newB);
       }
       break;
     }
@@ -742,7 +721,7 @@ export function applyAdjustmentLayer(
       const thresh = Math.max(1, Math.min(255, finiteOr(adjustment.threshold, 128)));
       for (let i = 0; i < len; i += 4) {
         if (data[i + 3] === 0) continue;
-        const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        const lum = pixelLuma(data[i], data[i + 1], data[i + 2]);
         const val = lum >= thresh ? 255 : 0;
         data[i] = val;
         data[i + 1] = val;

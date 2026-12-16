@@ -84,6 +84,21 @@ export const BrightnessContrastControl: React.FC<Props> = ({ data, onChange, onR
         </div>
       </div>
 
+      <label className="flex items-center gap-2 text-neutral-300 text-[11px] cursor-pointer">
+        <input
+          type="checkbox"
+          checked={data.useLegacy ?? false}
+          onChange={e => onChange({ useLegacy: e.target.checked })}
+          className="accent-[var(--camaleon-accent)]"
+        />
+        Usar cálculo anterior
+      </label>
+      {data.useLegacy && (
+        <p className="text-[11px] text-neutral-400">
+          Para reproducir el aspecto de proyectos anteriores. Puede perder detalle en luces y sombras.
+        </p>
+      )}
+
       <div className="pt-2 flex justify-end">
         <button
           onClick={onReset}

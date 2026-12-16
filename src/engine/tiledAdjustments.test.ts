@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TiledSurface } from './TiledSurface';
-import { applyAdjustmentLayerTiled, applyImageAdjustmentsTiled } from './tiledAdjustments';
+import { applyAdjustmentLayerTiled, applyImageAdjustmentsTiled, applyProfessionalFilterTiled } from './tiledAdjustments';
 import { ImageAdjustments } from '../types/editor';
+import { DEFAULT_GAUSSIAN_BLUR } from '../filters/registry';
 
 const NEUTRAL_ADJ: ImageAdjustments = {
   brightness: 0,
@@ -104,4 +105,43 @@ test('applyAdjustmentLayerTiled supports brightness-contrast and selection clip'
   assert.ok(delta);
   assert.ok(surf.readRect(25, 25, 1, 1)[0] > 140);
   assert.equal(surf.readRect(5, 5, 1, 1)[0], 100);
+});
+
+test('direct edits and adjustment layers use identical tone curves on partially transparent pixels', async () => {
+  const src = new TiledSurface('source', 3, 1, [0, 0, 0, 0]);
+  src.writeRect(1, 0, 1, 1, Uint8ClampedArray.of(32, 128, 224, 127));
+  const direct = src.clone('direct');
+  const tone = { brightness: 100, contrast: -100 };
+  await applyAdjustmentLayerTiled(src, { type: 'brightness-contrast', ...tone });
+  await applyImageAdjustmentsTiled(direct, { ...NEUTRAL_ADJ, ...tone });
+  assert.deepEqual([...direct.readRect(1, 0, 1, 1)], [87, 177, 239, 127]);
+  assert.deepEqual(direct.readRect(0, 0, 3, 1), src.readRect(0, 0, 3, 1));
+});
+
+test('fast blur is symmetric, respects its halo and ignores invisible RGB', async () => {
+  for (const [w, h] of [[17, 1], [1, 17]]) {
+    const surf = new TiledSurface('impulse', w, h, [0, 255, 0, 0]);
+    surf.writeRect(w >> 1, h >> 1, 1, 1, Uint8ClampedArray.of(255, 60, 30, 255));
+    await applyImageAdjustmentsTiled(surf, { ...NEUTRAL_ADJ, blur: 1 });
+    const px = surf.readRect(0, 0, w, h);
+    assert.deepEqual([...px.filter((_, i) => i % 4 === 3)],
+      [0, 0, 0, 0, 0, 0, 28, 57, 85, 57, 28, 0, 0, 0, 0, 0, 0]);
+    assert.deepEqual([...px.slice(24, 27)], [255, 60, 30]);
+  }
+});
+
+test('large blurs sample the original neighbor across worker batches', async () => {
+  // The same impulse crosses the sixth and eighth tile boundaries.
+  for (const professional of [false, true]) {
+    const surf = new TiledSurface('wide', 9 * 256, 3, [0, 0, 0, 255]);
+    const positions = [256, 6 * 256, 8 * 256];
+    for (const x of positions) {
+      surf.writeRect(x - 1, 1, 1, 1, Uint8ClampedArray.of(255, 255, 255, 255));
+    }
+    if (professional) await applyProfessionalFilterTiled(surf, { ...DEFAULT_GAUSSIAN_BLUR, radius: 2 });
+    else await applyImageAdjustmentsTiled(surf, { ...NEUTRAL_ADJ, blur: 2 });
+    const reference = surf.readRect(256 - 5, 0, 10, 3);
+    assert.ok(surf.readRect(256, 1, 1, 1)[0] > 0);
+    for (const x of positions.slice(1)) assert.deepEqual(surf.readRect(x - 5, 0, 10, 3), reference);
+  }
 });

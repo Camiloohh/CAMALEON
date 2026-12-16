@@ -16,6 +16,7 @@ import { createCurveLookupTable } from './filters';
 import {
   createDefaultAdjustmentData,
   DEFAULT_INVERT,
+  DEFAULT_COLOR_BALANCE,
   DEFAULT_THRESHOLD,
   DEFAULT_BLACK_WHITE,
   DEFAULT_PHOTO_FILTER,
@@ -281,4 +282,79 @@ test('applyAdjustmentLayer Photo Filter alters RGB channels', () => {
   // Filter is red, so R should increase relative to G and B
   assert.ok(img.data[0] > img.data[1]);
   assert.ok(img.data[0] > img.data[2]);
+});
+
+// ImageMagick 7.1.1-43 Q16 reference samples, with no intermediate 8-bit rounding.
+// A minus sign on the CLI selects the forward curve, a plus sign its inverse.
+test('brightness and contrast agree with normalized ImageMagick sigmoid samples', () => {
+  const samples = [0, 16, 32, 64, 100, 128, 160, 192, 224, 240, 255];
+  for (const [brightness, contrast, reference] of [
+    [100, 0, [0, 33, 65, 123, 173, 202, 225, 240, 249, 253, 255]], // -sigmoidal-contrast 4x0%
+    [-100, 0, [0, 8, 16, 31, 51, 67, 89, 117, 159, 193, 255]],
+    [0, 100, [0, 6, 14, 38, 83, 128, 179, 218, 242, 250, 255]], // -sigmoidal-contrast 6x50%
+    [0, -100, [0, 36, 57, 86, 111, 128, 147, 170, 199, 221, 255]],
+    [100, -100, [0, 58, 87, 125, 156, 177, 200, 220, 239, 247, 255]],
+  ] as const) {
+    const lut = buildBrightnessContrastLut({ type: 'brightness-contrast', brightness, contrast });
+    assert.deepEqual(samples.map(i => lut[i]), [...reference]);
+  }
+});
+
+test('tone curves keep endpoints, ordering and color at the extremes, with legacy opt-in', () => {
+  for (const brightness of [-100, -1, 0, 1, 100]) {
+    for (const contrast of [-100, -1, 0, 1, 100]) {
+      const lut = buildBrightnessContrastLut({ type: 'brightness-contrast', brightness, contrast });
+      assert.equal(lut[0], 0);
+      assert.equal(lut[255], 255);
+      assert.ok(lut.every((v, i) => i === 0 || v >= lut[i - 1]));
+      assert.ok(lut[32] < lut[128] && lut[128] < lut[224]);
+    }
+  }
+  const img = createMockImageData(1, 1, 32, 128, 224, 127);
+  const adj = { type: 'brightness-contrast', brightness: 0, contrast: -100 } as const;
+  applyAdjustmentLayer(img, adj);
+  assert.deepEqual([...img.data], [57, 128, 199, 127]);
+  applyAdjustmentLayer(img, { ...adj, useLegacy: true });
+  assert.deepEqual([...img.data], [128, 128, 128, 127]);
+});
+
+test('saturation preserves neutral grays and ranges refer to the original hue', () => {
+  const hs = structuredClone(DEFAULT_HUE_SATURATION);
+  hs.ranges.master.saturation = 100;
+  hs.ranges.reds.lightness = 50;
+  for (let i = 0; i < 256; i++) {
+    const gray = createMockImageData(1, 1, i, i, i);
+    applyAdjustmentLayer(gray, hs);
+    assert.deepEqual([...gray.data], [i, i, i, 255]);
+  }
+  hs.ranges.master = { hue: 120, saturation: 0, lightness: 0 };
+  hs.ranges.reds = { hue: 0, saturation: -100, lightness: 0 };
+  const red = createMockImageData(1, 1, 200, 40, 40);
+  applyAdjustmentLayer(red, hs);
+  assert.deepEqual([...red.data], [120, 120, 120, 255]);
+});
+
+test('preserve luminosity handles clipped channels and filters that remove all light', () => {
+  const balance = structuredClone(DEFAULT_COLOR_BALANCE);
+  balance.highlights = { cyanRed: 100, magentaGreen: -100, yellowBlue: -100 };
+  for (const adj of [balance, ...['#ff0000', '#000000'].map(color => ({
+    ...DEFAULT_PHOTO_FILTER, density: 100, color, preserveLuminosity: true,
+  }))]) {
+    for (const [r, g, b] of [[255, 255, 255], [240, 200, 190], [0, 220, 0], [0, 0, 0]]) {
+      const img = createMockImageData(1, 1, r, g, b, 128);
+      applyAdjustmentLayer(img, adj);
+      const [rr, gg, bb, alpha] = img.data;
+      assert.ok(Math.abs(0.299 * (rr - r) + 0.587 * (gg - g) + 0.114 * (bb - b)) <= 0.501);
+      assert.equal(alpha, 128);
+    }
+  }
+});
+
+test('threshold includes an exact gray at all 255 cutoffs', () => {
+  for (let threshold = 1; threshold <= 255; threshold++) {
+    const img = createMockImageData(2, 1, threshold, threshold, threshold);
+    img.data.fill(threshold - 1, 0, 3);
+    applyAdjustmentLayer(img, { type: 'threshold', threshold });
+    assert.deepEqual([...img.data], [0, 0, 0, 255, 255, 255, 255, 255]);
+  }
 });

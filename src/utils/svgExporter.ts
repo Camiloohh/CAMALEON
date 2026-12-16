@@ -134,13 +134,10 @@ function buildLayerTransformAttr(
   return ops.length > 0 ? ` transform="${ops.join(' ')}"` : '';
 }
 
-function lutToSvgTableValues(lut: Uint8Array, samples = 33): string {
-  const vals: string[] = [];
-  for (let i = 0; i < samples; i++) {
-    const idx = Math.round((i / (samples - 1)) * 255);
-    vals.push((lut[idx] / 255).toFixed(4));
-  }
-  return vals.join(' ');
+// Preserve every byte entry. Sparse samples interpolate over steep curves
+// and move the boundaries of discrete effects such as posterization.
+function lutToSvgTableValues(lut: Uint8Array): string {
+  return Array.from(lut, value => (value / 255).toFixed(5)).join(' ');
 }
 
 function buildAdjustmentSvgFilter(
@@ -179,7 +176,7 @@ function buildAdjustmentSvgFilter(
     }
     case 'posterize': {
       const lut = buildPosterizeLut(adj);
-      const tv = lutToSvgTableValues(lut, 65);
+      const tv = lutToSvgTableValues(lut);
       return `<filter id="${filterId}" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="discrete" tableValues="${tv}"/><feFuncG type="discrete" tableValues="${tv}"/><feFuncB type="discrete" tableValues="${tv}"/></feComponentTransfer></filter>`;
     }
     case 'hue-saturation': {
@@ -226,14 +223,10 @@ function buildAdjustmentSvgFilter(
       return `<filter id="${filterId}" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="1 0"/><feFuncG type="table" tableValues="1 0"/><feFuncB type="table" tableValues="1 0"/></feComponentTransfer></filter>`;
     }
     case 'threshold': {
-      const t = Math.max(0, Math.min(1, finiteNum(adj.threshold, 128) / 255));
-      const steps = 64;
-      const discrete: string[] = [];
-      for (let i = 0; i < steps; i++) {
-        discrete.push(i / (steps - 1) >= t ? '1' : '0');
-      }
-      const tv = discrete.join(' ');
-      return `<filter id="${filterId}" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="discrete" tableValues="${tv}"/><feFuncG type="discrete" tableValues="${tv}"/><feFuncB type="discrete" tableValues="${tv}"/></feComponentTransfer></filter>`;
+      const threshold = Math.max(1, Math.min(255, finiteNum(adj.threshold, 128)));
+      const tv = Array.from({ length: 256 }, (_, i) => i >= threshold ? '1' : '0').join(' ');
+      const row = '0.299 0.587 0.114 0 0';
+      return `<filter id="${filterId}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${row} ${row} ${row} 0 0 0 1 0"/><feComponentTransfer><feFuncR type="discrete" tableValues="${tv}"/><feFuncG type="discrete" tableValues="${tv}"/><feFuncB type="discrete" tableValues="${tv}"/></feComponentTransfer></filter>`;
     }
     default:
       return null;

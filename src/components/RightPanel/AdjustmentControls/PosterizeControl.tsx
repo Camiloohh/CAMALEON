@@ -31,15 +31,15 @@ export const PosterizeControl: React.FC<Props> = ({ data, onChange, onReset }) =
         </div>
         <RangeSlider
           min={2}
-          max={64}
+          max={255}
           value={data.levels}
           size="sm"
           onValueChange={val => onChange({ levels: val })}
         />
         <div className="flex justify-between text-[11px] text-neutral-500 font-mono">
           <span>2 (Máx. contraste)</span>
-          <span>16</span>
-          <span>64+ (Suave)</span>
+          <span>128</span>
+          <span>255 (Suave)</span>
         </div>
       </div>
 

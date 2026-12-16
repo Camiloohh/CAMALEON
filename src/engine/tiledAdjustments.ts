@@ -194,11 +194,8 @@ export async function applyImageAdjustmentsTiled(
   }
 
   // If spatial filter (blur/sharpen) on uniform surface with selection clip, still need active tiles
-  const haloPx = hasSpatial
-    ? adjustments.blur > 0
-      ? Math.min(20, Math.round(adjustments.blur)) * 2
-      : 2
-    : 0;
+  const haloPx = 2 * Math.min(20, Math.max(0, Math.round(adjustments.blur))) +
+    (adjustments.sharpen > 0 ? 1 : 0);
 
   const activeKeys = collectActiveTileKeys(surface, haloPx, true);
   if (activeKeys.length === 0) return null;
@@ -213,6 +210,9 @@ export async function applyImageAdjustmentsTiled(
 
   // Process tiles in concurrent worker-pool batches to bound peak transfer RAM
   const CONCURRENCY = 8;
+  // Later batches must sample unfiltered neighbors. clone() shares tile buffers
+  // until a write, so this does not duplicate the document's pixels.
+  const source = hasSpatial && activeKeys.length > CONCURRENCY ? surface.clone(surface.id) : surface;
   for (let i = 0; i < activeKeys.length; i += CONCURRENCY) {
     const chunk = activeKeys.slice(i, i + CONCURRENCY);
     const results = await Promise.all(
@@ -240,7 +240,7 @@ export async function applyImageAdjustmentsTiled(
           const py1 = Math.min(surface.height, tc.y + tc.height + haloPx);
           const pw = px1 - px0;
           const ph = py1 - py0;
-          const patch = surface.readRect(px0, py0, pw, ph);
+          const patch = source.readRect(px0, py0, pw, ph);
           const processedPatch = await imageWorkerClient.applyAdjustmentsOffThread(
             patch,
             pw,
@@ -492,6 +492,7 @@ export async function applyProfessionalFilterTiled(
   const afterTiles: Array<[number, Uint8ClampedArray | null]> = [];
 
   const CONCURRENCY = 6;
+  const source = activeKeys.length > CONCURRENCY ? surface.clone(surface.id) : surface;
   for (let i = 0; i < activeKeys.length; i += CONCURRENCY) {
     const chunk = activeKeys.slice(i, i + CONCURRENCY);
     const results = await Promise.all(
@@ -506,7 +507,7 @@ export async function applyProfessionalFilterTiled(
         const pw = Math.max(1, px1 - px0);
         const ph = Math.max(1, py1 - py0);
 
-        const patch = surface.readRect(px0, py0, pw, ph);
+        const patch = source.readRect(px0, py0, pw, ph);
         const processedPatch = await imageWorkerClient.applyProfessionalFilterOffThread(
           patch,
           pw,

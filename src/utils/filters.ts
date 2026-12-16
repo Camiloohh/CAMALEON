@@ -1,5 +1,5 @@
 import { CurvePoint, ImageAdjustments } from '../types/editor';
-import { buildCurveLut } from './adjustmentEngine';
+import { buildBrightnessContrastLut, buildCurveLut, pixelLuma } from './adjustmentEngine';
 
 /**
  * Pure image manipulation functions operating on ImageData
@@ -20,11 +20,13 @@ export function applyAdjustmentsToImageData(
   const data = imageData.data;
   const len = data.length;
 
-  const bFactor = adjustments.brightness * 1.28; // -128 to +128
-  // Contrast factor: [-100..100] -> [0..3]
-  const cFactor = adjustments.contrast > 0
-    ? (259 * (adjustments.contrast + 255)) / (255 * (259 - adjustments.contrast))
-    : (1 + adjustments.contrast / 100);
+  const toneLut = adjustments.brightness !== 0 || adjustments.contrast !== 0
+    ? buildBrightnessContrastLut({
+        type: 'brightness-contrast',
+        brightness: adjustments.brightness,
+        contrast: adjustments.contrast,
+      })
+    : null;
 
   const expFactor = Math.pow(2, adjustments.exposure / 50);
   const satFactor = 1 + adjustments.saturation / 100;
@@ -49,18 +51,10 @@ export function applyAdjustmentsToImageData(
       b = Math.min(255, b * expFactor);
     }
 
-    // Brightness
-    if (adjustments.brightness !== 0) {
-      r = Math.max(0, Math.min(255, r + bFactor));
-      g = Math.max(0, Math.min(255, g + bFactor));
-      b = Math.max(0, Math.min(255, b + bFactor));
-    }
-
-    // Contrast
-    if (adjustments.contrast !== 0) {
-      r = Math.max(0, Math.min(255, (r - 128) * cFactor + 128));
-      g = Math.max(0, Math.min(255, (g - 128) * cFactor + 128));
-      b = Math.max(0, Math.min(255, (b - 128) * cFactor + 128));
+    if (toneLut) {
+      r = toneLut[Math.round(r)];
+      g = toneLut[Math.round(g)];
+      b = toneLut[Math.round(b)];
     }
 
     // Invert
@@ -72,7 +66,7 @@ export function applyAdjustmentsToImageData(
 
     // Grayscale
     if (adjustments.grayscale) {
-      const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+      const gray = pixelLuma(r, g, b);
       r = gray;
       g = gray;
       b = gray;
@@ -90,7 +84,7 @@ export function applyAdjustmentsToImageData(
 
     // Saturation
     if (adjustments.saturation !== 0 && !adjustments.grayscale) {
-      const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+      const gray = pixelLuma(r, g, b);
       r = Math.max(0, Math.min(255, gray + (r - gray) * satFactor));
       g = Math.max(0, Math.min(255, gray + (g - gray) * satFactor));
       b = Math.max(0, Math.min(255, gray + (b - gray) * satFactor));
@@ -117,7 +111,7 @@ export function applyAdjustmentsToImageData(
 
     // Threshold
     if (adjustments.threshold > 0) {
-      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      const lum = pixelLuma(r, g, b);
       const val = lum >= adjustments.threshold ? 255 : 0;
       r = val;
       g = val;
@@ -188,89 +182,49 @@ function applySharpen(imageData: ImageData, intensity: number): void {
   }
 }
 
-/**
- * Multi-pass box blur to approximate Gaussian blur efficiently
- */
-function applyFastBlur(imageData: ImageData, radius: number): void {
-  if (radius < 1) return;
-  const width = imageData.width;
-  const height = imageData.height;
-  const data = imageData.data;
+// Two separable box passes, matching the two-radius halo in tiledAdjustments.
+// Read an entire line before writing to it. Accumulate premultiplied samples
+// so hidden RGB in transparent pixels never bleeds into visible edges.
+function applyFastBlur({ width, height, data }: ImageData, radius: number): void {
+  if (radius < 1 || !width || !height) return;
+  const line = new Uint32Array(Math.max(width, height) * 4);
+  const windowSize = 2 * radius + 1;
 
-  // 2 passes of 1D horizontal & vertical box blur
-  boxBlurHorizontal(data, width, height, radius);
-  boxBlurVertical(data, width, height, radius);
-  boxBlurHorizontal(data, width, height, radius);
-  boxBlurVertical(data, width, height, radius);
-}
-
-function boxBlurHorizontal(data: Uint8ClampedArray, width: number, height: number, radius: number) {
-  const windowSize = radius * 2 + 1;
-  for (let y = 0; y < height; y++) {
-    let rSum = 0, gSum = 0, bSum = 0, aSum = 0;
-    const rowOffset = y * width * 4;
-
-    // Seed window
-    for (let i = -radius; i <= radius; i++) {
-      const x = Math.min(width - 1, Math.max(0, i));
-      const idx = rowOffset + x * 4;
-      rSum += data[idx];
-      gSum += data[idx + 1];
-      bSum += data[idx + 2];
-      aSum += data[idx + 3];
+  function blurLine(start: number, stride: number, length: number) {
+    for (let i = 0; i < length; i++) {
+      const offset = start + stride * i;
+      const a = data[offset + 3];
+      line[i * 4] = data[offset] * a;
+      line[i * 4 + 1] = data[offset + 1] * a;
+      line[i * 4 + 2] = data[offset + 2] * a;
+      line[i * 4 + 3] = a;
     }
-
-    for (let x = 0; x < width; x++) {
-      const idx = rowOffset + x * 4;
-      data[idx] = rSum / windowSize;
-      data[idx + 1] = gSum / windowSize;
-      data[idx + 2] = bSum / windowSize;
-      data[idx + 3] = aSum / windowSize;
-
-      const removeX = Math.max(0, x - radius);
-      const addX = Math.min(width - 1, x + radius + 1);
-      const removeIdx = rowOffset + removeX * 4;
-      const addIdx = rowOffset + addX * 4;
-
-      rSum += data[addIdx] - data[removeIdx];
-      gSum += data[addIdx + 1] - data[removeIdx + 1];
-      bSum += data[addIdx + 2] - data[removeIdx + 2];
-      aSum += data[addIdx + 3] - data[removeIdx + 3];
+    let red = 0, green = 0, blue = 0, alpha = 0;
+    for (let i = -radius; i <= radius; i++) {
+      const index = Math.min(length - 1, Math.max(0, i)) * 4;
+      red += line[index];
+      green += line[index + 1];
+      blue += line[index + 2];
+      alpha += line[index + 3];
+    }
+    for (let i = 0; i < length; i++) {
+      const offset = start + stride * i;
+      data[offset + 3] = alpha / windowSize;
+      const inv = data[offset + 3] ? 1 / alpha : 0;
+      data[offset] = red * inv;
+      data[offset + 1] = green * inv;
+      data[offset + 2] = blue * inv;
+      const remove = Math.max(0, i - radius) * 4;
+      const add = Math.min(length - 1, i + radius + 1) * 4;
+      red += line[add] - line[remove];
+      green += line[add + 1] - line[remove + 1];
+      blue += line[add + 2] - line[remove + 2];
+      alpha += line[add + 3] - line[remove + 3];
     }
   }
-}
 
-function boxBlurVertical(data: Uint8ClampedArray, width: number, height: number, radius: number) {
-  const windowSize = radius * 2 + 1;
-  for (let x = 0; x < width; x++) {
-    let rSum = 0, gSum = 0, bSum = 0, aSum = 0;
-    const colOffset = x * 4;
-
-    for (let i = -radius; i <= radius; i++) {
-      const y = Math.min(height - 1, Math.max(0, i));
-      const idx = y * width * 4 + colOffset;
-      rSum += data[idx];
-      gSum += data[idx + 1];
-      bSum += data[idx + 2];
-      aSum += data[idx + 3];
-    }
-
-    for (let y = 0; y < height; y++) {
-      const idx = y * width * 4 + colOffset;
-      data[idx] = rSum / windowSize;
-      data[idx + 1] = gSum / windowSize;
-      data[idx + 2] = bSum / windowSize;
-      data[idx + 3] = aSum / windowSize;
-
-      const removeY = Math.max(0, y - radius);
-      const addY = Math.min(height - 1, y + radius + 1);
-      const removeIdx = removeY * width * 4 + colOffset;
-      const addIdx = addY * width * 4 + colOffset;
-
-      rSum += data[addIdx] - data[removeIdx];
-      gSum += data[addIdx + 1] - data[removeIdx + 1];
-      bSum += data[addIdx + 2] - data[removeIdx + 2];
-      aSum += data[addIdx + 3] - data[removeIdx + 3];
-    }
+  for (let pass = 0; pass < 2; pass++) {
+    for (let y = 0; y < height; y++) blurLine(y * width * 4, 4, width);
+    for (let x = 0; x < width; x++) blurLine(x * 4, width * 4, height);
   }
 }
