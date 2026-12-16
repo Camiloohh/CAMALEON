@@ -170,7 +170,8 @@ test('descarga una copia .cami, lee su manifiesto y la reabre desde recientes', 
   expect(manifest.layers.length).toBeGreaterThan(0);
   const file = { name: 'Prueba.cami', mimeType: 'application/zip', buffer };
   await page.locator('input[accept^=".cami"]').setInputFiles(file);
-  await expect(tabs(page).first()).toContainText('Prueba');
+  await expect(tabs(page)).toHaveCount(2);
+  await expect(tabs(page).last()).toContainText('Prueba');
   // Exercise the standard file input fallback, including browsers without a native picker.
   await page.evaluate(() => {
     Object.defineProperty(window, 'showOpenFilePicker', { value: undefined });
@@ -180,6 +181,8 @@ test('descarga una copia .cami, lee su manifiesto y la reabre desde recientes', 
   const choose = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: /Prueba.*Volver a elegir archivo/ }).click();
   await (await choose).setFiles({ ...file, name: 'Reabierto.cami' });
+  await expect(tabs(page)).toHaveCount(3);
+  await expect(tabs(page).nth(1)).toContainText('Prueba');
   const active = tabs(page).filter({ hasText: 'Reabierto' });
   await expect(active).toHaveAttribute('aria-selected', 'true');
   await expect(active).toContainText(`${manifest.document.width}×${manifest.document.height}`);
@@ -293,6 +296,37 @@ test('Guardar como sin selector conserva el nombre en la descarga y el manifiest
   expect(manifest.document.name).toBe('Copia de prueba');
   await expect(tabs(page)).toContainText('Copia de prueba');
 });
+
+for (const action of ['crear', 'abrir'] as const) {
+  test(`${action} otro archivo conserva la única pestaña guardada`, async ({ editor: page }) => {
+    await page.evaluate(() => Object.defineProperty(window, 'showSaveFilePicker', { value: undefined }));
+    await saveAs(page);
+    await page.locator('#save-as-name-input').fill('Original');
+    const pending = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Guardar .cami', exact: true }).click();
+    const saved = await pending;
+    const original = tabs(page).first();
+    await expect(original).toContainText('Original');
+    await expect(original).toHaveAttribute('data-has-unsaved', 'false');
+    const id = await original.getAttribute('data-testid');
+    if (action === 'crear') {
+      await fileMenu(page).click();
+      await page.getByRole('button', { name: /^Nuevo archivo/ }).click();
+      await page.getByRole('button', { name: /Crear Proyecto/i }).click();
+    } else {
+      await page.locator('input[accept^=".cami"]').setInputFiles({
+        name: 'Segundo.cami', mimeType: 'application/zip', buffer: await readFile(await saved.path()),
+      });
+    }
+    await expect(tabs(page)).toHaveCount(2);
+    await expect(tabs(page).last()).toHaveAttribute('aria-selected', 'true');
+    await expect(original).toHaveAttribute('data-testid', id!);
+    await original.click();
+    await expect(original).toHaveAttribute('aria-selected', 'true');
+    await expect(original).toContainText('Original');
+    await expect(original).toHaveAttribute('data-has-unsaved', 'false');
+  });
+}
 
 test('cambiar de pestaña mientras se elige un destino no guarda el otro documento', async ({ editor: page }) => {
   await page.getByTestId('new-doc-tab-btn').click();

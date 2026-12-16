@@ -53,7 +53,6 @@ export function useProjectLifecycle(params: UseProjectLifecycleParams) {
   } = params;
   const activeFileHandleRef = useRef<LocalFileHandle | null>(null);
   const [linkedFileName, setLinkedFileName] = useState<string | null>(null);
-  const forceCreateInNewTabRef = useRef(false);
   const clearLinkedFileHandle = useCallback(() => {
     activeFileHandleRef.current = null;
     setLinkedFileName(null);
@@ -118,14 +117,6 @@ export function useProjectLifecycle(params: UseProjectLifecycleParams) {
     settings: DocumentSettings,
     initialImage?: NewDocumentImagePayload | null
   ) => {
-    const openAsNewTab = Boolean(
-      onOpenNewDocumentTab &&
-        (forceCreateInNewTabRef.current ||
-          historyStateRef.current.hasUnsavedChanges ||
-          hasSiblingTabs?.())
-    );
-    forceCreateInNewTabRef.current = false;
-
     const chosenBg = initialImage ? 'transparent' : settings.backgroundColor;
     const resolvedWorkingProfile = settings.workingProfile || settings.colorSpace || 'srgb';
     const docWithTransparentBase: DocumentSettings = {
@@ -136,7 +127,7 @@ export function useProjectLifecycle(params: UseProjectLifecycleParams) {
         settings.workingProfileName || getProfileDisplayName(resolvedWorkingProfile),
     };
 
-    if (!openAsNewTab && !hasSiblingTabs?.()) {
+    if (!onOpenNewDocumentTab && !hasSiblingTabs?.()) {
       for (const hydrator of pendingHydratorsRef.current.values()) {
         void hydrator.dispose();
       }
@@ -233,7 +224,7 @@ export function useProjectLifecycle(params: UseProjectLifecycleParams) {
       axisX: Math.round(settings.width / 2),
     };
 
-    if (openAsNewTab && onOpenNewDocumentTab) {
+    if (onOpenNewDocumentTab) {
       onOpenNewDocumentTab({
         doc: docWithTransparentBase,
         layers: newLayers,
@@ -282,7 +273,7 @@ export function useProjectLifecycle(params: UseProjectLifecycleParams) {
       type: 'RESTORE_TAB_STATE',
       state: newHistory,
     });
-    if (!openAsNewTab) {
+    if (!onOpenNewDocumentTab) {
       clearActiveTabRecovery();
     }
     setRecentProjects(
@@ -294,9 +285,8 @@ export function useProjectLifecycle(params: UseProjectLifecycleParams) {
     fitDocumentToScreen(docWithTransparentBase);
   };
 
-  const handleRequestNewDocument = useCallback((options?: { openInNewTab?: boolean }) => {
-    forceCreateInNewTabRef.current = Boolean(options?.openInNewTab);
-    if (!options?.openInNewTab && !onOpenNewDocumentTab && historyStateRef.current.hasUnsavedChanges) {
+  const handleRequestNewDocument = useCallback(() => {
+    if (!onOpenNewDocumentTab && historyStateRef.current.hasUnsavedChanges) {
       openModal({ type: 'unsaved-changes-confirm', pendingAction: 'new-doc' });
       return;
     }

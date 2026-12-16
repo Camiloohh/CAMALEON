@@ -36,7 +36,6 @@ type Params = Pick<UseProjectLifecycleParams,
     | 'setSavedSelections' | 'setSelectionClipboard' | 'setProjectStatusError'
     | 'resetSoloVisibility' | 'syncSelectionFromSurface' | 'dispatchHistory'
     | 'fitDocumentToScreen' | 'onOpenNewDocumentTab' | 'getWorkspaceTabsState'
-    | 'hasSiblingTabs'
 >;
 
 export function useProjectOpen(
@@ -62,7 +61,6 @@ export function useProjectOpen(
     fitDocumentToScreen,
     onOpenNewDocumentTab,
     getWorkspaceTabsState,
-    hasSiblingTabs,
   }: Params,
   {
     activeFileHandleRef,
@@ -134,10 +132,6 @@ export function useProjectOpen(
           });
 
           const curHistory = historyStateRef.current;
-          const openAsNewTab = Boolean(
-            onOpenNewDocumentTab &&
-              (curHistory.hasUnsavedChanges || hasSiblingTabs?.())
-          );
           const topIdx = Math.max(0, parsed.layers.length - 1);
           const nextActiveId = parsed.layers[topIdx]?.id || '';
           const nextHistory = createInitialHistoryState(
@@ -148,7 +142,7 @@ export function useProjectOpen(
             curHistory.maxMemoryBytes
           );
 
-          if (openAsNewTab && onOpenNewDocumentTab) {
+          if (onOpenNewDocumentTab) {
             onOpenNewDocumentTab({
               doc: importedDoc,
               layers: parsed.layers,
@@ -210,7 +204,7 @@ export function useProjectOpen(
             type: 'RESTORE_TAB_STATE',
             state: nextHistory,
           });
-          if (!openAsNewTab) {
+          if (!onOpenNewDocumentTab) {
             clearActiveTabRecovery();
           }
           setRecentProjects(recordRecentProject(importedDoc, { source: 'psd' }));
@@ -276,10 +270,6 @@ export function useProjectOpen(
         });
 
         const curHistory = historyStateRef.current;
-        const openAsNewTab = Boolean(
-          onOpenNewDocumentTab &&
-            (curHistory.hasUnsavedChanges || hasSiblingTabs?.())
-        );
         const nextActiveId =
           prepared.layers.find(l => l.visible)?.id || prepared.layers[0]?.id || '';
         const nextHistory = createInitialHistoryState(
@@ -292,7 +282,7 @@ export function useProjectOpen(
         const resolvedHandle =
           fileHandle && isCamaleonProjectFileName(file.name) ? fileHandle : null;
 
-        if (openAsNewTab && onOpenNewDocumentTab) {
+        if (onOpenNewDocumentTab) {
           onOpenNewDocumentTab({
             doc: importedDoc,
             layers: prepared.layers,
@@ -363,7 +353,7 @@ export function useProjectOpen(
           type: 'RESTORE_TAB_STATE',
           state: nextHistory,
         });
-        if (!openAsNewTab) {
+        if (!onOpenNewDocumentTab) {
           clearActiveTabRecovery();
         }
         setRecentProjects(recordRecentProject(importedDoc, { source: 'file' }));
@@ -401,7 +391,6 @@ export function useProjectOpen(
       docRef,
       fitDocumentToScreen,
       getWorkspaceTabsState,
-      hasSiblingTabs,
       historyStateRef,
       layersRef,
       onOpenNewDocumentTab,

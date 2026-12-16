@@ -267,7 +267,7 @@ export function useProjectRecovery(
         return;
       }
       const prepared = isolateRecoveryOpening(prepareRestoredRecoveryProject(snap, SELECTION_SURFACE_ID));
-      if (onOpenNewDocumentTab && (historyStateRef.current.hasUnsavedChanges || hasSiblingTabs?.())) {
+      if (onOpenNewDocumentTab) {
         const recoveredHistory = createInitialHistoryState(
           prepared.document,
           prepared.layers,
@@ -303,7 +303,6 @@ export function useProjectRecovery(
       mountRecoveredSnapshot(prepared);
     },
     [
-      hasSiblingTabs,
       historyStateRef,
       mountRecoveredSnapshot,
       getWorkspaceTabsState,

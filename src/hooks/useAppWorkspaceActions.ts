@@ -438,10 +438,6 @@ export function useAppWorkspaceActions({
     [activeTabIdRef, handleCloseTab, handleSelectTab, historyStateRef, openModal, tabsRef]
   );
 
-  const handleNewTabFromBar = useCallback(() => {
-    handleRequestNewDocument({ openInNewTab: true });
-  }, [handleRequestNewDocument]);
-
   const openFallbackProjectFileInput = useCallback(() => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -790,7 +786,7 @@ export function useAppWorkspaceActions({
     handleApplyGradientTool,
     handleResetGradientTool,
     handleRequestCloseDocTab,
-    handleNewTabFromBar,
+    handleNewTabFromBar: handleRequestNewDocument,
     openFallbackProjectFileInput,
     handleOpenProjectShortcut,
     handlePasteFromClipboardOrSelection,
