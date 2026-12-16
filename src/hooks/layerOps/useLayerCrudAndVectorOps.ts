@@ -19,12 +19,7 @@ import {
 import { GradientLayerData } from '../../types/gradient';
 import { ToolSettings } from '../../components/ToolOptionsBar';
 import { AdjustmentType, createDefaultAdjustmentData, getAdjustmentTypeName } from '../../types/adjustments';
-import {
-  ActiveModalState,
-  LayerEditTarget,
-  MaskViewMode,
-  resolveEffectiveEditTarget,
-} from '../../state/editorMachines';
+import { ActiveModalState, LayerEditTarget, MaskViewMode, resolveEffectiveEditTarget } from '../../state/editorMachines';
 import {
   computeLayerDeletion,
   computeSoloVisibilityTransition,
@@ -35,10 +30,7 @@ import { cloneLayersLightweight } from '../../state/historyMachine';
 import { surfaceStore } from '../../engine/SurfaceStore';
 import { TiledSurface, TileSurfaceDelta } from '../../engine/TiledSurface';
 import { renderDocumentToRgbaSmart, renderDocumentToSurfaceSmart } from '../../engine/gpuExporter';
-import {
-  canPerformOperationWithCapabilities,
-  RendererCapabilities,
-} from '../../engine/rendererCapabilities';
+import { canPerformOperationWithCapabilities, RendererCapabilities } from '../../engine/rendererCapabilities';
 import { imageWorkerClient } from '../../engine/workerClient';
 import { copySelectedPixelsFromRgba, copySelectedPixelsToSurface } from '../../engine/selectionOps';
 import { getVisualLayerOrder } from '../../utils/vector';
@@ -68,6 +60,7 @@ import { technicalMapStore } from '../../pbr';
 import { toSmartObjectOriginalType } from './types';
 import { unlinkDeletedTechnicalSources } from './useTechnicalMapOps';
 import type { TransformedElement } from '../../components/canvas/types';
+import { syncTechnicalStroke, useRasterCommit } from './useRasterCommit';
 
 export interface UseLayerCrudAndVectorOpsParams {
   doc: DocumentSettings;
@@ -113,15 +106,6 @@ export interface UseLayerCrudAndVectorOpsParams {
     deltas?: TileSurfaceDelta[],
     selectionOverride?: SerializedSelectionSnapshot | null
   ) => void;
-}
-
-function syncTechnicalStroke(layer: Layer, surface: TiledSurface, delta: TileSurfaceDelta) {
-  if (!layer.technicalMapMeta) return;
-  const { role, bitDepth } = layer.technicalMapMeta;
-  technicalMapStore.commitStroke(layer.id, surface, delta, {
-    channels: role === 'normal' || role === 'packed' || role === 'seamless' ? 4 : 1,
-    bitDepth,
-  });
 }
 
 export function useLayerCrudAndVectorOps({
@@ -2002,65 +1986,9 @@ export function useLayerCrudAndVectorOps({
     setActiveTool('select');
   };
 
-  const handleCommitRasterChange = useCallback(
-    (
-      layerId: string,
-      payload: {
-        surfaceId: string;
-        surfaceVersion: number;
-        thumbnailUrl: string;
-        delta: TileSurfaceDelta;
-        bounds?: { x: number; y: number; width: number; height: number } | null;
-        layerRectUpdates?: { x: number; y: number; width: number; height: number };
-        actionName: string;
-      }
-    ) => {
-      const targetLayer = layersRef.current.find(l => l.id === layerId);
-      const editedSurf = surfaceStore.get(payload.surfaceId);
-      if (targetLayer && editedSurf) syncTechnicalStroke(targetLayer, editedSurf, payload.delta);
-      const updatedLayers = layersRef.current.map(l =>
-        l.id === layerId
-          ? {
-              ...l,
-              type: l.type === 'empty' ? ('raster' as const) : l.type,
-              ...(payload.layerRectUpdates
-                ? {
-                    x: payload.layerRectUpdates.x,
-                    y: payload.layerRectUpdates.y,
-                    width: payload.layerRectUpdates.width,
-                    height: payload.layerRectUpdates.height,
-                  }
-                : {
-                    width: l.width || docRef.current.width,
-                    height: l.height || docRef.current.height,
-                  }),
-              surfaceId: payload.surfaceId,
-              surfaceVersion: payload.surfaceVersion,
-              surfaceWidth: editedSurf?.width ?? l.surfaceWidth,
-              surfaceHeight: editedSurf?.height ?? l.surfaceHeight,
-              thumbnailUrl: payload.thumbnailUrl,
-              imageDataUrl: '',
-              contentBounds: payload.bounds !== undefined ? payload.bounds : l.contentBounds,
-              ...(l.technicalMapMeta
-                ? {
-                    technicalMapMeta: {
-                      ...l.technicalMapMeta,
-                      manuallyEdited: true,
-                    },
-                  }
-                : {}),
-            }
-          : l
-      );
-      const nextLayers = technicalMapStore.trackRecomputed(payload.delta, () =>
-        recomputeTechnicalDependencies(updatedLayers, [layerId])
-      );
-      layersRef.current = nextLayers;
-      setLayers(nextLayers);
-      pushHistory(payload.actionName, nextLayers, undefined, [payload.delta]);
-    },
-    [docRef, layersRef, pushHistory, recomputeTechnicalDependencies, setLayers]
-  );
+  const handleCommitRasterChange = useRasterCommit({
+    docRef, layersRef, pushHistory, recomputeTechnicalDependencies, setLayers,
+  });
 
   const handleAddVectorObject = (layerId: string, obj: VectorObject) => {
     const targetLayer =

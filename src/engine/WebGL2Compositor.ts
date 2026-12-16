@@ -58,8 +58,6 @@ import {
 import {
   CoreCompositorPrograms,
   configureFinalBlitPassthroughHelper,
-  linkCoreCompositorPrograms,
-  linkFilterPrograms,
   releaseAllCompositorPrograms,
 } from './webgl/shaderRegistry';
 import { WebGL2HistogramPass } from './webgl/histogramPass';
@@ -68,7 +66,6 @@ import { SurfaceTextureHost, WebGL2SurfaceTextureManager } from './webgl/surface
 import { ExportRendererHost, WebGL2ExportRenderer } from './webgl/exportRenderer';
 import {
   blendFboDirectHelper,
-  createTex2D,
   createTex3D,
   deleteFboTarget,
   drawQuadHelper,
@@ -90,6 +87,8 @@ import {
   PreparedMaskShaderInfo,
 } from './webgl/types';
 
+import { ContextLifecycle } from './webgl/contextLifecycle';
+import { createCompositorContext } from './webgl/createContext';
 export type {
   ActiveStrokeRenderInfo,
   CompositorRenderState,
@@ -176,7 +175,8 @@ export class WebGL2Compositor {
   private activeRenderLayers: Layer[] = [];
   private activeRenderSurfaceStore: SurfaceStore | null = null;
   private lastVisDoc: { x: number; y: number; w: number; h: number } | null = null;
-  private contextLost = false;
+  private readonly context: ContextLifecycle;
+  private get contextLost() { return this.context.isLost; }
   private lastRenderMs = 0;
   private lastFboW = 0;
   private lastFboH = 0;
@@ -194,9 +194,7 @@ export class WebGL2Compositor {
     maskHighResUpgrades: 0,
   };
 
-  private onFontLoadingDone: (() => void) | null = null;
   private onContextLostChangeCb: ((lost: boolean) => void) | null = null;
-  private hasContextListeners = false;
 
   private readonly surfaceTextureHost: SurfaceTextureHost = {
     getGl: () => this.gl,
@@ -309,9 +307,11 @@ export class WebGL2Compositor {
   ) {
     this.canvas = canvas;
     this.onContextLostChangeCb = options?.onContextLostChange ?? null;
-    this.initWebGL2();
-    if (typeof window !== 'undefined' && 'fonts' in window.document) {
-      this.onFontLoadingDone = () => {
+    this.context = new ContextLifecycle(canvas, {
+      onLoss: () => this.onContextLostChangeCb?.(true),
+      onRestore: () => this.restoreContext(),
+      onDispose: () => this.releaseRenderResources(),
+      onFontsReady: () => {
         if (!this.surfaceTextures.clearVectorTexturesForFontLoad(this.gl)) return;
         for (const lEntry of this.layerCacheMap.values()) lEntry.sig = '';
         for (const gEntry of this.groupCacheMap.values()) gEntry.sig = '';
@@ -319,9 +319,9 @@ export class WebGL2Compositor {
         if (this.suffixCache) this.suffixCache.sig = '';
         if (this.sceneCache) this.sceneCache.sig = '';
         if (this.lastState) this.render(this.lastState);
-      };
-      window.document.fonts.addEventListener('loadingdone', this.onFontLoadingDone);
-    }
+      },
+    });
+    this.initWebGL2();
   }
 
   public isContextLost(): boolean {
@@ -332,15 +332,8 @@ export class WebGL2Compositor {
     this.onContextLostChangeCb = cb;
   }
 
-  private handleWebGLContextLost = (e: Event): void => {
-    e.preventDefault();
-    this.contextLost = true;
-    this.onContextLostChangeCb?.(true);
-  };
-
-  private handleWebGLContextRestored = (): void => {
-    this.contextLost = false;
-    this.releaseAllGpuResources();
+  private restoreContext(): void {
+    this.releaseRenderResources();
     if (this.lastState?.surfaceStore) {
       for (const [, surf] of this.lastState.surfaceStore.entries()) {
         surf.gpuNeedsFullReset = true;
@@ -349,89 +342,31 @@ export class WebGL2Compositor {
     this.initWebGL2();
     this.onContextLostChangeCb?.(false);
     if (this.lastState) this.render(this.lastState);
-  };
+  }
 
   private initWebGL2(): void {
     try {
-      if (!this.hasContextListeners) {
-        this.canvas.addEventListener('webglcontextlost', this.handleWebGLContextLost);
-        this.canvas.addEventListener('webglcontextrestored', this.handleWebGLContextRestored);
-        this.hasContextListeners = true;
-      }
-      const gl = this.canvas.getContext('webgl2', {
-        alpha: true,
-        premultipliedAlpha: true,
-        antialias: false,
-        depth: false,
-        stencil: false,
-        preserveDrawingBuffer: false,
-        powerPreference: 'high-performance',
-      });
-      if (!gl) {
+      const resources = createCompositorContext(this.canvas);
+      if (!resources) {
         this.gl = null;
         return;
       }
-      this.gl = gl;
-      const hwMaxTex = Number(gl.getParameter(gl.MAX_TEXTURE_SIZE)) || 4096;
-      this.maxTextureSize = Math.max(2048, Math.min(8192, hwMaxTex));
-      const hwMaxLayers = Number(gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS)) || 256;
-      this.maxArrayTextureLayers = Math.max(8, Math.min(256, hwMaxLayers));
-
-      this.programs = linkCoreCompositorPrograms(gl);
-      this.filterPrograms = linkFilterPrograms(gl);
-
-      const vao = gl.createVertexArray();
-      const vbo = gl.createBuffer();
-      gl.bindVertexArray(vao);
-      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-      gl.bufferData(
-        gl.ARRAY_BUFFER,
-        new Float32Array([0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1]),
-        gl.STATIC_DRAW
-      );
-      gl.enableVertexAttribArray(0);
-      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      gl.bindVertexArray(null);
-      this.quadVao = vao;
-      this.quadVbo = vbo;
-
-      const arrVao = gl.createVertexArray();
-      const instVbo = gl.createBuffer();
-      gl.bindVertexArray(arrVao);
-      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-      gl.enableVertexAttribArray(0);
-      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, instVbo);
-      const stride = 7 * 4;
-      gl.enableVertexAttribArray(1);
-      gl.vertexAttribPointer(1, 4, gl.FLOAT, false, stride, 0);
-      gl.vertexAttribDivisor(1, 1);
-      gl.enableVertexAttribArray(2);
-      gl.vertexAttribPointer(2, 2, gl.FLOAT, false, stride, 16);
-      gl.vertexAttribDivisor(2, 1);
-      gl.enableVertexAttribArray(3);
-      gl.vertexAttribPointer(3, 1, gl.FLOAT, false, stride, 24);
-      gl.vertexAttribDivisor(3, 1);
-      gl.bindVertexArray(null);
-      this.tileArrayVao = arrVao;
-      this.tileInstanceVbo = instVbo;
-
-      this.lutTex = createTex2D(gl, 256, 1, null, gl.NEAREST);
-      this.gradLutTex = createTex2D(gl, 256, 1, null, gl.LINEAR);
-      this.gradLutSig = '';
-      this.dummy1x1Tex = createTex2D(gl, 1, 1, new Uint8Array([255, 255, 255, 255]), gl.NEAREST);
-      this.dummyLut3DTex = createTex3D(
-        gl,
-        2,
-        new Uint8Array([
-          0, 0, 0, 0, 255, 0, 0, 0,
-          0, 255, 0, 0, 255, 255, 0, 0,
-          0, 0, 255, 0, 255, 0, 255, 0,
-          0, 255, 255, 0, 255, 255, 255, 0,
-        ])
-      );
-      this.colorLut3DTex = null;
-      this.colorLut3DSig = '';
+      this.gl = resources.gl;
+      this.maxTextureSize = resources.maxTextureSize;
+      this.maxArrayTextureLayers = resources.maxArrayTextureLayers;
+      this.programs = resources.programs;
+      this.filterPrograms = resources.filterPrograms;
+      this.quadVao = resources.quadVao;
+      this.quadVbo = resources.quadVbo;
+      this.tileArrayVao = resources.tileArrayVao;
+      this.tileInstanceVbo = resources.tileInstanceVbo;
+      this.lutTex = resources.lutTex;
+      this.gradLutTex = resources.gradLutTex;
+      this.gradLutSig = resources.gradLutSig;
+      this.dummy1x1Tex = resources.dummy1x1Tex;
+      this.dummyLut3DTex = resources.dummyLut3DTex;
+      this.colorLut3DTex = resources.colorLut3DTex;
+      this.colorLut3DSig = resources.colorLut3DSig;
     } catch {
       this.gl = null;
     }
@@ -2448,10 +2383,10 @@ export class WebGL2Compositor {
   }
 
   public releaseAllGpuResources(): void {
-    if (typeof window !== 'undefined' && this.onFontLoadingDone && 'fonts' in window.document) {
-      window.document.fonts.removeEventListener('loadingdone', this.onFontLoadingDone);
-      this.onFontLoadingDone = null;
-    }
+    this.context.dispose();
+  }
+
+  private releaseRenderResources(): void {
     if (typeof window !== 'undefined' && this.settledRenderTimer !== null) {
       window.clearTimeout(this.settledRenderTimer);
       this.settledRenderTimer = null;
@@ -2512,6 +2447,7 @@ export class WebGL2Compositor {
     if (this.quadVao) gl.deleteVertexArray(this.quadVao);
     releaseAllCompositorPrograms(gl, this.programs, this.filterPrograms);
     this.filterPrograms = null;
+    this.gl = null;
   }
 
   private renderCanvas2DFallback(state: CompositorRenderState): void {
