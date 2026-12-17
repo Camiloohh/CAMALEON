@@ -23,6 +23,16 @@ const report = {
   runs: [],
 };
 
+// Poll across the Playwright boundary. A pending Promise can otherwise be
+// treated as a truthy result before the service worker has populated its cache.
+async function waitUntil(check, description) {
+  const deadline = Date.now() + 60000;
+  while (!await check()) {
+    if (Date.now() >= deadline) throw Error('Timed out waiting for ' + description);
+    await sleep(200);
+  }
+}
+
 async function sample(page, warm) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -55,7 +65,7 @@ async function sample(page, warm) {
       ...window.__CAMALEON_ENGINE_METRICS__(),
     };
   });
-  if (errors.length) throw Error(JSON.stringify({ warm, errors, result }));
+  if (result.controlled !== warm || errors.length) throw Error(JSON.stringify({ warm, errors, result }));
   const client = await page.context().newCDPSession(page);
   const heap = await client.send('Runtime.getHeapUsage');
   await client.detach();
@@ -116,8 +126,10 @@ try {
     const cold = await context.newPage();
     const first = await sample(cold, false);
     report.runs.push(first);
-    await cold.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated');
-    report.precache = await cold.evaluate(async () => {
+    await waitUntil(() => cold.evaluate(async () =>
+      (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated'
+    ), 'Workbox activation');
+    first.precache = await cold.evaluate(async () => {
       const key = (await caches.keys()).find(k => k.includes('precache'));
       if (!key) throw Error('No Workbox precache');
       const cache = await caches.open(key);
@@ -136,9 +148,7 @@ try {
   if (soak) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await sample(page, false);
-    await page.waitForFunction(() => indexedDB.databases().then(d => d.some(v => v.name === 'camaleon_recovery_db')));
-    await sleep(6500);
-    if (!await saves(page)) throw Error('Missing initial recovery save');
+    await waitUntil(() => saves(page), 'initial recovery save');
     report.idle = await exercise(page, false);
     console.error('idle', report.idle);
     report.paint = await exercise(page, true);
