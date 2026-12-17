@@ -57,8 +57,7 @@ test('copiar sin marco y comparar brillo sin modificar la capa', async ({ page }
   await expect.poll(pixels).toBe(before);
 });
 
-test('volteos, vista previa y corte en una selección de una imagen importada', async ({ page }) => {
-  test.setTimeout(60_000);
+async function importQuadrants(page: Page) {
   const png = await page.evaluate(() => {
     const c = document.createElement('canvas');
     c.width = 1440;
@@ -92,6 +91,12 @@ test('volteos, vista previa y corte en una selección de una imagen importada', 
   }, { x, y });
   const red = [138, 48, 48], green = [32, 128, 52], blue = [23, 52, 152], teal = [18, 127, 127];
   await expect.poll(sample).toEqual([red, green, blue, teal]);
+  return { x, y, box, sample, red, green, blue, teal };
+}
+
+test('volteos, vista previa y corte en una selección de una imagen importada', async ({ page }) => {
+  test.setTimeout(60_000);
+  const { x, y, sample, red, green, blue, teal } = await importQuadrants(page);
   await edit(page, /^Voltear Horizontal/);
   await expect.poll(sample).toEqual([green, red, teal, blue]);
   await edit(page, /^Voltear Vertical/);
@@ -118,4 +123,43 @@ test('volteos, vista previa y corte en una selección de una imagen importada', 
   expect((await sample()).slice(1)).toEqual([blue, green, red]);
   await edit(page, /^Pegar como capa/);
   await expect.poll(sample).toEqual(flipped);
+});
+
+test('mover y escalar una máscara vinculada de ajuste con su imagen', async ({ page }) => {
+  test.setTimeout(60_000);
+  const { x, y, box, sample, red, green, blue, teal } = await importQuadrants(page);
+  const drag = async (fromX: number, fromY: number, dx: number, dy: number) => {
+    await page.mouse.move(fromX, fromY);
+    await page.mouse.down();
+    await page.mouse.move(fromX + dx, fromY + dy, { steps: 8 });
+    await page.mouse.up();
+  };
+  await page.getByTestId('add-adjustment-layer-btn').click();
+  await page.getByRole('button', { name: /^Invertir/ }).click();
+  await page.keyboard.press('m');
+  await drag(x - 110, y - 110, 110, 110);
+  await page.getByTestId('add-layer-mask-btn').click();
+  await page.keyboard.press('Control+d');
+  await page.keyboard.press('v');
+  const bounds = page.getByTestId('bounding-box');
+  await expect(bounds).toHaveAttribute('data-elements-count', '1');
+  const invertedRed = [117, 207, 207];
+  const initial = [invertedRed, green, blue, teal];
+  await expect.poll(sample).toEqual(initial);
+  await drag(x - 60, y - 50, 120, 0);
+  await expect.poll(sample).toEqual([red, [223, 127, 203], blue, teal]);
+  await edit(page, /^Deshacer/);
+  await expect.poll(sample).toEqual(initial);
+
+  await page.locator('[data-layer-id^="adj_"]').first().click();
+  await page.getByText('Cuadrantes', { exact: true }).first().click({ modifiers: ['Control'] });
+  await expect(bounds).toHaveAttribute('data-elements-count', '2');
+  const handle = (await page.getByTestId('bbox-handle-nw').boundingBox())!;
+  await drag(handle.x + handle.width / 2, handle.y + handle.height / 2, box.width / 5, box.height / 5);
+  await expect.poll(async () => (await sample())[3]).toEqual(invertedRed);
+  await page.locator('[data-layer-id^="adj_"]').first().click();
+  await expect(bounds).toHaveAttribute('data-elements-count', '1');
+  expect((await bounds.boundingBox())!.width).toBeLessThan(box.width * 0.9);
+  await edit(page, /^Deshacer/);
+  await expect.poll(sample).toEqual(initial);
 });

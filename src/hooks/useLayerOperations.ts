@@ -72,6 +72,7 @@ export function useLayerOperations(params: UseLayerOperationsParams) {
     docRef,
     layersRef,
     activeLayerId,
+    selectedLayerIds,
     selectedVectorObjectId,
     activeEditTarget,
     freeTransform,

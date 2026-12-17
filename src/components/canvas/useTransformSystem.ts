@@ -12,6 +12,7 @@ import {
 import { isSelectionTool } from '../../constants/shortcuts';
 import { translateSelectionMaskWithDelta } from '../../engine/selectionEngine';
 import { extractAdaptiveMarchingAntsPolylines } from '../../engine/marchingAnts';
+import { isLayerOrParentLocked } from '../../utils/layerHitTest';
 import { computeBoundingBox } from '../../utils/vector';
 import {
   BoundingRect,
@@ -448,13 +449,12 @@ export function useTransformSystem({
       return;
     }
 
-    if (
-      isEditingMaskActive &&
-      l.id === activeLayerId &&
-      l.mask &&
-      !l.mask.linked &&
-      effectiveLayerIds.length === 1
-    ) {
+    // Adjustment layers have no pixel geometry. Their linked mask is the transform target.
+    const adjustmentMask = l.type === 'adjustment' && l.mask?.linked;
+    const editingDetachedMask = isEditingMaskActive && l.id === activeLayerId &&
+      !l.mask?.linked && effectiveLayerIds.length === 1;
+    if (l.mask && (adjustmentMask || editingDetachedMask)) {
+      if (isLayerOrParentLocked(layers, l)) return;
       if (!seenIds.has(l.mask.id)) {
         seenIds.add(l.mask.id);
         collectedElements.push({

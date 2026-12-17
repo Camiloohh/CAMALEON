@@ -18,6 +18,7 @@ import { surfaceStore } from '../../engine/SurfaceStore';
 import { TiledSurface, TileSurfaceDelta } from '../../engine/TiledSurface';
 import { renderDocumentToSurfaceSmart } from '../../engine/gpuExporter';
 import { commitSelectionFreeTransform, prepareSelectionFreeTransform } from '../../engine/selectionOps';
+import { isLayerOrParentLocked } from '../../utils/layerHitTest';
 import { isRasterBackedLayer } from '../../utils/rasterBounds';
 import { renderVectorObjectToContext } from '../../utils/vector';
 import { rotateMaskAroundPivot, scaleMaskWithLayerBox } from '../../utils/maskEngine';
@@ -30,6 +31,7 @@ export interface UseFreeTransformOpsParams {
   docRef: React.MutableRefObject<DocumentSettings>;
   layersRef: React.MutableRefObject<Layer[]>;
   activeLayerId: string;
+  selectedLayerIds: string[];
   selectedVectorObjectId: string | null;
   activeEditTarget: LayerEditTarget;
   freeTransform: FreeTransformState | null;
@@ -58,6 +60,7 @@ export function useFreeTransformOps({
   docRef,
   layersRef,
   activeLayerId,
+  selectedLayerIds,
   selectedVectorObjectId,
   activeEditTarget,
   freeTransform,
@@ -81,7 +84,17 @@ export function useFreeTransformOps({
       if (parentFolder && !parentFolder.visible) return;
     }
 
-    if (activeEditTarget === 'mask' && activeL.mask && !activeL.mask.linked) {
+    // Keep the joint handles when a masked adjustment participates in a multi-selection.
+    if (selectedLayerIds.length > 1 && layers.some(layer =>
+      layer.type === 'adjustment' && layer.mask && selectedLayerIds.includes(layer.id)
+    )) {
+      setActiveTool('select');
+      return;
+    }
+
+    if (activeL.mask && ((activeL.type === 'adjustment' && activeL.mask.linked) ||
+        (activeEditTarget === 'mask' && !activeL.mask.linked))) {
+      if (isLayerOrParentLocked(layers, activeL)) return;
       const m = activeL.mask;
       setFreeTransform({
         active: true,
@@ -250,6 +263,7 @@ export function useFreeTransformOps({
   }, [
     layers,
     activeLayerId,
+    selectedLayerIds,
     activeEditTarget,
     selectedVectorObjectId,
     doc.width,

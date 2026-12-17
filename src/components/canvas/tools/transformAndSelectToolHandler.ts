@@ -43,7 +43,6 @@ export const transformAndSelectToolHandler: CanvasToolHandler = {
       selectedVectorObjectId,
       activeTool,
       freeTransform,
-      isEditingMaskActive,
       isEditingFilterMaskActive,
       isLayerOrParentHidden,
       effectiveLayerIds,
@@ -124,54 +123,6 @@ export const transformAndSelectToolHandler: CanvasToolHandler = {
           origW: mw,
           origH: mh,
           elements: [fmEl],
-          linkedMasks: [],
-          linkedFilterMasks: [],
-        });
-        return true;
-      }
-    }
-
-    if (
-      isEditingMaskActive &&
-      activeLayer?.mask &&
-      !activeLayer.mask.linked &&
-      !activeLayer.locked &&
-      !isLayerOrParentHidden(activeLayer) &&
-      effectiveLayerIds.length === 1 &&
-      effectiveLayerIds[0] === activeLayer.id
-    ) {
-      const m = activeLayer.mask;
-      const mw = m.width || document.width;
-      const mh = m.height || document.height;
-      const mx = m.x || 0;
-      const my = m.y || 0;
-      const cx = mx + mw / 2;
-      const cy = my + mh / 2;
-      const unrot = m.rotation ? rotatePoint(coords.x, coords.y, cx, cy, -m.rotation) : coords;
-      if (unrot.x >= mx && unrot.x <= mx + mw && unrot.y >= my && unrot.y <= my + mh) {
-        const maskEl: TransformedElement = {
-          id: m.id,
-          layerId: activeLayer.id,
-          type: 'mask',
-          origX: mx,
-          origY: my,
-          origW: mw,
-          origH: mh,
-          origRotation: m.rotation || 0,
-          origLayerX: mx,
-          origLayerY: my,
-        };
-        commitTransformDrag({
-          targetType: 'joint',
-          id: m.id,
-          handle: 'move',
-          startX: coords.x,
-          startY: coords.y,
-          origX: mx,
-          origY: my,
-          origW: mw,
-          origH: mh,
-          elements: [maskEl],
           linkedMasks: [],
           linkedFilterMasks: [],
         });
@@ -276,7 +227,8 @@ export const transformAndSelectToolHandler: CanvasToolHandler = {
       selectionBox.targetType !== 'freeTransform' &&
       !e.shiftKey &&
       !(e.ctrlKey || e.metaKey) &&
-      params.isBboxFocusStickyRef?.current &&
+      (params.isBboxFocusStickyRef?.current ||
+        selectionBox.elements.some(el => el.type === 'mask')) &&
       selectionBox.elements.length > 0 &&
       isPointInsideSelectionBox(coords.x, coords.y, selectionBox, 6)
     ) {
