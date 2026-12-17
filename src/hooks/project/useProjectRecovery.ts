@@ -236,6 +236,7 @@ export function useProjectRecovery(
           zoom: 1,
           viewRotation: 0,
           viewFlipH: false,
+          viewFlipV: false,
           mirror: {
             enabled: false,
             orientation: 'vertical',
@@ -293,6 +294,7 @@ export function useProjectRecovery(
           zoom: 1,
           viewRotation: 0,
           viewFlipH: false,
+          viewFlipV: false,
           mirror: {
             enabled: false,
             orientation: 'vertical',

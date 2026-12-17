@@ -242,6 +242,7 @@ export function useProjectLifecycle(params: UseProjectLifecycleParams) {
         zoom: 1,
         viewRotation: 0,
         viewFlipH: false,
+        viewFlipV: false,
         mirror: nextMirror,
       });
     }

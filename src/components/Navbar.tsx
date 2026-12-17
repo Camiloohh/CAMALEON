@@ -124,8 +124,10 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
   canCopySelection,
   canCutSelection,
   viewFlipH = false,
+  viewFlipV = false,
   viewRotation = 0,
   onToggleFlipView,
+  onToggleFlipViewVertical,
   onResetViewTransform,
   onActivateAiSelect,
   onAiDetectObjects,
@@ -166,6 +168,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
   const capabilities = rendererCapabilities ?? getRendererCapabilities('webgl2');
   const sc = customShortcuts ?? DEFAULT_KEYBOARD_SHORTCUTS;
   const formatCtrl = (k: string) => `Ctrl+${k.toUpperCase()}`;
+  const formatShift = (k: string) => `Shift+${k.toUpperCase()}`;
   const formatCtrlShift = (k: string) => `Ctrl+Shift+${k.toUpperCase()}`;
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [isGridSubmenuOpen, setIsGridSubmenuOpen] = useState(false);
@@ -1721,6 +1724,25 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
                   <span className="flex items-center gap-2">
                     {viewFlipH && <Check className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />}
                     <span className="text-[11px] text-neutral-500 font-mono">{sc.flipViewHorizontal.toUpperCase()}</span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="menu-flip-view-v-btn"
+                  onClick={() => {
+                    onToggleFlipViewVertical?.();
+                    closeMenu();
+                  }}
+                  className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-neutral-800 text-left cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    <FlipVertical className={`w-3.5 h-3.5 ${viewFlipV ? 'text-[var(--camaleon-accent)]' : 'text-neutral-400'}`} />
+                    <span>Flipear vista (Voltear V)</span>
+                  </span>
+                  <span className="flex items-center gap-2">
+                    {viewFlipV && <Check className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />}
+                    <span className="text-[11px] text-neutral-500 font-mono">{formatShift(sc.flipViewVertical)}</span>
                   </span>
                 </button>
 

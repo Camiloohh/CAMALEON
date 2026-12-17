@@ -6,6 +6,7 @@ import {
   DEFAULT_KEYBOARD_SHORTCUTS,
   RESERVED_CTRL_SHIFT_SHORTCUTS,
   RESERVED_CTRL_SHORTCUTS,
+  SHIFT_SHORTCUT_KEYS,
   normalizeShortcutKey,
 } from '../../constants/shortcuts';
 import {
@@ -131,7 +132,8 @@ const shortcutLabels: Record<keyof KeyboardShortcutsConfig, { name: string; cate
   snapToggle: { name: 'Alternar Snap (Ctrl + tecla)', category: 'Vista y Guías (Ctrl)', description: 'Activar o desactivar ajuste magnético' },
   smartGuides: { name: 'Guías Inteligentes (Ctrl + tecla)', category: 'Vista y Guías (Ctrl)', description: 'Mostrar u ocultar guías inteligentes' },
   gridToggle: { name: 'Mostrar Cuadrícula (Ctrl + tecla)', category: 'Vista y Guías (Ctrl)', description: 'Mostrar u ocultar cuadrícula de lienzo' },
-  flipViewHorizontal: { name: 'Flipear Vista Horizontal', category: 'Vista y Guías', description: 'Espejar temporalmente la perspectiva del lienzo' },
+  flipViewHorizontal: { name: 'Flipear Vista Horizontal', category: 'Vista y Guías', description: 'Espejar temporalmente la perspectiva horizontal del lienzo' },
+  flipViewVertical: { name: 'Flipear Vista Vertical (Shift + tecla)', category: 'Vista y Guías', description: 'Espejar temporalmente la perspectiva vertical del lienzo' },
   resetView: { name: 'Restaurar Vista (0° / Normal)', category: 'Vista y Guías', description: 'Restablecer rotación y volteo temporal del lienzo' },
   compositionGuideCycle: { name: 'Cambiar Guía de Composición (Ctrl + Shift + tecla)', category: 'Vista y Guías', description: 'Alternar entre Tercios, Fibonacci, Centrales, Diagonales y Triángulos' },
 };
@@ -149,6 +151,7 @@ const SHORTCUT_CATEGORIES: Array<{ id: string; hint?: string }> = [
 
 const CTRL_COMMAND_KEYS = CTRL_SHORTCUT_KEYS;
 const CTRL_SHIFT_COMMAND_KEYS = CTRL_SHIFT_SHORTCUT_KEYS;
+const SHIFT_COMMAND_KEYS = SHIFT_SHORTCUT_KEYS;
 
 const ACCENT_SWATCHES = [
   { name: 'Lima Camaleón (Marca)', hex: '#90de4d' },
@@ -261,7 +264,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       if (!val) return;
       const isCtrl = CTRL_COMMAND_KEYS.includes(key);
       const isCtrlShift = CTRL_SHIFT_COMMAND_KEYS.includes(key);
-      const comboKey = isCtrlShift ? `ctrl_shift_${val}` : isCtrl ? `ctrl_${val}` : `single_${val}`;
+      const isShift = SHIFT_COMMAND_KEYS.includes(key);
+      const comboKey = isCtrlShift
+        ? `ctrl_shift_${val}`
+        : isCtrl
+        ? `ctrl_${val}`
+        : isShift
+        ? `shift_${val}`
+        : `single_${val}`;
       if (!usage[comboKey]) usage[comboKey] = [];
       usage[comboKey].push(key);
     });
@@ -506,10 +516,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           >
             <Palette className="w-4 h-4" />
             <span>Personalización</span>
-            <span
-              className="w-2 h-2 rounded-full"
-              style={{ backgroundColor: localTheme.accentColor }}
-            />
           </button>
 
           <button
@@ -1765,6 +1771,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                   {CTRL_COMMAND_KEYS.includes(key) && (
                                     <span className="px-1.5 py-0.5 bg-neutral-800 text-[11px] text-neutral-400 rounded font-mono">
                                       Ctrl +
+                                    </span>
+                                  )}
+                                  {SHIFT_COMMAND_KEYS.includes(key) && (
+                                    <span className="px-1.5 py-0.5 bg-neutral-800 text-[11px] text-neutral-400 rounded font-mono">
+                                      Shift +
                                     </span>
                                   )}
                                   <input

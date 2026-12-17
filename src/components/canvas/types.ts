@@ -268,8 +268,10 @@ export interface CanvasWorkspaceProps {
   extraKeepSurfaceIds?: string[];
   viewRotation?: number;
   viewFlipH?: boolean;
+  viewFlipV?: boolean;
   onViewRotationChange?: (deg: number) => void;
   onToggleFlipView?: () => void;
+  onToggleFlipViewVertical?: () => void;
   onResetViewTransform?: () => void;
   detectedObjects?: DetectedObjectBox[];
   aiProcessingStatus?: string | null;

@@ -282,6 +282,7 @@ export function useEditorToolPreferences({
 
   const [viewRotation, setViewRotation] = useState<number>(0);
   const [viewFlipH, setViewFlipH] = useState<boolean>(false);
+  const [viewFlipV, setViewFlipV] = useState<boolean>(false);
 
   const handleViewRotationChange = useCallback((deg: number) => {
     setViewRotation(normalizeViewAngle(deg));
@@ -291,9 +292,14 @@ export function useEditorToolPreferences({
     setViewFlipH(prev => !prev);
   }, []);
 
+  const handleToggleFlipViewVertical = useCallback(() => {
+    setViewFlipV(prev => !prev);
+  }, []);
+
   const handleResetViewTransform = useCallback(() => {
     setViewRotation(0);
     setViewFlipH(false);
+    setViewFlipV(false);
   }, []);
 
   const [snapConfig, setSnapConfig] = useState<SnapConfig>(loadStoredSnapConfig);
@@ -593,8 +599,11 @@ export function useEditorToolPreferences({
     setViewRotation,
     viewFlipH,
     setViewFlipH,
+    viewFlipV,
+    setViewFlipV,
     handleViewRotationChange,
     handleToggleFlipView,
+    handleToggleFlipViewVertical,
     handleResetViewTransform,
     snapConfig,
     handleSaveSnapConfig,

@@ -42,11 +42,13 @@ export interface UseSelectionOverlayControllerParams {
   zoom: number;
   viewRotation: number;
   viewFlipH: boolean;
+  viewFlipV?: boolean;
   workspaceSize: { width: number; height: number };
   panRef: React.MutableRefObject<{ x: number; y: number }>;
   zoomRef: React.MutableRefObject<number>;
   viewRotationRef: React.MutableRefObject<number>;
   viewFlipHRef: React.MutableRefObject<boolean>;
+  viewFlipVRef?: React.MutableRefObject<boolean>;
   workspaceSizeRef: React.MutableRefObject<{ width: number; height: number }>;
   selectionState?: SelectionState;
   selectionVersion: number;
@@ -65,7 +67,8 @@ export interface UseSelectionOverlayControllerParams {
     pan: { x: number; y: number },
     zoom: number,
     rot: number,
-    flipH: boolean
+    flipH: boolean,
+    flipV?: boolean
   ) => Point;
 }
 
@@ -78,11 +81,13 @@ export function useSelectionOverlayController({
   zoom: _zoom,
   viewRotation: _viewRotation,
   viewFlipH: _viewFlipH,
+  viewFlipV: _viewFlipV = false,
   workspaceSize,
   panRef,
   zoomRef,
   viewRotationRef,
   viewFlipHRef,
+  viewFlipVRef,
   workspaceSizeRef,
   selectionState,
   selectionVersion,
@@ -182,6 +187,7 @@ export function useSelectionOverlayController({
     const curZoom = zoomRef.current;
     const curRot = viewRotationRef.current;
     const curFlip = viewFlipHRef.current;
+    const curFlipV = viewFlipVRef?.current ?? false;
     const docW = docRef.current.width;
     const docH = docRef.current.height;
     const dragOffX = contourDragRef.current ? contourDragRef.current.dx : 0;
@@ -195,6 +201,7 @@ export function useSelectionOverlayController({
       zoom: curZoom,
       rot: curRot,
       flip: curFlip,
+      flipV: curFlipV,
       dragOffX,
       dragOffY,
     });
@@ -211,7 +218,8 @@ export function useSelectionOverlayController({
         curFlip,
         dragOffX,
         dragOffY,
-        docToScreen
+        docToScreen,
+        curFlipV
       );
       cachedPath = built ? { polylines, transformKey, path: built } : null;
       cachedAntsPathRef.current = cachedPath;
@@ -244,7 +252,8 @@ export function useSelectionOverlayController({
         curFlip,
         dragOffX,
         dragOffY,
-        docToScreen
+        docToScreen,
+        curFlipV
       );
       ctx.stroke();
       ctx.setLineDash([5, 5]);
@@ -253,7 +262,7 @@ export function useSelectionOverlayController({
       ctx.stroke();
     }
     ctx.restore();
-  }, [docRef, docToScreen, panRef, viewFlipHRef, viewRotationRef, workspaceSizeRef, zoomRef]);
+  }, [docRef, docToScreen, panRef, viewFlipHRef, viewFlipVRef, viewRotationRef, workspaceSizeRef, zoomRef]);
 
   drawMarchingAntsNowRef.current = drawMarchingAntsNow;
 

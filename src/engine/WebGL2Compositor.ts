@@ -474,9 +474,10 @@ export class WebGL2Compositor {
     rotRad = 0,
     center?: [number, number],
     docRect: [number, number, number, number] = [0, 0, 1, 1],
-    flipX = 1
+    flipX = 1,
+    flipY = 1
   ): void {
-    drawQuadHelper(this.gl!, this.quadVao, prog, rect, targetSize, rotRad, center, docRect, flipX);
+    drawQuadHelper(this.gl!, this.quadVao, prog, rect, targetSize, rotRad, center, docRect, flipX, flipY);
   }
 
   private copyFboToFbo(
@@ -1263,6 +1264,7 @@ export class WebGL2Compositor {
       zoom,
       viewRotation = 0,
       viewFlipH = false,
+      viewFlipV = false,
       viewportWidth,
       viewportHeight,
       dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1,
@@ -1340,7 +1342,8 @@ export class WebGL2Compositor {
       pan,
       zoom,
       viewRotation,
-      viewFlipH
+      viewFlipH,
+      viewFlipV
     );
 
     if (!visDoc) {
@@ -1368,8 +1371,9 @@ export class WebGL2Compositor {
     const visKey = `${visDoc.x.toFixed(2)},${visDoc.y.toFixed(2)},${visDoc.w.toFixed(2)},${visDoc.h.toFixed(2)}:${fboW}x${fboH}`;
 
     const viewRotRad = (viewRotation * Math.PI) / 180;
-    const effectiveBlitRotRad = viewFlipH ? -viewRotRad : viewRotRad;
+    const effectiveBlitRotRad = viewRotRad;
     const effectiveBlitFlipX = viewFlipH ? -1 : 1;
+    const effectiveBlitFlipY = viewFlipV ? -1 : 1;
 
     const blitRectToViewport = (
       tex: WebGLTexture,
@@ -1382,7 +1386,8 @@ export class WebGL2Compositor {
         pan,
         zoom,
         viewRotation,
-        viewFlipH
+        viewFlipH,
+        viewFlipV
       );
       const rW = rectDoc.w * zoom * dpr;
       const rH = rectDoc.h * zoom * dpr;
@@ -1433,7 +1438,8 @@ export class WebGL2Compositor {
         effectiveBlitRotRad,
         [rCx, rCy],
         [0, 0, 1, 1],
-        effectiveBlitFlipX
+        effectiveBlitFlipX,
+        effectiveBlitFlipY
       );
       if (useEdgeAa) {
         gl.disable(gl.BLEND);
@@ -1451,7 +1457,8 @@ export class WebGL2Compositor {
       pan,
       zoom,
       viewRotation,
-      viewFlipH
+      viewFlipH,
+      viewFlipV
     );
     const blitW = visDoc.w * zoom * dpr;
     const blitH = visDoc.h * zoom * dpr;
@@ -1500,7 +1507,8 @@ export class WebGL2Compositor {
             effectiveBlitRotRad,
             [blitCx, blitCy],
             [0, 0, 1, 1],
-            effectiveBlitFlipX
+            effectiveBlitFlipX,
+            effectiveBlitFlipY
           );
           this.scheduleSettledUpgradeIfNeeded(budgets, Boolean(activeStroke?.isActive));
           this.lastRenderMs = performance.now() - t0;

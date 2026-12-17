@@ -65,6 +65,8 @@ export interface CompositorRenderState {
   viewRotation?: number;
   /** Temporary non-destructive viewport horizontal flip */
   viewFlipH?: boolean;
+  /** Temporary non-destructive viewport vertical flip */
+  viewFlipV?: boolean;
   viewportWidth: number;
   viewportHeight: number;
   dpr?: number;

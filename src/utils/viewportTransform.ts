@@ -61,9 +61,10 @@ export function docToScreen(
   pan: ViewportPoint,
   zoom: number,
   viewRotationDeg = 0,
-  viewFlipH = false
+  viewFlipH = false,
+  viewFlipV = false
 ): ViewportPoint {
-  if (Math.abs(viewRotationDeg) < 1e-6 && !viewFlipH) {
+  if (Math.abs(viewRotationDeg) < 1e-6 && !viewFlipH && !viewFlipV) {
     return {
       x: pan.x + pt.x * zoom,
       y: pan.y + pt.y * zoom,
@@ -85,9 +86,10 @@ export function docToScreen(
   const ry = vx * sin + vy * cos;
 
   const fx = viewFlipH ? -rx : rx;
+  const fy = viewFlipV ? -ry : ry;
   return {
     x: screenCx + fx,
-    y: screenCy + ry,
+    y: screenCy + fy,
   };
 }
 
@@ -101,10 +103,11 @@ export function screenToDoc(
   pan: ViewportPoint,
   zoom: number,
   viewRotationDeg = 0,
-  viewFlipH = false
+  viewFlipH = false,
+  viewFlipV = false
 ): ViewportPoint {
   const safeZoom = Math.max(1e-6, zoom);
-  if (Math.abs(viewRotationDeg) < 1e-6 && !viewFlipH) {
+  if (Math.abs(viewRotationDeg) < 1e-6 && !viewFlipH && !viewFlipV) {
     return {
       x: (pt.x - pan.x) / safeZoom,
       y: (pt.y - pan.y) / safeZoom,
@@ -119,7 +122,7 @@ export function screenToDoc(
   const fy = pt.y - screenCy;
 
   const rx = viewFlipH ? -fx : fx;
-  const ry = fy;
+  const ry = viewFlipV ? -fy : fy;
 
   const rad = (viewRotationDeg * Math.PI) / 180;
   const cos = Math.cos(rad);
@@ -137,7 +140,7 @@ export function screenToDoc(
 
 /**
  * Computes the new pan offset so that a document point `docAnchor` remains pinned
- * at `screenPivot` when changing zoom, viewRotationDeg, or viewFlipH.
+ * at `screenPivot` when changing zoom, viewRotationDeg, viewFlipH, or viewFlipV.
  */
 export function computeAnchoredPan(
   docAnchor: ViewportPoint,
@@ -146,7 +149,8 @@ export function computeAnchoredPan(
   docH: number,
   nextZoom: number,
   nextRotationDeg = 0,
-  nextFlipH = false
+  nextFlipH = false,
+  nextFlipV = false
 ): ViewportPoint {
   const zeroPanOrigin = docToScreen(
     docAnchor,
@@ -155,7 +159,8 @@ export function computeAnchoredPan(
     { x: 0, y: 0 },
     nextZoom,
     nextRotationDeg,
-    nextFlipH
+    nextFlipH,
+    nextFlipV
   );
   return {
     x: screenPivot.x - zeroPanOrigin.x,
@@ -175,11 +180,12 @@ export function computeVisibleDocAabb(
   pan: ViewportPoint,
   zoom: number,
   viewRotationDeg = 0,
-  viewFlipH = false
+  viewFlipH = false,
+  viewFlipV = false
 ): DocAabb | null {
   if (viewportW <= 0 || viewportH <= 0 || docW <= 0 || docH <= 0) return null;
 
-  if (Math.abs(viewRotationDeg) < 1e-6 && !viewFlipH) {
+  if (Math.abs(viewRotationDeg) < 1e-6 && !viewFlipH && !viewFlipV) {
     const abX0 = pan.x;
     const abY0 = pan.y;
     const abX1 = pan.x + docW * zoom;
@@ -198,10 +204,10 @@ export function computeVisibleDocAabb(
   }
 
   const corners = [
-    screenToDoc({ x: 0, y: 0 }, docW, docH, pan, zoom, viewRotationDeg, viewFlipH),
-    screenToDoc({ x: viewportW, y: 0 }, docW, docH, pan, zoom, viewRotationDeg, viewFlipH),
-    screenToDoc({ x: viewportW, y: viewportH }, docW, docH, pan, zoom, viewRotationDeg, viewFlipH),
-    screenToDoc({ x: 0, y: viewportH }, docW, docH, pan, zoom, viewRotationDeg, viewFlipH),
+    screenToDoc({ x: 0, y: 0 }, docW, docH, pan, zoom, viewRotationDeg, viewFlipH, viewFlipV),
+    screenToDoc({ x: viewportW, y: 0 }, docW, docH, pan, zoom, viewRotationDeg, viewFlipH, viewFlipV),
+    screenToDoc({ x: viewportW, y: viewportH }, docW, docH, pan, zoom, viewRotationDeg, viewFlipH, viewFlipV),
+    screenToDoc({ x: 0, y: viewportH }, docW, docH, pan, zoom, viewRotationDeg, viewFlipH, viewFlipV),
   ];
 
   let minX = Infinity;
@@ -238,17 +244,19 @@ export function computeCssArtboardTransform(
   pan: ViewportPoint,
   zoom: number,
   viewRotationDeg = 0,
-  viewFlipH = false
+  viewFlipH = false,
+  viewFlipV = false
 ): string {
-  if (Math.abs(viewRotationDeg) < 1e-6 && !viewFlipH) {
+  if (Math.abs(viewRotationDeg) < 1e-6 && !viewFlipH && !viewFlipV) {
     return `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`;
   }
   const docCx = docW * 0.5;
   const docCy = docH * 0.5;
   const screenCx = pan.x + docCx * zoom;
   const screenCy = pan.y + docCy * zoom;
-  const flipScale = viewFlipH ? -1 : 1;
-  return `translate(${screenCx}px, ${screenCy}px) scale(${flipScale}, 1) rotate(${viewRotationDeg}deg) scale(${zoom}) translate(${-docCx}px, ${-docCy}px)`;
+  const flipScaleX = viewFlipH ? -1 : 1;
+  const flipScaleY = viewFlipV ? -1 : 1;
+  return `translate(${screenCx}px, ${screenCy}px) scale(${flipScaleX}, ${flipScaleY}) rotate(${viewRotationDeg}deg) scale(${zoom}) translate(${-docCx}px, ${-docCy}px)`;
 }
 
 /**
@@ -341,6 +349,7 @@ export function computeTwoFingerPinchTransform(params: {
   startZoom: number;
   startRotationDeg: number;
   viewFlipH: boolean;
+  viewFlipV?: boolean;
   allowRotate: boolean;
   minZoom?: number;
   maxZoom?: number;
@@ -356,6 +365,7 @@ export function computeTwoFingerPinchTransform(params: {
     startZoom,
     startRotationDeg,
     viewFlipH,
+    viewFlipV = false,
     allowRotate,
     minZoom = 0.05,
     maxZoom = 10,
@@ -380,7 +390,7 @@ export function computeTwoFingerPinchTransform(params: {
     const startAng = Math.atan2(startP2.y - startP1.y, startP2.x - startP1.x) * (180 / Math.PI);
     const curAng = Math.atan2(curP2.y - curP1.y, curP2.x - curP1.x) * (180 / Math.PI);
     const rawDelta = normalizeViewAngle(curAng - startAng);
-    deltaAngleDeg = viewFlipH ? -rawDelta : rawDelta;
+    deltaAngleDeg = viewFlipH !== viewFlipV ? -rawDelta : rawDelta;
   }
 
   let nextRotation = normalizeViewAngle(startRotationDeg + deltaAngleDeg);
@@ -395,7 +405,8 @@ export function computeTwoFingerPinchTransform(params: {
     startPan,
     startZoom,
     startRotationDeg,
-    viewFlipH
+    viewFlipH,
+    viewFlipV
   );
   const pan = computeAnchoredPan(
     docAnchor,
@@ -404,7 +415,8 @@ export function computeTwoFingerPinchTransform(params: {
     docH,
     nextZoom,
     nextRotation,
-    viewFlipH
+    viewFlipH,
+    viewFlipV
   );
 
   return {

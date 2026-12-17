@@ -484,6 +484,7 @@ export default function App() {
     setLinkedFileHandle: projectLifecycle.setLinkedFileHandleState,
     viewRotation: prefs.viewRotation,
     viewFlipH: prefs.viewFlipH,
+    viewFlipV: prefs.viewFlipV,
     mirror: prefs.mirror,
     docRef,
     layersRef,
@@ -500,6 +501,7 @@ export default function App() {
     setFreeTransform,
     setViewRotation: prefs.setViewRotation,
     setViewFlipH: prefs.setViewFlipH,
+    setViewFlipV: prefs.setViewFlipV,
     setMirror: prefs.setMirror,
     resetSoloVisibility: layerOps.resetSoloVisibility,
     syncSelectionFromSurface: selectionAi.syncSelectionFromSurface,
@@ -720,6 +722,7 @@ export default function App() {
     handleDeleteSelectedLayers: layerOps.handleDeleteSelectedLayers,
     handleSelectTool: prefs.handleSelectTool,
     handleToggleFlipView: prefs.handleToggleFlipView,
+    handleToggleFlipViewVertical: prefs.handleToggleFlipViewVertical,
     handleResetViewTransform: prefs.handleResetViewTransform,
     handleToggleMirror: prefs.handleToggleMirror,
     onToggleClippingMask: layerOps.handleToggleClippingMask,
@@ -734,6 +737,7 @@ export default function App() {
       data-free-transform={freeTransform?.active ? 'active' : 'inactive'}
       data-view-rotation={Math.round(prefs.viewRotation)}
       data-view-flip-h={prefs.viewFlipH ? 'true' : 'false'}
+      data-view-flip-v={prefs.viewFlipV ? 'true' : 'false'}
       data-has-selection={selectionAi.selectionState.hasSelection ? 'true' : 'false'}
       data-renderer-backend={rendererBackend}
       data-has-unsaved={historyState.hasUnsavedChanges ? 'true' : 'false'}
@@ -811,8 +815,10 @@ export default function App() {
         canCopySelection={canCopyPixels(activeLayerObj)}
         canCutSelection={canCutPixels(activeLayerObj)}
         viewFlipH={prefs.viewFlipH}
+        viewFlipV={prefs.viewFlipV}
         viewRotation={prefs.viewRotation}
         onToggleFlipView={prefs.handleToggleFlipView}
+        onToggleFlipViewVertical={prefs.handleToggleFlipViewVertical}
         onResetViewTransform={prefs.handleResetViewTransform}
         onActivateAiSelect={actions.handleActivateAiSelectTool}
         onAiDetectObjects={selectionAi.handleAiDetectObjects}
@@ -898,7 +904,9 @@ export default function App() {
         viewRotation={prefs.viewRotation}
         onViewRotationChange={prefs.handleViewRotationChange}
         viewFlipH={prefs.viewFlipH}
+        viewFlipV={prefs.viewFlipV}
         onToggleFlipView={prefs.handleToggleFlipView}
+        onToggleFlipViewVertical={prefs.handleToggleFlipViewVertical}
         onResetViewTransform={prefs.handleResetViewTransform}
         onAiDetectObjects={selectionAi.handleAiDetectObjects}
         onAiRemoveSelectedObject={selectionAi.handleAiInpaintSelection}
@@ -1006,8 +1014,10 @@ export default function App() {
           extraKeepSurfaceIds={extraKeepSurfaceIds}
           viewRotation={prefs.viewRotation}
           viewFlipH={prefs.viewFlipH}
+          viewFlipV={prefs.viewFlipV}
           onViewRotationChange={prefs.handleViewRotationChange}
           onToggleFlipView={prefs.handleToggleFlipView}
+          onToggleFlipViewVertical={prefs.handleToggleFlipViewVertical}
           onResetViewTransform={prefs.handleResetViewTransform}
           detectedObjects={selectionAi.detectedObjects}
           aiProcessingStatus={selectionAi.aiProcessingStatus}

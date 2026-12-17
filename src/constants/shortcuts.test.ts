@@ -11,11 +11,13 @@ import {
   normalizeShortcutKey,
   RESERVED_CTRL_SHIFT_SHORTCUTS,
   RESERVED_CTRL_SHORTCUTS,
+  SHIFT_SHORTCUT_KEYS,
 } from './shortcuts';
 import { KeyboardShortcutsConfig } from '../types/editor';
 
-test('DEFAULT_KEYBOARD_SHORTCUTS has no conflicts within Ctrl, Ctrl+Shift, reserved, or single-key groups', () => {
+test('DEFAULT_KEYBOARD_SHORTCUTS has no conflicts within Ctrl, Ctrl+Shift, Shift, reserved, or single-key groups', () => {
   const singleKeys = new Map<string, string>();
+  const shiftKeys = new Map<string, string>();
   const ctrlKeys = new Map<string, string>();
   const ctrlShiftKeys = new Map<string, string>();
 
@@ -42,11 +44,16 @@ test('DEFAULT_KEYBOARD_SHORTCUTS has no conflicts within Ctrl, Ctrl+Shift, reser
         `Ctrl+Shift shortcut '${val}' on ${k} conflicts with reserved command ${RESERVED_CTRL_SHIFT_SHORTCUTS[val]}`
       );
       ctrlShiftKeys.set(val, k);
+    } else if (SHIFT_SHORTCUT_KEYS.includes(k)) {
+      assert.equal(shiftKeys.has(val), false, `Duplicate Shift shortcut '${val}' on ${k} and ${shiftKeys.get(val)}`);
+      shiftKeys.set(val, k);
     } else {
       assert.equal(singleKeys.has(val), false, `Duplicate single shortcut '${val}' on ${k} and ${singleKeys.get(val)}`);
       singleKeys.set(val, k);
     }
   });
+  assert.equal(DEFAULT_KEYBOARD_SHORTCUTS.flipViewHorizontal, 'f');
+  assert.equal(DEFAULT_KEYBOARD_SHORTCUTS.flipViewVertical, 'f');
 });
 
 test('mergeKeyboardShortcuts heals legacy w+w collision between magicWand and selectBrush', () => {
@@ -85,6 +92,7 @@ test('mergeKeyboardShortcuts backfills newly added shortcuts and preserves valid
   assert.equal(merged.swapMaskColors, DEFAULT_KEYBOARD_SHORTCUTS.swapMaskColors);
   assert.equal(merged.rotateView, DEFAULT_KEYBOARD_SHORTCUTS.rotateView);
   assert.equal(merged.flipViewHorizontal, DEFAULT_KEYBOARD_SHORTCUTS.flipViewHorizontal);
+  assert.equal(merged.flipViewVertical, DEFAULT_KEYBOARD_SHORTCUTS.flipViewVertical);
   assert.equal(merged.resetView, DEFAULT_KEYBOARD_SHORTCUTS.resetView);
   assert.equal(merged.compositionGuideCycle, DEFAULT_KEYBOARD_SHORTCUTS.compositionGuideCycle);
   assert.equal(merged.aiSelect, DEFAULT_KEYBOARD_SHORTCUTS.aiSelect);

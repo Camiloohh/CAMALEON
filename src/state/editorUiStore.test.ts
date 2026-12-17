@@ -24,6 +24,7 @@ test('editorUiStore notifies subscribers on viewport changes and skips no-op upd
     zoom: 1.5,
     viewRotation: 15,
     viewFlipH: true,
+    viewFlipV: true,
     isGestureActive: true,
   });
   assert.equal(notifications, 1);
@@ -31,6 +32,7 @@ test('editorUiStore notifies subscribers on viewport changes and skips no-op upd
   assert.equal(getEditorUiSnapshot().viewport.zoom, 1.5);
   assert.equal(getEditorUiSnapshot().viewport.viewRotation, 15);
   assert.equal(getEditorUiSnapshot().viewport.viewFlipH, true);
+  assert.equal(getEditorUiSnapshot().viewport.viewFlipV, true);
   assert.equal(getEditorUiSnapshot().viewport.isGestureActive, true);
 
   // Identical payload should not trigger re-notification
@@ -39,6 +41,7 @@ test('editorUiStore notifies subscribers on viewport changes and skips no-op upd
     zoom: 1.5,
     viewRotation: 15,
     viewFlipH: true,
+    viewFlipV: true,
     isGestureActive: true,
   });
   assert.equal(notifications, 1);

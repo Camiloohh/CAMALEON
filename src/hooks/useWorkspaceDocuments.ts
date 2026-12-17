@@ -47,6 +47,7 @@ export interface UseWorkspaceDocumentsParams {
   setLinkedFileHandle: (handle: LocalFileHandle | null, fileName?: string | null) => void;
   viewRotation: number;
   viewFlipH: boolean;
+  viewFlipV: boolean;
   mirror: MirrorConfig;
 
   docRef: React.MutableRefObject<DocumentSettings>;
@@ -65,6 +66,7 @@ export interface UseWorkspaceDocumentsParams {
   setFreeTransform: React.Dispatch<React.SetStateAction<FreeTransformState | null>>;
   setViewRotation: React.Dispatch<React.SetStateAction<number>>;
   setViewFlipH: React.Dispatch<React.SetStateAction<boolean>>;
+  setViewFlipV: React.Dispatch<React.SetStateAction<boolean>>;
   setMirror: React.Dispatch<React.SetStateAction<MirrorConfig>>;
   resetSoloVisibility: () => void;
   syncSelectionFromSurface: (selSurfOverride?: TiledSurface) => SelectionState;
@@ -93,6 +95,7 @@ export function useWorkspaceDocuments(params: UseWorkspaceDocumentsParams) {
       zoom: getEditorZoom(),
       viewRotation: params.viewRotation,
       viewFlipH: params.viewFlipH,
+      viewFlipV: params.viewFlipV,
       mirror: params.mirror,
     }),
   ]);
@@ -117,6 +120,7 @@ export function useWorkspaceDocuments(params: UseWorkspaceDocumentsParams) {
     linkedFileName,
     viewRotation,
     viewFlipH,
+    viewFlipV,
     mirror,
   } = params;
 
@@ -143,6 +147,7 @@ export function useWorkspaceDocuments(params: UseWorkspaceDocumentsParams) {
       zoom: getEditorZoom(),
       viewRotation,
       viewFlipH,
+      viewFlipV,
       mirror,
     });
   }, [
@@ -160,6 +165,7 @@ export function useWorkspaceDocuments(params: UseWorkspaceDocumentsParams) {
     currentSelectedVectorObjectId,
     currentSelectionClipboard,
     viewFlipH,
+    viewFlipV,
     viewRotation,
   ]);
 
@@ -184,6 +190,7 @@ export function useWorkspaceDocuments(params: UseWorkspaceDocumentsParams) {
               zoom: getEditorZoom(),
               viewRotation: params.viewRotation,
               viewFlipH: params.viewFlipH,
+              viewFlipV: params.viewFlipV,
               mirror: params.mirror,
             }
           : t
@@ -204,6 +211,7 @@ export function useWorkspaceDocuments(params: UseWorkspaceDocumentsParams) {
     params.linkedFileName,
     params.viewRotation,
     params.viewFlipH,
+    params.viewFlipV,
     params.mirror,
   ]);
 
@@ -227,6 +235,7 @@ export function useWorkspaceDocuments(params: UseWorkspaceDocumentsParams) {
       requestExternalZoom(target.zoom);
       params.setViewRotation(target.viewRotation);
       params.setViewFlipH(target.viewFlipH);
+      params.setViewFlipV(Boolean(target.viewFlipV));
       params.setMirror(target.mirror);
 
       const selSurf = restoreSelectionSurfaceSnapshot(

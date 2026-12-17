@@ -5,6 +5,7 @@ export interface LiveViewportSnapshot {
   zoom: number;
   viewRotation: number;
   viewFlipH: boolean;
+  viewFlipV: boolean;
   rotateHudAngle: number | null;
   isGestureActive: boolean;
 }
@@ -41,6 +42,7 @@ const initialViewport: LiveViewportSnapshot = {
   zoom: 0.75,
   viewRotation: 0,
   viewFlipH: false,
+  viewFlipV: false,
   rotateHudAngle: null,
   isGestureActive: false,
 };
@@ -106,9 +108,11 @@ export function publishLiveViewport(next: {
   zoom: number;
   viewRotation: number;
   viewFlipH: boolean;
+  viewFlipV?: boolean;
   isGestureActive: boolean;
 }): void {
   const prev = currentSnapshot.viewport;
+  const nextFlipV = Boolean(next.viewFlipV);
   const nextSettledZoom = next.isGestureActive ? currentSnapshot.settledZoom : next.zoom;
   if (
     prev.pan.x === next.pan.x &&
@@ -116,6 +120,7 @@ export function publishLiveViewport(next: {
     prev.zoom === next.zoom &&
     prev.viewRotation === next.viewRotation &&
     prev.viewFlipH === next.viewFlipH &&
+    prev.viewFlipV === nextFlipV &&
     prev.isGestureActive === next.isGestureActive &&
     currentSnapshot.settledZoom === nextSettledZoom
   ) {
@@ -128,6 +133,7 @@ export function publishLiveViewport(next: {
       zoom: next.zoom,
       viewRotation: next.viewRotation,
       viewFlipH: next.viewFlipH,
+      viewFlipV: nextFlipV,
       rotateHudAngle: prev.rotateHudAngle,
       isGestureActive: next.isGestureActive,
     },
@@ -184,6 +190,7 @@ export function resetEditorUiStoreForTests(): void {
       zoom: 0.75,
       viewRotation: 0,
       viewFlipH: false,
+      viewFlipV: false,
       rotateHudAngle: null,
       isGestureActive: false,
     },
@@ -206,6 +213,7 @@ export function shallowEqualViewport(a: LiveViewportSnapshot, b: LiveViewportSna
     a.zoom === b.zoom &&
     a.viewRotation === b.viewRotation &&
     a.viewFlipH === b.viewFlipH &&
+    a.viewFlipV === b.viewFlipV &&
     a.rotateHudAngle === b.rotateHudAngle &&
     a.isGestureActive === b.isGestureActive
   );

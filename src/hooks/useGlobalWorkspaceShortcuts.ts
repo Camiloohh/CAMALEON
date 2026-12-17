@@ -99,6 +99,7 @@ export interface UseGlobalWorkspaceShortcutsParams {
   handleDeleteSelectedLayers: () => void;
   handleSelectTool: (nextTool: ToolType) => void;
   handleToggleFlipView: () => void;
+  handleToggleFlipViewVertical: () => void;
   handleResetViewTransform: () => void;
   handleToggleMirror: () => void;
   onToggleClippingMask?: () => void;
@@ -425,6 +426,12 @@ export function useGlobalWorkspaceShortcuts(params: UseGlobalWorkspaceShortcutsP
         }
       }
 
+      if (e.shiftKey && !e.altKey && key === sc.flipViewVertical) {
+        e.preventDefault();
+        p.handleToggleFlipViewVertical();
+        return;
+      }
+
       if (key === sc.select) p.handleSelectTool('select');
       else if (key === sc.directSelect) p.handleSelectTool('direct-select');
       else if (key === sc.marquee) {
@@ -472,7 +479,7 @@ export function useGlobalWorkspaceShortcuts(params: UseGlobalWorkspaceShortcutsP
       else if (key === sc.hand) p.handleSelectTool('hand');
       else if (key === sc.rotateView) p.handleSelectTool('rotate-view');
       else if (key === sc.zoom) p.handleSelectTool('zoom');
-      else if (key === sc.flipViewHorizontal) p.handleToggleFlipView();
+      else if (!e.shiftKey && key === sc.flipViewHorizontal) p.handleToggleFlipView();
       else if (key === sc.resetView) p.handleResetViewTransform();
       else if (key === sc.mirror) p.handleToggleMirror();
     };

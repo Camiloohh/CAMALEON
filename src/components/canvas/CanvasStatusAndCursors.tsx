@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   EyeOff,
   FlipHorizontal,
+  FlipVertical,
   Loader2,
   RotateCcw,
   RotateCw,
@@ -34,7 +35,9 @@ export interface CanvasStatusAndCursorsProps {
   isViewTransformed: boolean;
   viewRotation: number;
   viewFlipH: boolean;
+  viewFlipV?: boolean;
   onToggleFlipView?: () => void;
+  onToggleFlipViewVertical?: () => void;
   onResetViewTransform?: () => void;
   maskViewMode: MaskViewMode;
   activeEditTarget?: LayerEditTarget;
@@ -64,7 +67,9 @@ export const CanvasStatusAndCursors: React.FC<CanvasStatusAndCursorsProps> = Rea
   isViewTransformed,
   viewRotation,
   viewFlipH,
+  viewFlipV = false,
   onToggleFlipView,
+  onToggleFlipViewVertical,
   onResetViewTransform,
   maskViewMode,
   activeEditTarget = 'layer',
@@ -154,7 +159,18 @@ export const CanvasStatusAndCursors: React.FC<CanvasStatusAndCursorsProps> = Rea
               title="Desactivar volteo horizontal temporal"
             >
               <FlipHorizontal className="w-3 h-3" />
-              <span>Flipeado</span>
+              <span>Flipeado H</span>
+            </button>
+          )}
+          {viewFlipV && (
+            <button
+              type="button"
+              onClick={() => onToggleFlipViewVertical?.()}
+              className="flex items-center gap-1 text-violet-400 hover:text-violet-300 font-medium cursor-pointer"
+              title="Desactivar volteo vertical temporal"
+            >
+              <FlipVertical className="w-3 h-3" />
+              <span>Flipeado V</span>
             </button>
           )}
           <button

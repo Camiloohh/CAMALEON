@@ -48,6 +48,7 @@ export function renderCompositorCanvas2DFallback(
     zoom,
     viewRotation = 0,
     viewFlipH = false,
+    viewFlipV = false,
     viewportWidth,
     viewportHeight,
     dpr = 1,
@@ -70,7 +71,7 @@ export function renderCompositorCanvas2DFallback(
     const docCx = doc.width * 0.5;
     const docCy = doc.height * 0.5;
     target.translate(pan.x + docCx * zoom, pan.y + docCy * zoom);
-    if (viewFlipH) target.scale(-1, 1);
+    if (viewFlipH || viewFlipV) target.scale(viewFlipH ? -1 : 1, viewFlipV ? -1 : 1);
     if (viewRotation) target.rotate((viewRotation * Math.PI) / 180);
     target.scale(zoom, zoom);
     target.translate(-docCx, -docCy);

@@ -126,8 +126,10 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
   extraKeepSurfaceIds = [],
   viewRotation = 0,
   viewFlipH = false,
+  viewFlipV = false,
   onViewRotationChange,
   onToggleFlipView,
+  onToggleFlipViewVertical,
   onResetViewTransform,
   detectedObjects = [],
   aiProcessingStatus = null,
@@ -297,6 +299,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
     activeTool,
     viewRotation,
     viewFlipH,
+    viewFlipV,
     onViewRotationChange,
     renderCompositorNow: renderCompositorNowStable,
     scheduleCompositorRender: scheduleCompositorRenderStable,
@@ -316,11 +319,13 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
     zoom,
     viewRotation,
     viewFlipH,
+    viewFlipV,
     workspaceSize: viewport.workspaceSize,
     panRef: viewport.panRef,
     zoomRef: viewport.zoomRef,
     viewRotationRef: viewport.viewRotationRef,
     viewFlipHRef: viewport.viewFlipHRef,
+    viewFlipVRef: viewport.viewFlipVRef,
     workspaceSizeRef: viewport.workspaceSizeRef,
     selectionState,
     selectionVersion,
@@ -511,6 +516,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
         zoom: viewport.zoomRef.current,
         viewRotation: viewport.viewRotationRef.current,
         viewFlipH: viewport.viewFlipHRef.current,
+        viewFlipV: viewport.viewFlipVRef.current,
         viewportWidth: Math.max(1, ws.width),
         viewportHeight: Math.max(1, ws.height),
         dpr: typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1,
@@ -532,6 +538,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
       transformSys,
       viewport.panRef,
       viewport.viewFlipHRef,
+      viewport.viewFlipVRef,
       viewport.viewRotationRef,
       viewport.workspaceSizeRef,
       viewport.zoomRef,
@@ -608,6 +615,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
     zoom,
     viewRotation,
     viewFlipH,
+    viewFlipV,
     viewport.workspaceSize,
     viewport.isGestureBusy,
     maskViewMode,
@@ -1018,7 +1026,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
     [snapConfig?.compositionGuide, document.width, document.height]
   );
 
-  const isViewTransformed = Math.abs(viewRotation) >= 0.01 || viewFlipH;
+  const isViewTransformed = Math.abs(viewRotation) >= 0.01 || viewFlipH || viewFlipV;
 
   return (
     <div
@@ -1591,7 +1599,9 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
         isViewTransformed={isViewTransformed}
         viewRotation={viewRotation}
         viewFlipH={viewFlipH}
+        viewFlipV={viewFlipV}
         onToggleFlipView={onToggleFlipView}
+        onToggleFlipViewVertical={onToggleFlipViewVertical}
         onResetViewTransform={onResetViewTransform}
         maskViewMode={maskViewMode}
         activeEditTarget={effectiveEditTarget}

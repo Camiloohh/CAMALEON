@@ -16,6 +16,7 @@ uniform vec2 uTargetSize; // (w, h) of target FBO/canvas
 uniform vec2 uCenter; // pivot in target space (usually rect center)
 uniform float uRotationRad;
 uniform float uFlipX;
+uniform float uFlipPosY;
 uniform vec4 uDocRect; // (docX, docY, docW, docH) corresponding to aPos [0..1] when rotated=0
 out vec2 vUv;
 out vec2 vDocPos;
@@ -23,12 +24,12 @@ out vec2 vDocPos;
 void main() {
   vec2 local = aPos * uRect.zw;
   vec2 pos = uRect.xy + local;
-  if (abs(uRotationRad) > 0.0001 || uFlipX < 0.0) {
+  if (abs(uRotationRad) > 0.0001 || uFlipX < 0.0 || uFlipPosY < 0.0) {
     vec2 d = pos - uCenter;
-    d.x *= uFlipX;
     float c = cos(uRotationRad);
     float s = sin(uRotationRad);
-    pos = uCenter + vec2(d.x * c - d.y * s, d.x * s + d.y * c);
+    vec2 r = vec2(d.x * c - d.y * s, d.x * s + d.y * c);
+    pos = uCenter + vec2(r.x * uFlipX, r.y * uFlipPosY);
   }
   vec2 ndc = (pos / uTargetSize) * 2.0 - 1.0;
   gl_Position = vec4(ndc.x, 1.0 - (pos.y / uTargetSize.y) * 2.0, 0.0, 1.0);

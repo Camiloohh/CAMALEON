@@ -129,6 +129,7 @@ test('buildMarchingAntsTransformKey invalidates cache on pan, zoom, rotation, fl
   assert.notEqual(baseKey, buildMarchingAntsTransformKey({ ...base, zoom: 1.5 }));
   assert.notEqual(baseKey, buildMarchingAntsTransformKey({ ...base, rot: 15 }));
   assert.notEqual(baseKey, buildMarchingAntsTransformKey({ ...base, flip: true }));
+  assert.notEqual(baseKey, buildMarchingAntsTransformKey({ ...base, flipV: true }));
   assert.notEqual(baseKey, buildMarchingAntsTransformKey({ ...base, dragOffX: 5 }));
 });
 

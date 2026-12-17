@@ -348,10 +348,11 @@ export function buildMarchingAntsTransformKey(params: {
   zoom: number;
   rot: number;
   flip: boolean;
+  flipV?: boolean;
   dragOffX: number;
   dragOffY: number;
 }): string {
-  return `${params.docW}|${params.docH}|${params.panX.toFixed(3)}|${params.panY.toFixed(3)}|${params.zoom.toFixed(5)}|${params.rot.toFixed(3)}|${params.flip ? 1 : 0}|${params.dragOffX.toFixed(3)}|${params.dragOffY.toFixed(3)}`;
+  return `${params.docW}|${params.docH}|${params.panX.toFixed(3)}|${params.panY.toFixed(3)}|${params.zoom.toFixed(5)}|${params.rot.toFixed(3)}|${params.flip ? 1 : 0}|${params.flipV ? 1 : 0}|${params.dragOffX.toFixed(3)}|${params.dragOffY.toFixed(3)}`;
 }
 
 export interface MarchingAntsPathSink {
@@ -377,8 +378,10 @@ export function traceMarchingAntsToPath(
     pan: { x: number; y: number },
     zoom: number,
     rot: number,
-    flip: boolean
-  ) => Point
+    flip: boolean,
+    flipV?: boolean
+  ) => Point,
+  flipV = false
 ): void {
   for (const poly of polylines) {
     if (poly.length < 2) continue;
@@ -389,7 +392,8 @@ export function traceMarchingAntsToPath(
       pan,
       zoom,
       rot,
-      flip
+      flip,
+      flipV
     );
     target.moveTo(p0.x, p0.y);
     for (let i = 1; i < poly.length; i++) {
@@ -400,7 +404,8 @@ export function traceMarchingAntsToPath(
         pan,
         zoom,
         rot,
-        flip
+        flip,
+        flipV
       );
       target.lineTo(pi.x, pi.y);
     }
@@ -424,8 +429,10 @@ export function buildMarchingAntsPath2D(
     pan: { x: number; y: number },
     zoom: number,
     rot: number,
-    flip: boolean
-  ) => Point
+    flip: boolean,
+    flipV?: boolean
+  ) => Point,
+  flipV = false
 ): Path2D | null {
   if (typeof Path2D === 'undefined') return null;
   const path = new Path2D();
@@ -440,7 +447,8 @@ export function buildMarchingAntsPath2D(
     flip,
     dragOffX,
     dragOffY,
-    docToScreenFn
+    docToScreenFn,
+    flipV
   );
   return path;
 }

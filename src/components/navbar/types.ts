@@ -82,8 +82,10 @@ export interface NavbarProps {
   canCopySelection: boolean;
   canCutSelection: boolean;
   viewFlipH?: boolean;
+  viewFlipV?: boolean;
   viewRotation?: number;
   onToggleFlipView?: () => void;
+  onToggleFlipViewVertical?: () => void;
   onResetViewTransform?: () => void;
   onActivateAiSelect?: () => void;
   onAiDetectObjects?: () => void;

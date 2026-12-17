@@ -32,6 +32,7 @@ export const DEFAULT_KEYBOARD_SHORTCUTS: KeyboardShortcutsConfig = {
   resetMaskColors: 'd',
   mirror: 'y',
   flipViewHorizontal: 'f',
+  flipViewVertical: 'f', // with shift
   resetView: '0',
   compositionGuideCycle: 'g', // with ctrl/meta + shift
   selectAll: 'a', // with ctrl/meta
@@ -71,6 +72,10 @@ export const CTRL_SHORTCUT_KEYS: Array<keyof KeyboardShortcutsConfig> = [
 export const CTRL_SHIFT_SHORTCUT_KEYS: Array<keyof KeyboardShortcutsConfig> = [
   'invertSelection',
   'compositionGuideCycle',
+];
+
+export const SHIFT_SHORTCUT_KEYS: Array<keyof KeyboardShortcutsConfig> = [
+  'flipViewVertical',
 ];
 
 export const RESERVED_CTRL_SHORTCUTS: Record<string, string> = {
@@ -121,7 +126,8 @@ export function mergeKeyboardShortcuts(
       if (
         k === 'selectBrush' ||
         CTRL_SHORTCUT_KEYS.includes(k) ||
-        CTRL_SHIFT_SHORTCUT_KEYS.includes(k)
+        CTRL_SHIFT_SHORTCUT_KEYS.includes(k) ||
+        SHIFT_SHORTCUT_KEYS.includes(k)
       ) {
         return;
       }

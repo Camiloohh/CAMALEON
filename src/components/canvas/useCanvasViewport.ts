@@ -28,6 +28,7 @@ export interface UseCanvasViewportParams {
   activeTool: ToolType;
   viewRotation: number;
   viewFlipH: boolean;
+  viewFlipV?: boolean;
   onViewRotationChange?: (deg: number) => void;
   renderCompositorNow?: (previewScaleOverride?: number, qualityModeOverride?: CompositorQualityMode) => void;
   scheduleCompositorRender: (previewScale?: number, qualityMode?: CompositorQualityMode) => void;
@@ -46,6 +47,7 @@ export function useCanvasViewport({
   activeTool,
   viewRotation,
   viewFlipH,
+  viewFlipV = false,
   onViewRotationChange,
   renderCompositorNow,
   scheduleCompositorRender,
@@ -73,6 +75,8 @@ export function useCanvasViewport({
 
   const viewFlipHRef = useRef<boolean>(viewFlipH);
   viewFlipHRef.current = viewFlipH;
+  const viewFlipVRef = useRef<boolean>(viewFlipV);
+  viewFlipVRef.current = viewFlipV;
   const onViewRotationChangeRef = useRef(onViewRotationChange);
   onViewRotationChangeRef.current = onViewRotationChange;
   const renderCompositorNowRef = useRef(renderCompositorNow);
@@ -80,9 +84,10 @@ export function useCanvasViewport({
   const scheduleCompositorRenderRef = useRef(scheduleCompositorRender);
   scheduleCompositorRenderRef.current = scheduleCompositorRender;
 
-  const prevExternalViewRef = useRef<{ rot: number; flip: boolean }>({
+  const prevExternalViewRef = useRef<{ rot: number; flipH: boolean; flipV: boolean }>({
     rot: viewRotation,
-    flip: viewFlipH,
+    flipH: viewFlipH,
+    flipV: viewFlipV,
   });
 
   const [isRotatingView, setIsRotatingView] = useState(false);
@@ -95,6 +100,7 @@ export function useCanvasViewport({
     startViewRot: number;
     currentRot: number;
     flipH: boolean;
+    flipV: boolean;
   } | null>(null);
 
   const [isPanning, setIsPanning] = useState(false);
@@ -156,6 +162,7 @@ export function useCanvasViewport({
     startZoom: number;
     startRotation: number;
     flipH: boolean;
+    flipV: boolean;
     rotationUnlocked: boolean;
     didTransform: boolean;
     maxFingerMove: number;
@@ -165,8 +172,9 @@ export function useCanvasViewport({
     const p = panRef.current;
     const z = zoomRef.current;
     const rot = viewRotationRef.current;
-    const flip = viewFlipHRef.current;
-    const tx = computeCssArtboardTransform(docRef.current.width, docRef.current.height, p, z, rot, flip);
+    const flipH = viewFlipHRef.current;
+    const flipV = viewFlipVRef.current;
+    const tx = computeCssArtboardTransform(docRef.current.width, docRef.current.height, p, z, rot, flipH, flipV);
     if (backdropRef.current) backdropRef.current.style.transform = tx;
     if (artboardRef.current) artboardRef.current.style.transform = tx;
     drawMarchingAntsNowRef.current?.();
@@ -184,7 +192,8 @@ export function useCanvasViewport({
       pan: p,
       zoom: z,
       viewRotation: rot,
-      viewFlipH: flip,
+      viewFlipH: flipH,
+      viewFlipV: flipV,
       isGestureActive: isInteractive,
     });
 
@@ -245,14 +254,17 @@ export function useCanvasViewport({
       nextZoom: number,
       isInteractiveGesture: boolean,
       nextRotOverride?: number,
-      nextFlipOverride?: boolean
+      nextFlipHOverride?: boolean,
+      nextFlipVOverride?: boolean
     ) => {
       panRef.current = nextPan;
       zoomRef.current = nextZoom;
       const rot = nextRotOverride !== undefined ? nextRotOverride : viewRotationRef.current;
-      const flip = nextFlipOverride !== undefined ? nextFlipOverride : viewFlipHRef.current;
+      const flipH = nextFlipHOverride !== undefined ? nextFlipHOverride : viewFlipHRef.current;
+      const flipV = nextFlipVOverride !== undefined ? nextFlipVOverride : viewFlipVRef.current;
       viewRotationRef.current = rot;
-      viewFlipHRef.current = flip;
+      viewFlipHRef.current = flipH;
+      viewFlipVRef.current = flipV;
       pendingInteractiveFrameRef.current = isInteractiveGesture;
 
       if (viewportFrameRafRef.current === null) {
@@ -276,40 +288,51 @@ export function useCanvasViewport({
     [flushViewportFrame]
   );
 
-  // Anchor viewport center cleanly whenever external viewRotation / viewFlipH changes
+  // Synchronize external viewRotation / viewFlipH / viewFlipV changes.
+  // Flipping mirrors around the canvas center in place so pan stays fixed and the artboard never jumps.
   useEffect(() => {
     const prev = prevExternalViewRef.current;
-    if (Math.abs(prev.rot - viewRotation) < 1e-6 && prev.flip === viewFlipH) return;
-    prevExternalViewRef.current = { rot: viewRotation, flip: viewFlipH };
+    const rotChanged = Math.abs(prev.rot - viewRotation) >= 1e-6;
+    const flipChanged = prev.flipH !== viewFlipH || prev.flipV !== viewFlipV;
+    if (!rotChanged && !flipChanged) return;
+    prevExternalViewRef.current = { rot: viewRotation, flipH: viewFlipH, flipV: viewFlipV };
     if (!isRotatingViewRef.current) {
-      const ws = workspaceSizeRef.current;
-      const screenPivot = { x: ws.width * 0.5, y: ws.height * 0.5 };
-      const docAnchor = screenToDoc(
-        screenPivot,
-        docRef.current.width,
-        docRef.current.height,
-        panRef.current,
-        zoomRef.current,
-        prev.rot,
-        prev.flip
-      );
-      const nextPan = computeAnchoredPan(
-        docAnchor,
-        screenPivot,
-        docRef.current.width,
-        docRef.current.height,
-        zoomRef.current,
-        viewRotation,
-        viewFlipH
-      );
-      panRef.current = nextPan;
+      let nextPan = panRef.current;
+      if (rotChanged && !flipChanged) {
+        const ws = workspaceSizeRef.current;
+        const screenPivot = { x: ws.width * 0.5, y: ws.height * 0.5 };
+        const docAnchor = screenToDoc(
+          screenPivot,
+          docRef.current.width,
+          docRef.current.height,
+          panRef.current,
+          zoomRef.current,
+          prev.rot,
+          prev.flipH,
+          prev.flipV
+        );
+        nextPan = computeAnchoredPan(
+          docAnchor,
+          screenPivot,
+          docRef.current.width,
+          docRef.current.height,
+          zoomRef.current,
+          viewRotation,
+          viewFlipH,
+          viewFlipV
+        );
+        panRef.current = nextPan;
+        setPan(nextPan);
+      }
       viewRotationRef.current = viewRotation;
-      setPan(nextPan);
+      viewFlipHRef.current = viewFlipH;
+      viewFlipVRef.current = viewFlipV;
       publishLiveViewport({
         pan: nextPan,
         zoom: zoomRef.current,
         viewRotation,
         viewFlipH,
+        viewFlipV,
         isGestureActive: false,
       });
       const tx = computeCssArtboardTransform(
@@ -318,14 +341,15 @@ export function useCanvasViewport({
         nextPan,
         zoomRef.current,
         viewRotation,
-        viewFlipH
+        viewFlipH,
+        viewFlipV
       );
       if (backdropRef.current) backdropRef.current.style.transform = tx;
       if (artboardRef.current) artboardRef.current.style.transform = tx;
       drawMarchingAntsNowRef.current?.();
     }
     scheduleCompositorRender(1, 'settled');
-  }, [artboardRef, backdropRef, docRef, drawMarchingAntsNowRef, viewRotation, viewFlipH, scheduleCompositorRender]);
+  }, [artboardRef, backdropRef, docRef, drawMarchingAntsNowRef, viewRotation, viewFlipH, viewFlipV, scheduleCompositorRender]);
 
   // Sync external zoom commands (Navbar buttons, fit-to-screen, Ctrl+/-, tab switch) directly onto refs and DOM
   useEffect(() => {
@@ -343,7 +367,8 @@ export function useCanvasViewport({
       panRef.current,
       nextZoom,
       viewRotationRef.current,
-      viewFlipHRef.current
+      viewFlipHRef.current,
+      viewFlipVRef.current
     );
     if (backdropRef.current) backdropRef.current.style.transform = tx;
     if (artboardRef.current) artboardRef.current.style.transform = tx;
@@ -364,9 +389,10 @@ export function useCanvasViewport({
       zoom: zoomRef.current,
       viewRotation: viewRotationRef.current,
       viewFlipH: viewFlipHRef.current,
+      viewFlipV: viewFlipVRef.current,
       isGestureActive: false,
     });
-  }, [pan, viewRotation, viewFlipH]);
+  }, [pan, viewRotation, viewFlipH, viewFlipV]);
 
   // Spacebar, Alt & CapsLock listeners
   useEffect(() => {
@@ -492,7 +518,7 @@ export function useCanvasViewport({
       const curPointerAngle =
         Math.atan2(sy - drag.screenCenterY, sx - drag.screenCenterX) * (180 / Math.PI);
       const rawDelta = curPointerAngle - drag.startPointerAngle;
-      const effDelta = drag.flipH ? -rawDelta : rawDelta;
+      const effDelta = drag.flipH !== drag.flipV ? -rawDelta : rawDelta;
       let nextRot = normalizeViewAngle(drag.startViewRot + effDelta);
       if (e.shiftKey) {
         nextRot = normalizeViewAngle(Math.round(nextRot / 15) * 15);
@@ -511,11 +537,12 @@ export function useCanvasViewport({
         docRef.current.height,
         zoomRef.current,
         nextRot,
-        drag.flipH
+        drag.flipH,
+        drag.flipV
       );
-      prevExternalViewRef.current = { rot: nextRot, flip: drag.flipH };
+      prevExternalViewRef.current = { rot: nextRot, flipH: drag.flipH, flipV: drag.flipV };
       publishRotateHudAngle(Math.round(nextRot));
-      applyLiveViewportTransform(nextPan, zoomRef.current, true, nextRot, drag.flipH);
+      applyLiveViewportTransform(nextPan, zoomRef.current, true, nextRot, drag.flipH, drag.flipV);
     };
     const handleWindowPointerUp = (e: PointerEvent) => {
       if (!e.isPrimary) return;
@@ -529,7 +556,8 @@ export function useCanvasViewport({
           docRef.current.height,
           zoomRef.current,
           finalRot,
-          drag.flipH
+          drag.flipH,
+          drag.flipV
         );
         rotateViewDragRef.current = null;
         isRotatingViewRef.current = false;
@@ -547,8 +575,9 @@ export function useCanvasViewport({
         emittedViewRotSetRef.current.add(finalRot);
         viewRotationRef.current = finalRot;
         viewFlipHRef.current = drag.flipH;
+        viewFlipVRef.current = drag.flipV;
         panRef.current = finalPan;
-        prevExternalViewRef.current = { rot: finalRot, flip: drag.flipH };
+        prevExternalViewRef.current = { rot: finalRot, flipH: drag.flipH, flipV: drag.flipV };
         setIsRotatingView(false);
         publishRotateHudAngle(null);
         flushViewportFrame(false);
@@ -578,7 +607,8 @@ export function useCanvasViewport({
         panRef.current,
         zoomRef.current,
         viewRotationRef.current,
-        viewFlipHRef.current
+        viewFlipHRef.current,
+        viewFlipVRef.current
       );
     },
     [docRef, getContainerRect]
@@ -616,7 +646,8 @@ export function useCanvasViewport({
         curPan,
         curZoom,
         viewRotationRef.current,
-        viewFlipHRef.current
+        viewFlipHRef.current,
+        viewFlipVRef.current
       );
       const nextPan = computeAnchoredPan(
         docAnchor,
@@ -625,7 +656,8 @@ export function useCanvasViewport({
         docRef.current.height,
         newZoom,
         viewRotationRef.current,
-        viewFlipHRef.current
+        viewFlipHRef.current,
+        viewFlipVRef.current
       );
 
       applyLiveViewportTransform(nextPan, newZoom, true);
@@ -650,7 +682,8 @@ export function useCanvasViewport({
         panRef.current,
         zoomRef.current,
         viewRotationRef.current,
-        viewFlipHRef.current
+        viewFlipHRef.current,
+        viewFlipVRef.current
       );
       rotateViewDragRef.current = {
         screenCenterX: screenCx,
@@ -660,6 +693,7 @@ export function useCanvasViewport({
         startViewRot: viewRotationRef.current,
         currentRot: viewRotationRef.current,
         flipH: viewFlipHRef.current,
+        flipV: viewFlipVRef.current,
       };
       isRotatingViewRef.current = true;
       setIsRotatingView(true);
@@ -684,7 +718,8 @@ export function useCanvasViewport({
           panRef.current,
           zoomRef.current,
           viewRotationRef.current,
-          viewFlipHRef.current
+          viewFlipHRef.current,
+          viewFlipVRef.current
         );
         const nextPan = computeAnchoredPan(
           docAnchor,
@@ -693,7 +728,8 @@ export function useCanvasViewport({
           docRef.current.height,
           newZoom,
           viewRotationRef.current,
-          viewFlipHRef.current
+          viewFlipHRef.current,
+          viewFlipVRef.current
         );
         applyLiveViewportTransform(nextPan, newZoom, false);
       } else {
@@ -731,6 +767,7 @@ export function useCanvasViewport({
             startZoom: zoomRef.current,
             startRotation: viewRotationRef.current,
             flipH: viewFlipHRef.current,
+            flipV: viewFlipVRef.current,
             rotationUnlocked: false,
             didTransform: false,
             maxFingerMove: 0,
@@ -784,13 +821,14 @@ export function useCanvasViewport({
         startZoom: st.startZoom,
         startRotationDeg: st.startRotation,
         viewFlipH: st.flipH,
+        viewFlipV: st.flipV,
         allowRotate: st.rotationUnlocked,
         minZoom: 0.05,
         maxZoom: 10,
       });
 
-      prevExternalViewRef.current = { rot: res.viewRotation, flip: st.flipH };
-      applyLiveViewportTransform(res.pan, res.zoom, true, res.viewRotation, st.flipH);
+      prevExternalViewRef.current = { rot: res.viewRotation, flipH: st.flipH, flipV: st.flipV };
+      applyLiveViewportTransform(res.pan, res.zoom, true, res.viewRotation, st.flipH, st.flipV);
       if (st.rotationUnlocked) {
         publishRotateHudAngle(Math.round(res.viewRotation));
       }
@@ -861,7 +899,8 @@ export function useCanvasViewport({
     panRef.current,
     zoomRef.current,
     viewRotationRef.current,
-    viewFlipHRef.current
+    viewFlipHRef.current,
+    viewFlipVRef.current
   );
 
   const isGestureBusy =
@@ -878,6 +917,7 @@ export function useCanvasViewport({
     zoomRef,
     viewRotationRef,
     viewFlipHRef,
+    viewFlipVRef,
     workspaceSize,
     workspaceSizeRef,
     isPanning,

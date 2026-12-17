@@ -5,7 +5,7 @@ import { CompactSliderControl } from './CompactSliderControl';
 type Props = Pick<ToolOptionsBarProps,
   'activeTool' | 'selectedVectorObject' | 'onDeleteSelectedObject'
   | 'onFlipHorizontal' | 'onFlipVertical' | 'viewRotation' | 'onViewRotationChange'
-  | 'viewFlipH' | 'onToggleFlipView' | 'onResetViewTransform'
+  | 'viewFlipH' | 'viewFlipV' | 'onToggleFlipView' | 'onToggleFlipViewVertical' | 'onResetViewTransform'
 >;
 
 export function TransformOptions({
@@ -17,7 +17,9 @@ export function TransformOptions({
   viewRotation = 0,
   onViewRotationChange,
   viewFlipH = false,
+  viewFlipV = false,
   onToggleFlipView,
+  onToggleFlipViewVertical,
   onResetViewTransform,
 }: Props) {
   return (
@@ -131,14 +133,29 @@ export function TransformOptions({
             title="Flipear vista horizontalmente (temporal)"
           >
             <FlipHorizontal className="w-3.5 h-3.5" />
-            <span>Flipear Vista</span>
+            <span>Flipear H</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="tool-flip-view-v-btn"
+            onClick={() => onToggleFlipViewVertical?.()}
+            className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] border transition cursor-pointer ${
+              viewFlipV
+                ? 'bg-[var(--camaleon-accent)]/20 border-[var(--camaleon-accent)] text-[var(--camaleon-accent)] font-semibold'
+                : 'bg-neutral-800 hover:bg-neutral-700 border-neutral-700 text-neutral-300 hover:text-white'
+            }`}
+            title="Flipear vista verticalmente (temporal)"
+          >
+            <FlipVertical className="w-3.5 h-3.5" />
+            <span>Flipear V</span>
           </button>
 
           <button
             type="button"
             data-testid="tool-reset-view-btn"
             onClick={() => onResetViewTransform?.()}
-            disabled={Math.abs(viewRotation) < 0.01 && !viewFlipH}
+            disabled={Math.abs(viewRotation) < 0.01 && !viewFlipH && !viewFlipV}
             className="flex items-center gap-1 px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed border border-neutral-700 text-neutral-200 rounded text-[11px] transition cursor-pointer"
             title="Restaurar rotación y volteo de vista (0°)"
           >

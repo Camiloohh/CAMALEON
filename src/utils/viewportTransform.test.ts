@@ -8,18 +8,19 @@ import {
   screenToDoc,
 } from './viewportTransform';
 
-test('docToScreen and screenToDoc round-trip accurately across rotation, flip, zoom, and pan', () => {
+test('docToScreen and screenToDoc round-trip accurately across rotation, flipH, flipV, zoom, and pan', () => {
   const cases = [
-    { pan: { x: 120, y: 80 }, zoom: 1.5, rot: 0, flip: false },
-    { pan: { x: 120, y: 80 }, zoom: 1.5, rot: 37.5, flip: false },
-    { pan: { x: -40, y: 210 }, zoom: 0.75, rot: 0, flip: true },
-    { pan: { x: 250, y: -100 }, zoom: 2.25, rot: -128, flip: true },
+    { pan: { x: 120, y: 80 }, zoom: 1.5, rot: 0, flipH: false, flipV: false },
+    { pan: { x: 120, y: 80 }, zoom: 1.5, rot: 37.5, flipH: false, flipV: false },
+    { pan: { x: -40, y: 210 }, zoom: 0.75, rot: 0, flipH: true, flipV: false },
+    { pan: { x: 40, y: -60 }, zoom: 1.25, rot: 0, flipH: false, flipV: true },
+    { pan: { x: 250, y: -100 }, zoom: 2.25, rot: -128, flipH: true, flipV: true },
   ];
 
   const pt = { x: 432.7, y: 789.3 };
   for (const c of cases) {
-    const s = docToScreen(pt, 1440, 900, c.pan, c.zoom, c.rot, c.flip);
-    const back = screenToDoc(s, 1440, 900, c.pan, c.zoom, c.rot, c.flip);
+    const s = docToScreen(pt, 1440, 900, c.pan, c.zoom, c.rot, c.flipH, c.flipV);
+    const back = screenToDoc(s, 1440, 900, c.pan, c.zoom, c.rot, c.flipH, c.flipV);
     assert.ok(Math.abs(back.x - pt.x) < 1e-6, `x mismatch: ${back.x} vs ${pt.x}`);
     assert.ok(Math.abs(back.y - pt.y) < 1e-6, `y mismatch: ${back.y} vs ${pt.y}`);
   }
@@ -180,6 +181,49 @@ test('computeTwoFingerPinchTransform scales, pans, rotates, and pins document mi
   );
   assert.ok(Math.abs(screenAfterRot.x - 450) < 1e-4);
   assert.ok(Math.abs(screenAfterRot.y - 370) < 1e-4);
+});
+
+test('toggling viewFlipH and viewFlipV with fixed pan keeps the artboard center and bounds stationary on screen', () => {
+  const docW = 1280;
+  const docH = 720;
+  const pan = { x: 210, y: -45 };
+  const zoom = 1.35;
+  const rot = 22.5;
+
+  const corners = [
+    { x: 0, y: 0 },
+    { x: docW, y: 0 },
+    { x: docW, y: docH },
+    { x: 0, y: docH },
+  ];
+  const boundsOf = (flipH: boolean, flipV: boolean) => {
+    const pts = corners.map(pt => docToScreen(pt, docW, docH, pan, zoom, rot, flipH, flipV));
+    const xs = pts.map(p => p.x);
+    const ys = pts.map(p => p.y);
+    const center = docToScreen({ x: docW * 0.5, y: docH * 0.5 }, docW, docH, pan, zoom, rot, flipH, flipV);
+    return {
+      minX: Math.min(...xs),
+      maxX: Math.max(...xs),
+      minY: Math.min(...ys),
+      maxY: Math.max(...ys),
+      center,
+    };
+  };
+
+  const base = boundsOf(false, false);
+  for (const [fh, fv] of [
+    [true, false],
+    [false, true],
+    [true, true],
+  ] as const) {
+    const cur = boundsOf(fh, fv);
+    assert.ok(Math.abs(cur.center.x - base.center.x) < 1e-6);
+    assert.ok(Math.abs(cur.center.y - base.center.y) < 1e-6);
+    assert.ok(Math.abs(cur.minX - base.minX) < 1e-6);
+    assert.ok(Math.abs(cur.maxX - base.maxX) < 1e-6);
+    assert.ok(Math.abs(cur.minY - base.minY) < 1e-6);
+    assert.ok(Math.abs(cur.maxY - base.maxY) < 1e-6);
+  }
 });
 
 

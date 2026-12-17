@@ -352,6 +352,7 @@ export interface KeyboardShortcutsConfig {
   resetMaskColors: string;
   mirror: string;
   flipViewHorizontal: string;
+  flipViewVertical: string; // with shift
   resetView: string;
   compositionGuideCycle: string; // with ctrl/meta + shift
   selectAll: string; // with ctrl/meta

@@ -41,6 +41,7 @@ export interface WorkspaceDocumentTab {
   zoom: number;
   viewRotation: number;
   viewFlipH: boolean;
+  viewFlipV: boolean;
   mirror: MirrorConfig;
 }
 

@@ -67,6 +67,7 @@ function makeTab(tabId: string, docName: string, surfaceId: string): WorkspaceDo
     zoom: 1,
     viewRotation: 0,
     viewFlipH: false,
+    viewFlipV: false,
     mirror: { enabled: false, orientation: 'vertical', axisX: 200 },
   };
 }

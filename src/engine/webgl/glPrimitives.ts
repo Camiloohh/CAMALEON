@@ -101,7 +101,8 @@ export function drawQuadHelper(
   rotRad = 0,
   center?: [number, number],
   docRect: [number, number, number, number] = [0, 0, 1, 1],
-  flipX = 1
+  flipX = 1,
+  flipY = 1
 ): void {
   gl.useProgram(prog);
   gl.uniform4f(getUniformLoc(gl, prog, 'uRect'), rect[0], rect[1], rect[2], rect[3]);
@@ -109,6 +110,8 @@ export function drawQuadHelper(
   gl.uniform1f(getUniformLoc(gl, prog, 'uRotationRad'), rotRad);
   const flipLoc = getUniformLoc(gl, prog, 'uFlipX');
   if (flipLoc !== null) gl.uniform1f(flipLoc, flipX);
+  const flipYLoc = getUniformLoc(gl, prog, 'uFlipPosY');
+  if (flipYLoc !== null) gl.uniform1f(flipYLoc, flipY);
   const cx = center ? center[0] : rect[0] + rect[2] * 0.5;
   const cy = center ? center[1] : rect[1] + rect[3] * 0.5;
   gl.uniform2f(getUniformLoc(gl, prog, 'uCenter'), cx, cy);
@@ -134,7 +137,7 @@ export function sampleDocPixelFromCompositor(
   docY: number
 ): [number, number, number, number] | null {
   if (!lastState) return null;
-  const { document: doc, pan, zoom, viewRotation = 0, viewFlipH = false } = lastState;
+  const { document: doc, pan, zoom, viewRotation = 0, viewFlipH = false, viewFlipV = false } = lastState;
   if (docX < 0 || docX >= doc.width || docY < 0 || docY >= doc.height) return null;
 
   if (gl && !contextLost && readTarget && lastVisDoc) {
@@ -173,7 +176,7 @@ export function sampleDocPixelFromCompositor(
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
   const dpr = lastState.dpr || 1;
-  const sc = docToScreen({ x: docX, y: docY }, doc.width, doc.height, pan, zoom, viewRotation, viewFlipH);
+  const sc = docToScreen({ x: docX, y: docY }, doc.width, doc.height, pan, zoom, viewRotation, viewFlipH, viewFlipV);
   const sx = Math.round(sc.x * dpr);
   const sy = Math.round(sc.y * dpr);
   if (sx < 0 || sy < 0 || sx >= canvas.width || sy >= canvas.height) return null;

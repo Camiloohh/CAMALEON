@@ -73,7 +73,9 @@ export interface ToolOptionsBarProps {
   viewRotation?: number;
   onViewRotationChange?: (deg: number) => void;
   viewFlipH?: boolean;
+  viewFlipV?: boolean;
   onToggleFlipView?: () => void;
+  onToggleFlipViewVertical?: () => void;
   onResetViewTransform?: () => void;
   onAiDetectObjects?: () => void;
   onAiRemoveSelectedObject?: () => void;
