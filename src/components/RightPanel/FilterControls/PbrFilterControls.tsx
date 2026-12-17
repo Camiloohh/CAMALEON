@@ -30,6 +30,8 @@ import { normalizeFilterData } from '../../../filters/registry';
 import { wouldCreateTechnicalDependencyCycle } from '../../../pbr/dependencyGraph';
 import { FilterSegmentedControl, FilterSliderField } from './FilterParameterPanel';
 import { RangeSlider } from '../../Common/RangeSlider';
+import { StyledSelect } from '../../Common/StyledSelect';
+import { NumberStepper } from '../../Common/NumberStepper';
 
 interface PbrFilterControlsProps {
   data: ProfessionalFilterData;
@@ -128,21 +130,21 @@ const SourceLayerSelector: React.FC<{
           <span>{label}</span>
         </span>
       </div>
-      <select
-        aria-label={label}
-        data-testid={testId}
+      <StyledSelect
+        ariaLabel={label}
+        testId={testId}
+        size="sm"
         value={value || ''}
-        onChange={e => onChange(e.target.value ? e.target.value : null)}
-        className="w-full px-2 py-1.5 rounded bg-neutral-900 border border-neutral-700 text-[11px] text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
-      >
-        <option value="">{selfLabel}</option>
-        {candidates.map(l => (
-          <option key={l.id} value={l.id}>
-            {l.name}
-            {getRoleTag(l)}
-          </option>
-        ))}
-      </select>
+        onChange={val => onChange(val ? val : null)}
+        className="w-full"
+        options={[
+          { value: '', label: selfLabel },
+          ...candidates.map(l => ({
+            value: l.id,
+            label: `${l.name}${getRoleTag(l)}`,
+          })),
+        ]}
+      />
     </div>
   );
 };
@@ -668,19 +670,21 @@ const HeightMapFields: React.FC<{
 
     <div className="space-y-1">
       <div className="text-[11px] text-neutral-300 font-medium">Canal fuente</div>
-      <select
-        aria-label="Canal fuente de altura"
-        data-testid="pbr-height-channel"
+      <StyledSelect<HeightSourceMode>
+        ariaLabel="Canal fuente de altura"
+        testId="pbr-height-channel"
+        size="sm"
         value={data.sourceChannel}
-        onChange={e => onPatch({ sourceChannel: e.target.value as HeightSourceMode })}
-        className="w-full px-2 py-1.5 rounded bg-neutral-900 border border-neutral-700 text-[11px] text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
-      >
-        <option value="luminance">Luminancia perceptual</option>
-        <option value="r">Canal Rojo (R)</option>
-        <option value="g">Canal Verde (G)</option>
-        <option value="b">Canal Azul (B)</option>
-        <option value="alpha">Canal Alfa (Silueta)</option>
-      </select>
+        onChange={sourceChannel => onPatch({ sourceChannel })}
+        className="w-full"
+        options={[
+          { value: 'luminance', label: 'Luminancia perceptual' },
+          { value: 'r', label: 'Canal Rojo (R)' },
+          { value: 'g', label: 'Canal Verde (G)' },
+          { value: 'b', label: 'Canal Azul (B)' },
+          { value: 'alpha', label: 'Canal Alfa (Silueta)' },
+        ]}
+      />
     </div>
 
     <FilterSliderField
@@ -1237,18 +1241,20 @@ const SeamlessTextureFields: React.FC<{
 
     <div className="space-y-1">
       <div className="text-[11px] text-neutral-300 font-medium">Método de tileado</div>
-      <select
-        aria-label="Método de tileado"
-        data-testid="pbr-seamless-mode"
+      <StyledSelect<SeamlessMode>
+        ariaLabel="Método de tileado"
+        testId="pbr-seamless-mode"
+        size="sm"
         value={data.mode}
-        onChange={e => onPatch({ mode: e.target.value as SeamlessMode })}
-        className="w-full px-2 py-1.5 rounded bg-neutral-900 border border-neutral-700 text-[11px] text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
-      >
-        <option value="smart-edge-blend">Fusión inteligente de bordes</option>
-        <option value="offset-repair">Desplazamiento Offset + Reparación</option>
-        <option value="mirror-symmetry">Simetría en espejo (Tile perfecto)</option>
-        <option value="frequency-seam-fix">Separación de frecuencias sin costuras</option>
-      </select>
+        onChange={mode => onPatch({ mode })}
+        className="w-full"
+        options={[
+          { value: 'smart-edge-blend', label: 'Fusión inteligente de bordes' },
+          { value: 'offset-repair', label: 'Desplazamiento Offset + Reparación' },
+          { value: 'mirror-symmetry', label: 'Simetría en espejo (Tile perfecto)' },
+          { value: 'frequency-seam-fix', label: 'Separación de frecuencias sin costuras' },
+        ]}
+      />
     </div>
 
     <div className="grid grid-cols-2 gap-2">
@@ -1483,19 +1489,21 @@ const ChannelPackingFields: React.FC<{
     <div className="space-y-3">
       <div className="space-y-1">
         <div className="text-[11px] text-neutral-300 font-medium">Plantilla de empaquetado</div>
-        <select
-          aria-label="Plantilla de empaquetado"
-          data-testid="pbr-pack-preset"
+        <StyledSelect<ChannelPackPreset>
+          ariaLabel="Plantilla de empaquetado"
+          testId="pbr-pack-preset"
+          size="sm"
           value={data.preset}
-          onChange={e => applyPreset(e.target.value as ChannelPackPreset)}
-          className="w-full px-2 py-1.5 rounded bg-neutral-900 border border-neutral-700 text-[11px] text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
-        >
-          <option value="orm">ORM (R: AO · G: Roughness · B: Metallic)</option>
-          <option value="rma">RMA (R: Roughness · G: Metallic · B: AO)</option>
-          <option value="unreal-orm">Unreal Engine (ORM estándar)</option>
-          <option value="unity-hdrp">Unity HDRP (Metal / AO / Detail / Smoothness)</option>
-          <option value="custom">Personalizado</option>
-        </select>
+          onChange={applyPreset}
+          className="w-full"
+          options={[
+            { value: 'orm', label: 'ORM (R: AO · G: Roughness · B: Metallic)' },
+            { value: 'rma', label: 'RMA (R: Roughness · G: Metallic · B: AO)' },
+            { value: 'unreal-orm', label: 'Unreal Engine (ORM estándar)' },
+            { value: 'unity-hdrp', label: 'Unity HDRP (Metal / AO / Detail / Smoothness)' },
+            { value: 'custom', label: 'Personalizado' },
+          ]}
+        />
       </div>
 
       {/* Visual-only Channel Solo Inspector */}
@@ -1545,43 +1553,42 @@ const ChannelPackingFields: React.FC<{
               </div>
 
               <div className="grid grid-cols-2 gap-1.5">
-                <select
-                  aria-label={`Origen ${title}`}
-                  data-testid={`pbr-pack-${key}-kind`}
+                <StyledSelect<ChannelSourceKind>
+                  ariaLabel={`Origen ${title}`}
+                  testId={`pbr-pack-${key}-kind`}
+                  size="sm"
                   value={route.kind}
-                  onChange={e =>
+                  onChange={kind =>
                     updateChannel(key, {
-                      kind: e.target.value as ChannelSourceKind,
+                      kind,
                       layerId:
-                        e.target.value === 'layer' || e.target.value === 'mask'
+                        kind === 'layer' || kind === 'mask'
                           ? route.layerId || candidates[0]?.id || null
                           : null,
                     })
                   }
-                  className="px-2 py-1 rounded bg-neutral-900 border border-neutral-700 text-[11px] text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
-                >
-                  <option value="self">Capa actual</option>
-                  <option value="layer">Otra capa</option>
-                  <option value="mask">Máscara de capa</option>
-                  <option value="constant">Valor constante</option>
-                </select>
+                  className="w-full"
+                  options={[
+                    { value: 'self', label: 'Capa actual' },
+                    { value: 'layer', label: 'Otra capa' },
+                    { value: 'mask', label: 'Máscara de capa' },
+                    { value: 'constant', label: 'Valor constante' },
+                  ]}
+                />
 
                 {route.kind !== 'constant' && route.kind !== 'mask' && (
-                  <select
-                    aria-label={`Canal origen ${title}`}
-                    data-testid={`pbr-pack-${key}-src-ch`}
+                  <StyledSelect<SourceChannelPick>
+                    ariaLabel={`Canal origen ${title}`}
+                    testId={`pbr-pack-${key}-src-ch`}
+                    size="sm"
                     value={route.sourceChannel}
-                    onChange={e =>
-                      updateChannel(key, { sourceChannel: e.target.value as SourceChannelPick })
-                    }
-                    className="px-2 py-1 rounded bg-neutral-900 border border-neutral-700 text-[11px] text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
-                  >
-                    {SOURCE_CHANNEL_OPTIONS.map(o => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={sourceChannel => updateChannel(key, { sourceChannel })}
+                    className="w-full"
+                    options={SOURCE_CHANNEL_OPTIONS.map(o => ({
+                      value: o.value,
+                      label: o.label,
+                    }))}
+                  />
                 )}
 
                 {route.kind === 'constant' && (
@@ -1606,22 +1613,21 @@ const ChannelPackingFields: React.FC<{
 
               {(route.kind === 'layer' || route.kind === 'mask') && (
                 <div className="space-y-1">
-                  <select
-                    aria-label={`Capa fuente ${title}`}
-                    data-testid={`pbr-pack-${key}-layer`}
+                  <StyledSelect
+                    ariaLabel={`Capa fuente ${title}`}
+                    testId={`pbr-pack-${key}-layer`}
+                    size="sm"
                     value={route.layerId || ''}
-                    onChange={e => updateChannel(key, { layerId: e.target.value || null })}
-                    className="w-full px-2 py-1 rounded bg-neutral-900 border border-neutral-700 text-[11px] text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
-                  >
-                    <option value="">(Seleccionar capa compatible)</option>
-                    {candidates.map(l => (
-                      <option key={l.id} value={l.id}>
-                        {l.name}
-                        {getRoleTag(l)}
-                        {route.kind === 'mask' && !l.mask ? ' (sin máscara)' : ''}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={val => updateChannel(key, { layerId: val || null })}
+                    className="w-full"
+                    options={[
+                      { value: '', label: '(Seleccionar capa compatible)' },
+                      ...candidates.map(l => ({
+                        value: l.id,
+                        label: `${l.name}${getRoleTag(l)}${route.kind === 'mask' && !l.mask ? ' (sin máscara)' : ''}`,
+                      })),
+                    ]}
+                  />
                   {hasMissingTarget && (
                     <div className="flex items-center gap-1 text-[11px] text-amber-300">
                       <TriangleAlert className="w-3 h-3 shrink-0" />
@@ -1642,36 +1648,36 @@ const ChannelPackingFields: React.FC<{
                   <span>Invertir</span>
                 </label>
 
-                <div className="flex items-center gap-1.5 text-neutral-400">
+                <div className="flex items-center gap-1 text-neutral-400">
                   <span>Rango:</span>
-                  <input
-                    type="number"
+                  <NumberStepper
+                    size="xs"
                     min={0}
                     max={1}
                     step={0.05}
-                    aria-label={`Mínimo ${title}`}
+                    ariaLabel={`Mínimo ${title}`}
                     value={route.minOut}
                     onChange={e =>
                       updateChannel(key, {
                         minOut: Math.max(0, Math.min(1, Number(e.target.value) || 0)),
                       })
                     }
-                    className="w-11 px-1 py-0.5 bg-neutral-900 border border-neutral-700 rounded text-white font-mono text-right"
+                    className="w-[74px]"
                   />
                   <span>–</span>
-                  <input
-                    type="number"
+                  <NumberStepper
+                    size="xs"
                     min={0}
                     max={1}
                     step={0.05}
-                    aria-label={`Máximo ${title}`}
+                    ariaLabel={`Máximo ${title}`}
                     value={route.maxOut}
                     onChange={e =>
                       updateChannel(key, {
                         maxOut: Math.max(0, Math.min(1, Number(e.target.value) || 1)),
                       })
                     }
-                    className="w-11 px-1 py-0.5 bg-neutral-900 border border-neutral-700 rounded text-white font-mono text-right"
+                    className="w-[74px]"
                   />
                 </div>
               </div>

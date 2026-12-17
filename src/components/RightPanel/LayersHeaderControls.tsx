@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { BlendMode, Layer } from '../../types/editor';
 import { Check, ChevronDown, Layers, Sliders } from 'lucide-react';
 import { RangeSlider } from '../Common/RangeSlider';
+import { NumberStepper } from '../Common/NumberStepper';
 import {
   BlendModePreviewSession,
   hoverBlendModeOption,
@@ -381,55 +382,61 @@ export const LayersHeaderControls: React.FC<LayersHeaderControlsProps> = ({
 
         <div className="flex items-center gap-1 shrink-0">
           <span className="text-[11px] text-neutral-400 font-medium">Opac:</span>
-          <div
-            className="flex items-center h-7 bg-neutral-900 border border-neutral-700/80 rounded-md px-1.5 focus-within:border-[var(--camaleon-accent)] hover:border-neutral-600 transition-colors"
-            title="Haz clic para escribir la opacidad (0-100)"
-          >
-            <input
-              type="number"
-              min="0"
-              max="100"
-              aria-label="Opacidad de capa (%)"
-              value={isEditingOpacity ? opacityInputStr : Math.round(activeLayer.opacity * 100)}
-              onFocus={e => {
-                onSetIsEditingOpacity(true);
-                onSetOpacityInputStr(String(Math.round(activeLayer.opacity * 100)));
-                e.currentTarget.select();
-              }}
-              onClick={e => e.currentTarget.select()}
-              onChange={e => {
-                onSetOpacityInputStr(e.target.value);
-                const val = Number(e.target.value);
-                if (e.target.value !== '' && !isNaN(val)) {
-                  const clamped = Math.max(0, Math.min(100, val));
-                  onUpdateLayer(activeLayer.id, { opacity: clamped / 100 }, null);
-                }
-              }}
-              onBlur={() => {
+          <NumberStepper
+            size="xs"
+            min={0}
+            max={100}
+            unit="%"
+            ariaLabel="Opacidad de capa (%)"
+            title="Haz clic para escribir o ajustar la opacidad (0-100)"
+            value={isEditingOpacity ? opacityInputStr : Math.round(activeLayer.opacity * 100)}
+            onFocus={e => {
+              onSetIsEditingOpacity(true);
+              onSetOpacityInputStr(String(Math.round(activeLayer.opacity * 100)));
+              e.currentTarget.select();
+            }}
+            onClick={e => e.currentTarget.select()}
+            onChange={e => {
+              onSetOpacityInputStr(e.target.value);
+              const val = Number(e.target.value);
+              if (e.target.value !== '' && !isNaN(val)) {
+                const clamped = Math.max(0, Math.min(100, val));
+                onUpdateLayer(activeLayer.id, { opacity: clamped / 100 }, null);
+              }
+            }}
+            onStep={nextVal => {
+              onSetIsEditingOpacity(false);
+              const clamped = Math.max(0, Math.min(100, Math.round(nextVal)));
+              onUpdateLayer(
+                activeLayer.id,
+                { opacity: clamped / 100 },
+                'Cambiar Opacidad de Capa'
+              );
+            }}
+            onBlur={() => {
+              onSetIsEditingOpacity(false);
+              const val = Number(opacityInputStr);
+              const clamped =
+                opacityInputStr.trim() === '' || isNaN(val)
+                  ? Math.round(activeLayer.opacity * 100)
+                  : Math.max(0, Math.min(100, val));
+              onUpdateLayer(
+                activeLayer.id,
+                { opacity: clamped / 100 },
+                'Cambiar Opacidad de Capa'
+              );
+            }}
+            onKeyDown={e => {
+              if (e.key === 'Enter') {
+                (e.target as HTMLInputElement).blur();
+              } else if (e.key === 'Escape') {
                 onSetIsEditingOpacity(false);
-                const val = Number(opacityInputStr);
-                const clamped =
-                  opacityInputStr.trim() === '' || isNaN(val)
-                    ? Math.round(activeLayer.opacity * 100)
-                    : Math.max(0, Math.min(100, val));
-                onUpdateLayer(
-                  activeLayer.id,
-                  { opacity: clamped / 100 },
-                  'Cambiar Opacidad de Capa'
-                );
-              }}
-              onKeyDown={e => {
-                if (e.key === 'Enter') {
-                  (e.target as HTMLInputElement).blur();
-                } else if (e.key === 'Escape') {
-                  onSetIsEditingOpacity(false);
-                  (e.target as HTMLInputElement).blur();
-                }
-              }}
-              className="w-7 bg-transparent text-white font-mono tabular-nums text-[11px] text-right focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none p-0 cursor-text"
-            />
-            <span className="font-mono text-[11px] text-neutral-400 ml-0.5 select-none">%</span>
-          </div>
+                (e.target as HTMLInputElement).blur();
+              }
+            }}
+            className="w-[84px] h-7"
+            inputClassName="px-0.5"
+          />
 
           <button
             type="button"

@@ -8,6 +8,7 @@ import {
 import { X, Expand, Shrink, Sparkles, BookmarkPlus, FolderInput, Trash2, Layers, GripHorizontal } from 'lucide-react';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 import { RangeSlider } from '../Common/RangeSlider';
+import { NumberStepper } from '../Common/NumberStepper';
 
 interface ModifySelectionModalProps {
   isOpen: boolean;
@@ -127,18 +128,17 @@ export const ModifySelectionModal: React.FC<ModifySelectionModalProps> = ({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <label className="text-[11px] font-medium text-neutral-300">Radio (píxeles)</label>
-              <div className="flex items-center gap-1">
-                <input
-                  type="number"
-                  min={1}
-                  max={150}
-                  data-testid="modify-sel-radius-input"
-                  value={radius}
-                  onChange={e => setRadius(Math.max(1, Math.min(150, Number(e.target.value) || 1)))}
-                  className="w-16 px-2 py-1 bg-neutral-950 border border-neutral-700 rounded text-right font-mono text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
-                />
-                <span className="text-neutral-500 font-mono">px</span>
-              </div>
+              <NumberStepper
+                size="sm"
+                min={1}
+                max={150}
+                unit="px"
+                ariaLabel="Radio (píxeles)"
+                dataTestId="modify-sel-radius-input"
+                value={radius}
+                onChange={e => setRadius(Math.max(1, Math.min(150, Number(e.target.value) || 1)))}
+                className="w-[104px]"
+              />
             </div>
             <RangeSlider
               min={1}

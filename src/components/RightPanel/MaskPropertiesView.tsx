@@ -14,6 +14,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { RangeSlider } from '../Common/RangeSlider';
+import { NumberStepper } from '../Common/NumberStepper';
 
 interface MaskPropertiesViewProps {
   layer: Layer;
@@ -187,42 +188,44 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
             <label htmlFor="mask-density-slider" className="text-neutral-300 font-medium">
               Densidad
             </label>
-            <div className="flex items-center bg-neutral-900 border border-neutral-700 rounded px-1.5 py-0.5 focus-within:border-[var(--camaleon-accent)]">
-              <input
-                type="number"
-                aria-label="Densidad de máscara (%)"
-                data-testid="mask-density-input"
-                min={0}
-                max={100}
-                value={editingField === 'density' ? densityDraft : densityVal}
-                onFocus={e => {
-                  setEditingField('density');
-                  setDensityDraft(String(densityVal));
-                  e.currentTarget.select();
-                }}
-                onChange={e => {
-                  setDensityDraft(e.target.value);
-                  const n = Number(e.target.value);
-                  if (e.target.value !== '' && !isNaN(n)) {
-                    onUpdateMask(layer.id, { density: Math.max(0, Math.min(100, Math.round(n))) }, null);
-                  }
-                }}
-                onBlur={() => {
-                  setEditingField(null);
-                  const n = Number(densityDraft);
-                  const clamped =
-                    densityDraft.trim() === '' || isNaN(n)
-                      ? densityVal
-                      : Math.max(0, Math.min(100, Math.round(n)));
-                  onUpdateMask(layer.id, { density: clamped }, 'Ajustar Densidad de Máscara');
-                }}
-                onKeyDown={e => {
-                  if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                }}
-                className="w-9 bg-transparent text-white font-mono tabular-nums text-[11px] text-right focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-              />
-              <span className="font-mono text-[11px] text-neutral-400 ml-0.5">%</span>
-            </div>
+            <NumberStepper
+              size="xs"
+              ariaLabel="Densidad de máscara (%)"
+              dataTestId="mask-density-input"
+              min={0}
+              max={100}
+              unit="%"
+              value={editingField === 'density' ? densityDraft : densityVal}
+              onFocus={e => {
+                setEditingField('density');
+                setDensityDraft(String(densityVal));
+                e.currentTarget.select();
+              }}
+              onChange={e => {
+                setDensityDraft(e.target.value);
+                const n = Number(e.target.value);
+                if (e.target.value !== '' && !isNaN(n)) {
+                  onUpdateMask(layer.id, { density: Math.max(0, Math.min(100, Math.round(n))) }, null);
+                }
+              }}
+              onStep={nextVal => {
+                setEditingField(null);
+                onUpdateMask(layer.id, { density: Math.max(0, Math.min(100, Math.round(nextVal))) }, 'Ajustar Densidad de Máscara');
+              }}
+              onBlur={() => {
+                setEditingField(null);
+                const n = Number(densityDraft);
+                const clamped =
+                  densityDraft.trim() === '' || isNaN(n)
+                    ? densityVal
+                    : Math.max(0, Math.min(100, Math.round(n)));
+                onUpdateMask(layer.id, { density: clamped }, 'Ajustar Densidad de Máscara');
+              }}
+              onKeyDown={e => {
+                if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+              }}
+              className="w-[92px]"
+            />
           </div>
           <RangeSlider
             id="mask-density-slider"
@@ -248,42 +251,44 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
             <label htmlFor="mask-feather-slider" className="text-neutral-300 font-medium">
               Desvanecimiento (Feather)
             </label>
-            <div className="flex items-center bg-neutral-900 border border-neutral-700 rounded px-1.5 py-0.5 focus-within:border-[var(--camaleon-accent)]">
-              <input
-                type="number"
-                aria-label="Desvanecimiento de máscara (px)"
-                data-testid="mask-feather-input"
-                min={0}
-                max={80}
-                value={editingField === 'feather' ? featherDraft : featherVal}
-                onFocus={e => {
-                  setEditingField('feather');
-                  setFeatherDraft(String(featherVal));
-                  e.currentTarget.select();
-                }}
-                onChange={e => {
-                  setFeatherDraft(e.target.value);
-                  const n = Number(e.target.value);
-                  if (e.target.value !== '' && !isNaN(n)) {
-                    onUpdateMask(layer.id, { feather: Math.max(0, Math.min(80, Math.round(n))) }, null);
-                  }
-                }}
-                onBlur={() => {
-                  setEditingField(null);
-                  const n = Number(featherDraft);
-                  const clamped =
-                    featherDraft.trim() === '' || isNaN(n)
-                      ? featherVal
-                      : Math.max(0, Math.min(80, Math.round(n)));
-                  onUpdateMask(layer.id, { feather: clamped }, 'Ajustar Desvanecimiento de Máscara');
-                }}
-                onKeyDown={e => {
-                  if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                }}
-                className="w-9 bg-transparent text-white font-mono tabular-nums text-[11px] text-right focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-              />
-              <span className="font-mono text-[11px] text-neutral-400 ml-0.5">px</span>
-            </div>
+            <NumberStepper
+              size="xs"
+              ariaLabel="Desvanecimiento de máscara (px)"
+              dataTestId="mask-feather-input"
+              min={0}
+              max={80}
+              unit="px"
+              value={editingField === 'feather' ? featherDraft : featherVal}
+              onFocus={e => {
+                setEditingField('feather');
+                setFeatherDraft(String(featherVal));
+                e.currentTarget.select();
+              }}
+              onChange={e => {
+                setFeatherDraft(e.target.value);
+                const n = Number(e.target.value);
+                if (e.target.value !== '' && !isNaN(n)) {
+                  onUpdateMask(layer.id, { feather: Math.max(0, Math.min(80, Math.round(n))) }, null);
+                }
+              }}
+              onStep={nextVal => {
+                setEditingField(null);
+                onUpdateMask(layer.id, { feather: Math.max(0, Math.min(80, Math.round(nextVal))) }, 'Ajustar Desvanecimiento de Máscara');
+              }}
+              onBlur={() => {
+                setEditingField(null);
+                const n = Number(featherDraft);
+                const clamped =
+                  featherDraft.trim() === '' || isNaN(n)
+                    ? featherVal
+                    : Math.max(0, Math.min(80, Math.round(n)));
+                onUpdateMask(layer.id, { feather: clamped }, 'Ajustar Desvanecimiento de Máscara');
+              }}
+              onKeyDown={e => {
+                if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+              }}
+              className="w-[92px]"
+            />
           </div>
           <RangeSlider
             id="mask-feather-slider"
@@ -309,42 +314,44 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
             <label htmlFor="mask-expand-slider" className="text-neutral-300 font-medium">
               Expandir / Contraer
             </label>
-            <div className="flex items-center bg-neutral-900 border border-neutral-700 rounded px-1.5 py-0.5 focus-within:border-[var(--camaleon-accent)]">
-              <input
-                type="number"
-                aria-label="Expandir o contraer máscara (px)"
-                data-testid="mask-expand-input"
-                min={-50}
-                max={50}
-                value={editingField === 'expand' ? expandDraft : expandVal}
-                onFocus={e => {
-                  setEditingField('expand');
-                  setExpandDraft(String(expandVal));
-                  e.currentTarget.select();
-                }}
-                onChange={e => {
-                  setExpandDraft(e.target.value);
-                  const n = Number(e.target.value);
-                  if (e.target.value !== '' && !isNaN(n)) {
-                    onUpdateMask(layer.id, { expandContract: Math.max(-50, Math.min(50, Math.round(n))) }, null);
-                  }
-                }}
-                onBlur={() => {
-                  setEditingField(null);
-                  const n = Number(expandDraft);
-                  const clamped =
-                    expandDraft.trim() === '' || isNaN(n)
-                      ? expandVal
-                      : Math.max(-50, Math.min(50, Math.round(n)));
-                  onUpdateMask(layer.id, { expandContract: clamped }, 'Ajustar Expansión/Contracción de Máscara');
-                }}
-                onKeyDown={e => {
-                  if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                }}
-                className="w-10 bg-transparent text-white font-mono tabular-nums text-[11px] text-right focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-              />
-              <span className="font-mono text-[11px] text-neutral-400 ml-0.5">px</span>
-            </div>
+            <NumberStepper
+              size="xs"
+              ariaLabel="Expandir o contraer máscara (px)"
+              dataTestId="mask-expand-input"
+              min={-50}
+              max={50}
+              unit="px"
+              value={editingField === 'expand' ? expandDraft : expandVal}
+              onFocus={e => {
+                setEditingField('expand');
+                setExpandDraft(String(expandVal));
+                e.currentTarget.select();
+              }}
+              onChange={e => {
+                setExpandDraft(e.target.value);
+                const n = Number(e.target.value);
+                if (e.target.value !== '' && !isNaN(n)) {
+                  onUpdateMask(layer.id, { expandContract: Math.max(-50, Math.min(50, Math.round(n))) }, null);
+                }
+              }}
+              onStep={nextVal => {
+                setEditingField(null);
+                onUpdateMask(layer.id, { expandContract: Math.max(-50, Math.min(50, Math.round(nextVal))) }, 'Ajustar Expansión/Contracción de Máscara');
+              }}
+              onBlur={() => {
+                setEditingField(null);
+                const n = Number(expandDraft);
+                const clamped =
+                  expandDraft.trim() === '' || isNaN(n)
+                    ? expandVal
+                    : Math.max(-50, Math.min(50, Math.round(n)));
+                onUpdateMask(layer.id, { expandContract: clamped }, 'Ajustar Expansión/Contracción de Máscara');
+              }}
+              onKeyDown={e => {
+                if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+              }}
+              className="w-[96px]"
+            />
           </div>
 
           <div className="relative flex items-center h-5">
@@ -434,42 +441,44 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
             <label htmlFor="mask-smooth-slider" className="text-neutral-300 font-medium">
               Redondear / Suavizar
             </label>
-            <div className="flex items-center bg-neutral-900 border border-neutral-700 rounded px-1.5 py-0.5 focus-within:border-[var(--camaleon-accent)]">
-              <input
-                type="number"
-                aria-label="Redondear o suavizar bordes de máscara (px)"
-                data-testid="mask-smooth-input"
-                min={0}
-                max={40}
-                value={editingField === 'smooth' ? smoothDraft : smoothVal}
-                onFocus={e => {
-                  setEditingField('smooth');
-                  setSmoothDraft(String(smoothVal));
-                  e.currentTarget.select();
-                }}
-                onChange={e => {
-                  setSmoothDraft(e.target.value);
-                  const n = Number(e.target.value);
-                  if (e.target.value !== '' && !isNaN(n)) {
-                    onUpdateMask(layer.id, { smooth: Math.max(0, Math.min(40, Math.round(n))) }, null);
-                  }
-                }}
-                onBlur={() => {
-                  setEditingField(null);
-                  const n = Number(smoothDraft);
-                  const clamped =
-                    smoothDraft.trim() === '' || isNaN(n)
-                      ? smoothVal
-                      : Math.max(0, Math.min(40, Math.round(n)));
-                  onUpdateMask(layer.id, { smooth: clamped }, 'Ajustar Suavizado/Redondeo de Máscara');
-                }}
-                onKeyDown={e => {
-                  if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                }}
-                className="w-9 bg-transparent text-white font-mono tabular-nums text-[11px] text-right focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-              />
-              <span className="font-mono text-[11px] text-neutral-400 ml-0.5">px</span>
-            </div>
+            <NumberStepper
+              size="xs"
+              ariaLabel="Redondear o suavizar bordes de máscara (px)"
+              dataTestId="mask-smooth-input"
+              min={0}
+              max={40}
+              unit="px"
+              value={editingField === 'smooth' ? smoothDraft : smoothVal}
+              onFocus={e => {
+                setEditingField('smooth');
+                setSmoothDraft(String(smoothVal));
+                e.currentTarget.select();
+              }}
+              onChange={e => {
+                setSmoothDraft(e.target.value);
+                const n = Number(e.target.value);
+                if (e.target.value !== '' && !isNaN(n)) {
+                  onUpdateMask(layer.id, { smooth: Math.max(0, Math.min(40, Math.round(n))) }, null);
+                }
+              }}
+              onStep={nextVal => {
+                setEditingField(null);
+                onUpdateMask(layer.id, { smooth: Math.max(0, Math.min(40, Math.round(nextVal))) }, 'Ajustar Suavizado/Redondeo de Máscara');
+              }}
+              onBlur={() => {
+                setEditingField(null);
+                const n = Number(smoothDraft);
+                const clamped =
+                  smoothDraft.trim() === '' || isNaN(n)
+                    ? smoothVal
+                    : Math.max(0, Math.min(40, Math.round(n)));
+                onUpdateMask(layer.id, { smooth: clamped }, 'Ajustar Suavizado/Redondeo de Máscara');
+              }}
+              onKeyDown={e => {
+                if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+              }}
+              className="w-[92px]"
+            />
           </div>
           <RangeSlider
             id="mask-smooth-slider"

@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Check, EyeOff, Folder, Layers, Archive, FileDown } from 'lucide-react';
 import type { Layer } from '../../types/editor';
 import { StyledSelect, type StyledSelectOption } from '../Common/StyledSelect';
+import { NumberStepper } from '../Common/NumberStepper';
 import { LayerTypeIcon } from '../RightPanel/LayerThumbnail';
 import { DEFAULT_FOLDER_COLOR, normalizeFolderColor } from '../../constants/folderColors';
 import {
@@ -442,10 +443,10 @@ export const BatchLayerExportSection: React.FC<BatchLayerExportSectionProps> = (
               />
             </div>
 
-            <div className="sm:col-span-2">
+            <div className="sm:col-span-3">
               <label className="block text-[11px] text-neutral-400 mb-1">Inicio</label>
-              <input
-                type="number"
+              <NumberStepper
+                size="sm"
                 min={0}
                 max={9999}
                 value={versionStartNumber}
@@ -453,9 +454,9 @@ export const BatchLayerExportSection: React.FC<BatchLayerExportSectionProps> = (
                   const val = parseInt(e.target.value, 10);
                   onChangeVersionStartNumber(Number.isFinite(val) ? Math.max(0, Math.min(9999, val)) : 1);
                 }}
-                aria-label="Número inicial de versión"
-                data-testid="batch-version-start"
-                className="w-full h-7 px-2 bg-neutral-900 border border-neutral-700 rounded-md text-xs font-mono tabular-nums text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
+                ariaLabel="Número inicial de versión"
+                dataTestId="batch-version-start"
+                className="w-full"
               />
             </div>
           </div>

@@ -2,6 +2,7 @@ import React from 'react';
 import { PosterizeData } from '../../../types/adjustments';
 import { RotateCcw } from 'lucide-react';
 import { RangeSlider } from '../../Common/RangeSlider';
+import { NumberStepper } from '../../Common/NumberStepper';
 
 interface Props {
   data: PosterizeData;
@@ -15,18 +16,14 @@ export const PosterizeControl: React.FC<Props> = ({ data, onChange, onReset }) =
       <div className="space-y-1.5">
         <div className="flex justify-between items-center text-[11px]">
           <span className="text-neutral-300 font-medium">Niveles de posterización</span>
-          <input
-            type="number"
-            aria-label="Niveles de posterización"
+          <NumberStepper
+            size="xs"
+            ariaLabel="Niveles de posterización"
             min={2}
             max={255}
             value={data.levels}
-            onChange={e => {
-              const val = Number(e.target.value);
-              if (!Number.isFinite(val)) return;
-              onChange({ levels: Math.max(2, Math.min(255, Math.round(val))) });
-            }}
-            className="w-14 px-1.5 py-0.5 bg-neutral-950 border border-neutral-700 rounded text-right text-xs text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
+            onValueChange={val => onChange({ levels: Math.max(2, Math.min(255, Math.round(val))) })}
+            className="w-[92px]"
           />
         </div>
         <RangeSlider

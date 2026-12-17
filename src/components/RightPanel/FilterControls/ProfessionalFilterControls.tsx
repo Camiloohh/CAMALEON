@@ -26,6 +26,7 @@ import {
 } from './FilterParameterPanel';
 import { PbrFilterControls } from './PbrFilterControls';
 import { CreativeFilterControls } from './CreativeFilterControls';
+import { NumberStepper } from '../../Common/NumberStepper';
 
 interface ProfessionalFilterControlsProps {
   data: ProfessionalFilterData;
@@ -580,22 +581,24 @@ const HalftoneFields: React.FC<{
               ['k', 'Negro (°)'],
             ] as const
           ).map(([ch, lbl]) => (
-            <label key={ch} className="flex items-center justify-between bg-neutral-950/60 border border-neutral-800 rounded px-2 py-1">
-              <span className="text-neutral-400">{lbl}</span>
-              <input
-                type="number"
+            <div key={ch} className="bg-neutral-950/60 border border-neutral-800 rounded p-1.5 space-y-1">
+              <span className="block text-[10px] text-neutral-400">{lbl}</span>
+              <NumberStepper
+                size="xs"
+                ariaLabel={`Ángulo ${lbl}`}
+                unit="°"
                 value={data.cmykAngles[ch]}
-                onChange={e =>
+                onValueChange={val =>
                   onPatch({
                     cmykAngles: {
                       ...data.cmykAngles,
-                      [ch]: Number(e.target.value) || 0,
+                      [ch]: val,
                     },
                   })
                 }
-                className="w-12 bg-transparent text-white font-mono tabular-nums text-right focus:outline-none"
+                className="w-full"
               />
-            </label>
+            </div>
           ))}
         </div>
       </div>

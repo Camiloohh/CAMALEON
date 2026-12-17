@@ -23,6 +23,7 @@ import {
 } from '../../pbr';
 import type { ChannelPackingData } from '../../filters/types';
 import { encodePng16Async, encodePng8Async } from '../../utils/png16';
+import { StyledSelect } from '../Common/StyledSelect';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 import { RangeSlider } from '../Common/RangeSlider';
 
@@ -720,20 +721,21 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
                     </span>
                   </label>
 
-                  <select
-                    data-testid={`pbr-slot-${def.key}`}
+                  <StyledSelect
+                    ariaLabel={`Capa asignada para ${def.label}`}
+                    testId={`pbr-slot-${def.key}`}
+                    size="sm"
                     value={slots[def.key]}
-                    onChange={e => setSlots(prev => ({ ...prev, [def.key]: e.target.value }))}
-                    className="col-span-6 px-2 py-1 bg-neutral-900 border border-neutral-700 rounded text-[11px] text-neutral-200 focus:outline-none focus:border-[var(--camaleon-accent)]"
-                  >
-                    <option value="">(Sin asignar)</option>
-                    {candidateLayers.map(l => (
-                      <option key={l.id} value={l.id}>
-                        {l.name}
-                        {l.technicalMapMeta ? ` [${l.technicalMapMeta.role.toUpperCase()}]` : ''}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={val => setSlots(prev => ({ ...prev, [def.key]: val }))}
+                    className="col-span-6 w-full"
+                    options={[
+                      { value: '', label: '(Sin asignar)' },
+                      ...candidateLayers.map(l => ({
+                        value: l.id,
+                        label: `${l.name}${l.technicalMapMeta ? ` [${l.technicalMapMeta.role.toUpperCase()}]` : ''}`,
+                      })),
+                    ]}
+                  />
 
                   <div className="col-span-2 flex items-center justify-end gap-1">
                     {isNative16 && (

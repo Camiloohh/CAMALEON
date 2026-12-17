@@ -4,6 +4,7 @@ import { normalizeGradientStops } from '../../../utils/adjustmentEngine';
 import { Plus, Trash2, RotateCcw } from 'lucide-react';
 import { RangeSlider } from '../../Common/RangeSlider';
 import { StyledSelect, StyledSelectOption } from '../../Common/StyledSelect';
+import { NumberStepper } from '../../Common/NumberStepper';
 
 const GRADIENT_STYLE_OPTIONS: ReadonlyArray<StyledSelectOption<'linear' | 'radial'>> = [
   { value: 'linear', label: 'Lineal' },
@@ -139,22 +140,16 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }
         {data.gradientType === 'linear' && (
           <div>
             <label className="block text-[11px] text-neutral-400 mb-1">Ángulo</label>
-            <div className="flex items-center gap-1.5">
-              <input
-                type="number"
-                aria-label="Ángulo del degradado"
-                min={-180}
-                max={180}
-                value={safeAngle}
-                onChange={e => {
-                  const val = Number(e.target.value);
-                  if (!Number.isFinite(val)) return;
-                  onChange({ angle: Math.max(-180, Math.min(180, val)) });
-                }}
-                className="w-16 px-1.5 py-1 bg-neutral-950 border border-neutral-700 rounded text-center text-xs text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
-              />
-              <span className="text-xs text-neutral-400">°</span>
-            </div>
+            <NumberStepper
+              size="sm"
+              ariaLabel="Ángulo del degradado"
+              min={-180}
+              max={180}
+              unit="°"
+              value={safeAngle}
+              onValueChange={val => onChange({ angle: Math.max(-180, Math.min(180, val)) })}
+              className="w-full"
+            />
           </div>
         )}
       </div>
@@ -271,18 +266,15 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }
 
             <div>
               <label className="block text-[11px] text-neutral-400 mb-0.5">Ubicación (%)</label>
-              <input
-                type="number"
-                aria-label="Ubicación de parada (%)"
+              <NumberStepper
+                size="xs"
+                ariaLabel="Ubicación de parada (%)"
                 min={0}
                 max={100}
+                unit="%"
                 value={selectedStop.position}
-                onChange={e => {
-                  const val = Number(e.target.value);
-                  if (!Number.isFinite(val)) return;
-                  handleStopChange({ position: Math.max(0, Math.min(100, val)) });
-                }}
-                className="w-full px-1.5 py-0.5 bg-neutral-900 border border-neutral-700 rounded text-center text-xs text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
+                onValueChange={val => handleStopChange({ position: Math.max(0, Math.min(100, val)) })}
+                className="w-full"
               />
             </div>
           </div>
@@ -291,23 +283,19 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }
           <div className="space-y-1">
             <div className="flex justify-between items-center text-[11px]">
               <span className="text-neutral-400">Opacidad de parada</span>
-              <div className="flex items-center gap-1">
-                <input
-                  type="number"
-                  aria-label="Opacidad de parada (%)"
-                  min={0}
-                  max={100}
-                  value={selectedOpacityPct}
-                  onChange={e => {
-                    const val = Number(e.target.value);
-                    if (!Number.isFinite(val)) return;
-                    const clamped = Math.max(0, Math.min(100, val));
-                    handleStopChange({ opacity: clamped / 100 });
-                  }}
-                  className="w-12 px-1 py-0.5 bg-neutral-900 border border-neutral-700 rounded text-right text-xs text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
-                />
-                <span className="text-neutral-400">%</span>
-              </div>
+              <NumberStepper
+                size="xs"
+                ariaLabel="Opacidad de parada (%)"
+                min={0}
+                max={100}
+                unit="%"
+                value={selectedOpacityPct}
+                onValueChange={val => {
+                  const clamped = Math.max(0, Math.min(100, val));
+                  handleStopChange({ opacity: clamped / 100 });
+                }}
+                className="w-[92px]"
+              />
             </div>
             <RangeSlider
               min={0}

@@ -3,6 +3,8 @@ import { GripHorizontal, Link2, Link2Off, Maximize2, X } from 'lucide-react';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 
 import { SuperResolutionPanel, type UpscaleProps } from './SuperResolutionPanel';
+import { StyledSelect } from '../Common/StyledSelect';
+import { NumberStepper } from '../Common/NumberStepper';
 
 interface ImageSizeModalProps extends UpscaleProps {
   isOpen: boolean;
@@ -160,32 +162,34 @@ export const ImageSizeModal: React.FC<ImageSizeModalProps> = ({
               <label htmlFor="img-size-width" className="block text-[11px] text-neutral-300 mb-1">
                 Anchura ({unit === 'px' ? 'px' : '%'})
               </label>
-              <input
+              <NumberStepper
                 id="img-size-width"
-                data-testid="image-size-width-input"
-                type="number"
+                dataTestId="image-size-width-input"
+                ariaLabel={`Anchura (${unit === 'px' ? 'px' : '%'})`}
+                size="md"
                 min={unit === 'px' ? 10 : 1}
                 max={unit === 'px' ? 10000 : 2000}
                 step={unit === 'px' ? 1 : 0.1}
                 value={widthInput}
                 onChange={e => handleWidthChange(e.target.value)}
-                className="w-full px-2.5 py-1.5 bg-neutral-800 border border-neutral-700 rounded-md text-white font-mono focus:outline-none focus:border-[var(--camaleon-accent)]"
+                className="w-full"
               />
             </div>
             <div>
               <label htmlFor="img-size-height" className="block text-[11px] text-neutral-300 mb-1">
                 Altura ({unit === 'px' ? 'px' : '%'})
               </label>
-              <input
+              <NumberStepper
                 id="img-size-height"
-                data-testid="image-size-height-input"
-                type="number"
+                dataTestId="image-size-height-input"
+                ariaLabel={`Altura (${unit === 'px' ? 'px' : '%'})`}
+                size="md"
                 min={unit === 'px' ? 10 : 1}
                 max={unit === 'px' ? 10000 : 2000}
                 step={unit === 'px' ? 1 : 0.1}
                 value={heightInput}
                 onChange={e => handleHeightChange(e.target.value)}
-                className="w-full px-2.5 py-1.5 bg-neutral-800 border border-neutral-700 rounded-md text-white font-mono focus:outline-none focus:border-[var(--camaleon-accent)]"
+                className="w-full"
               />
             </div>
           </div>
@@ -205,15 +209,19 @@ export const ImageSizeModal: React.FC<ImageSizeModalProps> = ({
           </button>
 
           <div className="mt-5">
-            <select
-              aria-label="Unidad de medida"
+            <StyledSelect<'px' | 'percent'>
+              ariaLabel="Unidad de medida"
+              testId="image-size-unit-select"
+              size="md"
               value={unit}
-              onChange={e => handleUnitChange(e.target.value as 'px' | 'percent')}
-              className="px-2 py-1.5 bg-neutral-800 border border-neutral-700 rounded-md text-neutral-200 text-xs focus:outline-none focus:border-[var(--camaleon-accent)]"
-            >
-              <option value="px">Píxeles</option>
-              <option value="percent">Porcentaje</option>
-            </select>
+              onChange={handleUnitChange}
+              minMenuWidth={128}
+              className="w-[116px]"
+              options={[
+                { value: 'px', label: 'Píxeles' },
+                { value: 'percent', label: 'Porcentaje' },
+              ]}
+            />
           </div>
         </div>
 

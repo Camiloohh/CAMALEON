@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { AlertTriangle, Crop, GripHorizontal, X } from 'lucide-react';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 import { CanvasAnchor } from '../../utils/smartFilterEngine';
+import { NumberStepper } from '../Common/NumberStepper';
 
 interface CanvasSizeModalProps {
   isOpen: boolean;
@@ -122,26 +123,28 @@ export const CanvasSizeModal: React.FC<CanvasSizeModalProps> = ({
             <label htmlFor="canvas-size-width" className="block text-[11px] text-neutral-300 mb-1">
               {relative ? 'Delta anchura (px)' : 'Anchura (px)'}
             </label>
-            <input
+            <NumberStepper
               id="canvas-size-width"
-              data-testid="canvas-size-width-input"
-              type="number"
+              dataTestId="canvas-size-width-input"
+              ariaLabel={relative ? 'Delta anchura (px)' : 'Anchura (px)'}
+              size="md"
               value={widthVal}
               onChange={e => setWidthVal(e.target.value)}
-              className="w-full px-2.5 py-1.5 bg-neutral-800 border border-neutral-700 rounded-md text-white font-mono focus:outline-none focus:border-[var(--camaleon-accent)]"
+              className="w-full"
             />
           </div>
           <div>
             <label htmlFor="canvas-size-height" className="block text-[11px] text-neutral-300 mb-1">
               {relative ? 'Delta altura (px)' : 'Altura (px)'}
             </label>
-            <input
+            <NumberStepper
               id="canvas-size-height"
-              data-testid="canvas-size-height-input"
-              type="number"
+              dataTestId="canvas-size-height-input"
+              ariaLabel={relative ? 'Delta altura (px)' : 'Altura (px)'}
+              size="md"
               value={heightVal}
               onChange={e => setHeightVal(e.target.value)}
-              className="w-full px-2.5 py-1.5 bg-neutral-800 border border-neutral-700 rounded-md text-white font-mono focus:outline-none focus:border-[var(--camaleon-accent)]"
+              className="w-full"
             />
           </div>
         </div>

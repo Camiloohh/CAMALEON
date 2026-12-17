@@ -2,6 +2,7 @@ import { HardnessPreviewIcon } from './HardnessPreviewIcon';
 import { ChevronDown, Paintbrush, X } from 'lucide-react';
 import type { ToolOptionsBarProps } from './types';
 import { CompactSliderControl } from './CompactSliderControl';
+import { StyledSelect } from '../Common/StyledSelect';
 
 type Props = Pick<ToolOptionsBarProps,
   'activeTool' | 'settings' | 'onUpdateSettings' | 'activeBrushPreset'
@@ -145,17 +146,21 @@ export function BrushOptions({
             </button>
           )}
 
-          <div className="flex items-center gap-1 pl-2 border-l border-neutral-800">
+          <div className="flex items-center gap-1.5 pl-2 border-l border-neutral-800">
             <span className="text-[11px] text-neutral-400">Muestreo:</span>
-            <select
-              data-testid="retouch-sample-layers-select"
+            <StyledSelect
+              ariaLabel="Muestreo de capas"
+              testId="retouch-sample-layers-select"
+              size="xs"
               value={settings.cloneSampleAllLayers ? 'all' : 'current'}
-              onChange={e => onUpdateSettings({ cloneSampleAllLayers: e.target.value === 'all' })}
-              className="px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-white"
-            >
-              <option value="current">Capa actual</option>
-              <option value="all">Todas las capas</option>
-            </select>
+              onChange={val => onUpdateSettings({ cloneSampleAllLayers: val === 'all' })}
+              minMenuWidth={145}
+              className="w-[125px]"
+              options={[
+                { value: 'current', label: 'Capa actual' },
+                { value: 'all', label: 'Todas las capas' },
+              ]}
+            />
           </div>
 
           {(activeTool === 'clone-stamp' || (settings.healingMode ?? 'spot') === 'sampled') && (

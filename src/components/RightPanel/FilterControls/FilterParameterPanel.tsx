@@ -7,6 +7,8 @@ import {
   saveUserFilterPreset,
 } from '../../../filters/registry';
 import { RangeSlider } from '../../Common/RangeSlider';
+import { StyledSelect } from '../../Common/StyledSelect';
+import { NumberStepper } from '../../Common/NumberStepper';
 
 interface FilterSliderFieldProps {
   label: string;
@@ -53,45 +55,39 @@ export const FilterSliderField: React.FC<FilterSliderFieldProps> = ({
     <div className="space-y-1">
       <div className="flex items-center justify-between gap-2 text-[11px]">
         <span className="text-neutral-300 font-medium truncate">{label}</span>
-        <div className="flex items-center bg-neutral-900 border border-neutral-700 rounded px-1.5 py-0.5 focus-within:border-[var(--camaleon-accent)] shrink-0">
-          <input
-            type="number"
-            aria-label={label}
-            data-testid={testId ? `${testId}-input` : undefined}
-            min={min}
-            max={max}
-            step={step}
-            value={isEditing ? draft : precision > 0 ? value.toFixed(precision) : Math.round(value)}
-            onFocus={e => {
-              setIsEditing(true);
-              setDraft(precision > 0 ? value.toFixed(precision) : String(Math.round(value)));
-              e.currentTarget.select();
-            }}
-            onChange={e => {
-              setDraft(e.target.value);
-              const n = Number(e.target.value);
-              if (e.target.value !== '' && Number.isFinite(n)) {
-                onChange(clampVal(n));
-              }
-            }}
-            onBlur={() => {
-              setIsEditing(false);
-              const n = Number(draft);
-              if (draft.trim() !== '' && Number.isFinite(n)) {
-                onChange(clampVal(n));
-              }
-            }}
-            onKeyDown={e => {
-              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-            }}
-            className="w-12 bg-transparent text-white font-mono tabular-nums text-[11px] text-right focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-          />
-          {unit && (
-            <span className="font-mono text-[11px] text-neutral-400 ml-0.5 select-none">
-              {unit}
-            </span>
-          )}
-        </div>
+        <NumberStepper
+          size="xs"
+          ariaLabel={label}
+          dataTestId={testId ? `${testId}-input` : undefined}
+          min={min}
+          max={max}
+          step={step}
+          unit={unit || undefined}
+          value={isEditing ? draft : precision > 0 ? value.toFixed(precision) : Math.round(value)}
+          onFocus={e => {
+            setIsEditing(true);
+            setDraft(precision > 0 ? value.toFixed(precision) : String(Math.round(value)));
+            e.currentTarget.select();
+          }}
+          onChange={e => {
+            setDraft(e.target.value);
+            const n = Number(e.target.value);
+            if (e.target.value !== '' && Number.isFinite(n)) {
+              onChange(clampVal(n));
+            }
+          }}
+          onBlur={() => {
+            setIsEditing(false);
+            const n = Number(draft);
+            if (draft.trim() !== '' && Number.isFinite(n)) {
+              onChange(clampVal(n));
+            }
+          }}
+          onKeyDown={e => {
+            if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+          }}
+          className="w-[104px] shrink-0"
+        />
       </div>
       <RangeSlider
         aria-label={`${label} (deslizador)`}
@@ -257,25 +253,26 @@ export function FilterToolbarHeader<T extends ProfessionalFilterData>({
 
       {presets.length > 0 || !isSavingPreset ? (
         <div className="flex items-center gap-1.5">
-          <select
-            aria-label="Preajustes del filtro"
-            data-testid="filter-preset-select"
+          <StyledSelect
+            ariaLabel="Preajustes del filtro"
+            testId="filter-preset-select"
+            size="sm"
             value={selectedPresetId}
-            onChange={e => {
-              const id = e.target.value;
+            placeholder="Preajustes..."
+            options={[
+              { value: '', label: 'Preajustes...' },
+              ...presets.map(p => ({
+                value: p.id,
+                label: p.builtIn ? p.name : `★ ${p.name}`,
+              })),
+            ]}
+            onChange={id => {
               setSelectedPresetId(id);
               const found = presets.find(p => p.id === id);
               if (found) onApplyPreset(found.data);
             }}
-            className="flex-1 min-w-0 px-2 py-1 rounded bg-neutral-900 border border-neutral-700 text-[11px] text-neutral-200 focus:outline-none focus:border-[var(--camaleon-accent)]"
-          >
-            <option value="">Preajustes...</option>
-            {presets.map(p => (
-              <option key={p.id} value={p.id}>
-                {p.builtIn ? p.name : `★ ${p.name}`}
-              </option>
-            ))}
-          </select>
+            className="flex-1 min-w-0"
+          />
 
           <button
             type="button"

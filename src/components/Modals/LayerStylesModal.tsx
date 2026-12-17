@@ -11,6 +11,8 @@ import {
 } from '../../utils/layerStyles';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 import { RangeSlider } from '../Common/RangeSlider';
+import { StyledSelect } from '../Common/StyledSelect';
+import { NumberStepper } from '../Common/NumberStepper';
 
 type StyleTabKey = 'dropShadow' | 'outerGlow' | 'innerGlow' | 'stroke';
 
@@ -386,28 +388,28 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
               >
                 Modo de fusión
               </label>
-              <select
+              <StyledSelect<BlendMode>
                 id="style-blend-mode"
-                data-testid="style-blend-mode"
+                ariaLabel="Modo de fusión"
+                testId="style-blend-mode"
+                size="md"
                 value={currentEffect.blendMode}
-                onChange={e =>
+                onChange={blendMode =>
                   applyDraft(prev => ({
                     ...prev,
                     [activeTab]: {
                       ...prev[activeTab],
                       enabled: true,
-                      blendMode: e.target.value as BlendMode,
+                      blendMode,
                     },
                   }))
                 }
-                className="w-full bg-neutral-950 border border-neutral-700 rounded px-2 py-1.5 text-xs text-neutral-100"
-              >
-                {BLEND_MODE_OPTIONS.map(opt => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+                className="w-full"
+                options={BLEND_MODE_OPTIONS.map(opt => ({
+                  value: opt.value,
+                  label: opt.label,
+                }))}
+              />
             </div>
           </div>
 
@@ -479,28 +481,26 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
                       <circle cx={24} cy={24} r={2.5} fill="#a3a3a3" />
                       <circle cx={knobX} cy={knobY} r={3.5} fill="var(--camaleon-accent)" />
                     </svg>
-                    <div className="flex items-center gap-1">
-                      <input
-                        type="number"
-                        data-testid="drop-shadow-angle-input"
-                        aria-label="Ángulo de sombra"
-                        min={-180}
-                        max={180}
-                        value={Math.round(draft.dropShadow.angle)}
-                        onChange={e =>
-                          applyDraft(prev => ({
-                            ...prev,
-                            dropShadow: {
-                              ...prev.dropShadow,
-                              enabled: true,
-                              angle: Number(e.target.value) || 0,
-                            },
-                          }))
-                        }
-                        className="w-16 bg-neutral-950 border border-neutral-700 rounded px-1.5 py-1 text-center font-mono text-xs text-neutral-100"
-                      />
-                      <span className="text-neutral-400">°</span>
-                    </div>
+                    <NumberStepper
+                      size="sm"
+                      dataTestId="drop-shadow-angle-input"
+                      ariaLabel="Ángulo de sombra"
+                      min={-180}
+                      max={180}
+                      unit="°"
+                      value={Math.round(draft.dropShadow.angle)}
+                      onChange={e =>
+                        applyDraft(prev => ({
+                          ...prev,
+                          dropShadow: {
+                            ...prev.dropShadow,
+                            enabled: true,
+                            angle: Number(e.target.value) || 0,
+                          },
+                        }))
+                      }
+                      className="w-[104px]"
+                    />
                   </div>
                 </div>
 

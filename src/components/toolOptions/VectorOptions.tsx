@@ -4,6 +4,7 @@ import { useEditorUiSelector } from '../../state/editorUiStore';
 import { Check, Sparkles } from 'lucide-react';
 import type { ToolOptionsBarProps } from './types';
 import { CompactSliderControl } from './CompactSliderControl';
+import { NumberStepper } from '../Common/NumberStepper';
 
 type Props = Pick<ToolOptionsBarProps,
   'activeTool' | 'settings' | 'onUpdateSettings' | 'activeShape' | 'onSelectShape'
@@ -136,20 +137,20 @@ export function VectorOptions({
 
           <div className="flex items-center gap-1.5 pl-2 border-l border-neutral-800">
             <span className="text-[11px] text-neutral-400">Grosor:</span>
-            <input
-              type="number"
-              aria-label="Grosor de línea"
-              data-testid="shape-line-thickness-input"
-              min="1"
-              max="100"
+            <NumberStepper
+              size="xs"
+              ariaLabel="Grosor de línea"
+              dataTestId="shape-line-thickness-input"
+              min={1}
+              max={100}
+              unit="px"
               value={Math.max(1, settings.shapeStrokeWidth || 2)}
               onChange={e => {
                 const nextW = Math.max(1, Math.min(100, Number(e.target.value) || 1));
                 onUpdateSettings({ shapeStrokeWidth: nextW });
               }}
-              className="w-12 px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-white font-mono"
+              className="w-[92px]"
             />
-            <span className="text-[11px] text-neutral-500">px</span>
           </div>
 
           <div className="flex items-center gap-1 pl-2 border-l border-neutral-800">
@@ -195,10 +196,12 @@ export function VectorOptions({
             }}
             className="w-5 h-5 rounded cursor-pointer border border-neutral-700 bg-transparent p-0"
           />
-          <input
-            type="number"
-            min="0"
-            max="50"
+          <NumberStepper
+            size="xs"
+            ariaLabel="Grosor de contorno"
+            min={0}
+            max={50}
+            unit="px"
             value={settings.shapeStrokeWidth}
             onChange={e => {
               const nextW = Number(e.target.value);
@@ -207,9 +210,8 @@ export function VectorOptions({
                 onUpdateSelectedVectorObject(selectedVectorObject.id, { strokeWidth: nextW }, 'Grosor de contorno');
               }
             }}
-            className="w-12 px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-white font-mono"
+            className="w-[92px]"
           />
-          <span className="text-[11px] text-neutral-500">px</span>
         </div>
       )}
 
@@ -280,13 +282,14 @@ export function VectorOptions({
       {(activeShape === 'star' || activeShape === 'polygon') && activeTool === 'shape' && (
         <div className="flex items-center gap-1.5 pl-2 border-l border-neutral-800">
           <span className="text-[11px] text-neutral-400">Lados / Puntas:</span>
-          <input
-            type="number"
-            min="3"
-            max="24"
+          <NumberStepper
+            size="xs"
+            ariaLabel="Lados o puntas"
+            min={3}
+            max={24}
             value={settings.shapeSides}
             onChange={e => onUpdateSettings({ shapeSides: Number(e.target.value) })}
-            className="w-12 px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-white font-mono"
+            className="w-[82px]"
           />
         </div>
       )}

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { GripHorizontal, Palette, RotateCcw, Upload, X } from 'lucide-react';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
+import { StyledSelect } from '../Common/StyledSelect';
 import { BUILTIN_PROFILE_OPTIONS } from '../../utils/colorManagement/iccProfiles';
 import {
   DEFAULT_COLOR_MANAGEMENT_SETTINGS,
@@ -167,28 +168,27 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
               className="hidden"
             />
           </div>
-          <select
+          <StyledSelect
             id="cm-working-rgb"
-            data-testid="cm-working-profile-select"
+            ariaLabel="Espacio de trabajo RGB"
+            testId="cm-working-profile-select"
+            size="md"
             value={draft.workingRgbProfile}
-            onChange={e => handleWorkingChange(e.target.value)}
-            className="w-full bg-neutral-950 border border-neutral-700 rounded-md px-2.5 py-2 text-neutral-100 focus:outline-none focus:border-[var(--camaleon-accent)]"
-          >
-            {BUILTIN_PROFILE_OPTIONS.map(opt => (
-              <option key={opt.id} value={opt.id}>
-                {opt.name}
-              </option>
-            ))}
-            {rgbCustomProfiles.length > 0 && (
-              <optgroup label="Perfiles ICC personalizados (RGB)">
-                {rgbCustomProfiles.map(p => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-          </select>
+            onChange={handleWorkingChange}
+            className="w-full"
+            options={[
+              ...BUILTIN_PROFILE_OPTIONS.map(opt => ({
+                value: opt.id,
+                label: opt.name,
+                group: rgbCustomProfiles.length > 0 ? 'Perfiles integrados' : undefined,
+              })),
+              ...rgbCustomProfiles.map(p => ({
+                value: p.id,
+                label: p.name,
+                group: 'Perfiles ICC personalizados (RGB)',
+              })),
+            ]}
+          />
           {uploadError && <p className="text-[11px] text-red-400">{uploadError}</p>}
         </div>
 
@@ -197,43 +197,49 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
             <label htmlFor="cm-rgb-policy" className="block text-neutral-300 font-medium">
               Normas de gestión RGB al importar
             </label>
-            <select
+            <StyledSelect<RgbImportPolicy>
               id="cm-rgb-policy"
-              data-testid="cm-rgb-policy-select"
+              ariaLabel="Normas de gestión RGB al importar"
+              testId="cm-rgb-policy-select"
+              size="md"
               value={draft.rgbImportPolicy}
-              onChange={e =>
+              onChange={rgbImportPolicy =>
                 setDraft(prev => ({
                   ...prev,
-                  rgbImportPolicy: e.target.value as RgbImportPolicy,
+                  rgbImportPolicy,
                 }))
               }
-              className="w-full bg-neutral-950 border border-neutral-700 rounded-md px-2.5 py-2 text-neutral-100 focus:outline-none focus:border-[var(--camaleon-accent)]"
-            >
-              <option value="preserve-embedded">Conservar perfiles incrustados</option>
-              <option value="convert-to-working">Convertir al espacio de trabajo</option>
-            </select>
+              className="w-full"
+              options={[
+                { value: 'preserve-embedded', label: 'Conservar perfiles incrustados' },
+                { value: 'convert-to-working', label: 'Convertir al espacio de trabajo' },
+              ]}
+            />
           </div>
 
           <div className="space-y-1.5">
             <label htmlFor="cm-missing-policy" className="block text-neutral-300 font-medium">
               Imágenes sin perfil ICC
             </label>
-            <select
+            <StyledSelect<MissingProfilePolicy>
               id="cm-missing-policy"
-              data-testid="cm-missing-policy-select"
+              ariaLabel="Imágenes sin perfil ICC"
+              testId="cm-missing-policy-select"
+              size="md"
               value={draft.missingProfilePolicy}
-              onChange={e =>
+              onChange={missingProfilePolicy =>
                 setDraft(prev => ({
                   ...prev,
-                  missingProfilePolicy: e.target.value as MissingProfilePolicy,
+                  missingProfilePolicy,
                 }))
               }
-              className="w-full bg-neutral-950 border border-neutral-700 rounded-md px-2.5 py-2 text-neutral-100 focus:outline-none focus:border-[var(--camaleon-accent)]"
-            >
-              <option value="treat-as-srgb">Asignar sRGB IEC61966-2.1</option>
-              <option value="treat-as-working">Asignar espacio de trabajo actual</option>
-              <option value="ask">Preguntar al importar</option>
-            </select>
+              className="w-full"
+              options={[
+                { value: 'treat-as-srgb', label: 'Asignar sRGB IEC61966-2.1' },
+                { value: 'treat-as-working', label: 'Asignar espacio de trabajo actual' },
+                { value: 'ask', label: 'Preguntar al importar' },
+              ]}
+            />
           </div>
         </div>
 
@@ -242,21 +248,24 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
             <label htmlFor="cm-blend-policy" className="block text-neutral-300 font-medium">
               Espacio de mezcla y fusión de capas
             </label>
-            <select
+            <StyledSelect<BlendColorPolicy>
               id="cm-blend-policy"
-              data-testid="cm-blend-policy-select"
+              ariaLabel="Espacio de mezcla y fusión de capas"
+              testId="cm-blend-policy-select"
+              size="md"
               value={draft.blendColorPolicy}
-              onChange={e =>
+              onChange={blendColorPolicy =>
                 setDraft(prev => ({
                   ...prev,
-                  blendColorPolicy: e.target.value as BlendColorPolicy,
+                  blendColorPolicy,
                 }))
               }
-              className="w-full bg-neutral-950 border border-neutral-700 rounded-md px-2.5 py-2 text-neutral-100 focus:outline-none focus:border-[var(--camaleon-accent)]"
-            >
-              <option value="srgb-companded">Estándar sRGB (Gamma 2.2 · Photoshop)</option>
-              <option value="linear-rgb">RGB lineal físico (Gamma 1.0)</option>
-            </select>
+              className="w-full"
+              options={[
+                { value: 'srgb-companded', label: 'Estándar sRGB (Gamma 2.2 · Photoshop)' },
+                { value: 'linear-rgb', label: 'RGB lineal físico (Gamma 1.0)' },
+              ]}
+            />
             <p className="text-[11px] text-neutral-500">
               {draft.blendColorPolicy === 'linear-rgb'
                 ? 'Las mezclas y transparencia se calculan en luz lineal sin haloes oscuros.'
@@ -268,21 +277,24 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
             <label htmlFor="cm-cicp-treatment" className="block text-neutral-300 font-medium">
               Etiqueta PNG cICP (BT.709 / sRGB)
             </label>
-            <select
+            <StyledSelect<CicpBt709Treatment>
               id="cm-cicp-treatment"
-              data-testid="cm-cicp-treatment-select"
+              ariaLabel="Etiqueta PNG cICP (BT.709 / sRGB)"
+              testId="cm-cicp-treatment-select"
+              size="md"
               value={draft.cicpBt709Treatment}
-              onChange={e =>
+              onChange={cicpBt709Treatment =>
                 setDraft(prev => ({
                   ...prev,
-                  cicpBt709Treatment: e.target.value as CicpBt709Treatment,
+                  cicpBt709Treatment,
                 }))
               }
-              className="w-full bg-neutral-950 border border-neutral-700 rounded-md px-2.5 py-2 text-neutral-100 focus:outline-none focus:border-[var(--camaleon-accent)]"
-            >
-              <option value="srgb-compatible">Tratar cICP 1/1/0 como sRGB (Recomendado)</option>
-              <option value="strict-bt709">Conversión estricta BT.709 TRC → sRGB</option>
-            </select>
+              className="w-full"
+              options={[
+                { value: 'srgb-compatible', label: 'Tratar cICP 1/1/0 como sRGB (Recomendado)' },
+                { value: 'strict-bt709', label: 'Conversión estricta BT.709 TRC → sRGB' },
+              ]}
+            />
             <p className="text-[11px] text-neutral-500">
               Evita el oscurecimiento de sombras en PNG exportados por FFmpeg/NLE con tag cICP BT.709.
             </p>
@@ -294,23 +306,26 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
             <label htmlFor="cm-intent" className="block text-neutral-300 font-medium">
               Propósito de conversión (Intent)
             </label>
-            <select
+            <StyledSelect<RenderingIntent>
               id="cm-intent"
-              data-testid="cm-intent-select"
+              ariaLabel="Propósito de conversión (Intent)"
+              testId="cm-intent-select"
+              size="md"
               value={draft.renderingIntent}
-              onChange={e =>
+              onChange={renderingIntent =>
                 setDraft(prev => ({
                   ...prev,
-                  renderingIntent: e.target.value as RenderingIntent,
+                  renderingIntent,
                 }))
               }
-              className="w-full bg-neutral-950 border border-neutral-700 rounded-md px-2.5 py-2 text-neutral-100 focus:outline-none focus:border-[var(--camaleon-accent)]"
-            >
-              <option value="relative-colorimetric">Colorimétrico relativo</option>
-              <option value="perceptual">Perceptual (compresión cromática)</option>
-              <option value="saturation">Saturación</option>
-              <option value="absolute-colorimetric">Colorimétrico absoluto</option>
-            </select>
+              className="w-full"
+              options={[
+                { value: 'relative-colorimetric', label: 'Colorimétrico relativo' },
+                { value: 'perceptual', label: 'Perceptual (compresión cromática)' },
+                { value: 'saturation', label: 'Saturación' },
+                { value: 'absolute-colorimetric', label: 'Colorimétrico absoluto' },
+              ]}
+            />
           </div>
 
           <div className="flex flex-col justify-end gap-2 pb-1">

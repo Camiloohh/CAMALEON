@@ -7,6 +7,7 @@ import { GradientEditorControl } from '../RightPanel/GradientEditorControl';
 import { ArrowLeftRight, ChevronDown, Check, RotateCcw } from 'lucide-react';
 import type { ToolOptionsBarProps } from './types';
 import { CompactSliderControl } from './CompactSliderControl';
+import { StyledSelect } from '../Common/StyledSelect';
 
 const GRADIENT_SHAPES_ORDER: GradientShapeType[] = [
   'linear',
@@ -196,25 +197,25 @@ export function GradientOptions({
 
       {/* Shape Type Selector */}
       <div className="flex items-center gap-1">
-        <select
-          aria-label="Tipo de degradado"
-          data-testid="gradient-shape-select"
+        <StyledSelect<GradientShapeType>
+          ariaLabel="Tipo de degradado"
+          testId="gradient-shape-select"
+          size="xs"
+          disabled={locked}
           value={effData.shape}
-          onChange={e => {
-            const shape = e.target.value as GradientShapeType;
+          onChange={shape => {
             updateGradientData(
               { ...effData, shape },
               `Forma Degradado (${GRADIENT_SHAPE_LABELS[shape]})`
             );
           }}
-          className="max-w-[100px] px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
-        >
-          {GRADIENT_SHAPES_ORDER.map(s => (
-            <option key={s} value={s}>
-              {GRADIENT_SHAPE_LABELS[s]}
-            </option>
-          ))}
-        </select>
+          minMenuWidth={145}
+          className="w-[106px]"
+          options={GRADIENT_SHAPES_ORDER.map(s => ({
+            value: s,
+            label: GRADIENT_SHAPE_LABELS[s],
+          }))}
+        />
       </div>
 
       {/* Mode Toggle: Suave vs Bandas */}
@@ -319,25 +320,26 @@ export function GradientOptions({
       />
 
       {/* Blend Mode */}
-      <select
-        aria-label="Modo de fusión de degradado"
-        data-testid="gradient-blend-select"
+      <StyledSelect<BlendMode>
+        ariaLabel="Modo de fusión de degradado"
+        testId="gradient-blend-select"
+        size="xs"
+        disabled={locked}
         value={effBlendMode}
-        onChange={e =>
+        onChange={nextBlend =>
           updateOpacityAndBlend(
             undefined,
-            e.target.value as BlendMode,
+            nextBlend,
             'Modo de fusión de Degradado'
           )
         }
-        className="max-w-[100px] px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
-      >
-        {GRADIENT_BLEND_MODES.map(b => (
-          <option key={b.id} value={b.id}>
-            {b.label}
-          </option>
-        ))}
-      </select>
+        minMenuWidth={155}
+        className="w-[108px]"
+        options={GRADIENT_BLEND_MODES.map(b => ({
+          value: b.id,
+          label: b.label,
+        }))}
+      />
 
       {/* Reverse */}
       <button

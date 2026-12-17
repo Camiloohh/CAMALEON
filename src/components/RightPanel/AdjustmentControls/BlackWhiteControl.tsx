@@ -3,6 +3,7 @@ import { BlackWhiteData } from '../../../types/adjustments';
 import { RotateCcw } from 'lucide-react';
 import { RangeSlider } from '../../Common/RangeSlider';
 import { StyledSelect, StyledSelectOption } from '../../Common/StyledSelect';
+import { NumberStepper } from '../../Common/NumberStepper';
 
 interface Props {
   data: BlackWhiteData;
@@ -77,21 +78,19 @@ export const BlackWhiteControl: React.FC<Props> = ({ data, onChange, onReset }) 
                 <span className="w-2 h-2 rounded-full" style={{ backgroundColor: ch.color }} />
                 {ch.label}
               </span>
-              <input
-                type="number"
-                aria-label={`Canal ${ch.label}`}
+              <NumberStepper
+                size="xs"
+                ariaLabel={`Canal ${ch.label}`}
                 min={-200}
                 max={300}
                 value={data[ch.id]}
-                onChange={e => {
-                  const val = Number(e.target.value);
-                  if (!Number.isFinite(val)) return;
+                onValueChange={val =>
                   onChange({
                     preset: 'Personalizado',
                     [ch.id]: Math.max(-200, Math.min(300, Math.round(val))),
-                  });
-                }}
-                className="w-14 px-1.5 py-0.5 bg-neutral-900 border border-neutral-700 rounded text-right text-xs text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
+                  })
+                }
+                className="w-[92px]"
               />
             </div>
             <RangeSlider

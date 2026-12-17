@@ -19,6 +19,7 @@ import {
 } from '../../../filters/types';
 import { normalizeFilterData } from '../../../filters/registry';
 import { FilterSegmentedControl, FilterSliderField } from './FilterParameterPanel';
+import { StyledSelect } from '../../Common/StyledSelect';
 
 interface CreativeFilterControlsProps {
   data: ProfessionalFilterData;
@@ -274,21 +275,24 @@ const AddNoiseFields: React.FC<{
     )}
     <div className="space-y-1">
       <label className="block text-[11px] text-neutral-300 font-medium">Tipo de grano / ruido</label>
-      <select
-        data-testid="filter-noise-mode-select"
+      <StyledSelect<AddNoiseData['mode']>
+        ariaLabel="Tipo de grano / ruido"
+        testId="filter-noise-mode-select"
+        size="sm"
         value={data.mode}
-        onChange={e => onPatch({ mode: e.target.value as AddNoiseData['mode'], stylizedPresetLabel: undefined })}
-        className="w-full px-2 py-1.5 bg-neutral-900 border border-neutral-700 rounded text-[11px] text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
-      >
-        <option value="film-grain">Grano fílmico orgánico</option>
-        <option value="gaussian">Gaussiano</option>
-        <option value="uniform">Uniforme</option>
-        <option value="luminance">Monocromático (Luminancia)</option>
-        <option value="chroma">Cromático (Color)</option>
-        <option value="digital-iso">Ruido digital ISO</option>
-        <option value="sensor-noise">Ruido de sensor</option>
-        <option value="scanned-film">Película escaneada</option>
-      </select>
+        onChange={mode => onPatch({ mode, stylizedPresetLabel: undefined })}
+        className="w-full"
+        options={[
+          { value: 'film-grain', label: 'Grano fílmico orgánico' },
+          { value: 'gaussian', label: 'Gaussiano' },
+          { value: 'uniform', label: 'Uniforme' },
+          { value: 'luminance', label: 'Monocromático (Luminancia)' },
+          { value: 'chroma', label: 'Cromático (Color)' },
+          { value: 'digital-iso', label: 'Ruido digital ISO' },
+          { value: 'sensor-noise', label: 'Ruido de sensor' },
+          { value: 'scanned-film', label: 'Película escaneada' },
+        ]}
+      />
     </div>
 
     <FilterSliderField
@@ -1457,19 +1461,21 @@ const BokehBlurFields: React.FC<{
             <label className="block text-[11px] text-neutral-300 font-medium">
               Capa de mapa de profundidad
             </label>
-            <select
-              data-testid="filter-bokeh-depth-layer"
+            <StyledSelect
+              ariaLabel="Capa de mapa de profundidad"
+              testId="filter-bokeh-depth-layer"
+              size="sm"
               value={data.sourceLayerId ?? ''}
-              onChange={e => onPatch({ sourceLayerId: e.target.value || null })}
-              className="w-full px-2 py-1.5 bg-neutral-900 border border-neutral-700 rounded text-[11px] text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
-            >
-              <option value="">Selecciona una capa fuente...</option>
-              {depthCandidates.map(l => (
-                <option key={l.id} value={l.id}>
-                  {l.name}
-                </option>
-              ))}
-            </select>
+              onChange={val => onPatch({ sourceLayerId: val || null })}
+              className="w-full"
+              options={[
+                { value: '', label: 'Selecciona una capa fuente...' },
+                ...depthCandidates.map(l => ({
+                  value: l.id,
+                  label: l.name,
+                })),
+              ]}
+            />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <FilterSliderField

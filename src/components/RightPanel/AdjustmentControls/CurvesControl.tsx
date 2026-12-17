@@ -4,6 +4,7 @@ import { CurvesData } from '../../../types/adjustments';
 import { buildCurveLut } from '../../../utils/adjustmentEngine';
 import { RotateCcw, Trash2 } from 'lucide-react';
 import { StyledSelect, StyledSelectOption } from '../../Common/StyledSelect';
+import { NumberStepper } from '../../Common/NumberStepper';
 import {
   clampDraggedCurvePoint,
   findHitCurvePointIndex,
@@ -294,20 +295,20 @@ export const CurvesControl: React.FC<Props> = ({ data, onChange, onReset }) => {
 
       {/* Numerical Input / Output for selected point */}
       {selectedPoint && (
-        <div className="flex items-center justify-between bg-neutral-950/60 p-2 rounded border border-neutral-800 text-[11px]">
-          <div className="flex items-center gap-3">
-            <div>
-              <span className="text-neutral-400 mr-1.5">Entrada:</span>
-              <input
-                type="number"
-                aria-label="Entrada del punto seleccionado"
+        <div className="flex items-center justify-between gap-2 bg-neutral-950/60 p-2 rounded border border-neutral-800 text-[11px]">
+          <div className="grid grid-cols-2 gap-2 flex-1 min-w-0">
+            <div className="space-y-1 min-w-0">
+              <span className="block text-neutral-400">Entrada</span>
+              <NumberStepper
+                size="xs"
+                ariaLabel="Entrada del punto seleccionado"
                 min={minSelectedX}
                 max={maxSelectedX}
                 disabled={selectedPointIndex === 0 || selectedPointIndex === points.length - 1}
                 value={selectedPoint.x}
-                onChange={e => {
+                onValueChange={val => {
                   if (selectedPointIndex === null) return;
-                  const parsed = Math.round(Number(e.target.value));
+                  const parsed = Math.round(val);
                   if (!Number.isFinite(parsed)) return;
                   const updated = [...points];
                   updated[selectedPointIndex] = {
@@ -316,20 +317,20 @@ export const CurvesControl: React.FC<Props> = ({ data, onChange, onReset }) => {
                   };
                   onChange({ [channel]: updated });
                 }}
-                className="w-12 px-1.5 py-0.5 bg-neutral-900 border border-neutral-700 rounded text-center text-xs text-white focus:outline-none focus:border-[var(--camaleon-accent)] disabled:opacity-50"
+                className="w-full"
               />
             </div>
-            <div>
-              <span className="text-neutral-400 mr-1.5">Salida:</span>
-              <input
-                type="number"
-                aria-label="Salida del punto seleccionado"
+            <div className="space-y-1 min-w-0">
+              <span className="block text-neutral-400">Salida</span>
+              <NumberStepper
+                size="xs"
+                ariaLabel="Salida del punto seleccionado"
                 min={0}
                 max={255}
                 value={selectedPoint.y}
-                onChange={e => {
+                onValueChange={val => {
                   if (selectedPointIndex === null) return;
-                  const parsed = Math.round(Number(e.target.value));
+                  const parsed = Math.round(val);
                   if (!Number.isFinite(parsed)) return;
                   const updated = [...points];
                   updated[selectedPointIndex] = {
@@ -338,7 +339,7 @@ export const CurvesControl: React.FC<Props> = ({ data, onChange, onReset }) => {
                   };
                   onChange({ [channel]: updated });
                 }}
-                className="w-12 px-1.5 py-0.5 bg-neutral-900 border border-neutral-700 rounded text-center text-xs text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
+                className="w-full"
               />
             </div>
           </div>

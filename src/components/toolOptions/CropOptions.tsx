@@ -1,6 +1,8 @@
 import { CropBox } from '../../types/editor';
 import { Magnet, Check, X, Crop } from 'lucide-react';
 import type { ToolOptionsBarProps } from './types';
+import { StyledSelect } from '../Common/StyledSelect';
+import { NumberStepper } from '../Common/NumberStepper';
 
 type Props = Pick<ToolOptionsBarProps,
   'cropBox' | 'onUpdateCropBox' | 'onApplyCrop' | 'onCancelCrop' | 'snapConfig'
@@ -23,12 +25,14 @@ export function CropOptions({
       </div>
 
       {/* Aspect ratio presets */}
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1.5">
         <span className="text-[11px] text-neutral-400">Proporción:</span>
-        <select
+        <StyledSelect
+          ariaLabel="Proporción de recorte"
+          testId="crop-aspect-ratio-select"
+          size="xs"
           value={cropBox?.aspectRatio || 'free'}
-          onChange={e => {
-            const raw = e.target.value;
+          onChange={raw => {
             const ratio: NonNullable<CropBox['aspectRatio']> =
               raw === '1:1' ||
               raw === '16:9' ||
@@ -53,24 +57,28 @@ export function CropOptions({
             }
             onUpdateCropBox({ aspectRatio: ratio, width: newW, height: newH });
           }}
-          className="bg-neutral-800 border border-neutral-700 text-white rounded px-2 py-0.5 text-[11px] focus:outline-none focus:border-[var(--camaleon-accent)]"
-        >
-          <option value="free">Libre (Personalizada)</option>
-          <option value="1:1">1:1 (Cuadrado)</option>
-          <option value="16:9">16:9 (Panorámico)</option>
-          <option value="4:3">4:3 (Estándar)</option>
-          <option value="9:16">9:16 (Vertical / Stories)</option>
-        </select>
+          minMenuWidth={185}
+          className="w-[155px]"
+          options={[
+            { value: 'free', label: 'Libre (Personalizada)' },
+            { value: '1:1', label: '1:1 (Cuadrado)' },
+            { value: '16:9', label: '16:9 (Panorámico)' },
+            { value: '4:3', label: '4:3 (Estándar)' },
+            { value: '9:16', label: '9:16 (Vertical / Stories)' },
+          ]}
+        />
       </div>
 
       {/* Specific Resolution Inputs (Width x Height px) */}
       <div className="flex items-center gap-2 pl-2 border-l border-neutral-800">
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
           <span className="text-[11px] text-neutral-400">Ancho:</span>
-          <input
-            type="number"
-            min="20"
-            max="10000"
+          <NumberStepper
+            size="xs"
+            ariaLabel="Ancho de recorte"
+            min={20}
+            max={10000}
+            unit="px"
             value={cropBox ? Math.round(cropBox.width) : 800}
             onChange={e => {
               const w = Math.max(20, Number(e.target.value));
@@ -82,19 +90,20 @@ export function CropOptions({
               else if (cropBox.aspectRatio === '9:16') h = Math.round(w * (16 / 9));
               onUpdateCropBox({ width: w, height: h });
             }}
-            className="w-16 px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-white font-mono text-center focus:border-[var(--camaleon-accent)] focus:outline-none"
+            className="w-[104px]"
           />
-          <span className="text-[11px] text-neutral-500">px</span>
         </div>
 
         <span className="text-neutral-500 text-[11px]">×</span>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
           <span className="text-[11px] text-neutral-400">Alto:</span>
-          <input
-            type="number"
-            min="20"
-            max="10000"
+          <NumberStepper
+            size="xs"
+            ariaLabel="Alto de recorte"
+            min={20}
+            max={10000}
+            unit="px"
             value={cropBox ? Math.round(cropBox.height) : 600}
             onChange={e => {
               const h = Math.max(20, Number(e.target.value));
@@ -106,9 +115,8 @@ export function CropOptions({
               else if (cropBox.aspectRatio === '9:16') w = Math.round(h * (9 / 16));
               onUpdateCropBox({ width: w, height: h });
             }}
-            className="w-16 px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-white font-mono text-center focus:border-[var(--camaleon-accent)] focus:outline-none"
+            className="w-[104px]"
           />
-          <span className="text-[11px] text-neutral-500">px</span>
         </div>
       </div>
 

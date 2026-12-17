@@ -22,6 +22,7 @@ import {
   normalizeUiScale,
 } from '../../constants/theme';
 import { RangeSlider } from '../Common/RangeSlider';
+import { NumberStepper } from '../Common/NumberStepper';
 import {
   Settings,
   Keyboard,
@@ -705,17 +706,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       aria-label="Límite de pasos del historial"
                     />
                   </div>
-                  <div className="flex items-center gap-1">
-                    <input
-                      type="number"
-                      min="10"
-                      max="300"
-                      value={localHistorySteps}
-                      onChange={e => setLocalHistorySteps(Math.max(10, Math.min(300, Number(e.target.value) || 10)))}
-                      className="w-16 px-2 py-1 bg-neutral-800 border border-neutral-700 rounded text-xs text-white font-mono text-center focus:outline-none"
-                    />
-                    <span className="text-[11px] text-neutral-400 font-mono">pasos</span>
-                  </div>
+                  <NumberStepper
+                    size="sm"
+                    min={10}
+                    max={300}
+                    value={localHistorySteps}
+                    unit="pasos"
+                    ariaLabel="Límite de pasos del historial"
+                    onValueChange={v => setLocalHistorySteps(Math.max(10, Math.min(300, Math.round(v) || 10)))}
+                    className="w-[128px] shrink-0"
+                  />
                 </div>
 
                 <div className="flex items-center justify-between text-[11px] text-neutral-500">

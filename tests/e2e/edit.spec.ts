@@ -249,9 +249,11 @@ test('superresolución usa la capa elegida y permite cancelar sin abrir un docum
   const modal = page.getByTestId('image-size-modal');
   await modal.getByRole('button', { name: 'Superresolución IA' }).click();
   await expect(modal).toContainText('150 × 90 px');
-  await modal.getByLabel('Modelo', { exact: true }).selectOption('2');
+  await modal.getByLabel('Modelo', { exact: true }).click();
+  await page.getByTestId('upscale-model-select-option-2').click();
   await expect(modal).toContainText('100 × 60 px');
-  await modal.getByLabel('Capa de imagen', { exact: true }).selectOption({ label: 'Cuadrantes' });
+  await modal.getByLabel('Capa de imagen', { exact: true }).click();
+  await page.getByTestId('upscale-layer-select-menu').getByRole('option', { name: 'Cuadrantes' }).click();
   await expect(modal).toContainText('2880 × 1800 px');
   await page.route('**/swin2SR-lightweight-x2-64/resolve/**', route =>
     route.fulfill({ body: 'invalid', headers: { 'access-control-allow-origin': '*' } }));

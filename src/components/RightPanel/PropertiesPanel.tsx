@@ -78,7 +78,14 @@ import type { EyedropperSampleDetail } from '../canvas/types';
 import { FontPickerDropdown } from '../Common/FontPickerDropdown';
 import { FontWeightDropdown } from '../Common/FontWeightDropdown';
 import { RangeSlider } from '../Common/RangeSlider';
+import { NumberStepper } from '../Common/NumberStepper';
+import { StyledSelect, StyledSelectOption } from '../Common/StyledSelect';
 import { canLayerBeClipped } from '../../utils/clippingMasks';
+
+const EYEDROPPER_TARGET_OPTIONS: ReadonlyArray<StyledSelectOption<EyedropperSampleTarget>> = [
+  { value: 'composited', label: 'Compuesto' },
+  { value: 'layer-original', label: 'Capa original' },
+];
 
 interface PropertiesPanelProps {
   activeLayer?: Layer;
@@ -565,48 +572,51 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="block text-[11px] text-neutral-400 mb-0.5">Posición X (px)</label>
-              <input
-                type="number"
+              <NumberStepper
+                size="sm"
+                ariaLabel="Posición X de capa (px)"
                 value={Math.round(activeLayer.x || 0)}
-                onChange={e => {
-                  onUpdateLayer(activeLayer.id, { x: Number(e.target.value) }, null);
+                onValueChange={val => {
+                  onUpdateLayer(activeLayer.id, { x: val }, null);
                   scheduleSettleCommit(`Mover ${activeLayer.name}`, 400);
                 }}
                 onKeyDown={e => {
                   if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                 }}
                 onBlur={flushPendingCommit}
-                className="w-full px-2 py-1 bg-neutral-800 border border-neutral-700 rounded text-xs text-white font-mono focus:outline-none focus:border-[var(--camaleon-accent)]"
+                className="w-full"
               />
             </div>
             <div>
               <label className="block text-[11px] text-neutral-400 mb-0.5">Posición Y (px)</label>
-              <input
-                type="number"
+              <NumberStepper
+                size="sm"
+                ariaLabel="Posición Y de capa (px)"
                 value={Math.round(activeLayer.y || 0)}
-                onChange={e => {
-                  onUpdateLayer(activeLayer.id, { y: Number(e.target.value) }, null);
+                onValueChange={val => {
+                  onUpdateLayer(activeLayer.id, { y: val }, null);
                   scheduleSettleCommit(`Mover ${activeLayer.name}`, 400);
                 }}
                 onKeyDown={e => {
                   if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                 }}
                 onBlur={flushPendingCommit}
-                className="w-full px-2 py-1 bg-neutral-800 border border-neutral-700 rounded text-xs text-white font-mono focus:outline-none focus:border-[var(--camaleon-accent)]"
+                className="w-full"
               />
             </div>
             {activeLayer.type === 'raster' && (
               <>
                 <div>
                   <label className="block text-[11px] text-neutral-400 mb-0.5">Ancho (px)</label>
-                  <input
-                    type="number"
-                    min="1"
+                  <NumberStepper
+                    size="sm"
+                    ariaLabel="Ancho de capa (px)"
+                    min={1}
                     value={Math.round(activeLayer.width || 0)}
-                    onChange={e => {
+                    onValueChange={val => {
                       onUpdateLayer(
                         activeLayer.id,
-                        { width: Math.max(1, Number(e.target.value)) },
+                        { width: Math.max(1, val) },
                         null
                       );
                       scheduleSettleCommit(`Escalar ${activeLayer.name}`, 400);
@@ -615,19 +625,20 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                       if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                     }}
                     onBlur={flushPendingCommit}
-                    className="w-full px-2 py-1 bg-neutral-800 border border-neutral-700 rounded text-xs text-white font-mono focus:outline-none focus:border-[var(--camaleon-accent)]"
+                    className="w-full"
                   />
                 </div>
                 <div>
                   <label className="block text-[11px] text-neutral-400 mb-0.5">Alto (px)</label>
-                  <input
-                    type="number"
-                    min="1"
+                  <NumberStepper
+                    size="sm"
+                    ariaLabel="Alto de capa (px)"
+                    min={1}
                     value={Math.round(activeLayer.height || 0)}
-                    onChange={e => {
+                    onValueChange={val => {
                       onUpdateLayer(
                         activeLayer.id,
-                        { height: Math.max(1, Number(e.target.value)) },
+                        { height: Math.max(1, val) },
                         null
                       );
                       scheduleSettleCommit(`Escalar ${activeLayer.name}`, 400);
@@ -636,7 +647,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                       if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                     }}
                     onBlur={flushPendingCommit}
-                    className="w-full px-2 py-1 bg-neutral-800 border border-neutral-700 rounded text-xs text-white font-mono focus:outline-none focus:border-[var(--camaleon-accent)]"
+                    className="w-full"
                   />
                 </div>
               </>
@@ -740,20 +751,21 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-[11px] text-neutral-400 mb-1">Tamaño (px)</label>
-                  <input
-                    type="number"
-                    min="8"
-                    max="300"
+                  <NumberStepper
+                    size="sm"
+                    ariaLabel="Tamaño de fuente (px)"
+                    min={8}
+                    max={300}
                     value={selectedObject.fontSize || 32}
-                    onChange={e => {
-                      onUpdateObject(selectedObject.id, { fontSize: Math.max(8, Number(e.target.value)) }, null);
+                    onValueChange={val => {
+                      onUpdateObject(selectedObject.id, { fontSize: Math.max(8, val) }, null);
                       scheduleSettleCommit('Cambiar Tamaño de Fuente', 450);
                     }}
                     onKeyDown={e => {
                       if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                     }}
                     onBlur={flushPendingCommit}
-                    className="w-full px-2 py-1 bg-neutral-800 border border-neutral-700 rounded text-xs text-white font-mono focus:outline-none focus:border-[var(--camaleon-accent)]"
+                    className="w-full"
                   />
                 </div>
                 <div>
@@ -863,68 +875,72 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="block text-[11px] text-neutral-400 mb-0.5">Posición X (px)</label>
-              <input
-                type="number"
+              <NumberStepper
+                size="sm"
+                ariaLabel="Posición X del objeto (px)"
                 value={Math.round(selectedObject.x)}
-                onChange={e => {
-                  onUpdateObject(selectedObject.id, { x: Number(e.target.value) }, null);
+                onValueChange={val => {
+                  onUpdateObject(selectedObject.id, { x: val }, null);
                   scheduleSettleCommit(`Mover ${objName}`, 450);
                 }}
                 onKeyDown={e => {
                   if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                 }}
                 onBlur={flushPendingCommit}
-                className="w-full px-2 py-1 bg-neutral-800 border border-neutral-700 rounded text-xs text-white font-mono focus:outline-none focus:border-[var(--camaleon-accent)]"
+                className="w-full"
               />
             </div>
             <div>
               <label className="block text-[11px] text-neutral-400 mb-0.5">Posición Y (px)</label>
-              <input
-                type="number"
+              <NumberStepper
+                size="sm"
+                ariaLabel="Posición Y del objeto (px)"
                 value={Math.round(selectedObject.y)}
-                onChange={e => {
-                  onUpdateObject(selectedObject.id, { y: Number(e.target.value) }, null);
+                onValueChange={val => {
+                  onUpdateObject(selectedObject.id, { y: val }, null);
                   scheduleSettleCommit(`Mover ${objName}`, 450);
                 }}
                 onKeyDown={e => {
                   if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                 }}
                 onBlur={flushPendingCommit}
-                className="w-full px-2 py-1 bg-neutral-800 border border-neutral-700 rounded text-xs text-white font-mono focus:outline-none focus:border-[var(--camaleon-accent)]"
+                className="w-full"
               />
             </div>
             <div>
               <label className="block text-[11px] text-neutral-400 mb-0.5">Ancho (px)</label>
-              <input
-                type="number"
-                min="1"
+              <NumberStepper
+                size="sm"
+                ariaLabel="Ancho del objeto (px)"
+                min={1}
                 value={Math.round(selectedObject.width)}
-                onChange={e => {
-                  onUpdateObject(selectedObject.id, { width: Math.max(1, Number(e.target.value)) }, null);
+                onValueChange={val => {
+                  onUpdateObject(selectedObject.id, { width: Math.max(1, val) }, null);
                   scheduleSettleCommit(`Redimensionar ${objName}`, 450);
                 }}
                 onKeyDown={e => {
                   if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                 }}
                 onBlur={flushPendingCommit}
-                className="w-full px-2 py-1 bg-neutral-800 border border-neutral-700 rounded text-xs text-white font-mono focus:outline-none focus:border-[var(--camaleon-accent)]"
+                className="w-full"
               />
             </div>
             <div>
               <label className="block text-[11px] text-neutral-400 mb-0.5">Alto (px)</label>
-              <input
-                type="number"
-                min="1"
+              <NumberStepper
+                size="sm"
+                ariaLabel="Alto del objeto (px)"
+                min={1}
                 value={Math.round(selectedObject.height)}
-                onChange={e => {
-                  onUpdateObject(selectedObject.id, { height: Math.max(1, Number(e.target.value)) }, null);
+                onValueChange={val => {
+                  onUpdateObject(selectedObject.id, { height: Math.max(1, val) }, null);
                   scheduleSettleCommit(`Redimensionar ${objName}`, 450);
                 }}
                 onKeyDown={e => {
                   if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                 }}
                 onBlur={flushPendingCommit}
-                className="w-full px-2 py-1 bg-neutral-800 border border-neutral-700 rounded text-xs text-white font-mono focus:outline-none focus:border-[var(--camaleon-accent)]"
+                className="w-full"
               />
             </div>
           </div>
@@ -1098,27 +1114,25 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                         onPointerUp={flushPendingCommit}
                         className="flex-1"
                       />
-                      <div className="flex items-center gap-1 shrink-0">
-                        <input
-                          type="number"
-                          aria-label="Redondeado de puntas exteriores (px)"
-                          data-testid="star-outer-corner-input"
-                          min="0"
-                          max={outerMaxR}
-                          step="0.5"
-                          value={outerR}
-                          onChange={e => {
-                            applyStarOuter(Number(e.target.value));
-                            scheduleSettleCommit(`Redondear Puntas (${objName})`, 400);
-                          }}
-                          onKeyDown={e => {
-                            if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                          }}
-                          onBlur={flushPendingCommit}
-                          className="w-12 px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-white font-mono focus:outline-none focus:border-[var(--camaleon-accent)]"
-                        />
-                        <span className="text-[11px] text-neutral-500">px</span>
-                      </div>
+                      <NumberStepper
+                        size="xs"
+                        ariaLabel="Redondeado de puntas exteriores (px)"
+                        dataTestId="star-outer-corner-input"
+                        min={0}
+                        max={outerMaxR}
+                        step={0.5}
+                        unit="px"
+                        value={outerR}
+                        onValueChange={val => {
+                          applyStarOuter(val);
+                          scheduleSettleCommit(`Redondear Puntas (${objName})`, 400);
+                        }}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                        }}
+                        onBlur={flushPendingCommit}
+                        className="w-[88px] shrink-0"
+                      />
                     </div>
                   </div>
 
@@ -1143,27 +1157,25 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                         onPointerUp={flushPendingCommit}
                         className="flex-1"
                       />
-                      <div className="flex items-center gap-1 shrink-0">
-                        <input
-                          type="number"
-                          aria-label="Redondeado de ángulos interiores (px)"
-                          data-testid="star-inner-corner-input"
-                          min="0"
-                          max={innerMaxR}
-                          step="0.5"
-                          value={innerR}
-                          onChange={e => {
-                            applyStarInner(Number(e.target.value));
-                            scheduleSettleCommit(`Redondear Ángulos Interiores (${objName})`, 400);
-                          }}
-                          onKeyDown={e => {
-                            if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                          }}
-                          onBlur={flushPendingCommit}
-                          className="w-12 px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-white font-mono focus:outline-none focus:border-[var(--camaleon-accent)]"
-                        />
-                        <span className="text-[11px] text-neutral-500">px</span>
-                      </div>
+                      <NumberStepper
+                        size="xs"
+                        ariaLabel="Redondeado de ángulos interiores (px)"
+                        dataTestId="star-inner-corner-input"
+                        min={0}
+                        max={innerMaxR}
+                        step={0.5}
+                        unit="px"
+                        value={innerR}
+                        onValueChange={val => {
+                          applyStarInner(val);
+                          scheduleSettleCommit(`Redondear Ángulos Interiores (${objName})`, 400);
+                        }}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                        }}
+                        onBlur={flushPendingCommit}
+                        className="w-[88px] shrink-0"
+                      />
                     </div>
                   </div>
                 </div>
@@ -1311,27 +1323,25 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                       onKeyUp={() => scheduleSettleCommit(`Redondear ${objName}`, 150)}
                       onPointerUp={flushPendingCommit}
                     />
-                    <div className="flex items-center gap-1 shrink-0">
-                      <input
-                        type="number"
-                        aria-label={`${cornerLabel} (px)`}
-                        data-testid="shape-corner-radius-input"
-                        min="0"
-                        max={maxR}
-                        step="1"
-                        value={Math.round(uniformR * 10) / 10}
-                        onChange={e => {
-                          applyUniformCornerRadius(Number(e.target.value));
-                          scheduleSettleCommit(`Redondear ${objName}`, 400);
-                        }}
-                        onKeyDown={e => {
-                          if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                        }}
-                        onBlur={flushPendingCommit}
-                        className="w-12 px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-white font-mono focus:outline-none focus:border-[var(--camaleon-accent)]"
-                      />
-                      <span className="text-[11px] text-neutral-500">px</span>
-                    </div>
+                    <NumberStepper
+                      size="xs"
+                      ariaLabel={`${cornerLabel} (px)`}
+                      dataTestId="shape-corner-radius-input"
+                      min={0}
+                      max={maxR}
+                      step={1}
+                      unit="px"
+                      value={Math.round(uniformR * 10) / 10}
+                      onValueChange={val => {
+                        applyUniformCornerRadius(val);
+                        scheduleSettleCommit(`Redondear ${objName}`, 400);
+                      }}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                      }}
+                      onBlur={flushPendingCommit}
+                      className="w-[88px] shrink-0"
+                    />
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 gap-1.5">
@@ -1343,22 +1353,22 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                         { key: 'se', label: 'Inf. Der' },
                       ] as const
                     ).map(c => (
-                      <div key={c.key} className="flex items-center justify-between gap-1 bg-neutral-900/80 border border-neutral-800 rounded px-1.5 py-1">
-                        <span className="text-[11px] text-neutral-400">{c.label}</span>
-                        <input
-                          type="number"
-                          aria-label={`Radio esquina ${c.label}`}
-                          data-testid={`corner-radius-${c.key}`}
-                          min="0"
+                      <div key={c.key} className="bg-neutral-900/80 border border-neutral-800 rounded p-1.5 space-y-1">
+                        <span className="block text-[10px] text-neutral-400">{c.label}</span>
+                        <NumberStepper
+                          size="xs"
+                          ariaLabel={`Radio esquina ${c.label}`}
+                          dataTestId={`corner-radius-${c.key}`}
+                          min={0}
                           max={maxR}
-                          step="1"
+                          step={1}
                           value={Math.round(rectRadii[c.key] * 10) / 10}
-                          onChange={e => applyRectCorner(c.key, Number(e.target.value))}
+                          onValueChange={val => applyRectCorner(c.key, val)}
                           onKeyDown={e => {
                             if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                           }}
                           onBlur={flushPendingCommit}
-                          className="w-12 px-1 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-white font-mono text-right focus:outline-none focus:border-[var(--camaleon-accent)]"
+                          className="w-full"
                         />
                       </div>
                     ))}
@@ -1414,27 +1424,25 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                     onPointerUp={flushPendingCommit}
                     className="flex-1"
                   />
-                  <div className="flex items-center gap-1">
-                    <input
-                      type="number"
-                      aria-label="Grosor de línea (px)"
-                      data-testid="line-thickness-input"
-                      min="1"
-                      max="100"
-                      value={Math.max(1, selectedObject.strokeWidth || 1)}
-                      onChange={e => {
-                        const nextW = Math.max(1, Math.min(100, Number(e.target.value) || 1));
-                        onUpdateObject(selectedObject.id, { strokeWidth: nextW }, null);
-                        scheduleSettleCommit(`Grosor (${objName})`, 400);
-                      }}
-                      onKeyDown={e => {
-                        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                      }}
-                      onBlur={flushPendingCommit}
-                      className="w-12 px-1 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-white font-mono focus:outline-none focus:border-[var(--camaleon-accent)]"
-                    />
-                    <span className="text-[11px] text-neutral-500">px</span>
-                  </div>
+                  <NumberStepper
+                    size="xs"
+                    ariaLabel="Grosor de línea (px)"
+                    dataTestId="line-thickness-input"
+                    min={1}
+                    max={100}
+                    unit="px"
+                    value={Math.max(1, selectedObject.strokeWidth || 1)}
+                    onValueChange={val => {
+                      const nextW = Math.max(1, Math.min(100, val || 1));
+                      onUpdateObject(selectedObject.id, { strokeWidth: nextW }, null);
+                      scheduleSettleCommit(`Grosor (${objName})`, 400);
+                    }}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                    }}
+                    onBlur={flushPendingCommit}
+                    className="w-[88px] shrink-0"
+                  />
                 </div>
               </div>
 
@@ -1542,21 +1550,22 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                     onBlur={flushPendingCommit}
                     className="w-6 h-6 rounded cursor-pointer border border-neutral-700 bg-transparent p-0"
                   />
-                  <input
-                    type="number"
-                    aria-label="Grosor de contorno"
-                    min="0"
-                    max="50"
+                  <NumberStepper
+                    size="sm"
+                    ariaLabel="Grosor de contorno"
+                    min={0}
+                    max={50}
+                    unit="px"
                     value={selectedObject.strokeWidth}
-                    onChange={e => {
-                      onUpdateObject(selectedObject.id, { strokeWidth: Number(e.target.value) }, null);
+                    onValueChange={val => {
+                      onUpdateObject(selectedObject.id, { strokeWidth: val }, null);
                       scheduleSettleCommit(`Grosor de Contorno (${objName})`, 450);
                     }}
                     onKeyDown={e => {
                       if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                     }}
                     onBlur={flushPendingCommit}
-                    className="w-12 px-1 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-white font-mono focus:outline-none focus:border-[var(--camaleon-accent)]"
+                    className="flex-1 min-w-[96px]"
                   />
                 </div>
               </div>
@@ -1798,18 +1807,15 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
             <div className="pt-1 border-t border-neutral-800/70 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-neutral-400">Cuentagotas</span>
-                <select
-                  aria-label="Modo de muestreo de cuentagotas"
-                  data-testid="eyedropper-target-select"
+                <StyledSelect
+                  size="xs"
+                  ariaLabel="Modo de muestreo de cuentagotas"
+                  testId="eyedropper-target-select"
                   value={colorSettings.eyedropperTarget}
-                  onChange={e =>
-                    onChangeEyedropperTarget(e.target.value as EyedropperSampleTarget)
-                  }
-                  className="bg-neutral-950 border border-neutral-700 rounded px-1.5 py-0.5 text-[11px] text-neutral-200 focus:outline-none focus:border-[var(--camaleon-accent)]"
-                >
-                  <option value="composited">Compuesto</option>
-                  <option value="layer-original">Capa original</option>
-                </select>
+                  options={EYEDROPPER_TARGET_OPTIONS}
+                  onChange={val => onChangeEyedropperTarget(val)}
+                  className="min-w-[120px]"
+                />
               </div>
               {sampledColorDetail && (
                 <div

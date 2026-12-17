@@ -2,6 +2,7 @@ import React from 'react';
 import { BrightnessContrastData } from '../../../types/adjustments';
 import { Sun, Contrast, RotateCcw } from 'lucide-react';
 import { RangeSlider } from '../../Common/RangeSlider';
+import { NumberStepper } from '../../Common/NumberStepper';
 
 interface Props {
   data: BrightnessContrastData;
@@ -19,18 +20,14 @@ export const BrightnessContrastControl: React.FC<Props> = ({ data, onChange, onR
             <Sun className="w-3.5 h-3.5 text-amber-400" />
             Brillo
           </span>
-          <input
-            type="number"
-            aria-label="Brillo"
+          <NumberStepper
+            size="xs"
+            ariaLabel="Brillo"
             min={-100}
             max={100}
             value={data.brightness}
-            onChange={e => {
-              const val = Number(e.target.value);
-              if (!Number.isFinite(val)) return;
-              onChange({ brightness: Math.max(-100, Math.min(100, val)) });
-            }}
-            className="w-14 px-1.5 py-0.5 bg-neutral-950 border border-neutral-700 rounded text-right text-xs text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
+            onValueChange={val => onChange({ brightness: Math.max(-100, Math.min(100, val)) })}
+            className="w-[92px]"
           />
         </div>
         <RangeSlider
@@ -55,18 +52,14 @@ export const BrightnessContrastControl: React.FC<Props> = ({ data, onChange, onR
             <Contrast className="w-3.5 h-3.5 text-sky-400" />
             Contraste
           </span>
-          <input
-            type="number"
-            aria-label="Contraste"
+          <NumberStepper
+            size="xs"
+            ariaLabel="Contraste"
             min={-100}
             max={100}
             value={data.contrast}
-            onChange={e => {
-              const val = Number(e.target.value);
-              if (!Number.isFinite(val)) return;
-              onChange({ contrast: Math.max(-100, Math.min(100, val)) });
-            }}
-            className="w-14 px-1.5 py-0.5 bg-neutral-950 border border-neutral-700 rounded text-right text-xs text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
+            onValueChange={val => onChange({ contrast: Math.max(-100, Math.min(100, val)) })}
+            className="w-[92px]"
           />
         </div>
         <RangeSlider

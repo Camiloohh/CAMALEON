@@ -58,7 +58,8 @@ test('Degradado mantiene escala, ángulo y tiradores sincronizados con Propiedad
 test('Degradado comparte forma, bandas y opacidad con un paso de historial por gesto', async ({ page }) => {
   const panel = page.getByTestId('gradient-layer-properties');
   const shape = page.getByTestId('gradient-shape-select');
-  await shape.selectOption('star');
+  await shape.click();
+  await page.getByTestId('gradient-shape-select-option-star').click();
   await expect(panel.getByLabel('Puntas de estrella')).toHaveValue('5');
   await page.getByTestId('gradient-mode-bands').click();
   await expect(page.getByTestId('gradient-dither-btn')).toBeDisabled();
@@ -73,7 +74,7 @@ test('Degradado comparte forma, bandas y opacidad con un paso de historial por g
   await expect(bands).toHaveValue('8');
   await page.getByTestId('gradient-layer-shape-select').click();
   await page.getByTestId('gradient-layer-shape-select-option-rectangular').click();
-  await expect(shape).toHaveValue('rectangular');
+  await expect(shape).toContainText('Rectangular');
   await enter(page.getByTestId('gradient-rect-radius-input'), '58');
   await expect(panel.getByLabel('Redondeo de esquinas')).toHaveValue('58');
   const opacity = page.getByTestId('gradient-opacity-input');
@@ -117,13 +118,14 @@ test('Invertir refleja los puntos, valida HEX y conserva la edición al cerrar e
 
 test('En capa, máscaras y bloqueo no alteran el degradado editable', async ({ page }) => {
   const shape = page.getByTestId('gradient-shape-select');
-  await shape.selectOption('radial');
+  await shape.click();
+  await page.getByTestId('gradient-shape-select-option-radial').click();
   await page.getByTestId('gradient-target-raster').click();
   await expect(page.getByTestId('gradient-canvas-overlay')).toHaveCount(0);
   await page.getByTestId('gradient-reset-btn').click();
-  await expect(shape).toHaveValue('linear');
+  await expect(shape).toContainText('Lineal');
   await page.getByTestId('gradient-target-layer').click();
-  await expect(shape).toHaveValue('radial');
+  await expect(shape).toContainText('Radial');
   await page.getByRole('button', { name: /^Bloquear Degradado/ }).click();
   await expect(shape).toBeDisabled();
   await expect(page.getByLabel('Escala de degradado')).toBeDisabled();
@@ -132,12 +134,13 @@ test('En capa, máscaras y bloqueo no alteran el degradado editable', async ({ p
   await expect(page.getByTestId('gradient-target-raster')).toHaveText('Máscara');
   await page.getByTestId('gradient-reset-btn').click();
   await page.locator('[title*="Doble clic: editar degradado"]').first().click();
-  await expect(shape).toHaveValue('radial');
+  await expect(shape).toContainText('Radial');
 });
 
 test('un degradado con opacidad, color y bandas se conserva al reabrir el archivo', async ({ page }) => {
   const panel = page.getByTestId('gradient-layer-properties');
-  await page.getByTestId('gradient-shape-select').selectOption('heart');
+  await page.getByTestId('gradient-shape-select').click();
+  await page.getByTestId('gradient-shape-select-option-heart').click();
   await page.getByTestId('gradient-mode-bands').click();
   await enter(page.getByTestId('gradient-bands-input'), '17');
   await enter(panel.getByLabel('Código hexadecimal de parada'), '2196af');
@@ -151,7 +154,7 @@ test('un degradado con opacidad, color y bandas se conserva al reabrir el archiv
   });
   await expect(page.getByTestId('document-tabs-bar').getByRole('tab')).toHaveCount(2);
   await page.locator('[title*="Doble clic: editar degradado"]').first().dblclick();
-  await expect(page.getByTestId('gradient-shape-select')).toHaveValue('heart');
+  await expect(page.getByTestId('gradient-shape-select')).toContainText('Corazón');
   await expect(panel.getByLabel('Cantidad de bandas')).toHaveValue('17');
   await expect(panel.getByLabel('Código hexadecimal de parada')).toHaveValue('#2196af');
   await expect(panel.getByLabel('Opacidad de parada')).toHaveValue('99');

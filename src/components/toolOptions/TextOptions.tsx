@@ -2,6 +2,7 @@ import { FontPickerDropdown } from '../Common/FontPickerDropdown';
 import { FontWeightDropdown } from '../Common/FontWeightDropdown';
 import { AlignCenter, AlignLeft, AlignRight, Upload } from 'lucide-react';
 import type { ToolOptionsBarProps } from './types';
+import { NumberStepper } from '../Common/NumberStepper';
 
 type Props = Pick<ToolOptionsBarProps,
   'settings' | 'onUpdateSettings' | 'selectedVectorObject' | 'customFonts'
@@ -82,12 +83,14 @@ export function TextOptions({
         />
       </div>
 
-      <div className="flex items-center gap-1 pl-1.5 border-l border-neutral-800">
+      <div className="flex items-center gap-1.5 pl-1.5 border-l border-neutral-800">
         <span className="text-[11px] text-neutral-400">Tamaño:</span>
-        <input
-          type="number"
-          min="8"
-          max="300"
+        <NumberStepper
+          size="xs"
+          ariaLabel="Tamaño de fuente"
+          min={8}
+          max={300}
+          unit="px"
           value={
             selectedVectorObject?.type === 'text'
               ? selectedVectorObject.fontSize || settings.fontSize
@@ -104,9 +107,8 @@ export function TextOptions({
               );
             }
           }}
-          className="w-14 px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-white font-mono"
+          className="w-[96px]"
         />
-        <span className="text-[11px] text-neutral-500">px</span>
       </div>
 
       <div className="flex items-center gap-1.5 pl-1.5 border-l border-neutral-800">
@@ -169,13 +171,15 @@ export function TextOptions({
         })}
       </div>
 
-      <div className="flex items-center gap-1 pl-2 border-l border-neutral-800" title="Tracking / Interletrado (px)">
+      <div className="flex items-center gap-1.5 pl-2 border-l border-neutral-800" title="Tracking / Interletrado (px)">
         <span className="text-[11px] text-neutral-400">Tracking:</span>
-        <input
-          type="number"
-          data-testid="text-tracking-input"
-          min="-10"
-          max="50"
+        <NumberStepper
+          size="xs"
+          ariaLabel="Tracking / Interletrado"
+          dataTestId="text-tracking-input"
+          min={-10}
+          max={50}
+          unit="px"
           value={
             selectedVectorObject?.type === 'text'
               ? selectedVectorObject.letterSpacing ?? 0
@@ -188,19 +192,20 @@ export function TextOptions({
               onUpdateSelectedVectorObject(selectedVectorObject.id, { letterSpacing: val }, 'Ajustar Tracking');
             }
           }}
-          className="w-12 px-1 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-white font-mono"
+          className="w-[92px]"
         />
-        <span className="text-[11px] text-neutral-500">px</span>
       </div>
 
-      <div className="flex items-center gap-1 pl-2 border-l border-neutral-800" title="Interlineado (multiplicador de renglón)">
+      <div className="flex items-center gap-1.5 pl-2 border-l border-neutral-800" title="Interlineado (multiplicador de renglón)">
         <span className="text-[11px] text-neutral-400">Interlineado:</span>
-        <input
-          type="number"
-          data-testid="text-line-height-input"
-          min="0.6"
-          max="3"
-          step="0.05"
+        <NumberStepper
+          size="xs"
+          ariaLabel="Interlineado"
+          dataTestId="text-line-height-input"
+          min={0.6}
+          max={3}
+          step={0.05}
+          unit="×"
           value={
             selectedVectorObject?.type === 'text'
               ? selectedVectorObject.lineHeight ?? 1.25
@@ -213,17 +218,18 @@ export function TextOptions({
               onUpdateSelectedVectorObject(selectedVectorObject.id, { lineHeight: val }, 'Ajustar Interlineado');
             }
           }}
-          className="w-14 px-1 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-white font-mono"
+          className="w-[96px]"
         />
-        <span className="text-[11px] text-neutral-500">×</span>
       </div>
 
-      <div className="flex items-center gap-1 pl-2 border-l border-neutral-800" title="Espaciado entre palabras en px">
+      <div className="flex items-center gap-1.5 pl-2 border-l border-neutral-800" title="Espaciado entre palabras en px">
         <span className="text-[11px] text-neutral-400">Palabras:</span>
-        <input
-          type="number"
-          min="0"
-          max="50"
+        <NumberStepper
+          size="xs"
+          ariaLabel="Espaciado entre palabras"
+          min={0}
+          max={50}
+          unit="px"
           value={
             selectedVectorObject?.type === 'text'
               ? selectedVectorObject.wordSpacing ?? 0
@@ -236,9 +242,8 @@ export function TextOptions({
               onUpdateSelectedVectorObject(selectedVectorObject.id, { wordSpacing: val }, 'Ajustar Espaciado');
             }
           }}
-          className="w-12 px-1 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-white font-mono"
+          className="w-[92px]"
         />
-        <span className="text-[11px] text-neutral-500">px</span>
       </div>
     </div>
   );

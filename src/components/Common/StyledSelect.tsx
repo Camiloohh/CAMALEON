@@ -20,10 +20,11 @@ export interface StyledSelectProps<T extends string = string> {
   ariaLabel?: string;
   testId?: string;
   disabled?: boolean;
-  size?: 'sm' | 'md';
+  size?: 'xs' | 'sm' | 'md';
   className?: string;
   minMenuWidth?: number;
   placeholder?: string;
+  title?: string;
 }
 
 export function StyledSelect<T extends string = string>({
@@ -38,6 +39,7 @@ export function StyledSelect<T extends string = string>({
   className = '',
   minMenuWidth,
   placeholder = 'Seleccionar...',
+  title,
 }: StyledSelectProps<T>) {
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIdx, setHighlightedIdx] = useState<number>(-1);
@@ -173,6 +175,7 @@ export function StyledSelect<T extends string = string>({
         id={id}
         type="button"
         disabled={disabled}
+        title={title}
         data-testid={testId}
         aria-label={ariaLabel}
         aria-haspopup="listbox"
@@ -187,11 +190,15 @@ export function StyledSelect<T extends string = string>({
           setIsOpen(prev => !prev);
         }}
         className={`group flex items-center justify-between gap-2 rounded-md border transition select-none cursor-pointer focus:outline-none disabled:opacity-45 disabled:cursor-not-allowed ${
-          size === 'sm' ? 'h-7 px-2.5 text-[11px]' : 'h-8 px-3 text-xs'
+          size === 'xs'
+            ? 'h-6 px-2 text-[11px]'
+            : size === 'sm'
+            ? 'h-7 px-2.5 text-[11px]'
+            : 'h-8 px-3 text-xs'
         } ${
           isOpen
-            ? 'bg-neutral-900 border-[var(--camaleon-accent)] text-white shadow-[0_0_0_1px_color-mix(in_srgb,var(--camaleon-accent)_25%,transparent)]'
-            : 'bg-neutral-950/90 border-neutral-700/90 text-neutral-100 hover:bg-neutral-900 hover:border-neutral-500'
+            ? 'bg-neutral-900 border-[var(--camaleon-accent)] text-neutral-100 shadow-[0_0_0_1px_color-mix(in_srgb,var(--camaleon-accent)_25%,transparent)]'
+            : 'bg-neutral-800/90 border-neutral-700/90 text-neutral-100 hover:bg-neutral-800 hover:border-neutral-500'
         } ${className}`}
       >
         <span className="flex items-center gap-1.5 min-w-0">

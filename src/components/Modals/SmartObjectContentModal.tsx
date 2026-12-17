@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Box, GripHorizontal, ImagePlus, Layers, Sparkles, X } from 'lucide-react';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 import { Layer, VectorObject } from '../../types/editor';
+import { NumberStepper } from '../Common/NumberStepper';
 
 interface SmartObjectContentModalProps {
   isOpen: boolean;
@@ -242,8 +243,9 @@ export const SmartObjectContentModal: React.FC<SmartObjectContentModalProps> = (
                         {obj.type === 'text' ? 'Fuente (px)' : 'Grosor (px)'}
                       </label>
                       {obj.type === 'text' ? (
-                        <input
-                          type="number"
+                        <NumberStepper
+                          size="sm"
+                          ariaLabel="Tamaño de fuente (px)"
                           min={6}
                           max={400}
                           value={Math.round(obj.fontSize || 32)}
@@ -252,11 +254,12 @@ export const SmartObjectContentModal: React.FC<SmartObjectContentModalProps> = (
                               fontSize: Math.max(6, Number(e.target.value) || 32),
                             })
                           }
-                          className="w-full px-2 py-1 bg-neutral-800 border border-neutral-700 rounded text-white font-mono focus:outline-none focus:border-purple-400"
+                          className="w-full"
                         />
                       ) : (
-                        <input
-                          type="number"
+                        <NumberStepper
+                          size="sm"
+                          ariaLabel="Grosor (px)"
                           min={0}
                           max={100}
                           value={obj.strokeWidth ?? 0}
@@ -265,7 +268,7 @@ export const SmartObjectContentModal: React.FC<SmartObjectContentModalProps> = (
                               strokeWidth: Math.max(0, Number(e.target.value) || 0),
                             })
                           }
-                          className="w-full px-2 py-1 bg-neutral-800 border border-neutral-700 rounded text-white font-mono focus:outline-none focus:border-purple-400"
+                          className="w-full"
                         />
                       )}
                     </div>

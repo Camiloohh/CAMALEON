@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRightLeft, GripHorizontal, Tag, X } from 'lucide-react';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
+import { StyledSelect } from '../Common/StyledSelect';
 import {
   BUILTIN_PROFILE_OPTIONS,
   getProfileDisplayName,
@@ -173,28 +174,27 @@ export const ProfileTransformModal: React.FC<ProfileTransformModalProps> = ({
           <label htmlFor="pt-destination-profile" className="block text-neutral-300 font-medium">
             {mode === 'assign' ? 'Perfil a asignar' : 'Perfil de destino'}
           </label>
-          <select
+          <StyledSelect
             id="pt-destination-profile"
-            data-testid="profile-transform-select"
+            ariaLabel={mode === 'assign' ? 'Perfil a asignar' : 'Perfil de destino'}
+            testId="profile-transform-select"
+            size="md"
             value={profileId}
-            onChange={e => setProfileId(e.target.value)}
-            className="w-full bg-neutral-950 border border-neutral-700 rounded-md px-2.5 py-2 text-neutral-100 focus:outline-none focus:border-[var(--camaleon-accent)]"
-          >
-            {BUILTIN_PROFILE_OPTIONS.map(opt => (
-              <option key={opt.id} value={opt.id}>
-                {opt.name}
-              </option>
-            ))}
-            {rgbCustomProfiles.length > 0 && (
-              <optgroup label="Perfiles ICC personalizados">
-                {rgbCustomProfiles.map(p => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-          </select>
+            onChange={setProfileId}
+            className="w-full"
+            options={[
+              ...BUILTIN_PROFILE_OPTIONS.map(opt => ({
+                value: opt.id,
+                label: opt.name,
+                group: rgbCustomProfiles.length > 0 ? 'Perfiles integrados' : undefined,
+              })),
+              ...rgbCustomProfiles.map(p => ({
+                value: p.id,
+                label: p.name,
+                group: 'Perfiles ICC personalizados',
+              })),
+            ]}
+          />
         </div>
 
         {mode === 'convert' && (
@@ -203,17 +203,20 @@ export const ProfileTransformModal: React.FC<ProfileTransformModalProps> = ({
               <label htmlFor="pt-intent" className="block text-neutral-300 font-medium">
                 Propósito de conversión
               </label>
-              <select
+              <StyledSelect<RenderingIntent>
                 id="pt-intent"
+                ariaLabel="Propósito de conversión"
+                size="md"
                 value={intent}
-                onChange={e => setIntent(e.target.value as RenderingIntent)}
-                className="w-full bg-neutral-950 border border-neutral-700 rounded-md px-2.5 py-2 text-neutral-100 focus:outline-none focus:border-[var(--camaleon-accent)]"
-              >
-                <option value="relative-colorimetric">Colorimétrico relativo</option>
-                <option value="perceptual">Perceptual</option>
-                <option value="saturation">Saturación</option>
-                <option value="absolute-colorimetric">Colorimétrico absoluto</option>
-              </select>
+                onChange={setIntent}
+                className="w-full"
+                options={[
+                  { value: 'relative-colorimetric', label: 'Colorimétrico relativo' },
+                  { value: 'perceptual', label: 'Perceptual' },
+                  { value: 'saturation', label: 'Saturación' },
+                  { value: 'absolute-colorimetric', label: 'Colorimétrico absoluto' },
+                ]}
+              />
             </div>
 
             <label className="flex items-center gap-2 text-neutral-300 cursor-pointer">

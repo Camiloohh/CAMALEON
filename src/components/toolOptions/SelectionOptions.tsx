@@ -3,6 +3,7 @@ import { MarqueeProportionMode, SelectionMode } from '../../types/editor';
 import { X, SlidersHorizontal, Sparkles, ScanSearch } from 'lucide-react';
 import type { ToolOptionsBarProps } from './types';
 import { CompactSliderControl } from './CompactSliderControl';
+import { NumberStepper } from '../Common/NumberStepper';
 
 type Props = Pick<ToolOptionsBarProps,
   'activeTool' | 'selectionSettings' | 'onUpdateSelectionSettings'
@@ -144,40 +145,42 @@ export function SelectionOptions({
 
           {(selectionSettings.marqueeMode ?? 'free') === 'fixed-size' && (
             <div className="flex items-center gap-1.5 shrink-0">
-              <label className="flex items-center gap-1 text-[11px] text-neutral-400">
+              <div className="flex items-center gap-1 text-[11px] text-neutral-400">
                 <span>An:</span>
-                <input
-                  type="number"
+                <NumberStepper
+                  size="xs"
                   min={1}
                   max={16000}
-                  data-testid="marquee-width-input"
-                  aria-label="Ancho fijo de marco en píxeles"
+                  unit="px"
+                  dataTestId="marquee-width-input"
+                  ariaLabel="Ancho fijo de marco en píxeles"
                   value={selectionSettings.marqueeWidth ?? 200}
                   onChange={e =>
                     onUpdateSelectionSettings({
                       marqueeWidth: Math.max(1, Math.min(16000, Math.round(Number(e.target.value) || 1))),
                     })
                   }
-                  className="w-16 px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-neutral-100 font-mono focus:outline-none focus:border-[var(--camaleon-accent)]"
+                  className="w-[100px]"
                 />
-              </label>
-              <label className="flex items-center gap-1 text-[11px] text-neutral-400">
+              </div>
+              <div className="flex items-center gap-1 text-[11px] text-neutral-400">
                 <span>Al:</span>
-                <input
-                  type="number"
+                <NumberStepper
+                  size="xs"
                   min={1}
                   max={16000}
-                  data-testid="marquee-height-input"
-                  aria-label="Alto fijo de marco en píxeles"
+                  unit="px"
+                  dataTestId="marquee-height-input"
+                  ariaLabel="Alto fijo de marco en píxeles"
                   value={selectionSettings.marqueeHeight ?? 200}
                   onChange={e =>
                     onUpdateSelectionSettings({
                       marqueeHeight: Math.max(1, Math.min(16000, Math.round(Number(e.target.value) || 1))),
                     })
                   }
-                  className="w-16 px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-neutral-100 font-mono focus:outline-none focus:border-[var(--camaleon-accent)]"
+                  className="w-[100px]"
                 />
-              </label>
+              </div>
             </div>
           )}
         </>

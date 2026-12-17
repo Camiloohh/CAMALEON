@@ -3,6 +3,7 @@ import { LevelsData } from '../../../types/adjustments';
 import { RotateCcw } from 'lucide-react';
 import { RangeSlider } from '../../Common/RangeSlider';
 import { StyledSelect, StyledSelectOption } from '../../Common/StyledSelect';
+import { NumberStepper } from '../../Common/NumberStepper';
 import { HistogramSnapshot, useEditorUiSelector } from '../../../state/editorUiStore';
 
 type LevelsChannel = 'rgb' | 'red' | 'green' | 'blue';
@@ -131,54 +132,45 @@ export const LevelsControl: React.FC<Props> = ({ data, histogram, onChange, onRe
         <div className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">
           Niveles de Entrada
         </div>
-        <div className="grid grid-cols-3 gap-2">
-          <div>
-            <label className="block text-[11px] text-neutral-400 mb-0.5">Punto Negro</label>
-            <input
-              type="number"
-              aria-label="Punto negro de entrada"
+        <div className="grid grid-cols-3 gap-1.5">
+          <div className="min-w-0">
+            <label className="block text-[10px] text-neutral-400 mb-0.5 truncate" title="Punto Negro">Punto Negro</label>
+            <NumberStepper
+              size="xs"
+              ariaLabel="Punto negro de entrada"
               min={0}
               max={safeInWhite - 2}
               value={safeInBlack}
-              onChange={e => {
-                const val = Number(e.target.value);
-                if (!Number.isFinite(val)) return;
-                onChange({ inBlack: Math.max(0, Math.min(safeInWhite - 2, Math.round(val))) });
-              }}
-              className="w-full px-1.5 py-0.5 bg-neutral-900 border border-neutral-700 rounded text-center text-xs text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
+              onValueChange={val => onChange({ inBlack: Math.max(0, Math.min(safeInWhite - 2, Math.round(val))) })}
+              className="w-full"
+              inputClassName="px-0.5 text-[10px]"
             />
           </div>
-          <div>
-            <label className="block text-[11px] text-neutral-400 mb-0.5">Gamma</label>
-            <input
-              type="number"
-              aria-label="Gamma de entrada"
-              step="0.05"
+          <div className="min-w-0">
+            <label className="block text-[10px] text-neutral-400 mb-0.5 truncate" title="Gamma">Gamma</label>
+            <NumberStepper
+              size="xs"
+              ariaLabel="Gamma de entrada"
+              step={0.05}
               min={0.1}
               max={9.99}
               value={safeGamma}
-              onChange={e => {
-                const val = Number(e.target.value);
-                if (!Number.isFinite(val)) return;
-                onChange({ gamma: Math.max(0.1, Math.min(9.99, val)) });
-              }}
-              className="w-full px-1.5 py-0.5 bg-neutral-900 border border-neutral-700 rounded text-center text-xs text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
+              onValueChange={val => onChange({ gamma: Math.max(0.1, Math.min(9.99, val)) })}
+              className="w-full"
+              inputClassName="px-0.5 text-[10px]"
             />
           </div>
-          <div>
-            <label className="block text-[11px] text-neutral-400 mb-0.5">Punto Blanco</label>
-            <input
-              type="number"
-              aria-label="Punto blanco de entrada"
+          <div className="min-w-0">
+            <label className="block text-[10px] text-neutral-400 mb-0.5 truncate" title="Punto Blanco">Punto Blanco</label>
+            <NumberStepper
+              size="xs"
+              ariaLabel="Punto blanco de entrada"
               min={safeInBlack + 2}
               max={255}
               value={safeInWhite}
-              onChange={e => {
-                const val = Number(e.target.value);
-                if (!Number.isFinite(val)) return;
-                onChange({ inWhite: Math.max(safeInBlack + 2, Math.min(255, Math.round(val))) });
-              }}
-              className="w-full px-1.5 py-0.5 bg-neutral-900 border border-neutral-700 rounded text-center text-xs text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
+              onValueChange={val => onChange({ inWhite: Math.max(safeInBlack + 2, Math.min(255, Math.round(val))) })}
+              className="w-full"
+              inputClassName="px-0.5 text-[10px]"
             />
           </div>
         </div>
@@ -231,34 +223,26 @@ export const LevelsControl: React.FC<Props> = ({ data, histogram, onChange, onRe
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label className="block text-[11px] text-neutral-400 mb-0.5">Negros Salida</label>
-            <input
-              type="number"
-              aria-label="Negros de salida"
+            <NumberStepper
+              size="xs"
+              ariaLabel="Negros de salida"
               min={0}
               max={255}
               value={data.outBlack}
-              onChange={e => {
-                const val = Number(e.target.value);
-                if (!Number.isFinite(val)) return;
-                onChange({ outBlack: Math.max(0, Math.min(255, Math.round(val))) });
-              }}
-              className="w-full px-1.5 py-0.5 bg-neutral-900 border border-neutral-700 rounded text-center text-xs text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
+              onValueChange={val => onChange({ outBlack: Math.max(0, Math.min(255, Math.round(val))) })}
+              className="w-full"
             />
           </div>
           <div>
             <label className="block text-[11px] text-neutral-400 mb-0.5">Blancos Salida</label>
-            <input
-              type="number"
-              aria-label="Blancos de salida"
+            <NumberStepper
+              size="xs"
+              ariaLabel="Blancos de salida"
               min={0}
               max={255}
               value={data.outWhite}
-              onChange={e => {
-                const val = Number(e.target.value);
-                if (!Number.isFinite(val)) return;
-                onChange({ outWhite: Math.max(0, Math.min(255, Math.round(val))) });
-              }}
-              className="w-full px-1.5 py-0.5 bg-neutral-900 border border-neutral-700 rounded text-center text-xs text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
+              onValueChange={val => onChange({ outWhite: Math.max(0, Math.min(255, Math.round(val))) })}
+              className="w-full"
             />
           </div>
         </div>

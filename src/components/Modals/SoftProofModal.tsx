@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Eye, GripHorizontal, Upload, X } from 'lucide-react';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
+import { StyledSelect } from '../Common/StyledSelect';
 import { BUILTIN_PROFILE_OPTIONS } from '../../utils/colorManagement/iccProfiles';
 import { uint8ArrayToBase64 } from '../../utils/colorManagement/colorSettingsStore';
 import { inspectIccBytesWithLcms } from '../../utils/colorManagement/lcmsService';
@@ -154,30 +155,27 @@ export const SoftProofModal: React.FC<SoftProofModalProps> = ({
               className="hidden"
             />
           </div>
-          <select
+          <StyledSelect
             id="sp-profile"
-            data-testid="soft-proof-profile-select"
+            ariaLabel="Dispositivo / perfil a simular"
+            testId="soft-proof-profile-select"
+            size="md"
             value={draft.profileId}
-            onChange={e => handleProfileChange(e.target.value)}
-            className="w-full bg-neutral-950 border border-neutral-700 rounded-md px-2.5 py-2 text-neutral-100 focus:outline-none focus:border-[var(--camaleon-accent)]"
-          >
-            <optgroup label="Perfiles RGB estándar">
-              {BUILTIN_PROFILE_OPTIONS.map(opt => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.name}
-                </option>
-              ))}
-            </optgroup>
-            {proofCustomProfiles.length > 0 && (
-              <optgroup label="Perfiles ICC cargados">
-                {proofCustomProfiles.map(p => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.colorSpace})
-                  </option>
-                ))}
-              </optgroup>
-            )}
-          </select>
+            onChange={handleProfileChange}
+            className="w-full"
+            options={[
+              ...BUILTIN_PROFILE_OPTIONS.map(opt => ({
+                value: opt.id,
+                label: opt.name,
+                group: 'Perfiles RGB estándar',
+              })),
+              ...proofCustomProfiles.map(p => ({
+                value: p.id,
+                label: `${p.name} (${p.colorSpace})`,
+                group: 'Perfiles ICC cargados',
+              })),
+            ]}
+          />
           {uploadError && <p className="text-[11px] text-red-400">{uploadError}</p>}
         </div>
 
@@ -196,19 +194,20 @@ export const SoftProofModal: React.FC<SoftProofModalProps> = ({
           <label htmlFor="sp-intent" className="block text-neutral-300 font-medium">
             Propósito de interpretación
           </label>
-          <select
+          <StyledSelect<RenderingIntent>
             id="sp-intent"
+            ariaLabel="Propósito de interpretación"
+            size="md"
             value={draft.intent}
-            onChange={e =>
-              setDraft(prev => ({ ...prev, intent: e.target.value as RenderingIntent }))
-            }
-            className="w-full bg-neutral-950 border border-neutral-700 rounded-md px-2.5 py-2 text-neutral-100 focus:outline-none focus:border-[var(--camaleon-accent)]"
-          >
-            <option value="relative-colorimetric">Colorimétrico relativo</option>
-            <option value="perceptual">Perceptual</option>
-            <option value="saturation">Saturación</option>
-            <option value="absolute-colorimetric">Colorimétrico absoluto (simular papel)</option>
-          </select>
+            onChange={intent => setDraft(prev => ({ ...prev, intent }))}
+            className="w-full"
+            options={[
+              { value: 'relative-colorimetric', label: 'Colorimétrico relativo' },
+              { value: 'perceptual', label: 'Perceptual' },
+              { value: 'saturation', label: 'Saturación' },
+              { value: 'absolute-colorimetric', label: 'Colorimétrico absoluto (simular papel)' },
+            ]}
+          />
         </div>
 
         <div className="space-y-2 pt-1 border-t border-neutral-800/80">

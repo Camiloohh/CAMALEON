@@ -3,6 +3,7 @@ import { ChromaticRange, HueSaturationData } from '../../../types/adjustments';
 import { RotateCcw } from 'lucide-react';
 import { RangeSlider } from '../../Common/RangeSlider';
 import { StyledSelect, StyledSelectOption } from '../../Common/StyledSelect';
+import { NumberStepper } from '../../Common/NumberStepper';
 
 interface Props {
   data: HueSaturationData;
@@ -70,18 +71,14 @@ export const HueSaturationControl: React.FC<Props> = ({ data, onChange, onReset 
           <div className="space-y-1">
             <div className="flex justify-between items-center text-[11px]">
               <span className="text-neutral-300">Tono</span>
-              <input
-                type="number"
-                aria-label="Tono al colorear"
+              <NumberStepper
+                size="xs"
+                ariaLabel="Tono al colorear"
                 min={0}
                 max={360}
                 value={data.colorizeHue}
-                onChange={e => {
-                  const val = Number(e.target.value);
-                  if (!Number.isFinite(val)) return;
-                  onChange({ colorizeHue: Math.max(0, Math.min(360, val)) });
-                }}
-                className="w-14 px-1.5 py-0.5 bg-neutral-900 border border-neutral-700 rounded text-right text-xs text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
+                onValueChange={val => onChange({ colorizeHue: Math.max(0, Math.min(360, val)) })}
+                className="w-[92px]"
               />
             </div>
             <RangeSlider
@@ -100,18 +97,14 @@ export const HueSaturationControl: React.FC<Props> = ({ data, onChange, onReset 
           <div className="space-y-1">
             <div className="flex justify-between items-center text-[11px]">
               <span className="text-neutral-300">Saturación</span>
-              <input
-                type="number"
-                aria-label="Saturación al colorear"
+              <NumberStepper
+                size="xs"
+                ariaLabel="Saturación al colorear"
                 min={0}
                 max={100}
                 value={data.colorizeSaturation}
-                onChange={e => {
-                  const val = Number(e.target.value);
-                  if (!Number.isFinite(val)) return;
-                  onChange({ colorizeSaturation: Math.max(0, Math.min(100, val)) });
-                }}
-                className="w-14 px-1.5 py-0.5 bg-neutral-900 border border-neutral-700 rounded text-right text-xs text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
+                onValueChange={val => onChange({ colorizeSaturation: Math.max(0, Math.min(100, val)) })}
+                className="w-[92px]"
               />
             </div>
             <RangeSlider
@@ -128,18 +121,14 @@ export const HueSaturationControl: React.FC<Props> = ({ data, onChange, onReset 
           <div className="space-y-1">
             <div className="flex justify-between items-center text-[11px]">
               <span className="text-neutral-300">Luminosidad</span>
-              <input
-                type="number"
-                aria-label="Luminosidad al colorear"
+              <NumberStepper
+                size="xs"
+                ariaLabel="Luminosidad al colorear"
                 min={-100}
                 max={100}
                 value={data.colorizeLightness}
-                onChange={e => {
-                  const val = Number(e.target.value);
-                  if (!Number.isFinite(val)) return;
-                  onChange({ colorizeLightness: Math.max(-100, Math.min(100, val)) });
-                }}
-                className="w-14 px-1.5 py-0.5 bg-neutral-900 border border-neutral-700 rounded text-right text-xs text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
+                onValueChange={val => onChange({ colorizeLightness: Math.max(-100, Math.min(100, val)) })}
+                className="w-[92px]"
               />
             </div>
             <RangeSlider
@@ -159,18 +148,14 @@ export const HueSaturationControl: React.FC<Props> = ({ data, onChange, onReset 
           <div className="space-y-1">
             <div className="flex justify-between items-center text-[11px]">
               <span className="text-neutral-300">Tono</span>
-              <input
-                type="number"
-                aria-label="Tono"
+              <NumberStepper
+                size="xs"
+                ariaLabel="Tono"
                 min={-180}
                 max={180}
                 value={rangeData.hue}
-                onChange={e => {
-                  const val = Number(e.target.value);
-                  if (!Number.isFinite(val)) return;
-                  handleRangeUpdate({ hue: Math.max(-180, Math.min(180, val)) });
-                }}
-                className="w-14 px-1.5 py-0.5 bg-neutral-950 border border-neutral-700 rounded text-right text-xs text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
+                onValueChange={val => handleRangeUpdate({ hue: Math.max(-180, Math.min(180, val)) })}
+                className="w-[92px]"
               />
             </div>
             <RangeSlider
@@ -194,18 +179,14 @@ export const HueSaturationControl: React.FC<Props> = ({ data, onChange, onReset 
           <div className="space-y-1">
             <div className="flex justify-between items-center text-[11px]">
               <span className="text-neutral-300">Saturación</span>
-              <input
-                type="number"
-                aria-label="Saturación"
+              <NumberStepper
+                size="xs"
+                ariaLabel="Saturación"
                 min={-100}
                 max={100}
                 value={rangeData.saturation}
-                onChange={e => {
-                  const val = Number(e.target.value);
-                  if (!Number.isFinite(val)) return;
-                  handleRangeUpdate({ saturation: Math.max(-100, Math.min(100, val)) });
-                }}
-                className="w-14 px-1.5 py-0.5 bg-neutral-950 border border-neutral-700 rounded text-right text-xs text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
+                onValueChange={val => handleRangeUpdate({ saturation: Math.max(-100, Math.min(100, val)) })}
+                className="w-[92px]"
               />
             </div>
             <RangeSlider
@@ -227,18 +208,14 @@ export const HueSaturationControl: React.FC<Props> = ({ data, onChange, onReset 
           <div className="space-y-1">
             <div className="flex justify-between items-center text-[11px]">
               <span className="text-neutral-300">Luminosidad</span>
-              <input
-                type="number"
-                aria-label="Luminosidad"
+              <NumberStepper
+                size="xs"
+                ariaLabel="Luminosidad"
                 min={-100}
                 max={100}
                 value={rangeData.lightness}
-                onChange={e => {
-                  const val = Number(e.target.value);
-                  if (!Number.isFinite(val)) return;
-                  handleRangeUpdate({ lightness: Math.max(-100, Math.min(100, val)) });
-                }}
-                className="w-14 px-1.5 py-0.5 bg-neutral-950 border border-neutral-700 rounded text-right text-xs text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
+                onValueChange={val => handleRangeUpdate({ lightness: Math.max(-100, Math.min(100, val)) })}
+                className="w-[92px]"
               />
             </div>
             <RangeSlider

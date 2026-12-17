@@ -4,6 +4,7 @@ import { surfaceStore } from '../../engine/SurfaceStore';
 import { isRasterBackedLayer } from '../../utils/rasterBounds';
 import type { DocumentSettings, Layer } from '../../types/editor';
 import type { useProjectLifecycle } from '../../hooks/useProjectLifecycle';
+import { StyledSelect } from '../Common/StyledSelect';
 
 export interface UpscaleProps {
   doc: DocumentSettings;
@@ -79,19 +80,35 @@ export function SuperResolutionPanel({ doc, layers, activeLayerId, onCreate, onC
   };
 
   return <div className="px-5 pb-5 space-y-4 text-xs">
-    <label className="block text-neutral-300">Capa de imagen
-      <select className="mt-2 w-full rounded-md border border-neutral-700 bg-neutral-800 p-2"
-        aria-label="Capa de imagen" disabled={!!status || !layer} value={id} onChange={e => { setId(e.target.value); setError(''); }}>
-        {images.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
-      </select>
-    </label>
-    <label className="block text-neutral-300">Modelo
-      <select className="mt-2 w-full rounded-md border border-neutral-700 bg-neutral-800 p-2"
-        aria-label="Modelo" disabled={!!status} value={scale} onChange={e => { setScale(e.target.value === '2' ? 2 : 3); setError(''); }}>
-        <option value="3">×3 · Sub-Pixel CNN · Rápido</option>
-        <option value="2">×2 · Swin2SR Lightweight · Detalle</option>
-      </select>
-    </label>
+    <div className="space-y-1.5">
+      <span className="block text-neutral-300 font-medium">Capa de imagen</span>
+      <StyledSelect
+        ariaLabel="Capa de imagen"
+        testId="upscale-layer-select"
+        size="md"
+        disabled={!!status || !layer}
+        value={id || ''}
+        onChange={val => { setId(val); setError(''); }}
+        className="w-full"
+        options={images.map(l => ({ value: l.id, label: l.name }))}
+      />
+    </div>
+    <div className="space-y-1.5">
+      <span className="block text-neutral-300 font-medium">Modelo</span>
+      <StyledSelect
+        ariaLabel="Modelo"
+        testId="upscale-model-select"
+        size="md"
+        disabled={!!status}
+        value={String(scale)}
+        onChange={val => { setScale(val === '2' ? 2 : 3); setError(''); }}
+        className="w-full"
+        options={[
+          { value: '3', label: '×3 · Sub-Pixel CNN · Rápido' },
+          { value: '2', label: '×2 · Swin2SR Lightweight · Detalle' },
+        ]}
+      />
+    </div>
     {!layer ? <p>Necesitas una capa rasterizada o una imagen como objeto inteligente.</p> : <>
       <div className="flex items-center justify-between bg-neutral-950/50 border border-neutral-800 rounded-lg p-3">
         <span>Nueva pestaña</span>

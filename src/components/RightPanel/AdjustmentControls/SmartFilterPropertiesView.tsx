@@ -26,6 +26,7 @@ import { LAYER_BLEND_MODES, BLEND_MODE_GROUPS } from '../LayersHeaderControls';
 import { ArrowLeft, Eye, EyeOff, RotateCcw, Trash2 } from 'lucide-react';
 import { RangeSlider } from '../../Common/RangeSlider';
 import { StyledSelect, StyledSelectOption } from '../../Common/StyledSelect';
+import { NumberStepper } from '../../Common/NumberStepper';
 
 const SMART_FILTER_BLEND_OPTIONS: ReadonlyArray<StyledSelectOption<string>> = LAYER_BLEND_MODES.map(m => {
   const grp = BLEND_MODE_GROUPS.find(g => g.key === m.group);
@@ -258,48 +259,56 @@ export const SmartFilterPropertiesView: React.FC<SmartFilterPropertiesViewProps>
               <label htmlFor="smart-filter-opacity-slider" className="text-neutral-300 font-medium">
                 Opacidad del filtro
               </label>
-              <div className="flex items-center bg-neutral-900 border border-neutral-700 rounded px-1.5 py-0.5 focus-within:border-[var(--camaleon-accent)]">
-                <input
-                  type="number"
-                  aria-label="Opacidad del filtro (%)"
-                  data-testid="smart-filter-opacity-input"
-                  min={0}
-                  max={100}
-                  value={isEditingOpacity ? opacityDraft : opacityPct}
-                  onFocus={e => {
-                    setIsEditingOpacity(true);
-                    setOpacityDraft(String(opacityPct));
-                    e.currentTarget.select();
-                  }}
-                  onChange={e => {
-                    setOpacityDraft(e.target.value);
-                    const n = Number(e.target.value);
-                    if (e.target.value !== '' && Number.isFinite(n)) {
-                      const clamped = Math.max(0, Math.min(100, Math.round(n))) / 100;
-                      onUpdateFilter(layer.id, filter.id, { opacity: clamped }, null);
-                    }
-                  }}
-                  onBlur={() => {
-                    setIsEditingOpacity(false);
-                    const n = Number(opacityDraft);
-                    const clampedPct =
-                      opacityDraft.trim() === '' || !Number.isFinite(n)
-                        ? opacityPct
-                        : Math.max(0, Math.min(100, Math.round(n)));
-                    onUpdateFilter(
-                      layer.id,
-                      filter.id,
-                      { opacity: clampedPct / 100 },
-                      `Opacidad de Filtro (${displayName})`
-                    );
-                  }}
-                  onKeyDown={e => {
-                    if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                  }}
-                  className="w-9 bg-transparent text-white font-mono tabular-nums text-[11px] text-right focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                />
-                <span className="font-mono text-[11px] text-neutral-400 ml-0.5">%</span>
-              </div>
+              <NumberStepper
+                size="xs"
+                ariaLabel="Opacidad del filtro (%)"
+                dataTestId="smart-filter-opacity-input"
+                min={0}
+                max={100}
+                unit="%"
+                value={isEditingOpacity ? opacityDraft : opacityPct}
+                onFocus={e => {
+                  setIsEditingOpacity(true);
+                  setOpacityDraft(String(opacityPct));
+                  e.currentTarget.select();
+                }}
+                onChange={e => {
+                  setOpacityDraft(e.target.value);
+                  const n = Number(e.target.value);
+                  if (e.target.value !== '' && Number.isFinite(n)) {
+                    const clamped = Math.max(0, Math.min(100, Math.round(n))) / 100;
+                    onUpdateFilter(layer.id, filter.id, { opacity: clamped }, null);
+                  }
+                }}
+                onStep={nextPct => {
+                  setIsEditingOpacity(false);
+                  const clamped = Math.max(0, Math.min(100, Math.round(nextPct)));
+                  onUpdateFilter(
+                    layer.id,
+                    filter.id,
+                    { opacity: clamped / 100 },
+                    `Opacidad de Filtro (${displayName})`
+                  );
+                }}
+                onBlur={() => {
+                  setIsEditingOpacity(false);
+                  const n = Number(opacityDraft);
+                  const clampedPct =
+                    opacityDraft.trim() === '' || !Number.isFinite(n)
+                      ? opacityPct
+                      : Math.max(0, Math.min(100, Math.round(n)));
+                  onUpdateFilter(
+                    layer.id,
+                    filter.id,
+                    { opacity: clampedPct / 100 },
+                    `Opacidad de Filtro (${displayName})`
+                  );
+                }}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                }}
+                className="w-[92px]"
+              />
             </div>
             <RangeSlider
               id="smart-filter-opacity-slider"
