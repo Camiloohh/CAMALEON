@@ -287,9 +287,9 @@ export function useCanvasPointerHandlers(params: UseCanvasPointerHandlersParams)
       if (!e.isPrimary) return;
       if (e.button !== 0 || activeTool !== 'gradient') return;
       if (!activeLayer || activeLayer.type !== 'gradient' || !activeLayer.gradientData) return;
-      if (activeLayer.locked || !activeLayer.visible) return;
+      if (isLayerOrParentLocked(layers, activeLayer) || isLayerOrParentHiddenDeep(layers, activeLayer)) return;
       e.stopPropagation();
-      activePointerIdRef.current = e.pointerId;
+      tryCapturePointer(e);
       const coords = getDocCoords(e);
       const cloned = cloneGradientData(activeLayer.gradientData);
       commitGradientDrag({
@@ -304,7 +304,7 @@ export function useCanvasPointerHandlers(params: UseCanvasPointerHandlersParams)
         previewData: cloneGradientData(cloned),
       });
     },
-    [activeTool, activeLayer, getDocCoords, commitGradientDrag]
+    [activeTool, activeLayer, layers, tryCapturePointer, getDocCoords, commitGradientDrag]
   );
 
   const commitTransformDrag = useCallback(

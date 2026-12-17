@@ -1343,8 +1343,8 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
           (() => {
             const overlayGradData = pointerHandlers.gradientDrag
               ? pointerHandlers.gradientDrag.previewData
-              : effectiveEditTarget === 'layer' &&
-                activeLayer?.type === 'gradient' &&
+              : effectiveEditTarget === 'layer' && gradientSettings?.targetMode !== 'raster' &&
+                !isActiveLayerLocked && activeLayer?.visible && activeLayer.type === 'gradient' &&
                 activeLayer.gradientData
               ? activeLayer.gradientData
               : null;
@@ -1459,15 +1459,15 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
 
       {activeTool === 'gradient' &&
         effectiveEditTarget === 'layer' &&
-        activeLayer?.type === 'gradient' &&
-        !pointerHandlers.gradientDrag &&
+        activeLayer?.type === 'gradient' && gradientSettings?.targetMode !== 'raster' &&
+        !isActiveLayerLocked && !pointerHandlers.gradientDrag &&
         (onApplyGradientTool || onResetGradientTool) && (
           <div
             data-testid="gradient-floating-hud"
             onPointerDown={e => e.stopPropagation()}
             className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[65] flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-900/95 border border-neutral-700/90 shadow-2xl backdrop-blur-md text-[11px] select-none"
           >
-            <span className="text-neutral-300 font-medium pr-1">Degradado: {activeLayer.name}</span>
+            <span className="text-neutral-300 font-medium pr-1">{activeLayer.name}</span>
             {onApplyGradientTool && (
               <button
                 type="button"

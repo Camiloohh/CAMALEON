@@ -1,3 +1,5 @@
+import { GradientField } from './GradientField';
+import { gradientTrackPosition } from '../../utils/gradientEditing';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
@@ -81,7 +83,7 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
     () => sortedOpacities[0]?.id || ''
   );
   const [selectedMidpointLeftId, setSelectedMidpointLeftId] = useState<string | null>(null);
-  const [dragTarget, setDragTarget] = useState<DragTarget | null>(null);
+  const drag = useRef<{ target: DragTarget; pointerId: number; latest?: GradientLayerData } | null>(null);
 
   // Presets UI state
   const [newPresetName, setNewPresetName] = useState('');
@@ -112,64 +114,42 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
     return clampNum(Math.round(((clientX - rect.left) / rect.width) * 1000) / 10, 0, 100);
   }, []);
 
-  useEffect(() => {
-    if (!dragTarget) return;
+  const startDrag = (event: React.PointerEvent<HTMLButtonElement>, target: DragTarget) => {
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { target, pointerId: event.pointerId };
+  };
 
-    const handleMove = (e: MouseEvent) => {
-      const pct = getTrackPctFromClientX(e.clientX);
-      const cur = dataRef.current;
-      if (dragTarget.kind === 'color') {
-        const next: GradientLayerData = {
-          ...cur,
-          presetId: undefined,
-          colorStops: cur.colorStops.map(s =>
-            s.id === dragTarget.stopId ? { ...s, position: pct } : s
-          ),
-        };
-        onChange(next, null);
-      } else if (dragTarget.kind === 'opacity') {
-        const next: GradientLayerData = {
-          ...cur,
-          presetId: undefined,
-          opacityStops: cur.opacityStops.map(s =>
-            s.id === dragTarget.stopId ? { ...s, position: pct } : s
-          ),
-        };
-        onChange(next, null);
-      } else if (dragTarget.kind === 'midpoint') {
-        const span = Math.max(0.5, dragTarget.maxPos - dragTarget.minPos);
-        const midPct = clampNum(
-          Math.round(((pct - dragTarget.minPos) / span) * 100),
-          5,
-          95
-        );
-        const next: GradientLayerData = {
-          ...cur,
-          presetId: undefined,
-          colorStops: cur.colorStops.map(s =>
-            s.id === dragTarget.leftStopId ? { ...s, midpoint: midPct } : s
-          ),
-        };
-        onChange(next, null);
-      }
-    };
+  const handleMove = (event: React.PointerEvent) => {
+    const session = drag.current;
+    if (!session || session.pointerId !== event.pointerId) return;
+    const target = session.target;
+    const cur = session.latest ?? data;
+    const position = gradientTrackPosition(getTrackPctFromClientX(event.clientX), cur.reverse);
+    const next = { ...cur, presetId: undefined };
+    if (target.kind === 'color') {
+      next.colorStops = cur.colorStops.map(s => s.id === target.stopId ? { ...s, position } : s);
+    } else if (target.kind === 'opacity') {
+      next.opacityStops = cur.opacityStops.map(s => s.id === target.stopId ? { ...s, position } : s);
+    } else {
+      const span = Math.max(0.5, target.maxPos - target.minPos);
+      const midpoint = clampNum(Math.round(((position - target.minPos) / span) * 100), 5, 95);
+      next.colorStops = cur.colorStops.map(s => s.id === target.leftStopId ? { ...s, midpoint } : s);
+    }
+    session.latest = next;
+    onChange(next, null);
+  };
 
-    const handleUp = () => {
-      setDragTarget(null);
-      onChange(cloneGradientData(dataRef.current), 'Editar degradado');
-    };
-
-    window.addEventListener('mousemove', handleMove);
-    window.addEventListener('mouseup', handleUp);
-    return () => {
-      window.removeEventListener('mousemove', handleMove);
-      window.removeEventListener('mouseup', handleUp);
-    };
-  }, [dragTarget, getTrackPctFromClientX, onChange]);
+  const finishDrag = (event: React.PointerEvent) => {
+    const session = drag.current;
+    if (!session || session.pointerId !== event.pointerId) return;
+    drag.current = null;
+    if (session.latest) onChange(session.latest, 'Editar degradado');
+  };
 
   const handleAddOpacityStopAt = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.target !== e.currentTarget) return;
-    const pct = getTrackPctFromClientX(e.clientX);
+    if (e.button !== 0 || e.target !== e.currentTarget || e.currentTarget.closest('fieldset:disabled') || data.opacityStops.length >= 64) return;
+    const pct = gradientTrackPosition(getTrackPctFromClientX(e.clientX), data.reverse);
     const [, , , a] = evaluateGradientAtNormalizedT(
       { ...data, reverse: false },
       pct / 100,
@@ -189,8 +169,8 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
   };
 
   const handleAddColorStopAt = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.target !== e.currentTarget) return;
-    const pct = getTrackPctFromClientX(e.clientX);
+    if (e.button !== 0 || e.target !== e.currentTarget || e.currentTarget.closest('fieldset:disabled') || data.colorStops.length >= 64) return;
+    const pct = gradientTrackPosition(getTrackPctFromClientX(e.clientX), data.reverse);
     const [r, g, b] = evaluateGradientAtNormalizedT(
       { ...data, reverse: false },
       pct / 100,
@@ -214,14 +194,23 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
   const selectedOpacityStop =
     data.opacityStops.find(s => s.id === selectedOpacityId) || sortedOpacities[0];
 
-  const selectedPreset = presets.find(p => p.id === data.presetId) || null;
+  const [saved, setSaved] = useState<{ id: string; data: GradientLayerData } | null>(null);
+  const selectedPreset = presets.find(p => p.id === (saved?.data === data ? saved.id : data.presetId));
+  const savePreset = () => {
+    const created = onSavePreset?.(newPresetName, data);
+    if (created) setSaved({ id: created.id, data });
+    setIsSavingPreset(false);
+  };
 
   const applyPreset = (preset: GradientPreset) => {
+    setSaved(null);
     const p = preset.data;
     onChange(
       {
         ...data,
         shape: p.shape,
+        aspectRatio: p.aspectRatio,
+        scale: p.scale,
         mode: p.mode,
         bandCount: p.bandCount,
         bandHardness: p.bandHardness,
@@ -241,7 +230,9 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
   };
 
   return (
-    <div className="space-y-3 select-none" data-testid="gradient-editor-control">
+    <div className="space-y-3 select-none" data-testid="gradient-editor-control"
+      onPointerMove={handleMove} onPointerUp={finishDrag}
+      onPointerCancel={finishDrag} onLostPointerCapture={finishDrag}>
       {/* 1. Interactive Gradient Bar + Opacity Stops (Top) + Color Stops & Midpoints (Bottom) */}
       <div className="bg-neutral-950/75 border border-neutral-800 rounded-lg p-2.5 space-y-1">
         {/* Opacity Stops Track (Top) */}
@@ -249,7 +240,7 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
           ref={trackRef}
           onMouseDown={handleAddOpacityStopAt}
           className="relative h-5 cursor-crosshair"
-          title="Haz clic en la pista superior para añadir un punto de opacidad"
+          title={data.opacityStops.length >= 64 ? 'Máximo de 64 puntos de opacidad' : 'Añadir punto de opacidad'}
           data-testid="gradient-opacity-track"
         >
           {sortedOpacities.map(stop => {
@@ -258,19 +249,19 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
               <button
                 key={stop.id}
                 type="button"
-                aria-label={`Parada de opacidad ${Math.round(stop.opacity)}% en ${Math.round(stop.position)}%`}
-                onMouseDown={e => {
-                  e.stopPropagation();
+                aria-label={`Parada de opacidad ${Math.round(stop.opacity)}% en ${Math.round(gradientTrackPosition(stop.position, data.reverse))}%`}
+                onPointerDown={e => {
+                  if (e.button !== 0 || !e.isPrimary) return;
                   setSelectedOpacityId(stop.id);
-                  setDragTarget({ kind: 'opacity', stopId: stop.id });
+                  startDrag(e, { kind: 'opacity', stopId: stop.id });
                 }}
-                style={{ left: `${stop.position}%` }}
-                className={`absolute bottom-0 -translate-x-1/2 w-3.5 h-4 rounded-t-sm border flex items-center justify-center transition-colors ${
+                style={{ left: `${gradientTrackPosition(stop.position, data.reverse)}%` }}
+                className={`absolute touch-none bottom-0 -translate-x-1/2 w-3.5 h-4 rounded-t-sm border flex items-center justify-center transition-colors ${
                   isSel
                     ? 'border-[var(--camaleon-accent)] bg-neutral-800 ring-1 ring-[var(--camaleon-accent)]/40 z-20'
                     : 'border-neutral-500 bg-neutral-900 hover:border-neutral-300 z-10'
                 }`}
-                title={`Opacidad: ${Math.round(stop.opacity)}% (${Math.round(stop.position)}%)`}
+                title={`Opacidad: ${Math.round(stop.opacity)}% (${Math.round(gradientTrackPosition(stop.position, data.reverse))}%)`}
               >
                 <span
                   className="w-2 h-2 rounded-xs border border-white/20"
@@ -296,7 +287,7 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
         <div
           onMouseDown={handleAddColorStopAt}
           className="relative h-6 cursor-crosshair"
-          title="Haz clic en la pista inferior para añadir un punto de color"
+          title={data.colorStops.length >= 64 ? 'Máximo de 64 puntos de color' : 'Añadir punto de color'}
           data-testid="gradient-color-track"
         >
           {/* Midpoint Diamonds between adjacent Color Stops */}
@@ -311,11 +302,11 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
               <button
                 key={`mid_${stopA.id}`}
                 type="button"
-                aria-label={`Punto medio ${Math.round(midRel)}% entre paradas ${idx + 1} y ${idx + 2}`}
-                onMouseDown={e => {
-                  e.stopPropagation();
+                aria-label={`Punto medio ${Math.round(gradientTrackPosition(midRel, data.reverse))}% entre paradas ${idx + 1} y ${idx + 2}`}
+                onPointerDown={e => {
+                  if (e.button !== 0 || !e.isPrimary) return;
                   setSelectedMidpointLeftId(stopA.id);
-                  setDragTarget({
+                  startDrag(e, {
                     kind: 'midpoint',
                     leftStopId: stopA.id,
                     minPos: stopA.position,
@@ -335,13 +326,13 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
                     'Restablecer punto medio'
                   );
                 }}
-                style={{ left: `${midPos}%` }}
-                className={`absolute top-1.5 -translate-x-1/2 w-2.5 h-2.5 rotate-45 border transition-colors ${
+                style={{ left: `${gradientTrackPosition(midPos, data.reverse)}%` }}
+                className={`absolute touch-none top-1.5 -translate-x-1/2 w-2.5 h-2.5 rotate-45 border transition-colors ${
                   isSelMid
                     ? 'bg-[var(--camaleon-accent)] border-neutral-950 z-30'
                     : 'bg-neutral-300 border-neutral-900 hover:bg-white z-20'
                 }`}
-                title={`Punto medio: ${Math.round(midRel)}% (doble clic para 50%)`}
+                title={`Punto medio: ${Math.round(gradientTrackPosition(midRel, data.reverse))}% (doble clic para 50%)`}
               />
             );
           })}
@@ -354,20 +345,20 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
                 key={stop.id}
                 type="button"
                 data-testid={`gradient-color-stop-${idx}`}
-                aria-label={`Parada de color ${stop.color} en ${Math.round(stop.position)}%`}
-                onMouseDown={e => {
-                  e.stopPropagation();
+                aria-label={`Parada de color ${stop.color} en ${Math.round(gradientTrackPosition(stop.position, data.reverse))}%`}
+                onPointerDown={e => {
+                  if (e.button !== 0 || !e.isPrimary) return;
                   setSelectedColorId(stop.id);
                   setSelectedMidpointLeftId(null);
-                  setDragTarget({ kind: 'color', stopId: stop.id });
+                  startDrag(e, { kind: 'color', stopId: stop.id });
                 }}
-                style={{ left: `${stop.position}%` }}
-                className={`absolute top-0.5 -translate-x-1/2 w-4 h-4 rounded-b-sm border flex items-center justify-center transition-colors ${
+                style={{ left: `${gradientTrackPosition(stop.position, data.reverse)}%` }}
+                className={`absolute touch-none top-0.5 -translate-x-1/2 w-4 h-4 rounded-b-sm border flex items-center justify-center transition-colors ${
                   isSel
                     ? 'border-[var(--camaleon-accent)] bg-neutral-800 ring-1 ring-[var(--camaleon-accent)]/40 z-20'
                     : 'border-neutral-500 bg-neutral-900 hover:border-neutral-300 z-10'
                 }`}
-                title={`Color ${stop.color} (${Math.round(stop.position)}%)`}
+                title={`Color ${stop.color} (${Math.round(gradientTrackPosition(stop.position, data.reverse))}%)`}
               >
                 <span
                   className="w-2.5 h-2.5 rounded-xs border border-black/40"
@@ -426,49 +417,34 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
                 onBlur={() => onChange(cloneGradientData(dataRef.current), 'Cambiar color de parada')}
                 className="w-7 h-6 rounded border border-neutral-700 bg-transparent p-0 cursor-pointer shrink-0"
               />
-              <input
-                type="text"
-                aria-label="Código hexadecimal de parada"
+              <GradientField
+                key={selectedColorStop.id}
+                type="hex"
+                label="Código hexadecimal de parada"
                 value={selectedColorStop.color}
-                onChange={e => {
-                  const val = e.target.value;
-                  onChange(
-                    {
-                      ...data,
-                      presetId: undefined,
-                      colorStops: data.colorStops.map(s =>
-                        s.id === selectedColorStop.id ? { ...s, color: val } : s
-                      ),
-                    },
-                    null
-                  );
-                }}
-                onBlur={() => onChange(cloneGradientData(dataRef.current), 'Cambiar color de parada')}
+                data={data} onChange={onChange} action="Cambiar color de parada"
+                update={(base, color) => ({
+                  ...base,
+                  presetId: undefined,
+                  colorStops: base.colorStops.map(s => s.id === selectedColorStop.id ? { ...s, color } : s),
+                })}
                 className="w-20 px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] font-mono text-white uppercase focus:outline-none focus:border-[var(--camaleon-accent)]"
               />
               <div className="flex items-center gap-1 ml-auto">
                 <span className="text-[11px] text-neutral-400">Pos:</span>
-                <input
-                  type="number"
-                  aria-label="Posición de color %"
-                  min={0}
-                  max={100}
-                  step={1}
-                  value={Math.round(selectedColorStop.position)}
-                  onChange={e => {
-                    const pos = clampNum(Number(e.target.value), 0, 100);
-                    onChange(
-                      {
-                        ...data,
-                        presetId: undefined,
-                        colorStops: data.colorStops.map(s =>
-                          s.id === selectedColorStop.id ? { ...s, position: pos } : s
-                        ),
-                      },
-                      'Mover parada de color'
-                    );
-                  }}
-                  className="w-12 px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] font-mono tabular-nums text-white text-right focus:outline-none focus:border-[var(--camaleon-accent)]"
+                <GradientField
+                  key={selectedColorStop.id}
+                  label="Posición de color %"
+                  min={0} max={100} step={0.1}
+                  data={data} onChange={onChange} action="Mover parada de color"
+                  value={Math.round(gradientTrackPosition(selectedColorStop.position, data.reverse) * 10) / 10}
+                  update={(base, pos) => ({
+                    ...base,
+                    presetId: undefined,
+                    colorStops: base.colorStops.map(s => s.id === selectedColorStop.id
+                      ? { ...s, position: gradientTrackPosition(pos, base.reverse) } : s),
+                  })}
+                  className="w-12 px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] font-mono text-white text-right focus:outline-none focus:border-[var(--camaleon-accent)]"
                 />
                 <span className="text-[11px] text-neutral-400">%</span>
               </div>
@@ -521,7 +497,7 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
                     null
                   );
                 }}
-                onPointerUp={() =>
+                onValueCommit={() =>
                   onChange(cloneGradientData(dataRef.current), 'Editar opacidad de parada')
                 }
                 className="flex-1"
@@ -531,26 +507,19 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
               </span>
               <div className="flex items-center gap-1">
                 <span className="text-[11px] text-neutral-400">Pos:</span>
-                <input
-                  type="number"
-                  aria-label="Posición de opacidad %"
-                  min={0}
-                  max={100}
-                  value={Math.round(selectedOpacityStop.position)}
-                  onChange={e => {
-                    const pos = clampNum(Number(e.target.value), 0, 100);
-                    onChange(
-                      {
-                        ...data,
-                        presetId: undefined,
-                        opacityStops: data.opacityStops.map(s =>
-                          s.id === selectedOpacityStop.id ? { ...s, position: pos } : s
-                        ),
-                      },
-                      'Mover parada de opacidad'
-                    );
-                  }}
-                  className="w-12 px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] font-mono tabular-nums text-white text-right focus:outline-none focus:border-[var(--camaleon-accent)]"
+                <GradientField
+                  key={selectedOpacityStop.id}
+                  label="Posición de opacidad %"
+                  min={0} max={100} step={0.1}
+                  data={data} onChange={onChange} action="Mover parada de opacidad"
+                  value={Math.round(gradientTrackPosition(selectedOpacityStop.position, data.reverse) * 10) / 10}
+                  update={(base, pos) => ({
+                    ...base,
+                    presetId: undefined,
+                    opacityStops: base.opacityStops.map(s => s.id === selectedOpacityStop.id
+                      ? { ...s, position: gradientTrackPosition(pos, base.reverse) } : s),
+                  })}
+                  className="w-12 px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] font-mono text-white text-right focus:outline-none focus:border-[var(--camaleon-accent)]"
                 />
               </div>
             </div>
@@ -639,7 +608,7 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
                     null
                   )
                 }
-                onPointerUp={() =>
+                onValueCommit={() =>
                   onChange(cloneGradientData(dataRef.current), 'Ajustar bandas de degradado')
                 }
                 className="w-full"
@@ -665,7 +634,7 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
                     null
                   )
                 }
-                onPointerUp={() =>
+                onValueCommit={() =>
                   onChange(cloneGradientData(dataRef.current), 'Dureza de bandas')
                 }
                 className="w-full"
@@ -693,13 +662,14 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
           <label className="flex items-center gap-1.5 text-[11px] text-neutral-300 cursor-pointer">
             <input
               type="checkbox"
-              checked={data.dithering}
+              disabled={data.mode === 'bands'}
+              checked={data.mode === 'smooth' && data.dithering}
               onChange={e =>
                 onChange({ ...data, dithering: e.target.checked }, 'Tramado de degradado')
               }
               className="accent-[var(--camaleon-accent)]"
             />
-            <span>Tramado (Dither)</span>
+            <span title="Disponible en modo Suave" className={data.mode === 'bands' ? 'opacity-50' : ''}>Tramado</span>
           </label>
 
           {showClipToggle && (
@@ -742,7 +712,10 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
             {selectedPreset && onDuplicatePreset && (
               <button
                 type="button"
-                onClick={() => onDuplicatePreset(selectedPreset)}
+                onClick={() => {
+                  const created = onDuplicatePreset(selectedPreset);
+                  if (created) setSaved({ id: created.id, data });
+                }}
                 className="p-1 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white border border-neutral-700"
                 title={`Duplicar preset "${selectedPreset.name}"`}
                 aria-label="Duplicar preset"
@@ -788,8 +761,7 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
               aria-label="Nombre del nuevo preset"
               onKeyDown={e => {
                 if (e.key === 'Enter') {
-                  onSavePreset(newPresetName, data);
-                  setIsSavingPreset(false);
+                  savePreset();
                 } else if (e.key === 'Escape') {
                   setIsSavingPreset(false);
                 }
@@ -799,8 +771,7 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
             <button
               type="button"
               onClick={() => {
-                onSavePreset(newPresetName, data);
-                setIsSavingPreset(false);
+                savePreset();
               }}
               aria-label="Confirmar guardar preset"
               title="Guardar preset"
@@ -856,12 +827,13 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
           } max-h-28 overflow-y-auto pr-0.5`}
         >
           {presets.map(preset => {
-            const isActive = preset.id === data.presetId;
+            const isActive = preset.id === selectedPreset?.id;
             return (
               <button
                 key={preset.id}
                 type="button"
                 data-testid={`gradient-preset-${preset.id}`}
+                aria-pressed={isActive}
                 onClick={() => applyPreset(preset)}
                 className={`group relative h-7 rounded border overflow-hidden transition ${
                   isActive

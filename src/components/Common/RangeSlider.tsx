@@ -18,6 +18,8 @@ export interface RangeSliderProps {
   disabled?: boolean;
   onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onValueChange?: (val: number) => void;
+  /** Once per changed pointer or keyboard gesture, including loss of focus. */
+  onValueCommit?: (val: number) => void;
   onPointerDown?: React.PointerEventHandler<HTMLInputElement>;
   onPointerUp?: React.PointerEventHandler<HTMLInputElement>;
   onMouseDown?: React.MouseEventHandler<HTMLInputElement>;
@@ -51,6 +53,7 @@ export const RangeSlider: React.FC<RangeSliderProps> = ({
   disabled = false,
   onChange,
   onValueChange,
+  onValueCommit,
   onPointerDown,
   onPointerUp,
   onMouseDown,
@@ -71,6 +74,12 @@ export const RangeSlider: React.FC<RangeSliderProps> = ({
   'aria-labelledby': ariaLabelledBy,
   'data-testid': dataTestId,
 }) => {
+  const pending = useRef<number | null>(null);
+  function commitValue() {
+    const next = pending.current;
+    pending.current = null;
+    if (next !== null) onValueCommit?.(next);
+  }
   const trackWrapRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [isHovered, setIsHovered] = useState(false);
@@ -260,6 +269,7 @@ export const RangeSlider: React.FC<RangeSliderProps> = ({
         aria-labelledby={ariaLabelledBy}
         data-testid={dataTestId}
         onChange={e => {
+          if (onValueCommit) pending.current = e.currentTarget.valueAsNumber;
           onChange?.(e);
           onValueChange?.(Number(e.target.value));
           updateTooltipPosition();
@@ -271,8 +281,10 @@ export const RangeSlider: React.FC<RangeSliderProps> = ({
         }}
         onPointerUp={e => {
           setIsDragging(false);
+          commitValue();
           onPointerUp?.(e);
         }}
+        onPointerCancel={commitValue}
         onMouseDown={e => {
           if (!disabled) setIsDragging(true);
           onMouseDown?.(e);
@@ -287,6 +299,7 @@ export const RangeSlider: React.FC<RangeSliderProps> = ({
         }}
         onKeyUp={e => {
           updateTooltipPosition();
+          commitValue();
           onKeyUp?.(e);
         }}
         onFocus={e => {
@@ -302,6 +315,7 @@ export const RangeSlider: React.FC<RangeSliderProps> = ({
         onBlur={e => {
           setIsFocused(false);
           setIsDragging(false);
+          commitValue();
           onBlur?.(e);
         }}
         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed m-0 p-0 z-10"

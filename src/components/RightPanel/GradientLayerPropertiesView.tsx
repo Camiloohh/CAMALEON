@@ -1,3 +1,5 @@
+import { gradientEnd, gradientVector, hasGradientAspect, rotateGradient } from '../../utils/gradientEditing';
+import { GradientField } from './GradientField';
 import React from 'react';
 import { Layers, RotateCcw, Sparkles } from 'lucide-react';
 import type { Layer } from '../../types/editor';
@@ -17,13 +19,14 @@ import { StyledSelect, StyledSelectOption } from '../Common/StyledSelect';
 
 interface GradientLayerPropertiesViewProps {
   layer: Layer;
+  locked: boolean;
   docWidth: number;
   docHeight: number;
   presets: GradientPreset[];
   onUpdateGradient: (
     layerId: string,
     nextData: GradientLayerData,
-    opts?: { actionName?: string | null }
+    opts?: { actionName?: string | null; opacity?: number; blendMode?: Layer['blendMode'] }
   ) => void;
   onSavePreset?: (name: string, data: GradientLayerData) => GradientPreset | void;
   onRenamePreset?: (id: string, newName: string) => void;
@@ -51,6 +54,7 @@ const GRADIENT_SHAPE_SELECT_OPTIONS: ReadonlyArray<StyledSelectOption<GradientSh
 
 export const GradientLayerPropertiesView: React.FC<GradientLayerPropertiesViewProps> = ({
   layer,
+  locked,
   docWidth,
   docHeight,
   presets,
@@ -68,22 +72,14 @@ export const GradientLayerPropertiesView: React.FC<GradientLayerPropertiesViewPr
     onUpdateGradient(layer.id, next, { actionName });
   };
 
-  const handleAngleChange = (deg: number) => {
-    const rad = (deg * Math.PI) / 180;
-    const len = Math.max(10, Math.hypot(data.endX - data.centerX, data.endY - data.centerY));
-    updateData(
-      {
-        ...data,
-        angle: deg,
-        endX: Math.round((data.centerX + Math.cos(rad) * len) * 10) / 10,
-        endY: Math.round((data.centerY + Math.sin(rad) * len) * 10) / 10,
-      },
-      null
-    );
-  };
+  const end = gradientEnd(data);
+  const coordinates = [
+    ['Inicio X', data.centerX], ['Inicio Y', data.centerY], ['Fin X', end.x], ['Fin Y', end.y],
+  ] as const;
+  const field = { data, onChange: updateData };
 
   return (
-    <div className="space-y-3" data-testid="gradient-layer-properties">
+    <fieldset disabled={locked} className="space-y-3 min-w-0 disabled:opacity-60" data-testid="gradient-layer-properties">
       {/* Header */}
       <div className="flex items-center justify-between bg-neutral-950/70 border border-neutral-800 rounded-lg px-2.5 py-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -100,7 +96,9 @@ export const GradientLayerPropertiesView: React.FC<GradientLayerPropertiesViewPr
         <button
           type="button"
           onClick={() =>
-            updateData(createDefaultGradientData(docWidth, docHeight), 'Restablecer Degradado')
+            onUpdateGradient(layer.id, createDefaultGradientData(docWidth, docHeight), {
+              actionName: 'Restablecer degradado', opacity: 1, blendMode: 'normal',
+            })
           }
           className="flex items-center gap-1 px-2 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-[11px] text-neutral-300 hover:text-white border border-neutral-700 shrink-0"
           title="Restablecer degradado a valores por defecto"
@@ -152,54 +150,22 @@ export const GradientLayerPropertiesView: React.FC<GradientLayerPropertiesViewPr
         <div className="grid grid-cols-3 gap-2">
           <div>
             <label className="block text-[11px] text-neutral-400 mb-0.5">Ángulo (°)</label>
-            <input
-              type="number"
-              aria-label="Ángulo de degradado"
-              min={-180}
-              max={360}
-              value={Math.round(data.angle)}
-              onChange={e => handleAngleChange(Number(e.target.value))}
-              onBlur={() => updateData({ ...data }, 'Rotar Degradado')}
-              className="w-full px-1.5 py-1 bg-neutral-900 border border-neutral-700 rounded text-[11px] font-mono tabular-nums text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
-            />
+            <GradientField {...field} label="Ángulo de degradado" action="Rotar degradado"
+              min={-180} max={360} step={0.1} value={data.angle} update={rotateGradient} />
           </div>
           <div>
             <label className="block text-[11px] text-neutral-400 mb-0.5">Escala (%)</label>
-            <input
-              type="number"
-              aria-label="Escala de degradado"
-              min={10}
-              max={500}
-              value={Math.round(data.scale)}
-              onChange={e =>
-                updateData(
-                  { ...data, scale: clampNum(Number(e.target.value), 10, 500) },
-                  null
-                )
-              }
-              onBlur={() => updateData({ ...data }, 'Escalar Degradado')}
-              className="w-full px-1.5 py-1 bg-neutral-900 border border-neutral-700 rounded text-[11px] font-mono tabular-nums text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
-            />
+            <GradientField {...field} label="Escala de degradado" action="Escalar degradado"
+              min={10} max={500} value={data.scale} update={(base, scale) => ({ ...base, scale })} />
           </div>
-          <div>
-            <label className="block text-[11px] text-neutral-400 mb-0.5">Proporción</label>
-            <input
-              type="number"
-              aria-label="Proporción de degradado"
-              min={0.2}
-              max={5}
-              step={0.05}
-              value={Number(data.aspectRatio.toFixed(2))}
-              onChange={e =>
-                updateData(
-                  { ...data, aspectRatio: clampNum(Number(e.target.value), 0.2, 5) },
-                  null
-                )
-              }
-              onBlur={() => updateData({ ...data }, 'Proporción Degradado')}
-              className="w-full px-1.5 py-1 bg-neutral-900 border border-neutral-700 rounded text-[11px] font-mono tabular-nums text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
-            />
-          </div>
+          {hasGradientAspect(data) && (
+            <div>
+              <label className="block text-[11px] text-neutral-400 mb-0.5">Proporción</label>
+              <GradientField {...field} label="Proporción de degradado" action="Proporción de degradado"
+                min={0.2} max={5} step={0.05} value={data.aspectRatio}
+                update={(base, aspectRatio) => ({ ...base, aspectRatio })} />
+            </div>
+          )}
         </div>
 
         {/* Shape-specific controls */}
@@ -222,7 +188,7 @@ export const GradientLayerPropertiesView: React.FC<GradientLayerPropertiesViewPr
                     null
                   )
                 }
-                onPointerUp={() => updateData({ ...data }, 'Puntas de estrella')}
+                onValueCommit={() => updateData({ ...data }, 'Puntas de estrella')}
                 className="w-full"
               />
             </div>
@@ -246,7 +212,7 @@ export const GradientLayerPropertiesView: React.FC<GradientLayerPropertiesViewPr
                     null
                   )
                 }
-                onPointerUp={() => updateData({ ...data }, 'Radio interior de estrella')}
+                onValueCommit={() => updateData({ ...data }, 'Radio interior de estrella')}
                 className="w-full"
               />
             </div>
@@ -274,7 +240,7 @@ export const GradientLayerPropertiesView: React.FC<GradientLayerPropertiesViewPr
                   null
                 )
               }
-              onPointerUp={() => updateData({ ...data }, 'Redondeo de esquinas')}
+              onValueCommit={() => updateData({ ...data }, 'Redondeo de esquinas')}
               className="w-full"
             />
           </div>
@@ -282,50 +248,18 @@ export const GradientLayerPropertiesView: React.FC<GradientLayerPropertiesViewPr
 
         {/* Coordinates */}
         <div className="grid grid-cols-4 gap-1.5 pt-1 border-t border-neutral-800/80">
-          <div>
-            <label className="block text-[11px] text-neutral-500">Inicio X</label>
-            <input
-              type="number"
-              value={Math.round(data.centerX)}
-              onChange={e =>
-                updateData({ ...data, centerX: Number(e.target.value) }, null)
-              }
-              onBlur={() => updateData({ ...data }, 'Posición de Degradado')}
-              className="w-full px-1 py-0.5 bg-neutral-900 border border-neutral-800 rounded text-[11px] font-mono tabular-nums text-neutral-200"
-            />
-          </div>
-          <div>
-            <label className="block text-[11px] text-neutral-500">Inicio Y</label>
-            <input
-              type="number"
-              value={Math.round(data.centerY)}
-              onChange={e =>
-                updateData({ ...data, centerY: Number(e.target.value) }, null)
-              }
-              onBlur={() => updateData({ ...data }, 'Posición de Degradado')}
-              className="w-full px-1 py-0.5 bg-neutral-900 border border-neutral-800 rounded text-[11px] font-mono tabular-nums text-neutral-200"
-            />
-          </div>
-          <div>
-            <label className="block text-[11px] text-neutral-500">Fin X</label>
-            <input
-              type="number"
-              value={Math.round(data.endX)}
-              onChange={e => updateData({ ...data, endX: Number(e.target.value) }, null)}
-              onBlur={() => updateData({ ...data }, 'Posición de Degradado')}
-              className="w-full px-1 py-0.5 bg-neutral-900 border border-neutral-800 rounded text-[11px] font-mono tabular-nums text-neutral-200"
-            />
-          </div>
-          <div>
-            <label className="block text-[11px] text-neutral-500">Fin Y</label>
-            <input
-              type="number"
-              value={Math.round(data.endY)}
-              onChange={e => updateData({ ...data, endY: Number(e.target.value) }, null)}
-              onBlur={() => updateData({ ...data }, 'Posición de Degradado')}
-              className="w-full px-1 py-0.5 bg-neutral-900 border border-neutral-800 rounded text-[11px] font-mono tabular-nums text-neutral-200"
-            />
-          </div>
+          {coordinates.map(([label, value], i) => (
+            <div key={label}>
+              <label className="block text-[11px] text-neutral-500">{label}</label>
+              <GradientField {...field} label={label} action="Posición de degradado"
+                value={Math.round(value * 10) / 10} step={0.1} min={-1_000_000} max={1_000_000}
+                update={(base, n) => {
+                  const point = gradientEnd(base);
+                  return gradientVector(base, i === 0 ? n : base.centerX, i === 1 ? n : base.centerY,
+                    i === 2 ? n : point.x, i === 3 ? n : point.y);
+                }} />
+            </div>
+          ))}
         </div>
       </div>
 
@@ -351,6 +285,6 @@ export const GradientLayerPropertiesView: React.FC<GradientLayerPropertiesViewPr
           <span>Rasterizar capa de degradado</span>
         </button>
       )}
-    </div>
+    </fieldset>
   );
 };

@@ -30,6 +30,7 @@ import { useLayerOperations } from './hooks/useLayerOperations';
 import { useLiquifyAndFilterPreview } from './hooks/useLiquifyAndFilterPreview';
 import { usePluginSystem } from './hooks/usePluginSystem';
 import { useProjectLifecycle } from './hooks/useProjectLifecycle';
+import { isLayerOrParentLocked } from './utils/layerHitTest';
 import { useSelectionAndAiController } from './hooks/useSelectionAndAiController';
 import { useWorkspaceDocuments } from './hooks/useWorkspaceDocuments';
 import {
@@ -918,6 +919,7 @@ export default function App() {
         isAiBusy={Boolean(selectionAi.aiProcessingStatus)}
         gradientSettings={prefs.gradientSettings}
         onUpdateGradientSettings={prefs.handleUpdateGradientSettings}
+        gradientLayerLocked={activeLayerObj?.type === 'gradient' && isLayerOrParentLocked(layers, activeLayerObj)}
         activeGradientLayer={activeLayerObj?.type === 'gradient' ? activeLayerObj : null}
         onUpdateActiveGradientLayer={layerOps.handleUpdateGradientLayer}
         onApplyGradientTool={actions.handleApplyGradientTool}

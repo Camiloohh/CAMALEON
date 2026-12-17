@@ -35,6 +35,7 @@ import {
   supportsCornerRounding,
 } from '../../utils/shapeGeometry';
 import { RendererCapabilities } from '../../engine/rendererCapabilities';
+import { isLayerOrParentLocked } from '../../utils/layerHitTest';
 import type { GradientLayerData, GradientPreset } from '../../types/gradient';
 
 const AdjustmentPropertiesView = React.lazy(() =>
@@ -475,6 +476,8 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
         onUpdateGradientLayer && (
           <Suspense fallback={<div className="p-2 text-[11px] text-neutral-400">Cargando degradado...</div>}>
             <GradientLayerPropertiesView
+              key={activeLayer.id}
+              locked={isLayerOrParentLocked(layers, activeLayer)}
               layer={activeLayer}
               docWidth={docWidth}
               docHeight={docHeight}

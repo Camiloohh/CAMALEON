@@ -5,11 +5,13 @@
 
 import { VectorObject } from '../../../types/editor';
 import type { GradientLayerData } from '../../../types/gradient';
-import { clampNum, cloneGradientData, createDefaultGradientData } from '../../../utils/gradientEngine';
+import { gradientAspectAt, gradientEnd, gradientStarRatioAt, gradientVector, rotateGradient } from '../../../utils/gradientEditing';
+import { cloneGradientData, createDefaultGradientData } from '../../../utils/gradientEngine';
 import { isGuideInsideRange } from '../../../utils/guides';
 import {
   findTopmostUnlockedLayerHit,
   isLayerOrParentLocked,
+  isLayerOrParentHiddenDeep,
 } from '../../../utils/layerHitTest';
 import { computeTextBoundingBox } from '../../../utils/textLayout';
 import { computeSnappedCropBoxUpdate } from '../canvasHelpers';
@@ -134,10 +136,12 @@ export const cropGradientShapeToolHandler: CanvasToolHandler = {
       if (
         !isSurfaceApplyMode &&
         activeLayer?.type === 'gradient' &&
-        activeLayer.gradientData &&
-        !activeLayer.locked &&
-        activeLayer.visible
+        activeLayer.gradientData
       ) {
+        if (isLayerOrParentLocked(layers, activeLayer) || isLayerOrParentHiddenDeep(layers, activeLayer)) {
+          onNotifyRetouch?.({ type: 'error', message: 'Para editar el degradado, muestra y desbloquea la capa y su grupo.' });
+          return true;
+        }
         const origData = cloneGradientData(activeLayer.gradientData);
         const startPt = snapGradientPoint(coords, e.ctrlKey || e.metaKey);
         const previewData: GradientLayerData = {
@@ -173,7 +177,7 @@ export const cropGradientShapeToolHandler: CanvasToolHandler = {
           });
           return true;
         }
-        if (!activeLayer.visible) return true;
+        if (isLayerOrParentHiddenDeep(layers, activeLayer)) return true;
         if (
           !isEditingMaskActive &&
           !isEditingFilterMaskActive &&
@@ -311,21 +315,13 @@ export const cropGradientShapeToolHandler: CanvasToolHandler = {
     const activeGradDrag = gradientDragRef.current;
     if (activeGradDrag) {
       const bypassSnap = e.ctrlKey || e.metaKey;
-      const nextPreview = cloneGradientData(activeGradDrag.previewData);
+      let nextPreview = cloneGradientData(activeGradDrag.previewData);
 
       if (activeGradDrag.kind === 'create-or-apply' || activeGradDrag.kind === 'edit-vector') {
         const rawEnd = e.shiftKey
           ? snapGradientAngle15(activeGradDrag.startX, activeGradDrag.startY, coords.x, coords.y)
           : snapGradientPoint(coords, bypassSnap);
-        nextPreview.centerX = activeGradDrag.startX;
-        nextPreview.centerY = activeGradDrag.startY;
-        nextPreview.endX = rawEnd.x;
-        nextPreview.endY = rawEnd.y;
-        const dx = rawEnd.x - activeGradDrag.startX;
-        const dy = rawEnd.y - activeGradDrag.startY;
-        if (Math.hypot(dx, dy) >= 1) {
-          nextPreview.angle = Math.round(((Math.atan2(dy, dx) * 180) / Math.PI) * 10) / 10;
-        }
+        nextPreview = gradientVector(activeGradDrag.origData, activeGradDrag.startX, activeGradDrag.startY, rawEnd.x, rawEnd.y);
         activeGradDrag.currentX = rawEnd.x;
         activeGradDrag.currentY = rawEnd.y;
       } else if (activeGradDrag.kind === 'handle') {
@@ -339,49 +335,22 @@ export const cropGradientShapeToolHandler: CanvasToolHandler = {
           );
           const adjDx = snappedCenter.x - orig.centerX;
           const adjDy = snappedCenter.y - orig.centerY;
-          nextPreview.centerX = snappedCenter.x;
-          nextPreview.centerY = snappedCenter.y;
-          if (!e.altKey) {
-            nextPreview.endX = Math.round((orig.endX + adjDx) * 10) / 10;
-            nextPreview.endY = Math.round((orig.endY + adjDy) * 10) / 10;
-          } else {
-            const ddx = nextPreview.endX - nextPreview.centerX;
-            const ddy = nextPreview.endY - nextPreview.centerY;
-            if (Math.hypot(ddx, ddy) >= 1) {
-              nextPreview.angle = Math.round(((Math.atan2(ddy, ddx) * 180) / Math.PI) * 10) / 10;
-            }
-          }
+          const end = gradientEnd(orig);
+          nextPreview = gradientVector(orig, snappedCenter.x, snappedCenter.y,
+            end.x + (e.altKey ? 0 : adjDx), end.y + (e.altKey ? 0 : adjDy));
         } else if (activeGradDrag.handle === 'end') {
           const endPt = e.shiftKey
             ? snapGradientAngle15(orig.centerX, orig.centerY, coords.x, coords.y)
             : snapGradientPoint(coords, bypassSnap);
-          nextPreview.endX = endPt.x;
-          nextPreview.endY = endPt.y;
-          const dx = endPt.x - orig.centerX;
-          const dy = endPt.y - orig.centerY;
-          if (Math.hypot(dx, dy) >= 1) {
-            nextPreview.angle = Math.round(((Math.atan2(dy, dx) * 180) / Math.PI) * 10) / 10;
-          }
+          nextPreview = gradientVector(orig, orig.centerX, orig.centerY, endPt.x, endPt.y);
         } else if (activeGradDrag.handle === 'rotate') {
-          const origLen = Math.max(8, Math.hypot(orig.endX - orig.centerX, orig.endY - orig.centerY));
           let deg = (Math.atan2(coords.y - orig.centerY, coords.x - orig.centerX) * 180) / Math.PI;
           if (e.shiftKey) deg = Math.round(deg / 15) * 15;
-          const rad = (deg * Math.PI) / 180;
-          nextPreview.endX = Math.round((orig.centerX + Math.cos(rad) * origLen) * 10) / 10;
-          nextPreview.endY = Math.round((orig.centerY + Math.sin(rad) * origLen) * 10) / 10;
-          nextPreview.angle = Math.round(deg * 10) / 10;
+          nextPreview = rotateGradient(orig, Math.round(deg * 10) / 10);
         } else if (activeGradDrag.handle === 'aspect') {
-          const ax = orig.endX - orig.centerX;
-          const ay = orig.endY - orig.centerY;
-          const len = Math.max(8, Math.hypot(ax, ay));
-          const ux = ax / len;
-          const uy = ay / len;
-          const perpProj = Math.abs((coords.x - orig.centerX) * (-uy) + (coords.y - orig.centerY) * ux);
-          nextPreview.aspectRatio = Math.round(clampNum(perpProj / len, 0.2, 5.0) * 100) / 100;
+          nextPreview.aspectRatio = gradientAspectAt(orig, coords.x, coords.y);
         } else if (activeGradDrag.handle === 'star-inner') {
-          const len = Math.max(8, Math.hypot(orig.endX - orig.centerX, orig.endY - orig.centerY));
-          const dist = Math.hypot(coords.x - orig.centerX, coords.y - orig.centerY);
-          nextPreview.starInnerRatio = Math.round(clampNum(dist / len, 0.15, 0.9) * 100) / 100;
+          nextPreview.starInnerRatio = gradientStarRatioAt(orig, coords.x, coords.y);
         }
         activeGradDrag.currentX = coords.x;
         activeGradDrag.currentY = coords.y;
@@ -393,7 +362,7 @@ export const cropGradientShapeToolHandler: CanvasToolHandler = {
       if (
         (activeGradDrag.kind === 'handle' || activeGradDrag.kind === 'edit-vector') &&
         activeGradDrag.layerId &&
-        Math.hypot(nextPreview.endX - nextPreview.centerX, nextPreview.endY - nextPreview.centerY) >= 4
+        Math.hypot(nextPreview.endX - nextPreview.centerX, nextPreview.endY - nextPreview.centerY) * nextPreview.scale / 100 >= 4
       ) {
         transformOverridesRef.current.set(activeGradDrag.layerId, {
           gradientData: nextPreview,
@@ -558,7 +527,7 @@ export const cropGradientShapeToolHandler: CanvasToolHandler = {
       const span = Math.hypot(
         activeGradDrag.previewData.endX - activeGradDrag.previewData.centerX,
         activeGradDrag.previewData.endY - activeGradDrag.previewData.centerY
-      );
+      ) * activeGradDrag.previewData.scale / 100;
       const dragDist = Math.hypot(
         activeGradDrag.currentX - activeGradDrag.startX,
         activeGradDrag.currentY - activeGradDrag.startY
@@ -568,7 +537,7 @@ export const cropGradientShapeToolHandler: CanvasToolHandler = {
         transformOverridesRef.current.delete(activeGradDrag.layerId);
       }
 
-      if (activeGradDrag.kind === 'handle' && activeGradDrag.layerId) {
+      if (activeGradDrag.kind === 'handle' && activeGradDrag.layerId && dragDist > 0 && span >= 1) {
         onUpdateGradientLayer?.(activeGradDrag.layerId, activeGradDrag.previewData, {
           actionName: 'Ajustar Degradado',
         });

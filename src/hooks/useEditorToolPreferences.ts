@@ -35,7 +35,7 @@ import { loadColorManagementSettings, resolveCustomProfileBytes, saveColorManage
 import { buildDisplayProof3DLut } from '../utils/colorManagement/lcmsService';
 import type { ColorManagementSettings, EyedropperSampleTarget } from '../utils/colorManagement/types';
 import { getNextCompositionGuide } from '../utils/compositionGuides';
-import { createDefaultGradientData } from '../utils/gradientEngine';
+import { createDefaultGradientData, scaleGradientData } from '../utils/gradientEngine';
 import {
   addCustomGradientPreset,
   BUILTIN_GRADIENT_PRESETS,
@@ -167,8 +167,20 @@ export function useEditorToolPreferences({
     targetMode: 'layer',
     globalOpacity: 100,
     blendMode: 'normal',
-    data: createDefaultGradientData(INITIAL_DOC.width, INITIAL_DOC.height),
+    data: createDefaultGradientData(doc.width, doc.height),
   }));
+
+  // The quick-apply vector belongs to the tool. Keep it relative to the active
+  // canvas on resize or tab switches without changing any existing layer.
+  const gradientSize = useRef({ width: doc.width, height: doc.height });
+  useEffect(() => {
+    const { width, height } = gradientSize.current;
+    if (width === doc.width && height === doc.height) return;
+    gradientSize.current = { width: doc.width, height: doc.height };
+    setGradientSettings(prev => ({
+      ...prev, data: scaleGradientData(prev.data, doc.width / width, doc.height / height),
+    }));
+  }, [doc.width, doc.height]);
 
   const [customGradientPresets, setCustomGradientPresets] = useState<GradientPreset[]>(() =>
     loadCustomGradientPresets()

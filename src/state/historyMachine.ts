@@ -216,12 +216,16 @@ export function cloneLayersLightweight(layers: Layer[]): Layer[] {
     ...l,
     contentBounds: l.contentBounds ? { ...l.contentBounds } : l.contentBounds,
     objects: l.objects ? l.objects.map(cloneVectorObject) : undefined,
+    gradientData: l.gradientData ? structuredClone(l.gradientData) : undefined,
     adjustmentData: l.adjustmentData ? structuredClone(l.adjustmentData) : undefined,
     smartObjectData: l.smartObjectData
       ? {
           ...l.smartObjectData,
           originalObjects: l.smartObjectData.originalObjects
             ? l.smartObjectData.originalObjects.map(cloneVectorObject)
+            : undefined,
+          originalGradientData: l.smartObjectData.originalGradientData
+            ? structuredClone(l.smartObjectData.originalGradientData)
             : undefined,
           originalAdjustmentData: l.smartObjectData.originalAdjustmentData
             ? structuredClone(l.smartObjectData.originalAdjustmentData)
@@ -351,6 +355,7 @@ function areLayersMetadataEqual(a: Layer[], b: Layer[]): boolean {
       return false;
     }
     if (!areDeepEqual(la.objects, lb.objects)) return false;
+    if (!areDeepEqual(la.gradientData, lb.gradientData)) return false;
     if (!areDeepEqual(la.adjustmentData, lb.adjustmentData)) return false;
     if (!areDeepEqual(la.smartObjectData, lb.smartObjectData)) return false;
     if (!areDeepEqual(la.smartFilters, lb.smartFilters)) return false;

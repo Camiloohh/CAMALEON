@@ -33,6 +33,7 @@ import { renderDocumentToRgbaSmart, renderDocumentToSurfaceSmart } from '../../e
 import { canPerformOperationWithCapabilities, RendererCapabilities } from '../../engine/rendererCapabilities';
 import { imageWorkerClient } from '../../engine/workerClient';
 import { extractLayerPixels } from '../../engine/selectionClipboard';
+import { isLayerOrParentHiddenDeep, isLayerOrParentLocked } from '../../utils/layerHitTest';
 import { getVisualLayerOrder } from '../../utils/vector';
 import { computeTextBoundingBox } from '../../utils/textLayout';
 import { flipEditableLayer, flipNativeSamples, flipSurface, type FlipAxis } from '../../engine/layerFlip';
@@ -448,19 +449,14 @@ export function useLayerCrudAndVectorOps({
       }
       const currentLayers = layersRef.current;
       const target = currentLayers.find(l => l.id === layerId);
-      if (!target || target.type !== 'gradient') return;
-
-      const cloned = cloneGradientData(nextData);
-      const nextLayers = currentLayers.map(l =>
-        l.id === layerId
-          ? {
-              ...l,
-              gradientData: cloned,
-              ...(opts?.opacity !== undefined ? { opacity: Math.max(0, Math.min(1, opts.opacity)) } : {}),
-              ...(opts?.blendMode !== undefined ? { blendMode: opts.blendMode } : {}),
-            }
-          : l
-      );
+      if (!target || target.type !== 'gradient' || isLayerOrParentLocked(currentLayers, target)) return;
+      const next = {
+        ...target,
+        gradientData: cloneGradientData(nextData),
+        opacity: opts?.opacity === undefined ? target.opacity : Math.max(0, Math.min(1, opts.opacity)),
+        blendMode: opts?.blendMode ?? target.blendMode,
+      };
+      const nextLayers = currentLayers.map(l => l === target ? next : l);
       layersRef.current = nextLayers;
       setLayers(nextLayers);
       if (opts?.actionName !== null) {
@@ -478,7 +474,10 @@ export function useLayerCrudAndVectorOps({
       const currentDoc = docRef.current;
       const currentLayers = layersRef.current;
       const target = currentLayers.find(l => l.id === activeLayerId);
-      if (!target || target.locked || !target.visible) return 'ignored';
+      if (!target || isLayerOrParentLocked(currentLayers, target) || isLayerOrParentHiddenDeep(currentLayers, target)) {
+        setProjectStatusError('Selecciona una capa visible y desbloqueada para aplicar el degradado.');
+        return 'ignored';
+      }
 
       const selSurface = selectionStateRef.current.hasSelection ? getSelectionSurface() : null;
 
@@ -650,6 +649,7 @@ export function useLayerCrudAndVectorOps({
         });
         return 'needs-rasterize';
       }
+      setProjectStatusError('Para pintar el degradado selecciona una capa de píxeles o una máscara.');
       return 'ignored';
     },
     [
@@ -663,6 +663,7 @@ export function useLayerCrudAndVectorOps({
       recomputeTechnicalDependencies,
       selectionStateRef,
       setLayers,
+      setProjectStatusError,
     ]
   );
 

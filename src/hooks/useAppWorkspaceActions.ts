@@ -354,10 +354,11 @@ export function useAppWorkspaceActions({
   const handleOpenGradientEditor = useCallback(
     (layerId: string) => {
       handleSelectLayer(layerId, { target: 'layer' });
+      setGradientSettings(prev => ({ ...prev, targetMode: 'layer' }));
       setActiveTool('gradient');
       setRequestedSidebarTab('properties');
     },
-    [handleSelectLayer, setActiveTool, setRequestedSidebarTab]
+    [handleSelectLayer, setActiveTool, setGradientSettings, setRequestedSidebarTab]
   );
 
   const handleApplyGradientTool = useCallback(() => {
@@ -405,14 +406,15 @@ export function useAppWorkspaceActions({
       data: fresh,
     }));
     const curTarget = layersRef.current.find(l => l.id === activeLayerIdRef.current);
-    if (curTarget?.type === 'gradient') {
+    if (curTarget?.type === 'gradient' && gradientSettings.targetMode === 'layer' &&
+        resolveEffectiveEditTarget(activeEditTargetRef.current, curTarget) === 'layer') {
       handleUpdateGradientLayer(curTarget.id, fresh, {
         opacity: 1,
         blendMode: 'normal',
         actionName: 'Restablecer Degradado',
       });
     }
-  }, [activeLayerIdRef, docRef, handleUpdateGradientLayer, layersRef, setGradientSettings]);
+  }, [activeEditTargetRef, activeLayerIdRef, docRef, gradientSettings.targetMode, handleUpdateGradientLayer, layersRef, setGradientSettings]);
 
   const handleRequestCloseDocTab = useCallback(
     (tabId: string) => {
@@ -645,9 +647,11 @@ export function useAppWorkspaceActions({
       opacity: gradientSettings.globalOpacity / 100,
       blendMode: gradientSettings.blendMode,
     });
+    setGradientSettings(prev => ({ ...prev, targetMode: 'layer' }));
     setActiveTool('gradient');
     setRequestedSidebarTab('properties');
   }, [
+    setGradientSettings,
     gradientSettings.blendMode,
     gradientSettings.data,
     gradientSettings.globalOpacity,

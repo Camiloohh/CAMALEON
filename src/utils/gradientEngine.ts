@@ -283,12 +283,32 @@ export function buildGradientCssPreview(
   samples = 32
 ): string {
   const parts: string[] = [];
-  for (let i = 0; i < samples; i++) {
-    const u = i / (samples - 1);
-    const effT = data.mode === 'bands' ? quantizeBandedT(u, data.bandCount, data.bandHardness) : u;
-    const [r, g, b, a] = evaluateGradientAtNormalizedT(data, effT, false);
-    const pct = (u * 100).toFixed(1);
+  const add = (position: number, t: number) => {
+    const [r, g, b, a] = evaluateGradientAtNormalizedT(data, t);
+    const pct = (position * 100).toFixed(3);
     parts.push(`rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, ${a.toFixed(3)}) ${pct}%`);
+  };
+  if (data.mode === 'bands') {
+    // Uniform sampling blurs hard steps and can skip narrow bands entirely.
+    const n = clampNum(Math.round(data.bandCount || 8), 2, 64);
+    const feather = (1 - clampNum(data.bandHardness, 0, 100) / 100) * 0.48;
+    add(0, 0);
+    for (let i = 1; i < n; i++) {
+      add((i - feather) / n, (i - 1) / (n - 1));
+      if (feather > 0) {
+        for (const offset of [-0.5, 0, 0.5]) {
+          const t = (i + offset * feather) / n;
+          add(t, quantizeBandedT(t, n, data.bandHardness));
+        }
+      }
+      add((i + feather) / n, i / (n - 1));
+    }
+    add(1, 1);
+  } else {
+    for (let i = 0; i < samples; i++) {
+      const t = i / (samples - 1);
+      add(t, t);
+    }
   }
   return `linear-gradient(90deg, ${parts.join(', ')})`;
 }

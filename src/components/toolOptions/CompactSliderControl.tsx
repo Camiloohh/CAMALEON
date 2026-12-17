@@ -11,6 +11,7 @@ interface CompactSliderControlProps {
   unit: string;
   testId?: string;
   leadingIcon?: React.ReactNode;
+  onPreview?: (val: number) => void;
   onChange: (val: number) => void;
 }
 
@@ -22,6 +23,7 @@ export const CompactSliderControl: React.FC<CompactSliderControlProps> = ({
   unit,
   testId,
   leadingIcon,
+  onPreview,
   onChange,
 }) => {
   const [controlMode, setControlMode] = useState<'idle' | 'editing' | 'popover'>('idle');
@@ -69,11 +71,17 @@ export const CompactSliderControl: React.FC<CompactSliderControlProps> = ({
     };
   }, [isOpen]);
 
+  const cancelDraft = useRef(false);
   const commitDraft = () => {
-    const parsed = parseFloat(draft.replace(',', '.'));
-    if (!isNaN(parsed)) {
+    if (cancelDraft.current) {
+      cancelDraft.current = false;
+      setControlMode('idle');
+      return;
+    }
+    const parsed = Number(draft.replace(',', '.'));
+    if (draft.trim() && Number.isFinite(parsed)) {
       const clamped = Math.max(min, Math.min(max, Math.round(parsed)));
-      onChange(clamped);
+      if (clamped !== value) onChange(clamped);
       setDraft(String(clamped));
     } else {
       setDraft(String(Math.round(value)));
@@ -102,9 +110,10 @@ export const CompactSliderControl: React.FC<CompactSliderControlProps> = ({
           onBlur={commitDraft}
           onKeyDown={e => {
             if (e.key === 'Enter') {
-              commitDraft();
+              e.preventDefault();
               (e.target as HTMLInputElement).blur();
             } else if (e.key === 'Escape') {
+              cancelDraft.current = true;
               setDraft(String(Math.round(value)));
               setControlMode('idle');
               (e.target as HTMLInputElement).blur();
@@ -161,7 +170,9 @@ export const CompactSliderControl: React.FC<CompactSliderControlProps> = ({
               max={max}
               value={value}
               unit={unit}
-              onValueChange={val => onChange(val)}
+              aria-label={label}
+              onValueChange={onPreview ?? onChange}
+              onValueCommit={onPreview ? onChange : undefined}
             />
             <div className="flex items-center justify-between text-[11px] font-mono text-neutral-500">
               <button

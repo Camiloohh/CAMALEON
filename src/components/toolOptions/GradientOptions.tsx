@@ -36,7 +36,7 @@ const GRADIENT_BLEND_MODES: Array<{ id: BlendMode; label: string }> = [
 
 type Props = Pick<ToolOptionsBarProps,
   'isEditingMask' | 'gradientSettings' | 'onUpdateGradientSettings'
-  | 'activeGradientLayer' | 'onUpdateActiveGradientLayer' | 'onApplyGradientTool'
+  | 'gradientLayerLocked' | 'activeGradientLayer' | 'onUpdateActiveGradientLayer' | 'onApplyGradientTool'
   | 'onResetGradientTool' | 'gradientPresets' | 'onSaveGradientPreset'
   | 'onRenameGradientPreset' | 'onDuplicateGradientPreset' | 'onDeleteGradientPreset'
 >;
@@ -46,6 +46,7 @@ export function GradientOptions({
   gradientSettings,
   onUpdateGradientSettings,
   activeGradientLayer,
+  gradientLayerLocked,
   onUpdateActiveGradientLayer,
   onApplyGradientTool,
   onResetGradientTool,
@@ -69,7 +70,7 @@ export function GradientOptions({
       if (!rect) return;
       setGradientPopoverPos({
         top: rect.bottom + 6,
-        left: Math.max(8, Math.min(window.innerWidth - 360, rect.left)),
+        left: Math.max(8, Math.min(window.innerWidth - 352, rect.left)),
       });
     };
     updatePos();
@@ -93,9 +94,10 @@ export function GradientOptions({
 
   if (!gradientSettings || !onUpdateGradientSettings) return null;
   const isEditingGradientLayer =
-    !isEditingMask &&
+    !isEditingMask && gradientSettings.targetMode === 'layer' &&
     activeGradientLayer?.type === 'gradient' &&
     Boolean(activeGradientLayer.gradientData);
+  const locked = Boolean(isEditingGradientLayer && gradientLayerLocked);
   const effData = isEditingGradientLayer
     ? activeGradientLayer!.gradientData!
     : gradientSettings.data;
@@ -116,7 +118,7 @@ export function GradientOptions({
   const updateOpacityAndBlend = (
     nextOpacityPct?: number,
     nextBlend?: BlendMode,
-    actionName?: string
+    actionName?: string | null
   ) => {
     if (isEditingGradientLayer && activeGradientLayer && onUpdateActiveGradientLayer) {
       onUpdateActiveGradientLayer(activeGradientLayer.id, effData, {
@@ -135,7 +137,8 @@ export function GradientOptions({
   };
 
   return (
-    <div className="flex items-center gap-2 shrink-0" data-testid="gradient-options-bar">
+    <div className="flex flex-wrap items-center gap-1 w-full min-w-0" data-testid="gradient-options-bar">
+      <fieldset disabled={locked} className="flex flex-wrap items-center gap-1 min-w-0 disabled:opacity-60">
       {/* Gradient Swatch + Editor Popover Trigger */}
       <button
         ref={gradientTriggerRef}
@@ -166,16 +169,17 @@ export function GradientOptions({
         />
       </button>
 
-      {isGradientPopoverOpen &&
+      {isGradientPopoverOpen && !locked &&
         gradientPopoverPos &&
         createPortal(
           <div
             ref={gradientPopoverRef}
             data-testid="gradient-editor-popover"
-            style={{ top: gradientPopoverPos.top, left: gradientPopoverPos.left }}
-            className="fixed z-[150] w-[344px] max-h-[82vh] overflow-y-auto bg-neutral-900 border border-neutral-700 rounded-lg shadow-2xl p-3 text-xs text-neutral-200"
+            style={{ top: gradientPopoverPos.top, left: gradientPopoverPos.left, maxHeight: `calc(100dvh - ${gradientPopoverPos.top + 8}px)` }}
+            className="fixed z-[150] w-[344px] max-w-[calc(100vw-16px)] overflow-y-auto bg-neutral-900 border border-neutral-700 rounded-lg shadow-2xl p-3 text-xs text-neutral-200"
           >
             <GradientEditorControl
+              key={isEditingGradientLayer ? activeGradientLayer!.id : "tool"}
               compact
               showClipToggle
               data={effData}
@@ -192,7 +196,6 @@ export function GradientOptions({
 
       {/* Shape Type Selector */}
       <div className="flex items-center gap-1">
-        <span className="text-[11px] text-neutral-400">Forma:</span>
         <select
           aria-label="Tipo de degradado"
           data-testid="gradient-shape-select"
@@ -204,7 +207,7 @@ export function GradientOptions({
               `Forma Degradado (${GRADIENT_SHAPE_LABELS[shape]})`
             );
           }}
-          className="px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
+          className="max-w-[100px] px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
         >
           {GRADIENT_SHAPES_ORDER.map(s => (
             <option key={s} value={s}>
@@ -219,6 +222,7 @@ export function GradientOptions({
         <button
           type="button"
           data-testid="gradient-mode-smooth"
+          aria-pressed={effData.mode === 'smooth'}
           onClick={() => updateGradientData({ ...effData, mode: 'smooth' }, 'Modo Suave')}
           className={`px-2 py-0.5 text-[11px] transition cursor-pointer ${
             effData.mode === 'smooth'
@@ -231,6 +235,7 @@ export function GradientOptions({
         <button
           type="button"
           data-testid="gradient-mode-bands"
+          aria-pressed={effData.mode === 'bands'}
           onClick={() => updateGradientData({ ...effData, mode: 'bands' }, 'Modo Bandas')}
           className={`px-2 py-0.5 text-[11px] transition cursor-pointer ${
             effData.mode === 'bands'
@@ -251,6 +256,7 @@ export function GradientOptions({
             min={2}
             max={64}
             unit=""
+            onPreview={val => updateGradientData({ ...effData, bandCount: val }, null)}
             onChange={val =>
               updateGradientData({ ...effData, bandCount: val }, 'Bandas de degradado')
             }
@@ -262,6 +268,7 @@ export function GradientOptions({
             min={0}
             max={100}
             unit="%"
+            onPreview={val => updateGradientData({ ...effData, bandHardness: val }, null)}
             onChange={val =>
               updateGradientData({ ...effData, bandHardness: val }, 'Dureza de bandas')
             }
@@ -277,6 +284,7 @@ export function GradientOptions({
           min={3}
           max={24}
           unit=""
+          onPreview={val => updateGradientData({ ...effData, starPoints: val }, null)}
           onChange={val =>
             updateGradientData({ ...effData, starPoints: val }, 'Puntas estrella')
           }
@@ -291,6 +299,7 @@ export function GradientOptions({
           min={0}
           max={100}
           unit="%"
+          onPreview={val => updateGradientData({ ...effData, rectCornerRadius: val }, null)}
           onChange={val =>
             updateGradientData({ ...effData, rectCornerRadius: val }, 'Redondeo esquinas')
           }
@@ -305,6 +314,7 @@ export function GradientOptions({
         min={1}
         max={100}
         unit="%"
+        onPreview={val => updateOpacityAndBlend(val, undefined, null)}
         onChange={val => updateOpacityAndBlend(val, undefined, 'Opacidad de Degradado')}
       />
 
@@ -320,7 +330,7 @@ export function GradientOptions({
             'Modo de fusión de Degradado'
           )
         }
-        className="px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
+        className="max-w-[100px] px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-[11px] text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
       >
         {GRADIENT_BLEND_MODES.map(b => (
           <option key={b.id} value={b.id}>
@@ -333,6 +343,7 @@ export function GradientOptions({
       <button
         type="button"
         data-testid="gradient-reverse-btn"
+        aria-pressed={effData.reverse}
         onClick={() =>
           updateGradientData({ ...effData, reverse: !effData.reverse }, 'Invertir degradado')
         }
@@ -370,6 +381,8 @@ export function GradientOptions({
       <button
         type="button"
         data-testid="gradient-dither-btn"
+        disabled={effData.mode === 'bands'}
+        aria-pressed={effData.mode === 'smooth' && effData.dithering}
         onClick={() =>
           updateGradientData(
             { ...effData, dithering: !effData.dithering },
@@ -377,11 +390,11 @@ export function GradientOptions({
           )
         }
         className={`px-1.5 py-0.5 rounded text-[11px] border transition cursor-pointer ${
-          effData.dithering
+          effData.mode === 'smooth' && effData.dithering
             ? 'bg-neutral-700 border-neutral-500 text-white'
             : 'bg-neutral-900 border-neutral-800 text-neutral-500 hover:text-neutral-300'
         }`}
-        title="Suavizado y tramado (Dithering)"
+        title={effData.mode === 'bands' ? 'Disponible en modo Suave' : 'Suavizado y tramado'}
       >
         Tramado
       </button>
@@ -390,6 +403,7 @@ export function GradientOptions({
       <button
         type="button"
         data-testid="gradient-clip-btn"
+        aria-pressed={effData.clipToShape}
         onClick={() =>
           updateGradientData(
             { ...effData, clipToShape: !effData.clipToShape },
@@ -406,11 +420,14 @@ export function GradientOptions({
         Recortar
       </button>
 
+      </fieldset>
+      <div className="flex items-center gap-1 shrink-0">
       {/* Target Mode: Layer vs Rasterize */}
       <div className="flex items-center bg-neutral-800/90 border border-neutral-700/80 rounded overflow-hidden">
-        <button
+        {!isEditingMask && <button
           type="button"
           data-testid="gradient-target-layer"
+          aria-pressed={gradientSettings.targetMode === 'layer'}
           onClick={() => onUpdateGradientSettings({ targetMode: 'layer' })}
           className={`px-2 py-0.5 text-[11px] transition cursor-pointer ${
             gradientSettings.targetMode === 'layer'
@@ -420,19 +437,23 @@ export function GradientOptions({
           title="Crear / editar capa de degradado no destructiva"
         >
           Capa
-        </button>
+        </button>}
         <button
           type="button"
           data-testid="gradient-target-raster"
-          onClick={() => onUpdateGradientSettings({ targetMode: 'raster' })}
+          disabled={isEditingMask}
+          aria-pressed={isEditingMask || gradientSettings.targetMode === 'raster'}
+          onClick={() => onUpdateGradientSettings({
+            targetMode: 'raster', data: effData, globalOpacity: effOpacityPct, blendMode: effBlendMode,
+          })}
           className={`px-2 py-0.5 text-[11px] transition cursor-pointer ${
-            gradientSettings.targetMode === 'raster'
+            isEditingMask || gradientSettings.targetMode === 'raster'
               ? 'bg-neutral-700 text-white font-semibold'
               : 'text-neutral-400 hover:text-white'
           }`}
           title="Aplicar directamente sobre la capa rasterizada o máscara activa"
         >
-          En capa
+          {isEditingMask ? 'Máscara' : 'En capa'}
         </button>
       </div>
 
@@ -460,6 +481,7 @@ export function GradientOptions({
         <button
           type="button"
           data-testid="gradient-reset-btn"
+          disabled={locked}
           onClick={onResetGradientTool}
           className="p-1 rounded bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-300 hover:text-white transition cursor-pointer"
           title="Restablecer degradado"
@@ -468,6 +490,7 @@ export function GradientOptions({
           <RotateCcw className="w-3 h-3" />
         </button>
       )}
+      </div>
     </div>
   );
 }

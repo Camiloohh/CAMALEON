@@ -89,6 +89,7 @@ export interface ToolOptionsBarProps {
       | ((prev: GradientToolSettings) => GradientToolSettings)
   ) => void;
   activeGradientLayer?: Layer | null;
+  gradientLayerLocked?: boolean;
   onUpdateActiveGradientLayer?: (
     layerId: string,
     nextData: GradientLayerData,
