@@ -242,6 +242,10 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
   const activeLayer = layers.find(l => l.id === activeLayerId);
   const isActiveLayerLocked = isLayerOrParentLocked(layers, activeLayer);
   const effectiveEditTarget = resolveEffectiveEditTarget(activeEditTarget, activeLayer);
+  const lineAnchorRef = useRef<{ x: number; y: number; pressure?: number } | null>(null);
+  useEffect(() => {
+    lineAnchorRef.current = null;
+  }, [activeTool, activeLayerId, effectiveEditTarget, document]);
   const effectiveEditTargetRef = useRef(effectiveEditTarget);
   effectiveEditTargetRef.current = effectiveEditTarget;
   const isEditingMaskActive = effectiveEditTarget === 'mask' && Boolean(activeLayer?.mask);
@@ -859,6 +863,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
     strokeModeRef: brushEngine.strokeModeRef,
     stabilizedPtRef: brushEngine.stabilizedPtRef,
     curveMidPtRef: brushEngine.curveMidPtRef,
+    lineAnchorRef,
     lastRawPtRef: brushEngine.lastRawPtRef,
     carryDistRef: brushEngine.carryDistRef,
     dabCountRef: brushEngine.dabCountRef,

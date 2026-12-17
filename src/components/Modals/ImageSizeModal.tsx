@@ -2,12 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { GripHorizontal, Link2, Link2Off, Maximize2, X } from 'lucide-react';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 
-interface ImageSizeModalProps {
+import { SuperResolutionPanel, type UpscaleProps } from './SuperResolutionPanel';
+
+interface ImageSizeModalProps extends UpscaleProps {
   isOpen: boolean;
   currentWidth: number;
   currentHeight: number;
   currentDpi?: number;
-  onClose: () => void;
   onApply: (targetWidth: number, targetHeight: number, resample: boolean) => Promise<void> | void;
 }
 
@@ -18,7 +19,9 @@ export const ImageSizeModal: React.FC<ImageSizeModalProps> = ({
   currentDpi = 72,
   onClose,
   onApply,
+  ...upscale
 }) => {
+  const [ai, setAi] = useState(false);
   const [unit, setUnit] = useState<'px' | 'percent'>('px');
   const [widthInput, setWidthInput] = useState<string>(String(currentWidth));
   const [heightInput, setHeightInput] = useState<string>(String(currentHeight));
@@ -133,6 +136,16 @@ export const ImageSizeModal: React.FC<ImageSizeModalProps> = ({
         </button>
       </div>
 
+      <div className="flex gap-1 mx-5 mt-4 mb-3 p-1 bg-neutral-950 rounded-lg text-xs">
+        {['Tamaño', 'Superresolución IA'].map((label, i) => (
+          <button key={label} type="button" aria-pressed={ai === Boolean(i)}
+            onClick={() => setAi(!!i)}
+            className="flex-1 rounded-md py-2 text-neutral-400 aria-pressed:bg-neutral-800 aria-pressed:text-white">
+            {label}
+          </button>
+        ))}
+      </div>
+      {ai ? <SuperResolutionPanel {...upscale} onClose={onClose} /> :
       <form onSubmit={e => void handleSubmit(e)} className="p-5 space-y-4 text-xs">
         <div className="flex items-center justify-between bg-neutral-950/50 border border-neutral-800 rounded-lg px-3 py-2">
           <span className="text-neutral-400">Dimensiones de salida</span>
@@ -236,7 +249,7 @@ export const ImageSizeModal: React.FC<ImageSizeModalProps> = ({
             {isApplying ? 'Aplicando...' : 'Aplicar'}
           </button>
         </div>
-      </form>
+      </form>}
     </DraggableFloatingWindow>
   );
 };

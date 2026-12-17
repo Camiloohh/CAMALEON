@@ -204,6 +204,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     'object-selection': false,
     'object-detection': false,
     'lama-inpaint': false,
+    swin2sr: false,
+    subpixel: false,
   });
   const [downloadingModelId, setDownloadingModelId] = useState<AIModelId | null>(null);
   const [modelDownloadProgress, setModelDownloadProgress] = useState<DownloadProgressInfo | null>(null);
@@ -765,7 +767,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 <div className="space-y-2 text-xs">
-                  {(['object-selection', 'object-detection', 'lama-inpaint'] as AIModelId[]).map(mid => {
+                  {(Object.keys(AI_MODEL_REGISTRY) as AIModelId[]).map(mid => {
                     const meta = AI_MODEL_REGISTRY[mid];
                     const ready = aiCacheStatus[mid];
                     const isDownloading = downloadingModelId === mid;

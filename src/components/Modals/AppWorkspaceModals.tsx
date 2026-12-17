@@ -475,6 +475,11 @@ export const AppWorkspaceModals: React.FC<AppWorkspaceModalsProps> = ({
 
       {activeModal.type === 'image-size' && (
         <ImageSizeModal
+          key={doc.id}
+          doc={doc}
+          layers={layers}
+          activeLayerId={activeLayerId}
+          onCreate={projectLifecycle.handleCreateDocument}
           isOpen
           currentWidth={doc.width}
           currentHeight={doc.height}

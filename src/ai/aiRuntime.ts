@@ -342,5 +342,5 @@ export async function downloadAiModelToCache(
     await preloadObjectDetectionModel(onProgress);
     return;
   }
-  await fetchAndCacheOnnxModel('lama-inpaint', onProgress);
+  await fetchAndCacheOnnxModel(modelId, onProgress);
 }

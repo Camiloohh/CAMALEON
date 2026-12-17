@@ -163,3 +163,99 @@ test('mover y escalar una máscara vinculada de ajuste con su imagen', async ({ 
   await edit(page, /^Deshacer/);
   await expect.poll(sample).toEqual(initial);
 });
+
+test('Shift restringe el movimiento a un eje antes y durante el arrastre', async ({ page }) => {
+  const { x, y } = await importQuadrants(page);
+  const box = page.getByTestId('bounding-box');
+  const start = (await box.boundingBox())!;
+  await page.keyboard.down('Shift');
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 85, y + 27, { steps: 5 });
+  await page.mouse.up();
+  await page.keyboard.up('Shift');
+  const left = (await box.boundingBox())!;
+  expect(left.x).toBeLessThan(start.x - 50);
+  expect(left.y).toBe(start.y);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 22, y + 25);
+  await page.keyboard.down('Shift');
+  await page.mouse.move(x + 31, y + 90, { steps: 5 });
+  await page.mouse.up();
+  await page.keyboard.up('Shift');
+  const down = (await box.boundingBox())!;
+  expect(down.x).toBe(left.x);
+  expect(down.y).toBeGreaterThan(left.y + 60);
+});
+
+test('Shift encadena segmentos para el pincel y el borrador', async ({ page }) => {
+  await page.getByRole('button', { name: 'Capa nueva', exact: true }).click();
+  const art = (await page.getByTestId('canvas-artboard').boundingBox())!;
+  const x = art.x + 80, y = art.y + 80;
+  const sample = () => page.getByTestId('webgl-compositor-canvas').evaluate((el: HTMLCanvasElement, pt) => {
+    const bounds = el.getBoundingClientRect();
+    const canvas = document.createElement('canvas');
+    canvas.width = el.width;
+    canvas.height = el.height;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(el, 0, 0);
+    return [[65, 0], [130, 55], [65, 55]].map(([dx, dy]) => {
+      const sx = (pt.x + dx - bounds.x) * el.width / bounds.width;
+      const sy = (pt.y + dy - bounds.y) * el.height / bounds.height;
+      return Array.from(ctx.getImageData(sx, sy, 1, 1).data);
+    });
+  }, { x, y });
+  const chain = async (key: string) => {
+    await page.keyboard.press(key);
+    await page.mouse.click(x, y);
+    await page.keyboard.down('Shift');
+    await page.mouse.click(x + 130, y);
+    await page.mouse.click(x + 130, y + 110);
+    await page.keyboard.up('Shift');
+  };
+  const initial = await sample();
+  await chain('b');
+  await expect.poll(async () => (await sample())[1]).not.toEqual(initial[1]);
+  const painted = await sample();
+  expect(painted[0]).not.toEqual(initial[0]);
+  expect(painted[2]).toEqual(initial[2]);
+  await chain('e');
+  await expect.poll(async () => (await sample())[1]).not.toEqual(painted[1]);
+  const erased = await sample();
+  for (const i of [0, 1]) {
+    const distance = (pixel: number[]) => pixel.reduce((sum, n, c) => sum + Math.abs(n - initial[i][c]), 0);
+    expect(distance(erased[i])).toBeLessThan(distance(painted[i]));
+  }
+  expect(erased[2]).toEqual(initial[2]);
+});
+
+test('superresolución usa la capa elegida y permite cancelar sin abrir un documento', async ({ page }) => {
+  await importQuadrants(page);
+  const png = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 50;
+    c.height = 30;
+    c.getContext('2d')!.fillRect(0, 0, 50, 30);
+    return c.toDataURL().split(',')[1];
+  });
+  await page.locator('input[accept^="image/png"]').setInputFiles({
+    name: 'Pequeña.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64'),
+  });
+  await expect(page.locator('[data-layer-id]').first()).toContainText('Pequeña');
+  await page.getByTestId('menu-imagen-btn').click();
+  await page.getByRole('button', { name: /^Tamaño de imagen/ }).click();
+  const modal = page.getByTestId('image-size-modal');
+  await modal.getByRole('button', { name: 'Superresolución IA' }).click();
+  await expect(modal).toContainText('150 × 90 px');
+  await modal.getByLabel('Modelo', { exact: true }).selectOption('2');
+  await expect(modal).toContainText('100 × 60 px');
+  await modal.getByLabel('Capa de imagen', { exact: true }).selectOption({ label: 'Cuadrantes' });
+  await expect(modal).toContainText('2880 × 1800 px');
+  await page.route('**/swin2SR-lightweight-x2-64/resolve/**', route =>
+    route.fulfill({ body: 'invalid', headers: { 'access-control-allow-origin': '*' } }));
+  await modal.getByRole('button', { name: 'Ampliar ×2' }).click();
+  await expect(modal.getByRole('alert')).toContainText('SHA-256');
+  await modal.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.getByTestId('document-tabs-bar').getByRole('tab')).toHaveCount(1);
+});

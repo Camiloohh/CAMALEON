@@ -275,7 +275,20 @@ export const transformAndSelectToolHandler: CanvasToolHandler = {
     if (topHit) {
       const layer = topHit.layer;
       if (e.shiftKey) {
-        onSelectLayer?.(layer.id, { shiftKey: true, fromCanvas: true });
+        // Preserve Shift+click selection until motion passes the drag threshold.
+        const joint = selectionBox?.targetType === 'joint' &&
+          selectionBox.elements.some(el => el.layerId === layer.id) ? selectionBox : null;
+        const hit = buildElementFromHit(topHit).element;
+        const elements = joint?.elements ?? [hit];
+        commitTransformDrag({
+          targetType: 'joint', id: joint?.id ?? hit.id, layerId: layer.id,
+          shiftClickLayerId: layer.id, handle: 'move', startX: coords.x, startY: coords.y,
+          origX: joint?.x ?? hit.origX, origY: joint?.y ?? hit.origY,
+          origW: joint?.width ?? hit.origW, origH: joint?.height ?? hit.origH,
+          origRotation: joint?.rotation ?? hit.origRotation, elements,
+          linkedMasks: collectLinkedMasksForSelection(elements),
+          linkedFilterMasks: collectLinkedFilterMasksForSelection(elements),
+        });
         return true;
       }
 
@@ -932,8 +945,17 @@ export const transformAndSelectToolHandler: CanvasToolHandler = {
       let isProjectiveUpdate = false;
 
       if (activeTransformDrag.handle === 'move') {
-        const candidateX = activeTransformDrag.origX + dx;
-        const candidateY = activeTransformDrag.origY + dy;
+        if (activeTransformDrag.shiftClickLayerId && Math.hypot(dx, dy) * zoomRef.current < 3) return true;
+        if (activeTransformDrag.shiftClickLayerId && !selectedLayerIds?.includes(activeTransformDrag.shiftClickLayerId)) {
+          params.onSelectLayer?.(activeTransformDrag.shiftClickLayerId, { fromCanvas: true });
+        }
+        activeTransformDrag.shiftClickLayerId = undefined;
+        const lockX = e.shiftKey && Math.abs(dy) > Math.abs(dx);
+        const lockY = e.shiftKey && !lockX;
+        if (lockX) effectiveDx = 0;
+        if (lockY) effectiveDy = 0;
+        const candidateX = activeTransformDrag.origX + effectiveDx;
+        const candidateY = activeTransformDrag.origY + effectiveDy;
 
         if (!bypassSnap && effSnapConfig) {
           const excludedIds = [
@@ -961,10 +983,10 @@ export const transformAndSelectToolHandler: CanvasToolHandler = {
             effSnapConfig,
             document.guides || []
           );
-          effectiveDx = snapResult.x - activeTransformDrag.origX;
-          effectiveDy = snapResult.y - activeTransformDrag.origY;
-          nextGuides = snapResult.guides;
-          nextBadges = snapResult.spacingBadges;
+          if (!lockX) effectiveDx = snapResult.x - activeTransformDrag.origX;
+          if (!lockY) effectiveDy = snapResult.y - activeTransformDrag.origY;
+          nextGuides = snapResult.guides.filter(g => g.orientation === 'vertical' ? !lockX : !lockY);
+          nextBadges = snapResult.spacingBadges.filter(b => b.orientation === 'horizontal' ? !lockX : !lockY);
         }
         newX = activeTransformDrag.origX + effectiveDx;
         newY = activeTransformDrag.origY + effectiveDy;
@@ -1543,6 +1565,9 @@ export const transformAndSelectToolHandler: CanvasToolHandler = {
       const pending = pendingDragCommitRef.current;
       pendingDragCommitRef.current = null;
       transformOverridesRef.current.clear();
+      if (activeTransformDrag.shiftClickLayerId) {
+        params.onSelectLayer?.(activeTransformDrag.shiftClickLayerId, { shiftKey: true, fromCanvas: true });
+      }
       const isMove = activeTransformDrag.handle === 'move';
       const isMaskOnly =
         activeTransformDrag.elements?.length === 1 && activeTransformDrag.elements[0].type === 'mask';

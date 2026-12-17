@@ -14,6 +14,22 @@ Editor gráfico profesional en el navegador construido con **React**, **TypeScri
 - **Espacio de trabajo multipestaña y recuperación local**: pestañas de documentos simultáneos (`DocumentTabsBar`), recuperación automática por pestaña en IndexedDB y proyectos recientes.
 - **Formato `.cami`, PSD, PDF e instalación PWA**: serialización ZIP con validación estricta de integridad, importación/exportación **Adobe Photoshop (`.psd`)**, exportación **PDF** híbrida/vectorial con sangrado, marcas de corte y modo **CMYK**, exportación PNG/JPEG/SVG/WebP, y soporte **PWA offline** con cabeceras COOP/COEP para multihilo WASM.
 
+## Movimiento y trazos rectos
+
+- Con **Mover**, mantén **Shift** antes o durante el arrastre para limitar el desplazamiento al eje horizontal o vertical desde el punto inicial. Suelta Shift para volver al movimiento libre.
+- Con **Pincel** o **Borrador**, haz clic en el primer punto y después **Shift + clic** en cada vértice. Cambiar de herramienta o capa reinicia la cadena.
+
+## Superresolución local
+
+En **Imagen → Tamaño de imagen → Superresolución IA**, elige una capa rasterizada o un objeto inteligente de imagen. El resultado se abre en una pestaña nueva sin guardar. Se usan los píxeles originales a resolución nativa, sin máscaras ni efectos. La salida admite hasta 10 000 px por lado.
+
+| Modelo | Descarga | Procesamiento |
+| --- | ---: | --- |
+| [Sub-Pixel CNN ×3](https://huggingface.co/onnxmodelzoo/super-resolution-10) | 0,24 MB | Reconstruye la luminancia e interpola el color. |
+| [Swin2SR Lightweight ×2](https://huggingface.co/caidas/swin2SR-lightweight-x2-64) · [ONNX](https://huggingface.co/Xenova/swin2SR-lightweight-x2-64) | 8,08 MB | Reconstruye los tres canales RGB. Puede tardar varios minutos en CPU. |
+
+Ambos modelos tienen licencia Apache 2.0. El navegador descarga el modelo elegido y el motor de inferencia, verifica el SHA-256 del modelo y guarda los pesos en caché cuando está disponible. La imagen permanece en el dispositivo. El procesamiento usa bloques con márgenes compartidos y conserva la transparencia mediante interpolación del canal alfa.
+
 ## Estructura del proyecto
 
 ```text

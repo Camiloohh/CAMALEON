@@ -130,6 +130,7 @@ export interface UseCanvasPointerHandlersParams {
   strokeModeRef: React.MutableRefObject<'brush' | 'eraser'>;
   stabilizedPtRef: React.MutableRefObject<Point | null>;
   curveMidPtRef: React.MutableRefObject<Point | null>;
+  lineAnchorRef: React.MutableRefObject<Point | null>;
   lastRawPtRef: React.MutableRefObject<Point | null>;
   carryDistRef: React.MutableRefObject<number>;
   dabCountRef: React.MutableRefObject<number>;

@@ -5,7 +5,7 @@
  * persists into Browser Cache Storage, and prompts only once before downloading.
  */
 
-export type AIModelId = 'object-selection' | 'object-detection' | 'lama-inpaint';
+export type AIModelId = 'object-selection' | 'object-detection' | 'lama-inpaint' | 'swin2sr' | 'subpixel';
 
 export interface AIModelDescriptor {
   id: AIModelId;
@@ -121,6 +121,44 @@ export const AI_MODEL_REGISTRY: Record<AIModelId, AIModelDescriptor> = {
         '82b5c1de8aaaffd763c67d67b09b742a1c53628acfee3077af3fa59233e86b6b',
     },
     cacheSubstring: 'Xenova/yolos-tiny',
+  },
+  subpixel: {
+    id: 'subpixel',
+    title: 'Sub-Pixel CNN ×3',
+    featureLabel: 'Superresolución rápida',
+    description: 'Amplía la luminancia de la imagen y conserva el color.',
+    estimatedMB: 0.24,
+    cacheBucket: CAMALEON_AI_CACHE_BUCKET,
+    repoId: 'onnxmodelzoo/super-resolution-10',
+    revision: '395472c4b6b92f788357237983d83fd913cfe7e3',
+    modelPath: 'super-resolution-10.onnx',
+    modelUrl: buildPinnedModelFileUrl(
+      'onnxmodelzoo/super-resolution-10', '395472c4b6b92f788357237983d83fd913cfe7e3', 'super-resolution-10.onnx'
+    ),
+    sha256: '85f36ff88cc504a24af5e0602148bc56a8aa09a58eca8c0da2756f3e8186035e',
+    fileChecksums: {
+      'super-resolution-10.onnx': '85f36ff88cc504a24af5e0602148bc56a8aa09a58eca8c0da2756f3e8186035e',
+    },
+    cacheSubstring: 'super-resolution-10.onnx',
+  },
+  swin2sr: {
+    id: 'swin2sr',
+    title: 'Swin2SR Lightweight ×2',
+    featureLabel: 'Superresolución',
+    description: 'Duplica el ancho y el alto de una capa de imagen.',
+    estimatedMB: 8.08,
+    cacheBucket: CAMALEON_AI_CACHE_BUCKET,
+    repoId: 'Xenova/swin2SR-lightweight-x2-64',
+    revision: '92a21aca5713f20faf9a87590cdfbdce2e34112c',
+    modelPath: 'onnx/model.onnx',
+    modelUrl: buildPinnedModelFileUrl(
+      'Xenova/swin2SR-lightweight-x2-64', '92a21aca5713f20faf9a87590cdfbdce2e34112c', 'onnx/model.onnx'
+    ),
+    sha256: 'c2abbfe0cc8e685b5e11964970f8ebe3d24072e904fd5545a30ac31ec1e110db',
+    fileChecksums: {
+      'onnx/model.onnx': 'c2abbfe0cc8e685b5e11964970f8ebe3d24072e904fd5545a30ac31ec1e110db',
+    },
+    cacheSubstring: 'swin2SR-lightweight-x2-64',
   },
   'lama-inpaint': {
     id: 'lama-inpaint',
@@ -348,15 +386,19 @@ export async function getAllModelsCacheStatus(
   storage: StorageLike | null = getDefaultStorage(),
   cacheStorage: CacheStorageLike | null = getDefaultCacheStorage()
 ): Promise<Record<AIModelId, boolean>> {
-  const [sel, det, lama] = await Promise.all([
+  const [sel, det, lama, swin2sr, subpixel] = await Promise.all([
     isModelDownloaded('object-selection', storage, cacheStorage),
     isModelDownloaded('object-detection', storage, cacheStorage),
     isModelDownloaded('lama-inpaint', storage, cacheStorage),
+    isModelDownloaded('swin2sr', storage, cacheStorage),
+    isModelDownloaded('subpixel', storage, cacheStorage),
   ]);
   return {
     'object-selection': sel,
     'object-detection': det,
     'lama-inpaint': lama,
+    swin2sr,
+    subpixel,
   };
 }
 

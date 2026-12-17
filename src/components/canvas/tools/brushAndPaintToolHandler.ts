@@ -116,6 +116,20 @@ export const brushAndPaintToolHandler: CanvasToolHandler = {
     } = state;
     const { coords, pointerPressure } = ev;
 
+    // Reproject the last document point after any surface expansion. Reuse the
+    // normal stroke pipeline for spacing, pressure, clipping, symmetry and undo.
+    const connectAnchor = (session: TiledBrushSession, rect: LayerSpatialRect, end: Point) => {
+      const start = params.lineAnchorRef.current;
+      params.lineAnchorRef.current = end;
+      if (!e.shiftKey || !start || (start.x === end.x && start.y === end.y)) return;
+      carryDistRef.current = 0;
+      dabCountRef.current = 0;
+      const local = mapDocToSurfaceCoords(start, rect.x, rect.y, rect.width, rect.height,
+        session.surface.width, session.surface.height, rect.rotation || 0);
+      stabilizedPtRef.current = curveMidPtRef.current = { ...local, pressure: start.pressure };
+      params.processStrokePoints([end], true);
+    };
+
     if (isTempEyedropperActive(params, e.altKey)) {
       tryCapturePointer(e);
       isEyedropperSamplingRef.current = true;
@@ -279,6 +293,7 @@ export const brushAndPaintToolHandler: CanvasToolHandler = {
       const docPtWithPressure: Point = { ...coords, pressure: pointerPressure };
       isDrawingRef.current = true;
       setIsDrawing(true);
+      connectAnchor(session, effMaskRect, docPtWithPressure);
       stabilizedPtRef.current = maskCoordsWithPressure;
       curveMidPtRef.current = maskCoordsWithPressure;
       lastRawPtRef.current = maskCoordsWithPressure;
@@ -424,6 +439,7 @@ export const brushAndPaintToolHandler: CanvasToolHandler = {
       const docPtWithPressure: Point = { ...coords, pressure: pointerPressure };
       isDrawingRef.current = true;
       setIsDrawing(true);
+      connectAnchor(session, effLayerRect, docPtWithPressure);
       stabilizedPtRef.current = layerCoordsWithPressure;
       curveMidPtRef.current = layerCoordsWithPressure;
       lastRawPtRef.current = layerCoordsWithPressure;
@@ -602,6 +618,9 @@ export const brushAndPaintToolHandler: CanvasToolHandler = {
       );
       for (const s of samples) {
         const pt = getDocCoordsFromClient(s.clientX, s.clientY);
+        if (brushSessionRef.current && (params.activeTool === 'brush' || params.activeTool === 'eraser')) {
+          params.lineAnchorRef.current = { ...pt, pressure: resolveEffectivePointerPressure(s.pointerType, s.pressure) };
+        }
         pendingStrokeDocPtsRef.current.push({
           x: pt.x,
           y: pt.y,

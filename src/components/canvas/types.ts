@@ -99,6 +99,7 @@ export interface TransformDragState {
   elements?: TransformedElement[];
   linkedMasks?: Array<{ layerId: string; origMask: LayerMask }>;
   linkedFilterMasks?: Array<{ layerId: string; origMask: LayerMask }>;
+  shiftClickLayerId?: string;
   duplicateOnMove?: boolean;
   hasDuplicated?: boolean;
 }

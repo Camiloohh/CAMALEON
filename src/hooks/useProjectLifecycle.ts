@@ -115,7 +115,11 @@ export function useProjectLifecycle(params: UseProjectLifecycleParams) {
 
   const handleCreateDocument = (
     settings: DocumentSettings,
-    initialImage?: NewDocumentImagePayload | null
+    initialImage?: NewDocumentImagePayload | {
+      fileName: string;
+      generated: true;
+      decoded: Pick<NewDocumentImagePayload['decoded'], 'rgba' | 'width' | 'height'>;
+    } | null
   ) => {
     const chosenBg = initialImage ? 'transparent' : settings.backgroundColor;
     const resolvedWorkingProfile = settings.workingProfile || settings.colorSpace || 'srgb';
@@ -150,14 +154,15 @@ export function useProjectLifecycle(params: UseProjectLifecycleParams) {
         [0, 0, 0, 0]
       );
       surf.loadFromFullRgba(initialImage.decoded.rgba);
-      surfaceStore.registerDecodedSource(sid, initialImage.dataUrl, canvasWorkingSpace);
+      const source = 'generated' in initialImage ? undefined : initialImage;
+      if (source) surfaceStore.registerDecodedSource(sid, source.dataUrl, canvasWorkingSpace);
       const thumb = surfaceStore.renderThumbnailDataUrl(sid);
       const contentBounds = surf.computeContentBounds();
 
       const imageLayer = buildImportedImageSmartObjectLayer({
         id: `layer_img_${uniqueSuffix}`,
         fileName: initialImage.fileName,
-        dataUrl: initialImage.dataUrl,
+        dataUrl: source?.dataUrl ?? '',
         surfaceId: sid,
         thumbnailUrl: thumb,
         nativeWidth: initialImage.decoded.width,
@@ -165,8 +170,8 @@ export function useProjectLifecycle(params: UseProjectLifecycleParams) {
         docWidth: docWithTransparentBase.width,
         docHeight: docWithTransparentBase.height,
         contentBounds,
-        detectedColorProfile: initialImage.decoded.layerColorInfo.profileName,
-        colorProfileInfo: initialImage.decoded.layerColorInfo,
+        detectedColorProfile: source?.decoded.layerColorInfo.profileName,
+        colorProfileInfo: source?.decoded.layerColorInfo,
         placementOverride: {
           x: 0,
           y: 0,
@@ -218,6 +223,7 @@ export function useProjectLifecycle(params: UseProjectLifecycleParams) {
       `Proyecto "${settings.name}"`,
       historyStateRef.current.maxMemoryBytes
     );
+    if (initialImage && 'generated' in initialImage) newHistory.hasUnsavedChanges = true;
     const nextMirror: MirrorConfig = {
       enabled: false,
       orientation: 'vertical',
