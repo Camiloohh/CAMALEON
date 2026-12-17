@@ -307,3 +307,25 @@ test('0% hardness single-pass cross & parallel lines have zero X-artifact or rep
   const centerR = outData[(90 * w + 90) * 4];
   assert.ok(Math.abs(centerR - 128) <= 2, `Expected ~128 gray at 50% opacity on cross center, got ${centerR}`);
 });
+
+test('large circular capsule core preserves fractional edges, offsets and repeated passes', () => {
+  const w = 256, h = 137;
+  for (const hardness of [95, 100]) {
+    const actual = new Float32Array(w * h);
+    const expected = new Float32Array(w * h);
+    // For a horizontal segment, projection at each pixel lands on one
+    // endpoint or exactly at the pixel's x coordinate.
+    const a = { x: 281.375, y: 63.25 }, b = { x: 475.625, y: 63.25 };
+    const offset = -256;
+    for (const x of [a.x + offset, b.x + offset]) {
+      stampAnalyticRoundDabIntoFloatBuffer(expected, w, h, x, a.y, 120, hardness, 0, 1, 100, 0.08, 'max');
+    }
+    const center = new Float32Array(h);
+    stampAnalyticRoundDabIntoFloatBuffer(center, 1, h, 0.5, a.y, 120, hardness, 0, 1, 100, 0.08, 'max');
+    for (let y = 0; y < h; y++) {
+      expected.fill(center[y], y * w + Math.ceil(a.x + offset - 0.5), y * w + Math.floor(b.x + offset - 0.5) + 1);
+    }
+    stampCapsulePolylineIntoFloatBuffer(actual, w, h, [a, b, b, a], 120, hardness, 0, 1, offset, 0);
+    assert.deepEqual(actual, expected);
+  }
+});

@@ -684,6 +684,8 @@ export function stampCapsulePolylineIntoFloatBuffer(
       const lenSq = vx * vx + vy * vy;
       const invLenSq = lenSq > 1e-8 ? 1 / lenSq : 0;
       const absVy = Math.abs(vy);
+      const midX = ax + vx * 0.5;
+      const midY = ay + vy * 0.5;
 
       let segMinX = canvasW;
       let segMaxX = -1;
@@ -724,7 +726,30 @@ export function stampCapsulePolylineIntoFloatBuffer(
         const cyMinusAy = cy - ay;
         const cyProjBase = cyMinusAy * vy;
 
+        // The disk at the segment midpoint is inside the capsule. Its opaque
+        // core needs no per-pixel projection. Leave a half-pixel margin for AA.
+        let fillStart = -1;
+        let fillEnd = -1;
+        if (coreDist >= 8) {
+          const dy = cy - midY;
+          const spanSq = coreDistSq - dy * dy;
+          if (spanSq > 0) {
+            const span = Math.sqrt(spanSq);
+            const start = Math.max(rowMinX, Math.ceil(midX - span));
+            const end = Math.min(rowMaxX + 1, Math.floor(midX + span));
+            if (start < end) {
+              fillStart = start;
+              fillEnd = end;
+              strokeAlpha.fill(1, rowOff + start, rowOff + end);
+            }
+          }
+        }
         for (let px = rowMinX; px <= rowMaxX; px++) {
+          if (px === fillStart) {
+            px = fillEnd - 1;
+            continue;
+          }
+          if (strokeAlpha[rowOff + px] === 1) continue;
           const cx = px + 0.5;
           let t = lenSq > 1e-8 ? ((cx - ax) * vx + cyProjBase) * invLenSq : 0;
           if (t < 0) t = 0;
@@ -1016,6 +1041,13 @@ export function compositeDirtyRect(
       if (rawSa <= 0) continue;
 
       const rgbaIdx = idx * 4;
+      if (op01 === 1 && rawSa === (isFloat ? 1 : 255)) {
+        outData[rgbaIdx] = mode === 'eraser' ? 0 : srcR;
+        outData[rgbaIdx + 1] = mode === 'eraser' ? 0 : srcG;
+        outData[rgbaIdx + 2] = mode === 'eraser' ? 0 : srcB;
+        outData[rgbaIdx + 3] = mode === 'eraser' ? 0 : 255;
+        continue;
+      }
       const dstR = baseData[rgbaIdx];
       const dstG = baseData[rgbaIdx + 1];
       const dstB = baseData[rgbaIdx + 2];

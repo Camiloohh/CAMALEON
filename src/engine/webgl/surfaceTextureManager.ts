@@ -1,7 +1,7 @@
 import { DocumentSettings, Layer } from '../../types/editor';
 import { get2DContextWithColorSpace, WorkingColorSpace } from '../../utils/imageColorManagement';
 import { renderVectorObjectToContext } from '../../utils/vector';
-import { TILE_SIZE, TiledSurface } from '../TiledSurface';
+import { type ContentRect, TILE_SIZE, TiledSurface } from '../TiledSurface';
 import {
   DocRect,
   fastSerializeRef,
@@ -285,33 +285,12 @@ export class WebGL2SurfaceTextureManager {
       }
     }
 
-    const uploadKeys = new Set<number>();
-    if (surface.gpuNeedsFullReset) {
-      for (const key of surface.tiles.keys()) {
-        uploadKeys.add(key);
-      }
-    } else {
-      for (const dirtyKey of dirtyKeys) {
-        const { tx, ty } = surface.decodeTileKey(dirtyKey);
-        for (let dy = -1; dy <= 1; dy++) {
-          const nty = ty + dy;
-          if (nty < 0 || nty >= surface.rows) continue;
-          for (let dx = -1; dx <= 1; dx++) {
-            const ntx = tx + dx;
-            if (ntx < 0 || ntx >= surface.cols) continue;
-            const nKey = surface.getTileKey(ntx, nty);
-            if (surface.tiles.has(nKey)) {
-              uploadKeys.add(nKey);
-            }
-          }
-        }
-      }
-    }
+    const uploads = planTileUploads(surface, cache, dirtyKeys);
 
     let pixelStoreConfigured = false;
     let boundChunkIdx = -1;
 
-    for (const key of uploadKeys) {
+    for (const [key, region] of uploads) {
       if (!surface.tiles.has(key)) continue;
       const tc = surface.getTileCoordsByKey(key);
       if (tc.width > TILE_SIZE || tc.height > TILE_SIZE) continue;
@@ -352,12 +331,12 @@ export class WebGL2SurfaceTextureManager {
         boundChunkIdx = slot.chunkIdx;
       }
 
-      const padded = buildPaddedTileUploadBuffer(surface, key, this.tilePremulScratch, ch === 4);
+      const padded = buildPaddedTileUploadBuffer(surface, key, this.tilePremulScratch, ch === 4, region);
       gl.texSubImage3D(
         gl.TEXTURE_2D_ARRAY,
         0,
-        0,
-        0,
+        region?.x ?? 0,
+        region?.y ?? 0,
         slot.sliceIdx,
         padded.uploadW,
         padded.uploadH,
@@ -377,7 +356,7 @@ export class WebGL2SurfaceTextureManager {
     }
 
     surface.gpuNeedsFullReset = false;
-    surface.dirtyGpuTiles.clear();
+    surface.clearGpuChanges();
     return cache;
   }
 
@@ -708,4 +687,51 @@ export class WebGL2SurfaceTextureManager {
     this.surfaceTileTextures.clear();
     this.vectorTexCache.clear();
   }
+}
+
+// Undefined means the whole padded slot. Merge overlapping changes into one WebGL call per tile.
+function planTileUploads(surface: TiledSurface, cache: SurfaceGpuArrayCache, dirty: Set<number>) {
+  const uploads = new Map<number, ContentRect | undefined>();
+  if (surface.gpuNeedsFullReset || !cache.tileSlots.size) {
+    for (const key of surface.tiles.keys()) uploads.set(key, undefined);
+    return uploads;
+  }
+
+  for (const key of dirty) {
+    const tile = surface.getTileCoordsByKey(key);
+    const slot = cache.tileSlots.get(key);
+    const patch = slot && slot.w === tile.width && slot.h === tile.height
+      ? surface.gpuPatchSince(key, slot.version) : undefined;
+    // At document edges the outer apron repeats the first/last pixel.
+    const left = patch ? tile.x + patch.x : tile.x;
+    const top = patch ? tile.y + patch.y : tile.y;
+    const right = left + (patch?.width ?? tile.width);
+    const bottom = top + (patch?.height ?? tile.height);
+
+    for (let ty = Math.max(0, tile.ty - 1); ty <= Math.min(surface.rows - 1, tile.ty + 1); ty++) {
+      for (let tx = Math.max(0, tile.tx - 1); tx <= Math.min(surface.cols - 1, tile.tx + 1); tx++) {
+        const target = surface.getTileKey(tx, ty);
+        if (!surface.tiles.has(target)) continue;
+        const prev = uploads.get(target);
+        if (!prev && uploads.has(target)) continue;
+        if (target === key && !patch) {
+          uploads.set(target, undefined);
+          continue;
+        }
+        // Only adjacent edge and corner texels depend on this tile.
+        const t = surface.getTileCoords(tx, ty);
+        const x0 = Math.max(0, (left === 0 ? -1 : left) - t.x + 1);
+        const y0 = Math.max(0, (top === 0 ? -1 : top) - t.y + 1);
+        const x1 = Math.min(t.width + 2, (right === surface.width ? right + 1 : right) - t.x + 1);
+        const y1 = Math.min(t.height + 2, (bottom === surface.height ? bottom + 1 : bottom) - t.y + 1);
+        if (x0 >= x1 || y0 >= y1) continue;
+        const x = prev ? Math.min(prev.x, x0) : x0;
+        const y = prev ? Math.min(prev.y, y0) : y0;
+        const width = (prev ? Math.max(prev.x + prev.width, x1) : x1) - x;
+        const height = (prev ? Math.max(prev.y + prev.height, y1) : y1) - y;
+        uploads.set(target, { x, y, width, height });
+      }
+    }
+  }
+  return uploads;
 }

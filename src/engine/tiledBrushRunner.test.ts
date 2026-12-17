@@ -197,3 +197,19 @@ test('TiledBrushSession brush & eraser inside antialiased selection preserve pur
 });
 
 
+
+test('a long diagonal on a 4096² layer only allocates tiles along the stroke', () => {
+  const surface = new TiledSurface('diagonal', 4096, 4096);
+  const session = new TiledBrushSession(surface, 'brush', [80, 90, 100], 0, 100);
+  const points = Array.from({ length: 257 }, (_, i) => ({ x: i * 16, y: i * 16 }));
+  session.stampCapsulePolyline(points, 24, 100, 0, 1);
+  assert.ok(surface.tiles.size <= 46);
+  assert.equal(surface.tiles.size, session.getTouchedTileCount());
+  assert.equal(surface.readRect(2048, 2048, 1, 1)[3], 255);
+  assert.equal(surface.readRect(12, 4000, 1, 1)[3], 0);
+  const { delta } = session.commit();
+  surface.applyDeltaBackward(delta);
+  assert.equal(surface.tiles.size, 0);
+  surface.applyDeltaForward(delta);
+  assert.equal(surface.readRect(4095, 4095, 1, 1)[3], 255);
+});

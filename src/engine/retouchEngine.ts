@@ -634,7 +634,7 @@ export class TiledRetouchSession {
         }
       }
 
-      this.surface.markTileDirty(hit.key);
+      this.surface.markTileDirty(hit.key, localDirty);
       this.touchedKeys.add(hit.key);
       this.expandDirty({
         x: tc.x + localDirty.x,

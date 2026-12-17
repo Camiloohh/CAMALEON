@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { TILE_SIZE, TiledSurface } from '../TiledSurface';
+import { type ContentRect, TILE_SIZE, TiledSurface } from '../TiledSurface';
 
 export const TILE_APRON_PX = 1;
 export const TILE_SLICE_DIM = TILE_SIZE + TILE_APRON_PX * 2; // 258
@@ -18,13 +18,17 @@ export function buildPaddedTileUploadBuffer(
   surface: TiledSurface,
   key: number,
   scratch: Uint8Array,
-  premultiply = true
+  premultiply = true,
+  // In padded coordinates, (1, 1) is the top-left interior pixel.
+  region?: ContentRect
 ): { view: Uint8Array; uploadW: number; uploadH: number; tileW: number; tileH: number } {
   const tc = surface.getTileCoordsByKey(key);
   const w = tc.width;
   const h = tc.height;
-  const uploadW = w + TILE_APRON_PX * 2;
-  const uploadH = h + TILE_APRON_PX * 2;
+  const x0 = region?.x ?? 0;
+  const y0 = region?.y ?? 0;
+  const uploadW = region?.width ?? w + TILE_APRON_PX * 2;
+  const uploadH = region?.height ?? h + TILE_APRON_PX * 2;
   const ch = surface.channels;
   const neededBytes = uploadW * uploadH * ch;
 
@@ -114,68 +118,38 @@ export function buildPaddedTileUploadBuffer(
     }
   };
 
-  if (ch === 1) {
-    // Interior rows (1..h)
-    for (let ly = 0; ly < h; ly++) {
-      const rowDst = (ly + 1) * uploadW;
-      if (centerTile) {
-        scratch.set(centerTile.subarray(ly * w, ly * w + w), rowDst + 1);
-      } else {
-        scratch.fill(dfR, rowDst + 1, rowDst + 1 + w);
+  const x1 = x0 + uploadW;
+  const interiorStart = Math.max(1, x0);
+  const interiorEnd = Math.min(w + 1, x1);
+  for (let row = 0; row < uploadH; row++) {
+    const y = row + y0;
+    const dst = row * uploadW * ch;
+    if (y === 0 || y === h + 1) {
+      for (let x = x0; x < x1; x++) {
+        sampleClampedPixel(tc.x + x - 1, tc.y + y - 1, dst + (x - x0) * ch);
       }
-      // Left and right apron for interior rows
-      sampleClampedPixel(tc.x - 1, tc.y + ly, rowDst);
-      sampleClampedPixel(tc.x + w, tc.y + ly, rowDst + w + 1);
+      continue;
     }
-
-    // Top apron row (dy = 0) & bottom apron row (dy = h + 1)
-    const topSrcY = tc.y - 1;
-    const botSrcY = tc.y + h;
-    const botDstRow = (h + 1) * uploadW;
-    for (let dx = 0; dx < uploadW; dx++) {
-      const sx = tc.x + dx - 1;
-      sampleClampedPixel(sx, topSrcY, dx);
-      sampleClampedPixel(sx, botSrcY, botDstRow + dx);
-    }
-  } else {
-    // Interior rows (1..h)
-    for (let ly = 0; ly < h; ly++) {
-      const rowDst = (ly + 1) * uploadW * 4;
-      if (centerTile) {
-        let srcOff = ly * w * 4;
-        let dstOff = rowDst + 4;
-        for (let lx = 0; lx < w; lx++, srcOff += 4, dstOff += 4) {
-          writeRgba(
-            dstOff,
-            centerTile[srcOff],
-            centerTile[srcOff + 1],
-            centerTile[srcOff + 2],
-            centerTile[srcOff + 3]
-          );
-        }
-      } else {
-        let dstOff = rowDst + 4;
-        for (let lx = 0; lx < w; lx++, dstOff += 4) {
-          scratch[dstOff] = dfPremulR;
-          scratch[dstOff + 1] = dfPremulG;
-          scratch[dstOff + 2] = dfPremulB;
-          scratch[dstOff + 3] = dfA;
-        }
+    if (x0 === 0) sampleClampedPixel(tc.x - 1, tc.y + y - 1, dst);
+    if (x1 === w + 2) sampleClampedPixel(tc.x + w, tc.y + y - 1, dst + (uploadW - 1) * ch);
+    const count = interiorEnd - interiorStart;
+    if (count <= 0) continue;
+    let srcOff = ((y - 1) * w + interiorStart - 1) * ch;
+    let dstOff = dst + (interiorStart - x0) * ch;
+    if (ch === 1) {
+      if (centerTile) scratch.set(centerTile.subarray(srcOff, srcOff + count), dstOff);
+      else scratch.fill(dfR, dstOff, dstOff + count);
+    } else if (centerTile) {
+      for (let i = 0; i < count; i++, srcOff += 4, dstOff += 4) {
+        writeRgba(dstOff, centerTile[srcOff], centerTile[srcOff + 1], centerTile[srcOff + 2], centerTile[srcOff + 3]);
       }
-      // Left and right apron for interior rows
-      sampleClampedPixel(tc.x - 1, tc.y + ly, rowDst);
-      sampleClampedPixel(tc.x + w, tc.y + ly, rowDst + (w + 1) * 4);
-    }
-
-    // Top apron row (dy = 0) & bottom apron row (dy = h + 1)
-    const topSrcY = tc.y - 1;
-    const botSrcY = tc.y + h;
-    const botDstRow = (h + 1) * uploadW * 4;
-    for (let dx = 0; dx < uploadW; dx++) {
-      const sx = tc.x + dx - 1;
-      const colOff = dx * 4;
-      sampleClampedPixel(sx, topSrcY, colOff);
-      sampleClampedPixel(sx, botSrcY, botDstRow + colOff);
+    } else {
+      for (let i = 0; i < count; i++, dstOff += 4) {
+        scratch[dstOff] = dfPremulR;
+        scratch[dstOff + 1] = dfPremulG;
+        scratch[dstOff + 2] = dfPremulB;
+        scratch[dstOff + 3] = dfA;
+      }
     }
   }
 

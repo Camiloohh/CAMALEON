@@ -328,7 +328,7 @@ export class TiledBrushSession {
       }
     }
 
-    this.surface.markTileDirty(key);
+    this.surface.markTileDirty(key, localDirty);
     this.touchedKeys.add(key);
 
     this.expandDocDirtyRect({
@@ -452,6 +452,19 @@ export class TiledBrushSession {
     const modified: number[] = [];
 
     for (const hit of hits) {
+      // Long diagonal strokes can span a whole document. Reject empty parts of
+      // the bounding box before allocating the tile, history copy and alpha.
+      if (hits.length > 4 && polyline.length > 1) {
+        let intersects = false;
+        for (let i = 1; i < polyline.length; i++) {
+          const a = polyline[i - 1], b = polyline[i];
+          if (Math.max(a.x, b.x) + pad < hit.x || Math.min(a.x, b.x) - pad >= hit.x + hit.width ||
+              Math.max(a.y, b.y) + pad < hit.y || Math.min(a.y, b.y) - pad >= hit.y + hit.height) continue;
+          intersects = true;
+          break;
+        }
+        if (!intersects) continue;
+      }
       const { alpha, tw, th } = this.ensureTileWorkingBuffers(hit.key);
       const localDirty = stampCapsulePolylineIntoFloatBuffer(
         alpha,

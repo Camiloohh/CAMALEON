@@ -106,6 +106,7 @@ export class TiledSurface {
   public readonly tiles: Map<number, Uint8ClampedArray> = new Map();
   public readonly tileVersions: Map<number, number> = new Map();
   public readonly dirtyGpuTiles: Set<number> = new Set();
+  private readonly gpuPatches = new Map<number, { from: number; to: number; rect: ContentRect }>();
   public gpuNeedsFullReset = true;
   public version = 1;
   /** Increments on full clears or full bulk reloads so incremental persistence detects surface resets */
@@ -213,8 +214,36 @@ export class TiledSurface {
     this.boundsStateByThreshold.clear();
   }
 
-  public markTileDirty(key: number): void {
-    this.tileVersions.set(key, (this.tileVersions.get(key) || 0) + 1);
+  public clearGpuChanges(): void {
+    this.dirtyGpuTiles.clear();
+    this.gpuPatches.clear();
+  }
+
+  // Only patch a slot if every edit since its cached version has known bounds.
+  public gpuPatchSince(key: number, version: number): ContentRect | undefined {
+    const patch = this.gpuPatches.get(key);
+    return patch && patch.from === version && patch.to === this.tileVersions.get(key)
+      ? patch.rect : undefined;
+  }
+
+  public markTileDirty(key: number, localRect?: ContentRect): void {
+    const version = this.tileVersions.get(key) || 0;
+    const pending = this.gpuPatches.get(key);
+    if (!localRect || this.gpuNeedsFullReset) {
+      this.gpuPatches.delete(key);
+    } else if (!this.dirtyGpuTiles.has(key)) {
+      this.gpuPatches.set(key, { from: version, to: version + 1, rect: { ...localRect } });
+    } else if (pending && pending.to === version) {
+      const r = pending.rect;
+      const right = Math.max(r.x + r.width, localRect.x + localRect.width);
+      const bottom = Math.max(r.y + r.height, localRect.y + localRect.height);
+      r.x = Math.min(r.x, localRect.x);
+      r.y = Math.min(r.y, localRect.y);
+      r.width = right - r.x;
+      r.height = bottom - r.y;
+      pending.to++;
+    }
+    this.tileVersions.set(key, version + 1);
     this.dirtyGpuTiles.add(key);
     this.version += 1;
     this.invalidateTileBounds(key);
@@ -487,7 +516,7 @@ export class TiledSurface {
    */
   public loadFromFullRgba(rgba: Uint8ClampedArray): void {
     this.tiles.clear();
-    this.dirtyGpuTiles.clear();
+    this.clearGpuChanges();
     this.invalidateAllBounds();
     this.gpuNeedsFullReset = true;
     this.resetEpoch += 1;
@@ -669,7 +698,7 @@ export class TiledSurface {
     }
     this.tiles.clear();
     this.defaultFill = [...fill] as RgbaTuple;
-    this.dirtyGpuTiles.clear();
+    this.clearGpuChanges();
     this.invalidateAllBounds();
     this.gpuNeedsFullReset = true;
     this.resetEpoch += 1;
@@ -751,7 +780,7 @@ export class TiledSurface {
     if (delta.resetOnForward) {
       this.tiles.clear();
       this.tileVersions.clear();
-      this.dirtyGpuTiles.clear();
+      this.clearGpuChanges();
       this.invalidateAllBounds();
       this.gpuNeedsFullReset = true;
       this.resetEpoch += 1;
@@ -792,7 +821,7 @@ export class TiledSurface {
     if (delta.resetOnForward) {
       this.tiles.clear();
       this.tileVersions.clear();
-      this.dirtyGpuTiles.clear();
+      this.clearGpuChanges();
       this.invalidateAllBounds();
       if (delta.clearedTilesBefore) {
         for (const [key, buf] of delta.clearedTilesBefore) {
