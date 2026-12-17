@@ -131,7 +131,6 @@ export class WebGL2Compositor {
 
   private pingA: FboTarget | null = null;
   private pingB: FboTarget | null = null;
-  private layerTempFbo: FboTarget | null = null;
   private perspectiveSrcFbo: FboTarget | null = null;
   private groupA: FboTarget | null = null;
   private groupB: FboTarget | null = null;
@@ -442,7 +441,6 @@ export class WebGL2Compositor {
     };
     addFbo(this.pingA);
     addFbo(this.pingB);
-    addFbo(this.layerTempFbo);
     addFbo(this.perspectiveSrcFbo);
     addFbo(this.groupA);
     addFbo(this.groupB);
@@ -1595,7 +1593,6 @@ export class WebGL2Compositor {
 
     this.pingA = this.ensureFbo(this.pingA, renderFboW, renderFboH);
     this.pingB = this.ensureFbo(this.pingB, renderFboW, renderFboH);
-    this.layerTempFbo = this.ensureFbo(this.layerTempFbo, renderFboW, renderFboH);
 
     const pxScale = renderFboW / Math.max(1e-4, renderVisDoc.w);
 
@@ -2362,7 +2359,6 @@ export class WebGL2Compositor {
     };
     addFbo(this.pingA);
     addFbo(this.pingB);
-    addFbo(this.layerTempFbo);
     addFbo(this.groupA);
     addFbo(this.groupB);
     addFbo(this.strokeOverlayFbo);
@@ -2420,7 +2416,6 @@ export class WebGL2Compositor {
     this.deleteFbo(this.strokeOverlayFbo);
     this.deleteFbo(this.pingA);
     this.deleteFbo(this.pingB);
-    this.deleteFbo(this.layerTempFbo);
     this.deleteFbo(this.perspectiveSrcFbo);
     this.deleteFbo(this.groupA);
     this.deleteFbo(this.groupB);
@@ -2433,7 +2428,6 @@ export class WebGL2Compositor {
     this.activeOverlayStrokeId = null;
     this.pingA = null;
     this.pingB = null;
-    this.layerTempFbo = null;
     this.perspectiveSrcFbo = null;
     this.groupA = null;
     this.groupB = null;

@@ -29,6 +29,7 @@ import {
 } from './aiGeometry';
 import {
   AI_MODEL_REGISTRY,
+  compositeEmbeddingKey,
   AIModelId,
   DownloadProgressInfo,
   createVerifiedTransformersFetch,
@@ -316,7 +317,7 @@ async function runSam(
   rgba: Uint8ClampedArray,
   width: number,
   height: number,
-  fingerprint: string,
+  tabId: string,
   prompt: {
     points?: Array<{ x: number; y: number; label: 1 | 0 }>;
     box?: { x: number; y: number; width: number; height: number };
@@ -324,6 +325,7 @@ async function runSam(
   emit: (info: DownloadProgressInfo) => void
 ): Promise<{ alphaMask: Uint8ClampedArray; width: number; height: number; score: number }> {
   const { model, processor } = await ensureSam(emit);
+  const fingerprint = await compositeEmbeddingKey(tabId, width, height, rgba);
   const rawImage = new RawImage(rgba, width, height, 4);
 
   // Derive valid `input_points` + `input_labels` cleanly:
@@ -544,7 +546,7 @@ self.onmessage = async (evt: MessageEvent) => {
         payload.rgba,
         payload.width,
         payload.height,
-        payload.fingerprint,
+        payload.tabId,
         payload.prompt,
         emit
       );

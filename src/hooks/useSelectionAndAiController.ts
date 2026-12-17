@@ -73,6 +73,7 @@ export interface AiDownloadPromptState {
 }
 
 export interface UseSelectionAndAiControllerParams {
+  getActiveTabId: () => string | undefined;
   docRef: React.MutableRefObject<DocumentSettings>;
   layersRef: React.MutableRefObject<Layer[]>;
   activeLayerId: string;
@@ -97,6 +98,7 @@ export interface UseSelectionAndAiControllerParams {
 }
 
 export function useSelectionAndAiController({
+  getActiveTabId,
   docRef,
   layersRef,
   activeLayerId,
@@ -1100,17 +1102,6 @@ export function useSelectionAndAiController({
     return out;
   }, [docRef, layersRef]);
 
-  const computeCompositeFingerprint = useCallback((): string => {
-    const curDoc = docRef.current;
-    const layerSig = layersRef.current
-      .map(
-        l =>
-          `${l.id}:${l.visible ? 1 : 0}:${l.opacity}:${l.x},${l.y},${l.width || 0},${l.height || 0}:${l.rotation || 0}:${l.surfaceVersion || 0}`
-      )
-      .join('|');
-    return `${curDoc.width}x${curDoc.height}_${historyIndex}_${layerSig}`;
-  }, [docRef, historyIndex, layersRef]);
-
   const handleAiSelectPrompt = useCallback(
     async (prompt: {
       point?: { x: number; y: number; label: 1 | 0 };
@@ -1118,8 +1109,14 @@ export function useSelectionAndAiController({
       mode: SelectionMode;
     }): Promise<boolean> => {
       if (aiBusyRef.current) return false;
+      const tabId = getActiveTabId();
+      if (!tabId) return false;
+      const doc = docRef.current;
+      const layers = layersRef.current;
+      const stillCurrent = () =>
+        getActiveTabId() === tabId && docRef.current === doc && layersRef.current === layers;
       const ready = await ensureModelReadyWithConsent('object-selection');
-      if (!ready) return false;
+      if (!ready || !stillCurrent() || aiBusyRef.current) return false;
 
       setDetectedObjects([]);
       setAiNotice(null);
@@ -1131,10 +1128,10 @@ export function useSelectionAndAiController({
       );
       try {
         const composite = await flattenCompositeForAI();
-        const fingerprint = computeCompositeFingerprint();
+        if (!stillCurrent()) return false;
         const seg = await segmentObjectOnCanvas(
           composite,
-          fingerprint,
+          tabId,
           {
             points: prompt.point ? [prompt.point] : undefined,
             box: prompt.box,
@@ -1148,6 +1145,7 @@ export function useSelectionAndAiController({
           }
         );
 
+        if (!stillCurrent()) return false;
         let selectedPixels = 0;
         for (let i = 0; i < seg.alphaMask.length; i++) {
           if (seg.alphaMask[i] >= 64) selectedPixels++;
@@ -1184,7 +1182,9 @@ export function useSelectionAndAiController({
     [
       ensureModelReadyWithConsent,
       flattenCompositeForAI,
-      computeCompositeFingerprint,
+      getActiveTabId,
+      docRef,
+      layersRef,
       getSelectionSurface,
       handleCommitSelectionChange,
       selectionToolSettings.feather,

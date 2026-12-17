@@ -29,7 +29,6 @@ import {
 } from '../engine/recoveryWorker';
 import type { SelectionSurfaceSnapshot } from '../state/workspaceDocuments';
 
-export const RECOVERY_DEBOUNCE_MS = 4500;
 const TAB_SESSION_STORAGE_KEY = 'camaleon_tab_session_id';
 const RECOVERY_BROADCAST_CHANNEL = 'camaleon_recovery_sync';
 export const WORKSPACE_TAB_SESSION_DELIMITER = '::tab::';

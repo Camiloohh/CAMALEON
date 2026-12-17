@@ -229,12 +229,23 @@ export async function computeSha256Hex(data: ArrayBuffer | Uint8Array): Promise<
     );
   }
   const view = data instanceof Uint8Array ? data : new Uint8Array(data);
-  const copy = new Uint8Array(view.byteLength);
-  copy.set(view);
-  const digest = await subtle.digest('SHA-256', copy.buffer);
+  // WebCrypto accepts the view itself, including its byte offset and length.
+  const source = view.buffer instanceof ArrayBuffer
+    ? new Uint8Array(view.buffer, view.byteOffset, view.byteLength)
+    : new Uint8Array(view);
+  const digest = await subtle.digest('SHA-256', source);
   return Array.from(new Uint8Array(digest))
     .map(b => b.toString(16).padStart(2, '0'))
     .join('');
+}
+
+// Use the actual flattened input in the worker. History indices and layer geometry
+// can coincide across undo branches with different masks, filters or pixel edits.
+export async function compositeEmbeddingKey(
+  tabId: string, width: number, height: number, rgba: Uint8ClampedArray
+): Promise<string> {
+  const bytes = new Uint8Array(rgba.buffer, rgba.byteOffset, rgba.byteLength);
+  return `${tabId}:${width}x${height}:${await computeSha256Hex(bytes)}`;
 }
 
 export async function verifyModelBytesSha256(

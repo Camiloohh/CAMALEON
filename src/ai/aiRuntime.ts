@@ -157,7 +157,7 @@ export async function preloadObjectSelectionModel(
 
 export async function segmentObjectOnCanvas(
   sourceCanvas: HTMLCanvasElement,
-  fingerprint: string,
+  tabId: string,
   prompt: SamPromptSpec,
   onProgress?: (info: DownloadProgressInfo) => void,
   options?: { feather?: number; antialias?: boolean }
@@ -170,7 +170,7 @@ export async function segmentObjectOnCanvas(
     score: number;
   }>(
     'segment',
-    { rgba, width, height, fingerprint, prompt },
+    { rgba, width, height, tabId, prompt },
     onProgress,
     [rgba.buffer]
   );

@@ -82,9 +82,26 @@ La aplicación se sirve en `http://localhost:3000` (con cabeceras `Cross-Origin-
 | `bun run lint` | Ejecuta `oxlint .`. La comprobación de tipos se ejecuta por separado con `bun run typecheck`. |
 | `bun run test` | Descubre y ejecuta todos los archivos `*.test.ts` bajo `src/`. |
 | `bun run test:e2e` | Ejecuta la suite E2E de navegador con `@playwright/test`. |
+| `bun run bench:editor` | Mide el arranque, el primer trazo y las reservas de memoria en Chromium. |
 | `bun run plugin:validate -- <ruta>` | Valida un directorio de plugin, `.js` o paquete `.cplug`/`.zip` contra SDK v2. |
 | `bun run plugin:pack -- <dir> [salida.cplug]` | Empaqueta un plugin validado a formato distribuible `.cplug` con SHA-256. |
 | `bun run clean` | Elimina artefactos generados (`dist`). |
+
+## Medir el rendimiento del editor
+
+```bash
+bunx playwright install chromium
+bun run build
+bun run bench:editor --soak > rendimiento.json
+```
+
+El script abre tres perfiles temporales de 1440 × 900. En cada uno compara la primera visita con otra tras activar el service worker. Crea una capa, elige el pincel y realiza un trazo. `firstStrokeMs` va desde el inicio de la navegación hasta dos fotogramas después de detectar nuevos bloques. Incluye la automatización. `strokeMs` mide desde justo antes de presionar el botón. Compara medianas en el mismo equipo, con el mismo motor gráfico y sin otras pruebas en paralelo. Comprueba `controlled` para saber si el service worker controló cada carga.
+
+- `build` indica el tamaño publicado. `precache` suma los cuerpos almacenados por Workbox. `resourceBytes` suma los bytes transferidos de recursos del mismo origen observados por la página y excluye la navegación principal y las peticiones internas de los workers.
+- `compositor.vramBytes` estima las reservas WebGL. `surfaceStore.ramBytes` cuenta los bloques de píxeles en CPU. `heap.usedSize` es una muestra del heap de JavaScript sin forzar la recolección de basura. `renderer` identifica si Chromium usa aceleración física o software.
+- Con `--soak` se añade un perfil para observar los cambios de fecha de los borradores en IndexedDB durante 60 segundos de reposo y 60 de pinceladas. `finalSave` indica si hubo otra actualización en los 6,5 segundos posteriores. Durante la edición se solicita un autoguardado tras 4,5 segundos de pausa o 15 segundos de cambios continuos.
+
+Puedes cambiar `BENCH_RUNS` para ajustar el número de pares de visitas, `BENCH_DIST` para probar otra compilación y `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` para elegir el ejecutable de Chromium.
 
 ## Contribuir y Ecosistema Open Source
 

@@ -227,8 +227,14 @@ export default function App() {
     [pushHistory]
   );
 
+  const getWorkspaceTabsStateProxyRef = useRef<
+    (() => { tabs: WorkspaceDocumentTab[]; activeTabId: string } | null) | null
+  >(null);
+  const getActiveTabId = useCallback(() => getWorkspaceTabsStateProxyRef.current?.()?.activeTabId, []);
+
   // Selection Engine + Local AI Controller Hook
   const selectionAi = useSelectionAndAiController({
+    getActiveTabId,
     setProjectStatusError,
     docRef,
     layersRef,
@@ -399,9 +405,6 @@ export default function App() {
   );
   const appendBackgroundDocTabProxyRef = useRef<
     ((tab: Omit<WorkspaceDocumentTab, 'tabId'>) => string) | null
-  >(null);
-  const getWorkspaceTabsStateProxyRef = useRef<
-    (() => { tabs: WorkspaceDocumentTab[]; activeTabId: string } | null) | null
   >(null);
   const hasSiblingTabsProxyRef = useRef<(() => boolean) | null>(null);
   const executeCloseTabProxyRef = useRef<((tabId: string) => void) | null>(null);

@@ -3,8 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { createRecoveryScheduler } from './recoveryScheduler';
 import type React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createInitialHistoryState } from '../../state/historyMachine';
 import { surfaceStore } from '../../engine/SurfaceStore';
 import type { DeferredCamiLayerHydrator } from '../../utils/projectFile';
@@ -18,7 +19,6 @@ import {
   loadRecoverySnapshot,
   makeWorkspaceTabRecoverySessionId,
   prepareRestoredRecoveryProject,
-  RECOVERY_DEBOUNCE_MS,
   RecoverySessionSummary,
   resetRecoveryTracker,
   saveRecoveryIncremental,
@@ -429,7 +429,12 @@ export function useProjectRecovery(
   const persistRef = useRef(persistAllDirtyWorkspaceTabs);
   persistRef.current = persistAllDirtyWorkspaceTabs;
 
-  // Debounced incremental off-thread auto-recovery persistence for all dirty workspace tabs
+  const scheduler = useMemo(() => createRecoveryScheduler(() => {
+    void persistRef.current();
+  }), []);
+  useEffect(() => () => scheduler.cancel(), [scheduler]);
+
+  // Reset only the quiet period on edit. The first pending edit owns the deadline.
   useEffect(() => {
     const tabsState = getWorkspaceTabsState?.();
     const hasAnyUnsaved = hasAnyUnsavedWorkspaceTab(
@@ -438,14 +443,13 @@ export function useProjectRecovery(
       hasUnsavedChanges
     );
     if (!hasAnyUnsaved) {
+      scheduler.cancel();
       setRecoveryError(null);
       return;
     }
-    const timer = window.setTimeout(() => {
-      void persistRef.current();
-    }, RECOVERY_DEBOUNCE_MS);
-    return () => window.clearTimeout(timer);
+    scheduler.schedule();
   }, [
+    scheduler,
     hasUnsavedChanges,
     doc,
     layers,
@@ -457,6 +461,7 @@ export function useProjectRecovery(
   // Warn before closing browser tab/reloading if ANY workspace tab (active or background) has unsaved changes
   useEffect(() => {
     const flushRecoveryIfDirty = () => {
+      scheduler.cancel();
       void persistRef.current();
     };
 
@@ -487,7 +492,7 @@ export function useProjectRecovery(
       window.removeEventListener('pagehide', flushRecoveryIfDirty);
       window.document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [getWorkspaceTabsState, historyStateRef]);
+  }, [getWorkspaceTabsState, historyStateRef, scheduler]);
 
   return {
     recentProjects,

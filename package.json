@@ -13,6 +13,7 @@
     "lint": "oxlint .",
     "test": "node scripts/run-tests.mjs",
     "test:e2e": "playwright test",
+    "bench:editor": "node scripts/benchmark-editor.mjs",
     "plugin:validate": "node scripts/validate-plugin.mjs",
     "plugin:pack": "node scripts/pack-plugin.mjs"
   },

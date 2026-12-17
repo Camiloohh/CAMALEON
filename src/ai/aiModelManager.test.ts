@@ -8,6 +8,7 @@ import {
   CacheStorageLike,
   clearAllAICaches,
   computeSha256Hex,
+  compositeEmbeddingKey,
   createVerifiedTransformersFetch,
   fetchAndCacheOnnxModel,
   isModelDownloaded,
@@ -180,3 +181,14 @@ test('createVerifiedTransformersFetch rejects tampered pinned model files while 
   await assert.rejects(verifiedFetch(configUrl), /integridad fallida/i);
 });
 
+
+test('SlimSAM keys distinguish tabs, geometry and composited pixels, including subviews', async () => {
+  const storage = new Uint8ClampedArray([42, 0, 0, 0, 255, 255, 255, 255, 255, 77]);
+  const pixels = storage.subarray(1, 9);
+  const key = await compositeEmbeddingKey('A', 2, 1, pixels);
+  assert.equal(await compositeEmbeddingKey('A', 2, 1, pixels.slice()), key);
+  assert.notEqual(await compositeEmbeddingKey('B', 2, 1, pixels), key);
+  assert.notEqual(await compositeEmbeddingKey('A', 1, 2, pixels), key);
+  pixels[0]++;
+  assert.notEqual(await compositeEmbeddingKey('A', 2, 1, pixels), key);
+});

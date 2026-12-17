@@ -230,7 +230,8 @@ export class WebGL2SurfaceTextureManager {
     ) {
       const oldCap = cache.chunks[0].capacity;
       const neededTotal = surface.tiles.size;
-      let nextCap = oldCap;
+      // Grow past the sparse tier in one step to avoid repeated uploads mid-stroke.
+      let nextCap = Math.min(maxArrayTextureLayers, Math.max(8, oldCap));
       while (nextCap < neededTotal && nextCap < maxArrayTextureLayers) {
         nextCap = Math.min(maxArrayTextureLayers, nextCap * 2);
       }
@@ -252,7 +253,7 @@ export class WebGL2SurfaceTextureManager {
 
     while (cache.freeSlots.length < surface.tiles.size - cache.tileSlots.size) {
       const remainingNeed = surface.tiles.size - cache.tileSlots.size - cache.freeSlots.length;
-      let cap = 8;
+      let cap = Math.min(maxArrayTextureLayers, remainingNeed <= 2 ? 2 : 8);
       while (cap < remainingNeed && cap < maxArrayTextureLayers) {
         cap = Math.min(maxArrayTextureLayers, cap * 2);
       }
