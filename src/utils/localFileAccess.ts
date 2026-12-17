@@ -59,7 +59,8 @@ function isSecurityOrUnsupportedError(err: unknown): boolean {
 }
 
 export async function pickOpenLocalProjectOrPsd(
-  win: PickerWindowLike | undefined = typeof window !== 'undefined' ? (window as unknown as PickerWindowLike) : undefined
+  win: PickerWindowLike | undefined = typeof window !== 'undefined' ? (window as unknown as PickerWindowLike) : undefined,
+  includeImages = false
 ): Promise<PickOpenHandleResult> {
   if (!win || typeof win.showOpenFilePicker !== 'function') {
     return { status: 'unsupported' };
@@ -70,10 +71,11 @@ export async function pickOpenLocalProjectOrPsd(
       excludeAcceptAllOption: false,
       types: [
         {
-          description: 'Proyectos Camaleon y Photoshop (.cami, .psd)',
+          description: includeImages ? 'Proyectos e imágenes' : 'Proyectos Camaleon y Photoshop (.cami, .psd)',
           accept: {
             'application/zip': ['.cami', '.camaleon'],
             'image/vnd.adobe.photoshop': ['.psd'],
+            ...(includeImages ? { 'image/*': ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif', '.bmp'] } : {}),
           },
         },
       ],

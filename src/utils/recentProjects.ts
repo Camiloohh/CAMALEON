@@ -1,3 +1,5 @@
+import type { LocalFileHandle } from './localFileAccess';
+import { syncRecentHandles } from './recentFileHandles';
 import { DocumentSettings } from '../types/editor';
 
 export type RecentProjectSource = 'file' | 'psd' | 'autosave' | 'new';
@@ -13,10 +15,12 @@ export interface RecentProjectEntry {
   updatedAt: number;
   source: RecentProjectSource;
   sessionId?: string;
+  fileKey?: string;
   thumbnailDataUrl?: string;
 }
 
 export const RECENT_PROJECTS_STORAGE_KEY = 'camaleon_recent_projects_v1';
+export const FAVORITES_KEY = 'camaleon_home_favorites_v1';
 export const MAX_RECENT_PROJECTS = 12;
 
 export function upsertRecentProjectList(
@@ -64,13 +68,16 @@ export function loadRecentProjects(): RecentProjectEntry[] {
   }
 }
 
-export function saveRecentProjects(entries: RecentProjectEntry[]): void {
+export function saveRecentProjects(entries: RecentProjectEntry[], handle?: LocalFileHandle): void {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return;
+    const keys = entries.slice(0, MAX_RECENT_PROJECTS).flatMap(item => item.fileKey ? [item.fileKey] : []);
+    const prune = !entries.length || loadRecentProjects().some(item => item.fileKey && !keys.includes(item.fileKey));
     window.localStorage.setItem(
       RECENT_PROJECTS_STORAGE_KEY,
       JSON.stringify(entries.slice(0, MAX_RECENT_PROJECTS))
     );
+    if (prune || handle) void syncRecentHandles(keys, handle);
   } catch {
     // Ignore storage quota errors cleanly
   }
@@ -81,6 +88,7 @@ export function recordRecentProject(
   options: {
     source: RecentProjectSource;
     sessionId?: string;
+    handle?: LocalFileHandle | null;
     thumbnailDataUrl?: string;
   }
 ): RecentProjectEntry[] {
@@ -101,10 +109,15 @@ export function recordRecentProject(
     updatedAt: Date.now(),
     source: options.source,
     sessionId: options.sessionId,
+    fileKey: options.handle ? globalThis.crypto?.randomUUID?.() : undefined,
     thumbnailDataUrl: options.thumbnailDataUrl,
   };
-  const next = upsertRecentProjectList(loadRecentProjects(), entry);
-  saveRecentProjects(next);
+  const existing = loadRecentProjects();
+  if (docId && !entry.thumbnailDataUrl) {
+    entry.thumbnailDataUrl = existing.find(item => item.docId === docId)?.thumbnailDataUrl;
+  }
+  const next = upsertRecentProjectList(existing, entry);
+  saveRecentProjects(next, entry.fileKey ? options.handle ?? undefined : undefined);
   return next;
 }
 
@@ -116,5 +129,6 @@ export function removeRecentProjectById(id: string): RecentProjectEntry[] {
 
 export function clearRecentProjectsList(): RecentProjectEntry[] {
   saveRecentProjects([]);
+  try { window.localStorage.removeItem(FAVORITES_KEY); } catch { /* Storage unavailable. */ }
   return [];
 }

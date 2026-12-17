@@ -1,9 +1,13 @@
 import { DocumentPreset } from '../types/editor';
 
-export const DOCUMENT_PRESETS: DocumentPreset[] = [
+type StudioPreset = DocumentPreset & { shortName: string; featuredOrder?: number };
+
+export const DOCUMENT_PRESETS: StudioPreset[] = [
   // Social
   {
     name: 'Instagram Post Cuadrado',
+    shortName: 'Post de Instagram',
+    featuredOrder: 2,
     category: 'social',
     width: 1080,
     height: 1080,
@@ -13,6 +17,8 @@ export const DOCUMENT_PRESETS: DocumentPreset[] = [
   },
   {
     name: 'Instagram / TikTok Story',
+    shortName: 'Historia',
+    featuredOrder: 3,
     category: 'social',
     width: 1080,
     height: 1920,
@@ -22,6 +28,7 @@ export const DOCUMENT_PRESETS: DocumentPreset[] = [
   },
   {
     name: 'YouTube Thumbnail',
+    shortName: 'Miniatura de YouTube',
     category: 'social',
     width: 1280,
     height: 720,
@@ -31,6 +38,7 @@ export const DOCUMENT_PRESETS: DocumentPreset[] = [
   },
   {
     name: 'Twitter / X Banner',
+    shortName: 'Banner de X',
     category: 'social',
     width: 1500,
     height: 500,
@@ -42,6 +50,8 @@ export const DOCUMENT_PRESETS: DocumentPreset[] = [
   // Web
   {
     name: 'Full HD Web / UI',
+    shortName: 'Full HD',
+    featuredOrder: 1,
     category: 'web',
     width: 1920,
     height: 1080,
@@ -51,6 +61,7 @@ export const DOCUMENT_PRESETS: DocumentPreset[] = [
   },
   {
     name: '4K Ultra HD (16:9)',
+    shortName: '4K Ultra HD',
     category: 'web',
     width: 3840,
     height: 2160,
@@ -60,6 +71,7 @@ export const DOCUMENT_PRESETS: DocumentPreset[] = [
   },
   {
     name: 'MacBook / Laptop Web',
+    shortName: 'Portátil',
     category: 'web',
     width: 1440,
     height: 900,
@@ -69,6 +81,7 @@ export const DOCUMENT_PRESETS: DocumentPreset[] = [
   },
   {
     name: 'Móvil Moderno (iPhone)',
+    shortName: 'Móvil',
     category: 'web',
     width: 1170,
     height: 2532,
@@ -80,27 +93,31 @@ export const DOCUMENT_PRESETS: DocumentPreset[] = [
   // Print (300 DPI)
   {
     name: 'A4 Impresión (300 DPI)',
+    shortName: 'A4 Impresión',
+    featuredOrder: 4,
     category: 'print',
-    width: 2480,
-    height: 3508,
+    width: 210,
+    height: 297,
     unit: 'mm',
     dpi: 300,
     description: '210 × 297 mm @ 300 DPI — Documentos, folletos y cartelería.',
   },
   {
     name: 'A5 Impresión (300 DPI)',
+    shortName: 'A5 Impresión',
     category: 'print',
-    width: 1748,
-    height: 2480,
+    width: 148,
+    height: 210,
     unit: 'mm',
     dpi: 300,
     description: '148 × 210 mm @ 300 DPI — Folletos medianos y tarjetas.',
   },
   {
     name: 'US Letter (300 DPI)',
+    shortName: 'Carta',
     category: 'print',
-    width: 2550,
-    height: 3300,
+    width: 8.5,
+    height: 11,
     unit: 'in',
     dpi: 300,
     description: '8.5 × 11 in @ 300 DPI — Carta estándar internacional.',
@@ -109,18 +126,20 @@ export const DOCUMENT_PRESETS: DocumentPreset[] = [
   // Photo
   {
     name: 'Fotografía 4x6" (10x15 cm)',
+    shortName: 'Foto 4 × 6',
     category: 'photo',
-    width: 1800,
-    height: 1200,
+    width: 6,
+    height: 4,
     unit: 'in',
     dpi: 300,
     description: '4 × 6 pulgadas @ 300 DPI — Impresión fotográfica clásica.',
   },
   {
     name: 'Fotografía 5x7" (13x18 cm)',
+    shortName: 'Foto 5 × 7',
     category: 'photo',
-    width: 2100,
-    height: 1500,
+    width: 7,
+    height: 5,
     unit: 'in',
     dpi: 300,
     description: '5 × 7 pulgadas @ 300 DPI — Retrato y marcos medianos.',

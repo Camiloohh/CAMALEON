@@ -188,6 +188,7 @@ export interface GradientDragState {
 }
 
 export interface CanvasWorkspaceProps {
+  fitOnMount?: boolean;
   document: DocumentSettings;
   layers: Layer[];
   activeLayerId: string;

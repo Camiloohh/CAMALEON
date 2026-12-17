@@ -1,10 +1,10 @@
-import { FreeTransformState, Layer, ModifySelectionKind, ToolType } from '../types/editor';
+import { DocumentPreset, FreeTransformState, Layer, ModifySelectionKind, ToolType } from '../types/editor';
 import type { ProjectRecoverySnapshot } from '../utils/projectRecovery';
 import type { LocalFileHandle } from '../utils/localFileAccess';
 
 export type ActiveModalState =
   | { type: 'none' }
-  | { type: 'new-doc' }
+  | { type: 'new-doc'; preset?: DocumentPreset; image?: File }
   | { type: 'save-as' }
   | {
       type: 'recovery';

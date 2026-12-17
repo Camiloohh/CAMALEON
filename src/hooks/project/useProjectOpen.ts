@@ -358,7 +358,7 @@ export function useProjectOpen(
         if (!onOpenNewDocumentTab) {
           clearActiveTabRecovery();
         }
-        setRecentProjects(recordRecentProject(importedDoc, { source: 'file' }));
+        setRecentProjects(recordRecentProject(importedDoc, { source: 'file', handle: resolvedHandle }));
         fitDocumentToScreen(importedDoc);
 
         if (importRunIdRef.current === runId) {

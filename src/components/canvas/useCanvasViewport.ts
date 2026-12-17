@@ -20,6 +20,7 @@ import {
 } from '../../state/editorUiStore';
 
 export interface UseCanvasViewportParams {
+  fitOnMount?: boolean;
   containerRef: React.RefObject<HTMLDivElement | null>;
   backdropRef: React.RefObject<HTMLDivElement | null>;
   artboardRef: React.RefObject<HTMLDivElement | null>;
@@ -39,6 +40,7 @@ export interface UseCanvasViewportParams {
 }
 
 export function useCanvasViewport({
+  fitOnMount,
   containerRef,
   backdropRef,
   artboardRef,
@@ -56,7 +58,7 @@ export function useCanvasViewport({
   onTwoFingerUndo,
   onAbortTouchStroke,
 }: UseCanvasViewportParams) {
-  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 50, y: 50 });
+  const [pan, setPan] = useState(() => getEditorUiSnapshot().viewport.pan);
   const panRef = useRef<{ x: number; y: number }>(pan);
   const initialStoreZoom = getEditorUiSnapshot().viewport.zoom;
   const zoomRef = useRef<number>(initialStoreZoom);
@@ -201,6 +203,19 @@ export function useCanvasViewport({
       setPan(p);
     }
   }, [artboardRef, backdropRef, docRef, drawMarchingAntsNowRef]);
+
+  // Home has no canvas to measure until the first editor frame.
+  const pendingFit = useRef(fitOnMount);
+  React.useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!pendingFit.current || !el?.clientWidth || !el.clientHeight) return;
+    pendingFit.current = false;
+    const { width, height } = docRef.current;
+    const zoom = requestExternalZoom(Math.min(1.5, (el.clientWidth - 72) / width, (el.clientHeight - 72) / height));
+    zoomRef.current = zoom;
+    panRef.current = { x: (el.clientWidth - width * zoom) / 2, y: (el.clientHeight - height * zoom) / 2 };
+    flushViewportFrame(false);
+  }, [containerRef, docRef, flushViewportFrame]);
 
   // Cleanup timers on unmount
   useEffect(() => {

@@ -32,6 +32,8 @@ import { StyledSelect, StyledSelectOption } from '../Common/StyledSelect';
 
 interface NewDocumentModalProps {
   isOpen: boolean;
+  preset?: DocumentPreset;
+  initialImage?: File;
   onClose: () => void;
   onCreate: (settings: DocumentSettings, initialImage?: NewDocumentImagePayload | null) => void;
 }
@@ -77,16 +79,16 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
-export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onClose, onCreate }) => {
+export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onClose, onCreate, preset: initialPreset, initialImage }) => {
   const [name, setName] = useState('Sin Título-1');
   const [mode, setMode] = useState<DocumentMode>('hybrid');
-  const [selectedCategory, setSelectedCategory] = useState<'all' | 'social' | 'web' | 'print' | 'photo'>('all');
-  const [unit, setUnit] = useState<LengthUnit>('px');
-  const [dpi, setDpi] = useState<number>(72);
-  const [width, setWidth] = useState<number>(1440);
-  const [height, setHeight] = useState<number>(900);
-  const [widthInput, setWidthInput] = useState<string>('1440');
-  const [heightInput, setHeightInput] = useState<string>('900');
+  const [selectedCategory, setSelectedCategory] = useState<'all' | 'social' | 'web' | 'print' | 'photo'>(initialPreset?.category ?? 'all');
+  const [unit, setUnit] = useState<LengthUnit>(initialPreset?.unit ?? 'px');
+  const [dpi, setDpi] = useState<number>(initialPreset?.dpi ?? 72);
+  const [width, setWidth] = useState<number>(initialPreset?.width ?? 1440);
+  const [height, setHeight] = useState<number>(initialPreset?.height ?? 900);
+  const [widthInput, setWidthInput] = useState<string>(String(width));
+  const [heightInput, setHeightInput] = useState<string>(String(height));
   const [backgroundColor, setBackgroundColor] = useState<string>('#ffffff');
   const [bgType, setBgType] = useState<'white' | 'transparent' | 'custom'>('white');
   const [colorSpace, setColorSpace] = useState<WorkingColorSpace>('srgb');
@@ -110,7 +112,6 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
     ];
   }, [dpi]);
 
-  if (!isOpen) return null;
 
   const commitDimensionExpression = (axis: 'width' | 'height', rawText?: string): number => {
     const text = rawText !== undefined ? rawText : axis === 'width' ? widthInput : heightInput;
@@ -206,6 +207,16 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
       setIsLoadingImage(false);
     }
   };
+
+  const loadedImage = useRef<File | undefined>(undefined);
+  React.useEffect(() => {
+    if (initialImage && initialImage !== loadedImage.current) {
+      loadedImage.current = initialImage;
+      void handleImageFilePicked(initialImage);
+    }
+  }, [initialImage]);
+
+  if (!isOpen) return null;
 
   const handleApplyPreset = (preset: DocumentPreset) => {
     clearSelectedImage();

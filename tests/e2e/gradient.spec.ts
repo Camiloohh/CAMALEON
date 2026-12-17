@@ -13,6 +13,7 @@ async function undo(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
+  await page.getByTestId('home-example').click();
   await expect(page.getByTestId('canvas-artboard')).toBeVisible();
   await page.keyboard.press('n');
   await page.getByTestId('gradient-apply-btn').click();

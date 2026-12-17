@@ -275,7 +275,7 @@ export function useProjectSave(
   );
 
   const finalizeSavedTabIfStillCurrentRevision = useCallback(
-    (tabId: string, saveStartMutationVersion: number, savedDoc: DocumentSettings) => {
+    (tabId: string, saveStartMutationVersion: number, savedDoc: DocumentSettings, handle?: LocalFileHandle) => {
       if (onMarkTabSavedIfRevision) {
         onMarkTabSavedIfRevision(tabId, saveStartMutationVersion);
       } else {
@@ -298,7 +298,7 @@ export function useProjectSave(
           : browserSessionId;
         void clearTabDraft(tabSessionId);
       }
-      setRecentProjects(recordRecentProject(savedDoc, { source: 'file' }));
+      setRecentProjects(recordRecentProject(savedDoc, { source: 'file', handle }));
     },
     [
       setRecentProjects,
@@ -379,7 +379,9 @@ export function useProjectSave(
           }
         }
         onProgress(100);
-        finalizeSavedTabIfStillCurrentRevision(tabId, target.revision, savedDoc);
+        finalizeSavedTabIfStillCurrentRevision(
+          tabId, target.revision, savedDoc, destination.kind === 'download' ? undefined : destination.handle
+        );
         return true;
       }
 

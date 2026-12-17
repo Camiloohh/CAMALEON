@@ -67,6 +67,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
   onUndo,
   onRedo,
   onFitToScreen,
+  onHome,
   onNewDocument,
   onOpenProjectFile,
   onOpenProjectPicker,
@@ -229,10 +230,9 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
       {/* Left: Branding & App Menus */}
       <div className="flex items-center gap-3">
         <div className="flex items-center pr-1">
-          <div
-            role="img"
-            aria-label="Camaleon"
-            className="w-[52px] h-10 shrink-0 transition-colors"
+          <button type="button" onClick={onHome} aria-label="Inicio" title="Inicio"
+            className="rounded cursor-pointer hover:opacity-80 focus-visible:outline-2">
+            <span aria-hidden="true" className="block w-[52px] h-10 shrink-0 transition-colors"
             style={{
               backgroundColor: accentColor,
               WebkitMaskImage: 'url(/assets/aistudio/CAMALEON_LOGO_4f905c44.svg)',
@@ -244,7 +244,8 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
               WebkitMaskPosition: '-5.8px -16.7px',
               maskPosition: '-5.8px -16.7px',
             }}
-          />
+            />
+          </button>
         </div>
 
         <div className="h-4 w-px bg-neutral-800" />

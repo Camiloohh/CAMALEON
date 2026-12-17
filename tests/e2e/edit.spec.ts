@@ -24,6 +24,7 @@ test.beforeEach(async ({ page }) => {
     });
   });
   await page.goto('/');
+  await page.getByTestId('home-example').click();
   await expect(page.getByTestId('webgl-compositor-canvas')).toBeVisible();
 });
 

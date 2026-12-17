@@ -37,6 +37,7 @@ async function sample(page, warm) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await page.getByTestId('home-example').click();
   await page.waitForFunction(() => window.__CAMALEON_ENGINE_METRICS__?.().compositor.fboWidth > 0);
   const art = await page.getByTestId('canvas-artboard').boundingBox();
   const initial = await page.evaluate(() => window.__CAMALEON_ENGINE_METRICS__());

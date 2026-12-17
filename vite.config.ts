@@ -65,7 +65,7 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,svg,wasm,woff,woff2}'],
-          globIgnores: ['**/ort-wasm*', '**/assets/aistudio/**'],
+          globIgnores: ['**/ort-wasm*'],
           maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
           runtimeCaching: [
             {

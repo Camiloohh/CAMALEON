@@ -242,6 +242,8 @@ export const AppWorkspaceModals: React.FC<AppWorkspaceModalsProps> = ({
     <Suspense fallback={null}>
       {activeModal.type === 'new-doc' && (
         <NewDocumentModal
+          preset={activeModal.preset}
+          initialImage={activeModal.image}
           isOpen
           onClose={closeModal}
           onCreate={projectLifecycle.handleCreateDocument}

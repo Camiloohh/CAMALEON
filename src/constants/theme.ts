@@ -471,6 +471,9 @@ export function buildThemeCssVariables(rawTheme: ThemeConfig): Record<string, st
     '--camaleon-selection-contrast': selectionContrast,
     '--camaleon-mirror': theme.mirrorColor,
     '--camaleon-workspace': theme.workspaceBackground,
+    '--camaleon-home-background': isLightUiSurface(theme.workspaceBackground) === lightUi
+      ? theme.workspaceBackground
+      : `color-mix(in srgb, ${theme.panelColor} 88%, ${theme.workspaceBackground})`,
     '--camaleon-workspace-grid': theme.workspaceGridColor,
     '--camaleon-canvas-border': theme.canvasBorderColor,
     '--camaleon-surface': theme.surfaceColor,

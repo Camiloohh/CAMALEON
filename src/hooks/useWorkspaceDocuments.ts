@@ -76,29 +76,8 @@ export interface UseWorkspaceDocumentsParams {
 export function useWorkspaceDocuments(params: UseWorkspaceDocumentsParams) {
   const initialTabIdRef = useRef<string>(createWorkspaceTabId());
 
-  const [tabs, setTabs] = useState<WorkspaceDocumentTab[]>(() => [
-    cloneTabSnapshot({
-      tabId: initialTabIdRef.current,
-      doc: params.doc,
-      layers: params.layers,
-      activeLayerId: params.activeLayerId,
-      selectedLayerIds: params.selectedLayerIds,
-      selectedVectorObjectId: params.selectedVectorObjectId,
-      activeEditTarget: params.activeEditTarget,
-      maskViewMode: params.maskViewMode,
-      savedSelections: params.savedSelections,
-      selectionClipboard: params.selectionClipboard,
-      selectionSnapshot: null,
-      historyState: params.historyState,
-      linkedFileHandle: null,
-      linkedFileName: params.linkedFileName,
-      zoom: getEditorZoom(),
-      viewRotation: params.viewRotation,
-      viewFlipH: params.viewFlipH,
-      viewFlipV: params.viewFlipV,
-      mirror: params.mirror,
-    }),
-  ]);
+  // The initial document is an optional example, not an open project.
+  const [tabs, setTabs] = useState<WorkspaceDocumentTab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string>(initialTabIdRef.current);
   const tabsRef = useRef(tabs);
   const activeTabIdRef = useRef(activeTabId);
@@ -168,6 +147,12 @@ export function useWorkspaceDocuments(params: UseWorkspaceDocumentsParams) {
     viewFlipV,
     viewRotation,
   ]);
+
+  const openExample = useCallback(() => {
+    if (tabsRef.current.length) return;
+    tabsRef.current = [snapshotCurrentActiveTab()];
+    setTabs(tabsRef.current);
+  }, [snapshotCurrentActiveTab]);
 
   // Keep active tab metadata synced in tabs array for instant tab bar indicator rendering
   useEffect(() => {
@@ -408,6 +393,7 @@ export function useWorkspaceDocuments(params: UseWorkspaceDocumentsParams) {
   return {
     tabs,
     tabsRef,
+    openExample,
     activeTabId,
     activeTabIdRef,
     getWorkspaceTabsState,

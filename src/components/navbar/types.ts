@@ -25,6 +25,7 @@ export interface NavbarProps {
   onUndo: () => void;
   onRedo: () => void;
   onFitToScreen: () => void;
+  onHome: () => void;
   onNewDocument: () => void;
   onOpenProjectFile: (file: File) => void;
   onOpenProjectPicker?: (fallbackOpenInput: () => void) => void;

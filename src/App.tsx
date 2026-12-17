@@ -8,6 +8,8 @@ import { AlertTriangle, X } from 'lucide-react';
 import { CanvasWorkspace, EyedropperSampleDetail } from './components/CanvasWorkspace';
 import { DocumentTabsBar } from './components/DocumentTabsBar';
 import { AppWorkspaceModals } from './components/Modals/AppWorkspaceModals';
+import { HomeScreen } from './components/Home/HomeScreen';
+import { captureRecentPreview } from './components/Home/recentPreview';
 import { Navbar } from './components/Navbar';
 import { OfflineIndicator } from './components/PWAStatusControls';
 import { RightSidebar } from './components/RightPanel/RightSidebar';
@@ -512,7 +514,14 @@ export default function App() {
     dispatchHistory,
   });
 
-  openNewDocTabProxyRef.current = workspaceDocs.handleOpenNewTabEntry;
+  const [fitOnMount, setFitOnMount] = useState(false);
+  const [showHome, setShowHome] = useState(false);
+  const homeVisible = showHome || workspaceDocs.tabs.length === 0;
+  openNewDocTabProxyRef.current = tab => {
+    setFitOnMount(homeVisible);
+    workspaceDocs.handleOpenNewTabEntry(tab);
+    setShowHome(false);
+  };
   appendBackgroundDocTabProxyRef.current = workspaceDocs.handleAppendBackgroundTabEntry;
   getWorkspaceTabsStateProxyRef.current = workspaceDocs.getWorkspaceTabsState;
   hasSiblingTabsProxyRef.current = () => workspaceDocs.tabsRef.current.length > 1;
@@ -672,6 +681,7 @@ export default function App() {
   });
 
   const { shortcuts, handleSaveShortcuts } = useGlobalWorkspaceShortcuts({
+    homeVisible,
     docRef,
     selectionStateRef: selectionAi.selectionStateRef,
     aiDownloadPrompt: selectionAi.aiDownloadPrompt,
@@ -752,8 +762,35 @@ export default function App() {
       }
       className="camaleon-ui-chrome flex flex-col h-screen w-screen bg-neutral-950 text-neutral-100 overflow-hidden font-sans"
     >
-      {/* 1. Application Menu Bar */}
+      {homeVisible ? (
+        <HomeScreen
+          workspace={workspaceDocs}
+          projects={projectLifecycle}
+          modalOpen={isModalOpen(activeModal)}
+          onNew={(preset, image) => openModal({ type: 'new-doc', preset, image })}
+          onReturn={id => {
+            workspaceDocs.handleSelectTab(id);
+            setShowHome(false);
+          }}
+          onSettings={actions.handleOpenSettingsModal}
+          onError={setProjectStatusError}
+        />
+      ) : (
+      <>
       <Navbar
+        onHome={async () => {
+          if (freeTransform?.active) {
+            setProjectStatusError('Confirma o cancela la transformación antes de ir a Inicio.');
+            return;
+          }
+          // Give the GPU a frame before the canvas unmounts. Never wait on slow assets.
+          const preview = captureRecentPreview(doc, layers);
+          await Promise.race([preview, new Promise(resolve => window.setTimeout(resolve, 180))]);
+          if (workspaceDocs.activeTabIdRef.current !== workspaceDocs.activeTabId) return;
+          setFitOnMount(false);
+          setShowHome(true);
+          void preview.then(projectLifecycle.refreshRecentAndDrafts);
+        }}
         document={doc}
         onUpdateDocumentName={actions.handleUpdateDocumentName}
         hasUnsavedChanges={historyState.hasUnsavedChanges}
@@ -955,6 +992,7 @@ export default function App() {
         />
 
         <CanvasWorkspace
+          fitOnMount={fitOnMount}
           document={doc}
           layers={layers}
           activeLayerId={activeLayerId}
@@ -1251,6 +1289,9 @@ export default function App() {
         onOpenColorSettings={actions.handleOpenColorSettingsModal}
         shortcuts={shortcuts}
       />
+
+      </>
+      )}
 
       {/* Modals (Mutually Exclusive Modal State Machine, lazy-loaded on demand) */}
       <AppWorkspaceModals

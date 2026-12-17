@@ -12,6 +12,7 @@ const test = base.extend<{ editor: Page }>({
       }
     });
     await page.goto('/');
+    await page.getByTestId('home-example').click();
     await expect(page.getByTestId('canvas-artboard')).toBeVisible();
     await runTest(page);
     expect(errors).toEqual([]);

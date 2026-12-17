@@ -45,6 +45,7 @@ import {
 import { AiDownloadPromptState } from './useSelectionAndAiController';
 
 export interface UseGlobalWorkspaceShortcutsParams {
+  homeVisible: boolean;
   docRef: React.MutableRefObject<DocumentSettings>;
   selectionStateRef: React.MutableRefObject<SelectionState>;
   aiDownloadPrompt: AiDownloadPromptState | null;
@@ -151,6 +152,7 @@ export function useGlobalWorkspaceShortcuts(params: UseGlobalWorkspaceShortcutsP
         return;
       }
 
+      if (p.homeVisible) return;
       const ctrlOrMeta = e.ctrlKey || e.metaKey;
       if (ctrlOrMeta && shouldHandleUndoRedoShortcut(p.activeModal, e.target)) {
         if (key === sc.undo) {
@@ -486,7 +488,7 @@ export function useGlobalWorkspaceShortcuts(params: UseGlobalWorkspaceShortcutsP
 
     const handlePaste = (e: ClipboardEvent) => {
       const p = latestRef.current;
-      if (!shouldHandleCanvasShortcut(p.activeModal, e.target)) {
+      if (p.homeVisible || !shouldHandleCanvasShortcut(p.activeModal, e.target)) {
         return;
       }
 

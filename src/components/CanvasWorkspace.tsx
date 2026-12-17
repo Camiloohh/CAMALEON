@@ -94,6 +94,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
   colorView,
   eyedropperTarget = 'composited',
   compositeCanvasRef,
+  fitOnMount,
   cropBox,
   onUpdateCropBox,
   onApplyCrop,
@@ -295,6 +296,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
 
   // 1. Viewport Manager (pan, zoom, view rotation/flip, rulers, space/alt/capslock, multi-touch)
   const viewport = useCanvasViewport({
+    fitOnMount,
     containerRef,
     backdropRef,
     artboardRef,

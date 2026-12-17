@@ -128,6 +128,40 @@ export function useProjectRecovery(
 
   const mountRecoveredSnapshot = useCallback(
     (prepared: ReturnType<typeof prepareRestoredRecoveryProject>) => {
+      if (onOpenNewDocumentTab) {
+        const recoveredHistory = createInitialHistoryState(
+          prepared.document,
+          prepared.layers,
+          historyStateRef.current.maxSteps,
+          `Borrador: ${prepared.document.name}`,
+          historyStateRef.current.maxMemoryBytes
+        );
+        recoveredHistory.hasUnsavedChanges = true;
+        onOpenNewDocumentTab({
+          doc: prepared.document,
+          layers: prepared.layers,
+          activeLayerId: prepared.activeLayerId,
+          selectedLayerIds: prepared.activeLayerId ? [prepared.activeLayerId] : [],
+          selectedVectorObjectId: null,
+          activeEditTarget: 'layer',
+          maskViewMode: 'normal',
+          savedSelections: prepared.savedSelections,
+          selectionClipboard: null,
+          selectionSnapshot: null,
+          historyState: recoveredHistory,
+          linkedFileHandle: null,
+          linkedFileName: null,
+          zoom: 1,
+          viewRotation: 0,
+          viewFlipH: false,
+          viewFlipV: false,
+          mirror: {
+            enabled: false,
+            orientation: 'vertical',
+            axisX: Math.round(prepared.document.width / 2),
+          },
+        });
+      }
       clearLinkedFileHandle();
       if (hasSiblingTabs?.()) {
         surfaceStore.mergeFrom(prepared.stagedStore);
@@ -170,6 +204,8 @@ export function useProjectRecovery(
     },
     [
       pendingHydratorsRef,
+      historyStateRef,
+      onOpenNewDocumentTab,
       clearLinkedFileHandle,
       closeModal,
       dispatchHistory,
@@ -268,47 +304,11 @@ export function useProjectRecovery(
         return;
       }
       const prepared = isolateRecoveryOpening(prepareRestoredRecoveryProject(snap, SELECTION_SURFACE_ID));
-      if (onOpenNewDocumentTab) {
-        const recoveredHistory = createInitialHistoryState(
-          prepared.document,
-          prepared.layers,
-          historyStateRef.current.maxSteps,
-          `Borrador: ${prepared.document.name}`,
-          historyStateRef.current.maxMemoryBytes
-        );
-        recoveredHistory.hasUnsavedChanges = true;
-        onOpenNewDocumentTab({
-          doc: prepared.document,
-          layers: prepared.layers,
-          activeLayerId: prepared.activeLayerId,
-          selectedLayerIds: prepared.activeLayerId ? [prepared.activeLayerId] : [],
-          selectedVectorObjectId: null,
-          activeEditTarget: 'layer',
-          maskViewMode: 'normal',
-          savedSelections: prepared.savedSelections,
-          selectionClipboard: null,
-          selectionSnapshot: null,
-          historyState: recoveredHistory,
-          linkedFileHandle: null,
-          linkedFileName: null,
-          zoom: 1,
-          viewRotation: 0,
-          viewFlipH: false,
-          viewFlipV: false,
-          mirror: {
-            enabled: false,
-            orientation: 'vertical',
-            axisX: Math.round(prepared.document.width / 2),
-          },
-        });
-      }
       mountRecoveredSnapshot(prepared);
     },
     [
-      historyStateRef,
       mountRecoveredSnapshot,
       getWorkspaceTabsState,
-      onOpenNewDocumentTab,
       refreshRecentAndDrafts,
       setProjectStatusError,
     ]
@@ -346,7 +346,7 @@ export function useProjectRecovery(
       void loadAllRecoverySnapshotsForBrowserSession(sessionId, () => {
         if (!cancelled) setProjectStatusError('No se pudo leer un borrador. Se conserva para volver a intentarlo.');
       }).then(snapshots => {
-        if (cancelled || snapshots.length === 0) return;
+        if (cancelled || snapshots.length === 0 || getWorkspaceTabsState?.()?.tabs.length) return;
         if (
           !historyStateRef.current.hasUnsavedChanges &&
           activeModalRef.current.type === 'none'
@@ -370,7 +370,7 @@ export function useProjectRecovery(
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       if (timerId !== null) window.clearTimeout(timerId);
     };
-  }, [activeModalRef, historyStateRef, openModal, refreshRecentAndDrafts, setProjectStatusError]);
+  }, [activeModalRef, getWorkspaceTabsState, historyStateRef, openModal, refreshRecentAndDrafts, setProjectStatusError]);
 
   const collectDirtyTabs = useCallback(() => {
     const state = getWorkspaceTabsState?.();
