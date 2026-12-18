@@ -10,7 +10,7 @@ import { DOCUMENT_PRESETS } from '../../constants/presets';
 import { isCamaleonProjectFileName, pickOpenLocalProjectOrPsd, type LocalFileHandle } from '../../utils/localFileAccess';
 import { getTabRecoverySessionId, makeWorkspaceTabRecoverySessionId } from '../../utils/projectRecovery';
 import { isSafeThumbnailDataUrl } from '../../utils/project/binary';
-import { loadRecentHandles } from '../../utils/recentFileHandles';
+import { useRecentFiles } from '../../hooks/useRecentFiles';
 import { FAVORITES_KEY } from '../../utils/recentProjects';
 import { StyledSelect } from '../Common/StyledSelect';
 import { HomeArtwork } from './HomeArtwork';
@@ -91,13 +91,7 @@ export function HomeScreen({ projects, workspace, modalOpen, onNew, onReturn, on
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<string>('recent');
   const [list, setList] = useState(false);
-  const [handles, setHandles] = useState(() => new Map<string, LocalFileHandle>());
-  useEffect(() => {
-    if (!recentProjects.some(r => r.fileKey)) return;
-    let active = true;
-    void loadRecentHandles().then(files => { if (active) setHandles(files); });
-    return () => { active = false; };
-  }, [recentProjects]);
+  const { handles, reopen } = useRecentFiles(recentProjects, onError);
 
   const [dragging, setDragging] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -113,18 +107,9 @@ export function HomeScreen({ projects, workspace, modalOpen, onNew, onReturn, on
       onError('Formato no compatible. Elige un proyecto CAMI, un PSD o una imagen.');
     }
   };
-  const reopen = async (handle: LocalFileHandle) => {
-    try {
-      if (await handle.queryPermission?.({ mode: 'read' }) === 'prompt') {
-        const permission = await handle.requestPermission?.({ mode: 'read' });
-        if (permission !== 'granted') return;
-      }
-      const file = await handle.getFile();
-      if (input.current) openFile(file, handle);
-    } catch {
-      setHandles(previous => new Map([...previous].filter(([, value]) => value !== handle)));
-      onError('No se pudo acceder al proyecto. Vuelve a elegir el archivo.');
-    }
+  const reopenProject = async (handle: LocalFileHandle) => {
+    const file = await reopen(handle);
+    if (file && input.current) openFile(file, handle);
   };
 
   const pick = async () => {
@@ -264,7 +249,7 @@ export function HomeScreen({ projects, workspace, modalOpen, onNew, onReturn, on
                       <button title={item.name + ' · ' + status} onClick={() => {
                         if (tab) onReturn(tab.tabId);
                         else if (draft) void projects.handleOpenRecoveryDraftSession(draft.sessionId);
-                        else if (handle) void reopen(handle);
+                        else if (handle) void reopenProject(handle);
                         else void pick();
                       }}>
                         <span className="home-preview">

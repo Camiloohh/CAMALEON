@@ -204,18 +204,29 @@ export function useCanvasViewport({
     }
   }, [artboardRef, backdropRef, docRef, drawMarchingAntsNowRef]);
 
-  // Home has no canvas to measure until the first editor frame.
-  const pendingFit = useRef(fitOnMount);
-  React.useLayoutEffect(() => {
+  const fitViewport = useCallback(() => {
     const el = containerRef.current;
-    if (!pendingFit.current || !el?.clientWidth || !el.clientHeight) return;
-    pendingFit.current = false;
+    if (!el?.clientWidth || !el.clientHeight) return;
     const { width, height } = docRef.current;
-    const zoom = requestExternalZoom(Math.min(1.5, (el.clientWidth - 72) / width, (el.clientHeight - 72) / height));
+    const angle = viewRotationRef.current * Math.PI / 180;
+    const cos = Math.abs(Math.cos(angle));
+    const sin = Math.abs(Math.sin(angle));
+    const zoom = Math.max(0.05, Math.min(1.5,
+      (el.clientWidth - 72) / (width * cos + height * sin),
+      (el.clientHeight - 72) / (height * cos + width * sin)
+    ));
     zoomRef.current = zoom;
     panRef.current = { x: (el.clientWidth - width * zoom) / 2, y: (el.clientHeight - height * zoom) / 2 };
     flushViewportFrame(false);
   }, [containerRef, docRef, flushViewportFrame]);
+
+  // Home has no canvas to measure until the first editor frame.
+  const pendingFit = useRef(fitOnMount);
+  React.useLayoutEffect(() => {
+    if (!pendingFit.current) return;
+    pendingFit.current = false;
+    fitViewport();
+  }, [fitViewport]);
 
   // Cleanup timers on unmount
   useEffect(() => {
@@ -370,12 +381,17 @@ export function useCanvasViewport({
   useEffect(() => {
     if (externalZoomSeq === lastAppliedExternalZoomSeqRef.current) return;
     lastAppliedExternalZoomSeqRef.current = externalZoomSeq;
-    const nextZoom = getEditorUiSnapshot().externalZoomCommand.zoom;
-    zoomRef.current = nextZoom;
+    const command = getEditorUiSnapshot().externalZoomCommand;
     if (gestureSettleTimerRef.current !== null) {
       window.clearTimeout(gestureSettleTimerRef.current);
       gestureSettleTimerRef.current = null;
     }
+    if (command.fit) {
+      fitViewport();
+      return;
+    }
+    const nextZoom = command.zoom;
+    zoomRef.current = nextZoom;
     const tx = computeCssArtboardTransform(
       docRef.current.width,
       docRef.current.height,
@@ -389,7 +405,7 @@ export function useCanvasViewport({
     if (artboardRef.current) artboardRef.current.style.transform = tx;
     drawMarchingAntsNowRef.current?.();
     scheduleCompositorRenderRef.current(1, 'settled');
-  }, [artboardRef, backdropRef, docRef, drawMarchingAntsNowRef, externalZoomSeq]);
+  }, [artboardRef, backdropRef, docRef, drawMarchingAntsNowRef, externalZoomSeq, fitViewport]);
 
   // Keep external UI store synchronized on settled/external viewport changes (Fit-Screen, Navbar zoom, initial mount)
   useEffect(() => {

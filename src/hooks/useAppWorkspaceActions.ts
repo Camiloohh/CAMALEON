@@ -20,7 +20,7 @@ import {
   resolveEffectiveEditTarget,
   sanitizeFreeTransformForLayers,
 } from '../state/editorMachines';
-import { requestExternalZoom } from '../state/editorUiStore';
+import { requestViewportFit } from '../state/editorUiStore';
 import {
   applyHistoryTileTransition,
   cloneLayersLightweight,
@@ -48,17 +48,9 @@ import type { LayerStylesConfig } from '../utils/layerStyles';
 import { hexToGrayscaleHex } from '../utils/maskEngine';
 import { isRasterBackedLayer } from '../utils/rasterBounds';
 
-export function fitDocumentToScreen(targetDoc: DocumentSettings): void {
-  const availableWidth = window.innerWidth - 48 - 288 - 80;
-  const availableHeight = window.innerHeight - 48 - 36 - 24 - 80;
-  const scaleX = availableWidth / Math.max(1, targetDoc.width);
-  const scaleY = availableHeight / Math.max(1, targetDoc.height);
-  const fitZoom = Math.max(0.1, Math.min(1.5, Math.min(scaleX, scaleY)));
-  requestExternalZoom(Number(fitZoom.toFixed(2)));
-}
+export const fitDocumentToScreen = requestViewportFit;
 
 interface UseAppWorkspaceActionsParams {
-  doc: DocumentSettings;
   docRef: React.MutableRefObject<DocumentSettings>;
   layersRef: React.MutableRefObject<Layer[]>;
   activeLayerId: string;
@@ -103,7 +95,6 @@ interface UseAppWorkspaceActionsParams {
 }
 
 export function useAppWorkspaceActions({
-  doc,
   docRef,
   layersRef,
   activeLayerId,
@@ -347,10 +338,6 @@ export function useAppWorkspaceActions({
     [applyRestoredSnapshot, dispatchHistory, historyStateRef]
   );
 
-  const handleFitToScreen = useCallback(() => {
-    fitDocumentToScreen(doc);
-  }, [doc]);
-
   const handleOpenGradientEditor = useCallback(
     (layerId: string) => {
       handleSelectLayer(layerId, { target: 'layer' });
@@ -558,9 +545,7 @@ export function useAppWorkspaceActions({
       openModal({ type: 'pbr-batch-export' });
     });
   }, [openModal, projectLifecycle]);
-  const handleOpenResearchModal = useCallback(() => openModal({ type: 'research' }), [openModal]);
   const handleOpenSettingsModal = useCallback(() => openModal({ type: 'settings' }), [openModal]);
-  const handleOpenCurvesModal = useCallback(() => openModal({ type: 'curves' }), [openModal]);
   const handleOpenFontsModal = useCallback(() => openModal({ type: 'fonts' }), [openModal]);
   const handleOpenSnapSettingsModal = useCallback(
     () => openModal({ type: 'snap-settings' }),
@@ -785,7 +770,7 @@ export function useAppWorkspaceActions({
     handleUndo,
     handleRedo,
     handleJumpToHistory,
-    handleFitToScreen,
+    handleFitToScreen: requestViewportFit,
     handleOpenGradientEditor,
     handleApplyGradientTool,
     handleResetGradientTool,
@@ -800,9 +785,7 @@ export function useAppWorkspaceActions({
     handleSaveProjectCopyClick,
     handleOpenExportModal,
     handleOpenPbrBatchExportModal,
-    handleOpenResearchModal,
     handleOpenSettingsModal,
-    handleOpenCurvesModal,
     handleOpenFontsModal,
     handleOpenSnapSettingsModal,
     handleOpenSaveSelectionModal,

@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { pixelRestriction } from '../../filters/target';
+import { isLayerOrParentLocked } from '../../utils/layerHitTest';
 import React, { useCallback, useState } from 'react';
 import {
   BlendMode,
@@ -283,7 +285,7 @@ export function useFilterAndStyleOps({
   const handleApplyAdjustments = useCallback(
     async (adjustments: ImageAdjustments, curveLut?: Uint8Array) => {
       const activeL = layersRef.current.find(l => l.id === activeLayerId);
-      if (!activeL || activeL.type !== 'raster') return;
+      if (!activeL || activeL.type !== 'raster' || isLayerOrParentLocked(layersRef.current, activeL)) return;
 
       const editable = await resolveEditableSurface(activeL, docRef.current);
       if (!editable) return;
@@ -324,21 +326,6 @@ export function useFilterAndStyleOps({
       recomputeTechnicalDependencies,
       setLayers,
     ]
-  );
-
-  const handleApplyFastFilter = useCallback(
-    (filterName: 'invert' | 'grayscale' | 'sepia' | 'blur' | 'sharpen') => {
-      const adj: ImageAdjustments = {
-        ...NEUTRAL_ADJUSTMENTS,
-        invert: filterName === 'invert',
-        grayscale: filterName === 'grayscale',
-        sepia: filterName === 'sepia',
-        blur: filterName === 'blur' ? 4 : 0,
-        sharpen: filterName === 'sharpen' ? 2 : 0,
-      };
-      void handleApplyAdjustments(adj);
-    },
-    [handleApplyAdjustments]
   );
 
   const handleApplyCurves = useCallback(
@@ -416,20 +403,18 @@ export function useFilterAndStyleOps({
     ]
   );
 
+  const canEditPixels = useCallback((layer?: Layer) => {
+    const reason = pixelRestriction(layer?.type, isLayerOrParentLocked(layersRef.current, layer));
+    if (reason) setProjectStatusError(reason);
+    return !reason;
+  }, [layersRef, setProjectStatusError]);
+
   const handleOpenProfessionalFilter = useCallback(
     (type: ProfessionalFilterType) => {
       const currentLayers = layersRef.current;
       const activeL = currentLayers.find(l => l.id === activeLayerId);
       const isSpecialFilter = isSpecialEffectLayerFilterType(type);
-      if (
-        !isSpecialFilter &&
-        (!activeL || activeL.type === 'group' || activeL.type === 'adjustment')
-      ) {
-        setProjectStatusError(
-          'Selecciona una capa rasterizada, de forma, texto o un Objeto Inteligente para aplicar un filtro.'
-        );
-        return;
-      }
+      if (!isSpecialFilter && !canEditPixels(activeL)) return;
 
       if (type === 'liquify') {
         if (activeL) onStartLiquifySession?.(activeL);
@@ -460,7 +445,7 @@ export function useFilterAndStyleOps({
       layersRef,
       onStartLiquifySession,
       openModal,
-      setProjectStatusError,
+      canEditPixels,
     ]
   );
 
@@ -597,7 +582,7 @@ export function useFilterAndStyleOps({
         return;
       }
 
-      if (!target || target.type === 'group' || target.type === 'adjustment') return;
+      if (!target || !canEditPixels(target)) return;
 
       if (mode === 'linked-layer' && isStage2PbrFilterType(filterType)) {
         const role = filterTypeToTechnicalRole(filterType);
@@ -951,6 +936,7 @@ export function useFilterAndStyleOps({
     },
     [
       allocatePbrSurfaceId,
+      canEditPixels,
       closeModal,
       createTechnicalLayerResolver,
       docRef,
@@ -975,14 +961,7 @@ export function useFilterAndStyleOps({
     (type: PixelAdjustmentType) => {
       const currentLayers = layersRef.current;
       const activeL = currentLayers.find(l => l.id === activeLayerId);
-      if (!activeL) return;
-
-      if (activeL.type === 'group' || activeL.type === 'adjustment') {
-        setProjectStatusError(
-          'Selecciona una capa rasterizada, de forma, texto o un Objeto Inteligente para aplicar un ajuste.'
-        );
-        return;
-      }
+      if (!canEditPixels(activeL) || !activeL) return;
 
       openModal({
         type: 'raster-adj-confirm',
@@ -992,7 +971,34 @@ export function useFilterAndStyleOps({
         adjustmentType: type,
       });
     },
-    [activeLayerId, layersRef, openModal, setProjectStatusError]
+    [activeLayerId, layersRef, openModal, canEditPixels]
+  );
+
+  const handleOpenCurvesModal = useCallback(() => {
+    const layer = layersRef.current.find(l => l.id === activeLayerId);
+    if (layer?.type !== 'raster') handleApplyImageAdjustment('curves');
+    else if (canEditPixels(layer)) openModal({ type: 'curves' });
+  }, [activeLayerId, layersRef, canEditPixels, handleApplyImageAdjustment, openModal]);
+
+  const handleApplyFastFilter = useCallback(
+    (filterName: 'invert' | 'grayscale' | 'sepia' | 'blur' | 'sharpen') => {
+      const layer = layersRef.current.find(l => l.id === activeLayerId);
+      if (filterName === 'invert' && layer?.type !== 'raster') {
+        handleApplyImageAdjustment('invert');
+        return;
+      }
+      if (!canEditPixels(layer)) return;
+      const adj: ImageAdjustments = {
+        ...NEUTRAL_ADJUSTMENTS,
+        invert: filterName === 'invert',
+        grayscale: filterName === 'grayscale',
+        sepia: filterName === 'sepia',
+        blur: filterName === 'blur' ? 4 : 0,
+        sharpen: filterName === 'sharpen' ? 2 : 0,
+      };
+      void handleApplyAdjustments(adj);
+    },
+    [activeLayerId, layersRef, canEditPixels, handleApplyImageAdjustment, handleApplyAdjustments]
   );
 
   const handleConfirmRasterAdjustment = useCallback(
@@ -1005,7 +1011,7 @@ export function useFilterAndStyleOps({
       closeModal();
       const currentLayers = layersRef.current;
       const target = currentLayers.find(l => l.id === layerId);
-      if (!target || target.type === 'group' || target.type === 'adjustment') return;
+      if (!target || !canEditPixels(target)) return;
 
       const adjData = customData ?? createDefaultAdjustmentData(adjustmentType);
       const filterName = getAdjustmentTypeName(adjustmentType);
@@ -1079,6 +1085,7 @@ export function useFilterAndStyleOps({
       );
     },
     [
+      canEditPixels,
       closeModal,
       recomputeTechnicalDependencies,
       getSelectionSurface,
@@ -1547,6 +1554,7 @@ export function useFilterAndStyleOps({
     hasCopiedLayerStyle: Boolean(copiedLayerStyle),
     handleApplyAdjustments,
     handleApplyFastFilter,
+    handleOpenCurvesModal,
     handleApplyCurves,
     handleSelectSmartFilter,
     handleAddSmartFilter,

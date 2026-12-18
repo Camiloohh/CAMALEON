@@ -21,6 +21,7 @@ import {
 } from '../types/editor';
 import { ActiveModalState, LayerEditTarget, MaskViewMode } from '../state/editorMachines';
 import { surfaceStore } from '../engine/SurfaceStore';
+import { isLayerOrParentLocked } from '../utils/layerHitTest';
 import { canCopyPixels, canCutPixels, extractLayerPixels, createCutMask, layerRect } from '../engine/selectionClipboard';
 import { TiledSurface, TileSurfaceDelta } from '../engine/TiledSurface';
 import {
@@ -845,7 +846,7 @@ export function useSelectionAndAiController({
   const transferSelection = useCallback(async (cut: boolean) => {
     const layers = layersRef.current;
     const layer = layers.find(item => item.id === activeLayerId);
-    if (!canCopyPixels(layer) || (cut && !canCutPixels(layer))) return;
+    if (!canCopyPixels(layer) || (cut && (!canCutPixels(layer) || isLayerOrParentLocked(layers, layer)))) return;
     const doc = docRef.current;
     const request = ++clipboardRequest.current;
     const clipId = `surf_clip_sel_${Date.now()}_${request}`;

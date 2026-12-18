@@ -518,6 +518,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
               <button
                 key={t.id}
                 data-testid={`sidebar-tab-${t.id}`}
+                aria-pressed={topTab === t.id}
                 onClick={() => setTopTab(t.id)}
                 className={`flex items-center gap-1 px-1.5 py-1.5 rounded-md text-[11px] transition shrink-0 ${
                   topTab === t.id

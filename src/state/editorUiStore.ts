@@ -24,6 +24,7 @@ export interface HistogramSnapshot {
 }
 
 export interface ExternalZoomCommand {
+  fit?: boolean;
   zoom: number;
   seq: number;
 }
@@ -82,6 +83,16 @@ export function getEditorUiSnapshot(): EditorUiSnapshot {
 
 export function getEditorZoom(): number {
   return currentSnapshot.viewport.zoom;
+}
+
+// The canvas owns the measured viewport and the current rotation.
+export function requestViewportFit(): void {
+  const seq = currentSnapshot.externalZoomCommand.seq + 1;
+  currentSnapshot = {
+    ...currentSnapshot,
+    externalZoomCommand: { zoom: currentSnapshot.viewport.zoom, seq, fit: true },
+  };
+  emit();
 }
 
 export function requestExternalZoom(

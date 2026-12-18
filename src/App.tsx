@@ -32,7 +32,7 @@ import { useLayerOperations } from './hooks/useLayerOperations';
 import { useLiquifyAndFilterPreview } from './hooks/useLiquifyAndFilterPreview';
 import { usePluginSystem } from './hooks/usePluginSystem';
 import { useProjectLifecycle } from './hooks/useProjectLifecycle';
-import { isLayerOrParentLocked } from './utils/layerHitTest';
+import { isLayerOrParentHiddenDeep, isLayerOrParentLocked } from './utils/layerHitTest';
 import { useSelectionAndAiController } from './hooks/useSelectionAndAiController';
 import { useWorkspaceDocuments } from './hooks/useWorkspaceDocuments';
 import {
@@ -531,6 +531,17 @@ export default function App() {
   patchWorkspaceTabsHydratedLayersProxyRef.current = workspaceDocs.patchWorkspaceTabsHydratedLayers;
 
   const activeLayerObj = layers.find(l => l.id === activeLayerId);
+  const layerLocked = React.useMemo(() => isLayerOrParentLocked(layers, activeLayerObj), [layers, activeLayerObj]);
+  const canTransform = React.useMemo(() => !!activeLayerObj && !isLayerOrParentHiddenDeep(layers, activeLayerObj) &&
+    (activeLayerObj.type !== 'empty' && activeLayerObj.type !== 'group' || !!activeLayerObj.mask), [layers, activeLayerObj]);
+  const canMerge = React.useMemo(() => {
+    if (selectedLayerIds.length < 2) return false;
+    const selected = new Set(selectedLayerIds);
+    return layers.every(layer => !selected.has(layer.id) || (
+      layer.type !== 'group' && layer.parentId === activeLayerObj?.parentId &&
+      !layer.locked && (!layer.parentId || !layerLocked)
+    ));
+  }, [activeLayerObj, layerLocked, layers, selectedLayerIds]);
   const selectedVectorObject =
     (selectedVectorObjectId
       ? activeLayerObj?.objects?.find(o => o.id === selectedVectorObjectId) || null
@@ -640,7 +651,6 @@ export default function App() {
   ]);
 
   const actions = useAppWorkspaceActions({
-    doc,
     docRef,
     layersRef,
     activeLayerId,
@@ -682,7 +692,6 @@ export default function App() {
 
   const { shortcuts, handleSaveShortcuts } = useGlobalWorkspaceShortcuts({
     homeVisible,
-    docRef,
     selectionStateRef: selectionAi.selectionStateRef,
     aiDownloadPrompt: selectionAi.aiDownloadPrompt,
     activeModal,
@@ -697,7 +706,6 @@ export default function App() {
     freeTransform,
     snapConfig: prefs.snapConfig,
     closeModal,
-    openModal,
     setMaskViewMode,
     setToolSettings: prefs.setToolSettings,
     setSelectionToolSettings: selectionAi.setSelectionToolSettings,
@@ -714,6 +722,7 @@ export default function App() {
     handleCutSelection: selectionAi.handleCutSelection,
     handlePasteSelection: selectionAi.handlePasteSelection,
     handleDeleteSelectionPixels: selectionAi.handleDeleteSelectionPixels,
+    handleNewDocument: projectLifecycle.handleRequestNewDocument,
     handleOpenProjectDialog: actions.handleOpenProjectShortcut,
     handleImportMultipleFiles: projectLifecycle.handleImportMultipleFiles,
     handleImportSvg: projectLifecycle.handleImportSvg,
@@ -725,6 +734,7 @@ export default function App() {
     handleCycleCompositionGuide: prefs.handleCycleCompositionGuide,
     handleGroupSelectedLayers: layerOps.handleGroupSelectedLayers,
     handleDuplicateSelectionOrLayer: layerOps.handleDuplicateSelectionOrLayer,
+    handleOpenCurvesModal: layerOps.handleOpenCurvesModal,
     handleApplyFastFilter: layerOps.handleApplyFastFilter,
     handleUpdateSnapConfig: prefs.handleUpdateSnapConfig,
     fitDocumentToScreen,
@@ -807,22 +817,28 @@ export default function App() {
         onSaveProjectAs={projectLifecycle.handleSaveProjectAs}
         onSaveProjectCopy={actions.handleSaveProjectCopyClick}
         rendererCapabilities={rendererCapabilities}
-        onImportImage={projectLifecycle.handleImportImage}
         onImportFiles={projectLifecycle.handleImportMultipleFiles}
-        onImportSvg={projectLifecycle.handleImportSvg}
         onOpenExportModal={actions.handleOpenExportModal}
         onOpenPbrBatchExport={actions.handleOpenPbrBatchExportModal}
-        onOpenResearchModal={actions.handleOpenResearchModal}
+        onFileError={setProjectStatusError}
+        activeLayerType={activeLayerObj?.type}
+        selectedCount={selectedLayerIds.length}
+        layerLocked={layerLocked}
+        canMerge={canMerge}
+        canTransform={canTransform}
+        onDuplicateSelection={layerOps.handleDuplicateSelectionOrLayer}
+        onGroupLayers={layerOps.handleGroupSelectedLayers}
+        onMergeLayers={layerOps.handleMergeLayers}
         onOpenSettingsModal={actions.handleOpenSettingsModal}
         mirror={prefs.mirror}
         onToggleMirror={prefs.handleToggleMirror}
         accentColor={prefs.effectiveTheme.accentColor}
         surfaceColor={prefs.effectiveTheme.surfaceColor}
-        onDuplicateActiveLayer={layerOps.handleDuplicateSelectionOrLayer}
+        onDuplicateActiveLayer={layerOps.handleDuplicateSelectedLayers}
         onDeleteActiveLayer={actions.handleDeleteActiveLayerShortcut}
         onFlipHorizontal={layerOps.handleFlipHorizontal}
         onFlipVertical={layerOps.handleFlipVertical}
-        onOpenCurvesModal={actions.handleOpenCurvesModal}
+        onOpenCurvesModal={layerOps.handleOpenCurvesModal}
         onApplyFastFilter={layerOps.handleApplyFastFilter}
         onOpenProfessionalFilter={layerOps.handleOpenProfessionalFilter}
         onFreeTransform={layerOps.handleStartFreeTransform}
@@ -837,10 +853,9 @@ export default function App() {
         onAddGradientLayer={actions.handleAddGradientLayerAction}
         onAddEmptyLayer={layerOps.handleAddEmptyLayer}
         onAddFolder={layerOps.handleAddFolder}
-        onOpenBrushesPanel={actions.handleOpenBrushesTab}
+        onOpenPanel={setRequestedSidebarTab}
         shortcuts={shortcuts}
         hasSelection={selectionAi.selectionState.hasSelection}
-        canPaste={Boolean(selectionAi.selectionClipboard)}
         savedSelectionsCount={selectionAi.savedSelections.length}
         onSelectAll={selectionAi.handleSelectAll}
         onDeselect={selectionAi.handleDeselect}
@@ -956,7 +971,7 @@ export default function App() {
         isAiBusy={Boolean(selectionAi.aiProcessingStatus)}
         gradientSettings={prefs.gradientSettings}
         onUpdateGradientSettings={prefs.handleUpdateGradientSettings}
-        gradientLayerLocked={activeLayerObj?.type === 'gradient' && isLayerOrParentLocked(layers, activeLayerObj)}
+        gradientLayerLocked={activeLayerObj?.type === 'gradient' && layerLocked}
         activeGradientLayer={activeLayerObj?.type === 'gradient' ? activeLayerObj : null}
         onUpdateActiveGradientLayer={layerOps.handleUpdateGradientLayer}
         onApplyGradientTool={actions.handleApplyGradientTool}
@@ -1201,7 +1216,7 @@ export default function App() {
           selectedVectorObject={selectedVectorObject}
           onUpdateVectorObject={actions.handleUpdateActiveVectorObject}
           onApplyAdjustments={layerOps.handleApplyAdjustments}
-          onOpenCurvesModal={actions.handleOpenCurvesModal}
+          onOpenCurvesModal={layerOps.handleOpenCurvesModal}
           history={historyState.entries}
           currentHistoryIndex={historyState.index}
           onJumpToHistoryStep={actions.handleJumpToHistory}

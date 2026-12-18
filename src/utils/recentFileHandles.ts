@@ -59,3 +59,13 @@ export async function loadRecentHandles(): Promise<Map<string, LocalFileHandle>>
   }
   return handles;
 }
+
+export async function readRecentFile(handle: LocalFileHandle) {
+  const permission = await handle.queryPermission?.({ mode: 'read' });
+  if (permission === 'prompt') {
+    if (await handle.requestPermission?.({ mode: 'read' }) !== 'granted') return null;
+  } else if (permission === 'denied') {
+    throw new Error('Sin acceso al archivo');
+  }
+  return handle.getFile();
+}

@@ -1,10 +1,10 @@
-import React, { useRef } from 'react';
+import { Branch, MenuPanel } from './Menu';
+import React, { useContext, useRef } from 'react';
 import { ChevronRight } from 'lucide-react';
 
 interface SubmenuProps {
   id: string;
-  active: string | null;
-  setActive: React.Dispatch<React.SetStateAction<string | null>>;
+  testId?: string;
   icon: React.ReactNode;
   label: string;
   count?: number;
@@ -15,9 +15,10 @@ interface SubmenuProps {
 }
 
 export function Submenu({
-  id, active, setActive, icon, label, count = 0, detail, children,
-  panelId = id + '-submenu', panelSize = 'w-72 max-h-80 overflow-y-auto',
+  id, testId, icon, label, count = 0, detail, children,
+  panelId = id + '-submenu', panelSize = 'w-72',
 }: SubmenuProps) {
+  const { active, setActive } = useContext(Branch)!;
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const expanded = active === id;
@@ -47,14 +48,14 @@ export function Submenu({
           event.preventDefault();
           event.stopPropagation();
           open();
-          requestAnimationFrame(() => panel.current?.querySelector('button')?.focus());
+          requestAnimationFrame(() => panel.current?.querySelector<HTMLButtonElement>('button:enabled')?.focus());
         }
       }}
     >
       <button
         ref={trigger}
         type="button"
-        data-testid={`menu-${id}-btn`}
+        data-testid={testId ?? `menu-${id}-btn`}
         aria-expanded={expanded}
         aria-controls={expanded ? panelId : undefined}
         onClick={open}
@@ -75,14 +76,9 @@ export function Submenu({
         </span>
       </button>
       {expanded && (
-        <div
-          ref={panel}
-          id={panelId}
-          data-testid={panelId}
-          className={`absolute left-full top-0 ${panelSize} bg-neutral-900 border border-neutral-700/80 rounded-lg shadow-2xl py-1.5 z-[120] text-neutral-200`}
-        >
+        <MenuPanel anchor={trigger} panel={panel} id={panelId} side size={panelSize}>
           {children}
-        </div>
+        </MenuPanel>
       )}
     </div>
   );

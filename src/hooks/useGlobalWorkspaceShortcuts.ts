@@ -5,7 +5,6 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  DocumentSettings,
   FreeTransformState,
   KeyboardShortcutsConfig,
   Layer,
@@ -46,7 +45,6 @@ import { AiDownloadPromptState } from './useSelectionAndAiController';
 
 export interface UseGlobalWorkspaceShortcutsParams {
   homeVisible: boolean;
-  docRef: React.MutableRefObject<DocumentSettings>;
   selectionStateRef: React.MutableRefObject<SelectionState>;
   aiDownloadPrompt: AiDownloadPromptState | null;
   activeModal: ActiveModalState;
@@ -61,7 +59,6 @@ export interface UseGlobalWorkspaceShortcutsParams {
   freeTransform: FreeTransformState | null;
   snapConfig: SnapConfig;
   closeModal: () => void;
-  openModal: (modal: Exclude<ActiveModalState, { type: 'none' }>) => void;
   setMaskViewMode: React.Dispatch<React.SetStateAction<MaskViewMode>>;
   setToolSettings: React.Dispatch<React.SetStateAction<ToolSettings>>;
   setSelectionToolSettings: React.Dispatch<React.SetStateAction<SelectionToolSettings>>;
@@ -78,6 +75,7 @@ export interface UseGlobalWorkspaceShortcutsParams {
   handleCutSelection: () => Promise<void> | void;
   handlePasteSelection: () => void;
   handleDeleteSelectionPixels: () => Promise<boolean> | void;
+  handleNewDocument: () => void;
   handleOpenProjectDialog?: () => void;
   handleImportMultipleFiles?: (files: File[]) => Promise<void> | void;
   handleImportSvg?: (svgString: string) => void;
@@ -89,9 +87,10 @@ export interface UseGlobalWorkspaceShortcutsParams {
   handleCycleCompositionGuide: () => void;
   handleGroupSelectedLayers: () => void;
   handleDuplicateSelectionOrLayer: () => Promise<void> | void;
+  handleOpenCurvesModal: () => void;
   handleApplyFastFilter: (filterName: 'invert' | 'grayscale' | 'sepia' | 'blur' | 'sharpen') => void;
   handleUpdateSnapConfig: (partial: Partial<SnapConfig>) => void;
-  fitDocumentToScreen: (targetDoc: DocumentSettings) => void;
+  fitDocumentToScreen: () => void;
   handleApplyCrop: () => void;
   handleCancelCrop: () => void;
   handleSwapMaskColors: () => void;
@@ -213,6 +212,11 @@ export function useGlobalWorkspaceShortcuts(params: UseGlobalWorkspaceShortcutsP
           void p.handleCutSelection();
           return;
         }
+        if (!e.shiftKey && !e.altKey && key === 'n') {
+          e.preventDefault();
+          p.handleNewDocument();
+          return;
+        }
         if (!e.shiftKey && key === 'o') {
           e.preventDefault();
           p.handleOpenProjectDialog?.();
@@ -254,7 +258,7 @@ export function useGlobalWorkspaceShortcuts(params: UseGlobalWorkspaceShortcutsP
         }
         if (key === sc.curves) {
           e.preventDefault();
-          p.openModal({ type: 'curves' });
+          p.handleOpenCurvesModal();
           return;
         }
         if (key === sc.invert) {
@@ -289,7 +293,7 @@ export function useGlobalWorkspaceShortcuts(params: UseGlobalWorkspaceShortcutsP
         }
         if (key === '0' || e.code === 'Digit0' || e.code === 'Numpad0') {
           e.preventDefault();
-          p.fitDocumentToScreen(p.docRef.current);
+          p.fitDocumentToScreen();
           return;
         }
         return;
