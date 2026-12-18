@@ -34,13 +34,16 @@ import {
 } from '../../utils/snapping';
 import { computeNudgeUpdates, getArrowNudgeDelta } from '../../utils/nudge';
 import { TiledSurface, TileSurfaceDelta } from '../../engine/TiledSurface';
+import { projectSurface, projectedMasks, refreshPreview, TRANSFORM_PREVIEWS } from '../../engine/transformProjection';
 import { surfaceStore } from '../../engine/SurfaceStore';
 import { LiveLayerTransformOverride } from '../../engine/WebGL2Compositor';
 import { CompositorQualityMode } from '../../engine/compositorCache';
 import { convertShapeToPoints } from './canvasHelpers';
 import { canConvertVectorObjectToEditablePath } from '../../utils/shapeGeometry';
+import { outlineAngle, translateTransform } from '../../utils/freeTransformGeometry';
 import { computeFreeTransformOverrideEntry } from './freeTransformOverride';
 import {
+  isNonRectangularQuad,
   cloneQuadCorners,
   getDefaultQuadCorners,
   QuadCorners,
@@ -172,6 +175,24 @@ export function useTransformSystem({
   const rotateDragRef = useRef(rotateDrag);
   rotateDragRef.current = rotateDrag;
 
+  // Escape can end a session while the pointer is still held down.
+  const wasTransforming = useRef(false);
+  React.useLayoutEffect(() => {
+    if (wasTransforming.current && !freeTransform?.active) {
+      pendingDragCommitRef.current = null;
+      transformOverridesRef.current.clear();
+      transformDragRef.current = null;
+      rotateDragRef.current = null;
+      setTransformDrag(null);
+      setRotateDrag(null);
+      if (cornerHandlesWrapperRef.current) {
+        cornerHandlesWrapperRef.current.style.opacity = '';
+        cornerHandlesWrapperRef.current.style.transform = '';
+      }
+    }
+    wasTransforming.current = !!freeTransform?.active;
+  }, [freeTransform?.active]);
+
   const [cropDrag, setCropDrag] = useState<CropDragState | null>(null);
 
   const [activeSnapGuides, setActiveSnapGuides] = useState<SmartGuideLine[]>([]);
@@ -206,6 +227,15 @@ export function useTransformSystem({
     return undefined;
   };
 
+  const projection = useRef<{ key: string; override: LiveLayerTransformOverride } | null>(null);
+  useEffect(() => {
+    if (!freeTransform?.active) return;
+    return () => {
+      projection.current = null;
+      for (const id of Object.values(TRANSFORM_PREVIEWS)) surfaceStore.delete(id);
+    };
+  }, [freeTransform?.active]);
+
   // Build merged transformOverrides map (includes active Free Transform + editingTextId hide + live drag)
   const buildEffectiveOverrides = useCallback(():
     | Map<string, LiveLayerTransformOverride>
@@ -219,6 +249,38 @@ export function useTransformSystem({
       const ftEntry = computeFreeTransformOverrideEntry(ft, curLayers);
       if (ftEntry) {
         out.set(ftEntry.layerId, ftEntry.override);
+      }
+    }
+
+    // The compositor handles the layer quad directly. Masks and selection overlays
+    // normally take rectangular textures, so project just those once per changed frame.
+    if (ft?.active && out.size) {
+      const current = { ...ft, ...pendingDragCommitRef.current?.freeTransformUpdates };
+      const q = current.quadCorners;
+      if (q && isNonRectangularQuad(q)) {
+        const owner = curLayers.find(l => out.has(l.id));
+        if (owner && (owner.mask || owner.smartFiltersMask || current.cutoutSurfaceId)) {
+          const cutId = current.flip?.cutoutId ?? current.cutoutSurfaceId;
+          const key = JSON.stringify([owner.id, owner.mask?.surfaceId, owner.smartFiltersMask?.surfaceId, owner.mask?.surfaceVersion, owner.smartFiltersMask?.surfaceVersion,
+            current.targetType, cutId, current.x, current.y, current.width, current.height, q]);
+          if (projection.current?.key !== key) {
+            const masks = projectedMasks(current, owner, surfaceStore, true);
+            const patch: LiveLayerTransformOverride = {};
+            if (masks.mask) patch.mask = masks.mask;
+            if (masks.smartFiltersMask) patch.filterMask = masks.smartFiltersMask;
+            const cut = cutId && surfaceStore.get(cutId);
+            if (cut) {
+              const surf = projectSurface(current, cut, TRANSFORM_PREVIEWS.selection, undefined, 768);
+              if (surf) {
+                refreshPreview(surfaceStore, surf);
+                patch.cutoutOverlay = { surfaceId: surf.id, x: current.x, y: current.y,
+                  width: current.width, height: current.height, rotation: 0 };
+              }
+            }
+            projection.current = { key, override: patch };
+          }
+          out.set(owner.id, { ...out.get(owner.id), ...projection.current.override });
+        }
       }
     }
 
@@ -617,7 +679,7 @@ export function useTransformSystem({
 
   let selectionBox: SelectionBoxState | null = null;
 
-  if (rotateDrag && rotateDrag.origW && rotateDrag.origH) {
+  if (rotateDrag && rotateDrag.origW && rotateDrag.origH && !rotateDrag.initialTransform?.quadCorners) {
     const isFtRot = Boolean(freeTransform && freeTransform.active);
     const isMultiRot = !isFtRot && Boolean(rotateDrag.elements && rotateDrag.elements.length > 1);
     selectionBox = {
@@ -749,10 +811,7 @@ export function useTransformSystem({
       const ft = freeTransformRef.current;
       if (ft && ft.active) {
         e.preventDefault();
-        onUpdateFreeTransform?.({
-          x: Math.round(ft.x + delta.dx),
-          y: Math.round(ft.y + delta.dy),
-        });
+        onUpdateFreeTransform?.(translateTransform(ft, delta.dx, delta.dy));
         scheduleCompositorRender(1);
         return;
       }
@@ -960,7 +1019,8 @@ export function useTransformSystem({
       centerX: cx,
       centerY: cy,
       startAngle,
-      startRotation: selectionBox.rotation || 0,
+      initialTransform: freeTransformRef.current ?? undefined,
+      startRotation: freeTransformRef.current ? outlineAngle(freeTransformRef.current) : selectionBox.rotation || 0,
       origX: selectionBox.x,
       origY: selectionBox.y,
       origW: selectionBox.width,

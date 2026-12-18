@@ -34,11 +34,10 @@ import { useTransformSystem } from './canvas/useTransformSystem';
 import { useCanvasPointerHandlers } from './canvas/useCanvasPointerHandlers';
 import { CanvasRulers } from './canvas/CanvasRulers';
 import { CanvasGuidesAndOverlays } from './canvas/CanvasGuidesAndOverlays';
-import { CanvasBoundingBox, FT_MODES } from './canvas/CanvasBoundingBox';
+import { CanvasBoundingBox } from './canvas/CanvasBoundingBox';
 import { CanvasCropOverlay } from './canvas/CanvasCropOverlay';
 import { CanvasStatusAndCursors } from './canvas/CanvasStatusAndCursors';
-import { isNonRectangularQuad, QuadCorners } from '../utils/perspectiveTransform';
-import { Check, RotateCcw, RotateCw, Upload, X } from 'lucide-react';
+import { Check, RotateCcw, Upload } from 'lucide-react';
 
 const GradientCanvasOverlay = React.lazy(() =>
   import('./canvas/GradientCanvasOverlay').then(m => ({ default: m.GradientCanvasOverlay }))
@@ -103,8 +102,6 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
   onUpdateMirror,
   freeTransform,
   onUpdateFreeTransform,
-  onCommitFreeTransform,
-  onCancelFreeTransform,
   onCommitHistory,
   onRequestRasterizeConfirm,
   generalPreferences,
@@ -1324,9 +1321,6 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
           startMove={transformSys.startMove}
           startScale={transformSys.startScale}
           startRotate={transformSys.startRotate}
-          onUpdateFreeTransform={onUpdateFreeTransform}
-          onCommitFreeTransform={onCommitFreeTransform}
-          onCancelFreeTransform={onCancelFreeTransform}
         />
 
         <CanvasCropOverlay
@@ -1494,94 +1488,6 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
             )}
           </div>
         )}
-
-      {(freeTransform?.active || transformSys.selectionBox?.targetType === 'freeTransform') &&
-        (() => {
-          const ftMode = freeTransform?.transformMode ?? 'free';
-          const quadCorners = freeTransform?.quadCorners as QuadCorners | undefined;
-          const isProjectiveQuad = Boolean(quadCorners && isNonRectangularQuad(quadCorners));
-          const displayW = Math.round(
-            transformSys.selectionBox?.width ?? freeTransform?.width ?? 0
-          );
-          const displayH = Math.round(
-            transformSys.selectionBox?.height ?? freeTransform?.height ?? 0
-          );
-          const displayRot = Math.round(
-            transformSys.selectionBox?.rotation ?? freeTransform?.rotation ?? 0
-          );
-          return (
-            <div
-              data-testid="free-transform-hud"
-              onPointerDown={e => e.stopPropagation()}
-              className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[65] max-w-[calc(100%-16px)] overflow-x-auto flex items-center gap-2 bg-neutral-900/95 border border-neutral-700/90 px-3 py-1.5 rounded-lg shadow-2xl backdrop-blur-md pointer-events-auto whitespace-nowrap text-xs text-white select-none"
-            >
-              <div className="flex items-center gap-1">
-                {FT_MODES.map(m => {
-                  const isSelected = ftMode === m.id;
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      data-testid={`ft-mode-${m.id}`}
-                      onClick={e => {
-                        e.stopPropagation();
-                        onUpdateFreeTransform?.({ transformMode: m.id });
-                      }}
-                      className={`px-2 py-0.5 rounded text-[11px] font-semibold transition-colors cursor-pointer ${
-                        isSelected
-                          ? 'bg-[var(--camaleon-accent)] text-[var(--camaleon-accent-contrast)]'
-                          : 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700 hover:text-white'
-                      }`}
-                      title={m.title}
-                    >
-                      {m.label}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="h-4 w-px bg-neutral-700 mx-0.5 shrink-0" />
-              <span className="text-neutral-400 font-mono text-[11px]">
-                {displayW} × {displayH} px
-              </span>
-              {!isProjectiveQuad && (
-                <>
-                  <span className="text-neutral-600">|</span>
-                  <span className="text-[var(--camaleon-accent)] font-mono text-[11px] flex items-center gap-1">
-                    <RotateCw className="w-3 h-3 inline" />
-                    {displayRot}°
-                  </span>
-                </>
-              )}
-              <div className="h-4 w-px bg-neutral-700 mx-0.5 shrink-0" />
-              <button
-                type="button"
-                data-testid="ft-apply-btn"
-                onClick={e => {
-                  e.stopPropagation();
-                  onCommitFreeTransform?.();
-                }}
-                className="flex items-center gap-1 px-2.5 py-1 bg-[var(--camaleon-accent)] hover:brightness-110 text-[var(--camaleon-accent-contrast)] font-bold rounded text-xs shadow transition-colors cursor-pointer shrink-0"
-                title="Aplicar Transformación (Enter)"
-              >
-                <Check className="w-3.5 h-3.5" />
-                Aplicar (Enter)
-              </button>
-              <button
-                type="button"
-                data-testid="ft-cancel-btn"
-                onClick={e => {
-                  e.stopPropagation();
-                  onCancelFreeTransform?.();
-                }}
-                className="flex items-center gap-1 px-2.5 py-1 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white rounded text-xs font-medium border border-neutral-700 transition-colors cursor-pointer shrink-0"
-                title="Cancelar Transformación (Esc)"
-              >
-                <X className="w-3.5 h-3.5" />
-                Cancelar (Esc)
-              </button>
-            </div>
-          );
-        })()}
 
       {brushQuickHudPos &&
         (activeTool === 'brush' || activeTool === 'eraser') &&

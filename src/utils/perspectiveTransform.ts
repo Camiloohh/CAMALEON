@@ -53,7 +53,7 @@ export function cloneQuadCorners(corners: QuadCorners): QuadCorners {
  * Checks whether a quad diverges from a standard upright/rotated rectangle
  * (i.e. has skew, perspective, or asymmetric corner distortion).
  */
-export function isNonRectangularQuad(corners: QuadCorners, tolerance = 0.5): boolean {
+export function isNonRectangularQuad(corners: QuadCorners, tolerance = 1e-5): boolean {
   const [tl, tr, br, bl] = corners;
   // Parallelogram check: tl + br === tr + bl
   const midDiffX = Math.abs((tl.x + br.x) - (tr.x + bl.x));
@@ -68,7 +68,7 @@ export function isNonRectangularQuad(corners: QuadCorners, tolerance = 0.5): boo
   const vy = bl.y - tl.y;
   const scale = Math.max(1, Math.hypot(ux, uy) * Math.hypot(vx, vy));
   const cosAngle = Math.abs(ux * vx + uy * vy) / scale;
-  return cosAngle > 0.005;
+  return cosAngle > 1e-6;
 }
 
 /**
@@ -358,21 +358,13 @@ export function warpRgbaByHomography(
   const bbox = computeQuadBoundingBox(dstCorners);
   const out = new Uint8ClampedArray(bbox.width * bbox.height * 4);
 
-  const srcQuad: QuadCorners = [
-    { x: 0, y: 0 },
-    { x: srcW, y: 0 },
-    { x: srcW, y: srcH },
-    { x: 0, y: srcH },
-  ];
-
-  // Solve inverse directly: dst doc point -> src local pixel coords
-  const invH = solveHomography(dstCorners, srcQuad);
+  const invH = inverseQuad(dstCorners);
   if (!invH) {
     return { ...bbox, rgba: out };
   }
 
-  const m0 = invH[0], m1 = invH[1], m2 = invH[2];
-  const m3 = invH[3], m4 = invH[4], m5 = invH[5];
+  const m0 = invH[0] * srcW, m1 = invH[1] * srcW, m2 = invH[2] * srcW;
+  const m3 = invH[3] * srcH, m4 = invH[4] * srcH, m5 = invH[5] * srcH;
   const m6 = invH[6], m7 = invH[7], m8 = invH[8];
 
   for (let row = 0; row < bbox.height; row++) {
@@ -436,4 +428,10 @@ export function warpRgbaByHomography(
   }
 
   return { ...bbox, rgba: out };
+}
+
+// Solving from the unit square first avoids a fixed h33 at a document-space horizon.
+export function inverseQuad(q: QuadCorners): Mat3 | null {
+  const forward = solveHomography(getDefaultQuadCorners(0, 0, 1, 1), q);
+  return forward && invertMat3(forward);
 }

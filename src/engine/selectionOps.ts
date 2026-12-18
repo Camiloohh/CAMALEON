@@ -6,11 +6,14 @@
  * - Free Transform Selected Content Only (extract cutout, punch clean base hole,
  *   and premultiplied-bilinear resample back onto layer + transform selection mask with ZERO dark halos!)
  */
+import { applyHomography, inverseQuad, getDefaultQuadCorners, type QuadCorners } from '../utils/perspectiveTransform';
+import { PROJECT_IMPORT_LIMITS } from '../utils/projectLimits';
 import { SurfaceStore } from './SurfaceStore';
 import { ContentRect, TILE_SIZE, TileSurfaceDelta, TiledSurface } from './TiledSurface';
 import {
   LayerSpatialRect,
   evaluateSelectionBounds,
+  clearSelectionWithDelta,
   getSelectionAlphaAt,
   applyAlphaPatchToSelectionWithDelta,
 } from './selectionEngine';
@@ -530,7 +533,7 @@ export function prepareSelectionFreeTransform(
  * Samples a TiledSurface using Premultiplied Alpha Bilinear Interpolation,
  * preventing dark fringes/halos at transparent & semi-transparent boundaries!
  */
-function samplePremultBilinear(
+export function samplePremultBilinear(
   surf: TiledSurface,
   fx: number,
   fy: number
@@ -598,6 +601,9 @@ export function commitSelectionFreeTransform(params: {
   cutoutSurface: TiledSurface;
   selSurface: TiledSurface;
   layerRect: { x: number; y: number; width: number; height: number; rotation?: number };
+  quadCorners?: QuadCorners;
+  flipHorizontal?: boolean;
+  flipVertical?: boolean;
   origCutoutBox: ContentRect;
   nextCutoutBox: { x: number; y: number; width: number; height: number; rotation: number };
   docW: number;
@@ -618,34 +624,26 @@ export function commitSelectionFreeTransform(params: {
     docH,
   } = params;
 
-  // 1. Apply baseHole deletions onto layerSurface inside an undoable delta, then composite transformed cutout
+  const corners = params.quadCorners ?? getDefaultQuadCorners(nextCutoutBox.x, nextCutoutBox.y,
+    nextCutoutBox.width, nextCutoutBox.height, nextCutoutBox.rotation);
+  const inverse = inverseQuad(corners);
+  if (!inverse) throw new Error('Transformación no válida.');
   const deltaLayer = layerSurface.beginDelta();
-
-  // Compute AABB of nextCutoutBox in document coords
-  const cx = nextCutoutBox.x + nextCutoutBox.width * 0.5;
-  const cy = nextCutoutBox.y + nextCutoutBox.height * 0.5;
-  const rad = (-nextCutoutBox.rotation * Math.PI) / 180;
-  const cos = Math.cos(rad);
-  const sin = Math.sin(rad);
-
-  const halfDiag = Math.hypot(nextCutoutBox.width, nextCutoutBox.height) * 0.5 + 2;
-  const aabbX0 = Math.floor(cx - halfDiag);
-  const aabbY0 = Math.floor(cy - halfDiag);
-  const aabbX1 = Math.ceil(cx + halfDiag);
-  const aabbY1 = Math.ceil(cy + halfDiag);
+  const aabbX0 = Math.floor(Math.min(...corners.map(p => p.x))) - 1;
+  const aabbY0 = Math.floor(Math.min(...corners.map(p => p.y))) - 1;
+  const aabbX1 = Math.ceil(Math.max(...corners.map(p => p.x))) + 1;
+  const aabbY1 = Math.ceil(Math.max(...corners.map(p => p.y))) + 1;
 
   // Also synchronize any hole tiles that differed between layerSurface and baseHoleSurface
   const candidateKeys = new Set<number>();
   for (const k of layerSurface.tiles.keys()) candidateKeys.add(k);
   for (const k of baseHoleSurface.tiles.keys()) candidateKeys.add(k);
 
-  // Map document AABB of cutout into layerSurface coords
-  const lScaleX = layerSurface.width / Math.max(1, layerRect.width);
-  const lScaleY = layerSurface.height / Math.max(1, layerRect.height);
-  const sAabbX0 = Math.max(0, Math.floor((aabbX0 - layerRect.x) * lScaleX) - 1);
-  const sAabbY0 = Math.max(0, Math.floor((aabbY0 - layerRect.y) * lScaleY) - 1);
-  const sAabbX1 = Math.min(layerSurface.width, Math.ceil((aabbX1 - layerRect.x) * lScaleX) + 1);
-  const sAabbY1 = Math.min(layerSurface.height, Math.ceil((aabbY1 - layerRect.y) * lScaleY) + 1);
+  const bounds = localSurfaceBounds(layerSurface, layerRect, corners);
+  const sAabbX0 = Math.max(0, Math.floor(bounds.left) - 1);
+  const sAabbY0 = Math.max(0, Math.floor(bounds.top) - 1);
+  const sAabbX1 = Math.min(layerSurface.width, Math.ceil(bounds.right) + 1);
+  const sAabbY1 = Math.min(layerSurface.height, Math.ceil(bounds.bottom) + 1);
 
   if (sAabbX1 > sAabbX0 && sAabbY1 > sAabbY0) {
     for (const h of layerSurface.getTilesInRect(sAabbX0, sAabbY0, sAabbX1 - sAabbX0, sAabbY1 - sAabbY0)) {
@@ -713,22 +711,10 @@ export function commitSelectionFreeTransform(params: {
             docY = lCy + dx * lSin + dy * lCos;
           }
 
-          // Inverse transform into local cutoutSpace [0..nextCutoutBox.width]
-          const ddx = docX - cx;
-          const ddy = docY - cy;
-          const localX = ddx * cos - ddy * sin + nextCutoutBox.width * 0.5;
-          const localY = ddx * sin + ddy * cos + nextCutoutBox.height * 0.5;
-          if (
-            localX < -0.5 ||
-            localY < -0.5 ||
-            localX > nextCutoutBox.width + 0.5 ||
-            localY > nextCutoutBox.height + 0.5
-          ) {
-            continue;
-          }
-
-          const srcFx = (localX / Math.max(1, nextCutoutBox.width)) * cutoutSurface.width - 0.5;
-          const srcFy = (localY / Math.max(1, nextCutoutBox.height)) * cutoutSurface.height - 0.5;
+          const uv = applyHomography(inverse, docX, docY);
+          if (uv.x < 0 || uv.y < 0 || uv.x >= 1 || uv.y >= 1) continue;
+          const srcFx = uv.x * cutoutSurface.width - 0.5;
+          const srcFy = uv.y * cutoutSurface.height - 0.5;
           const [sr, sg, sb, sa] = samplePremultBilinear(cutoutSurface, srcFx, srcFy);
           if (sa <= 0) continue;
 
@@ -768,15 +754,10 @@ export function commitSelectionFreeTransform(params: {
       const docY = selY0 + py + 0.5;
       for (let px = 0; px < sw; px++) {
         const docX = selX0 + px + 0.5;
-        const ddx = docX - cx;
-        const ddy = docY - cy;
-        const localX = ddx * cos - ddy * sin + nextCutoutBox.width * 0.5;
-        const localY = ddx * sin + ddy * cos + nextCutoutBox.height * 0.5;
-        if (localX < 0 || localY < 0 || localX >= nextCutoutBox.width || localY >= nextCutoutBox.height) {
-          continue;
-        }
-        const ox = (localX / Math.max(1, nextCutoutBox.width)) * origCutoutBox.width - 0.5;
-        const oy = (localY / Math.max(1, nextCutoutBox.height)) * origCutoutBox.height - 0.5;
+        const uv = applyHomography(inverse, docX, docY);
+        if (uv.x < 0 || uv.y < 0 || uv.x >= 1 || uv.y >= 1) continue;
+        const ox = (params.flipHorizontal ? 1 - uv.x : uv.x) * origCutoutBox.width - 0.5;
+        const oy = (params.flipVertical ? 1 - uv.y : uv.y) * origCutoutBox.height - 0.5;
         const ix = Math.floor(ox);
         const iy = Math.floor(oy);
         const fx = ox - ix;
@@ -803,10 +784,58 @@ export function commitSelectionFreeTransform(params: {
       nextSelPatch,
       'new'
     );
+  } else {
+    deltaSelection = clearSelectionWithDelta(selSurface);
   }
 
   return {
     deltaLayer: committedLayerDelta,
     deltaSelection,
   };
+}
+
+function localSurfaceBounds(surface: TiledSurface, rect: LayerSpatialRect, corners: QuadCorners) {
+  const angle = -(rect.rotation || 0) * Math.PI / 180;
+  const c = Math.cos(angle), s = Math.sin(angle);
+  const pts = corners.map(p => {
+    const dx = p.x - rect.x - rect.width / 2, dy = p.y - rect.y - rect.height / 2;
+    return {
+      x: ((dx * c - dy * s) / rect.width + 0.5) * surface.width,
+      y: ((dx * s + dy * c) / rect.height + 0.5) * surface.height,
+    };
+  });
+  return {
+    left: Math.min(...pts.map(p => p.x)), right: Math.max(...pts.map(p => p.x)),
+    top: Math.min(...pts.map(p => p.y)), bottom: Math.max(...pts.map(p => p.y)),
+  };
+}
+
+// A transformed cutout may leave the original layer bounds, even inside the document.
+// Extend the punched copy, retaining the original surface for Undo.
+export function expandSelectionTarget(base: TiledSurface, rect: LayerSpatialRect, corners: QuadCorners) {
+  const bounds = localSurfaceBounds(base, rect, corners);
+  const left = Math.max(0, Math.ceil(-bounds.left - 1e-6));
+  const top = Math.max(0, Math.ceil(-bounds.top - 1e-6));
+  const right = Math.max(0, Math.ceil(bounds.right - base.width - 1e-6));
+  const bottom = Math.max(0, Math.ceil(bounds.bottom - base.height - 1e-6));
+  if (!left && !top && !right && !bottom) return null;
+  const w = left + base.width + right, h = top + base.height + bottom;
+  if (Math.max(w, h) > PROJECT_IMPORT_LIMITS.maxImageDimension || w * h > PROJECT_IMPORT_LIMITS.maxPixelsPerSurface) return false;
+  const copy = new TiledSurface(base.id + '_expanded', w, h);
+  const transparent = base.defaultFill[3] === 0;
+  for (const tc of base.getTilesInRect(0, 0, base.width, base.height)) {
+    if (transparent && !base.getTile(tc.key)) continue;
+    const tile = base.getTileCoordsByKey(tc.key);
+    copy.writeRect(tile.x + left, tile.y + top, tile.width, tile.height,
+      base.readRect(tile.x, tile.y, tile.width, tile.height));
+  }
+  const sx = rect.width / base.width, sy = rect.height / base.height;
+  const dx = (right - left) * sx / 2, dy = (bottom - top) * sy / 2;
+  const angle = (rect.rotation || 0) * Math.PI / 180;
+  const width = w * sx, height = h * sy;
+  return { surface: copy, rect: {
+    x: rect.x + (rect.width - width) / 2 + dx * Math.cos(angle) - dy * Math.sin(angle),
+    y: rect.y + (rect.height - height) / 2 + dx * Math.sin(angle) + dy * Math.cos(angle),
+    width, height, rotation: rect.rotation,
+  } };
 }

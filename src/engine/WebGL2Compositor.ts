@@ -12,7 +12,7 @@ import { ProfessionalFilterData } from '../filters/types';
 import { computeHistogram } from '../utils/adjustmentEngine';
 import { isRasterBackedLayer } from '../utils/rasterBounds';
 import { LayerStylesConfig, hasActiveLayerStyles } from '../utils/layerStyles';
-import { isNonRectangularQuad, solveHomography } from '../utils/perspectiveTransform';
+import { isNonRectangularQuad, inverseQuad } from '../utils/perspectiveTransform';
 import { computeVisibleDocAabb, docToScreen } from '../utils/viewportTransform';
 import { BlendColorPolicy } from '../utils/colorManagement/types';
 import { WorkingColorSpace } from '../utils/imageColorManagement';
@@ -781,12 +781,7 @@ export class WebGL2Compositor {
       this.programs.perspectiveBlitProg &&
       isNonRectangularQuad(ov.quadCorners)
     ) {
-      const invH = solveHomography(ov.quadCorners, [
-        { x: 0, y: 0 },
-        { x: 1, y: 0 },
-        { x: 1, y: 1 },
-        { x: 0, y: 1 },
-      ]);
+      const invH = inverseQuad(ov.quadCorners);
       if (invH) {
         const srcW = Math.max(1, Math.round(lW));
         const srcH = Math.max(1, Math.round(lH));

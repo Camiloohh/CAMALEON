@@ -1,6 +1,7 @@
 import { FreeTransformState, Layer, Point } from '../../types/editor';
 import { LiveLayerTransformOverride } from '../../engine/WebGL2Compositor';
 import { rotateMaskAroundPivot, scaleMaskWithLayerBox } from '../../utils/maskEngine';
+import { transformGradientDataForBox } from '../../utils/gradientEngine';
 import { isNonRectangularQuad, QuadCorners } from '../../utils/perspectiveTransform';
 
 export interface FreeTransformGeometryPatch {
@@ -28,12 +29,17 @@ export function computeFreeTransformOverrideEntry(
   const width = patch?.width ?? ft.width;
   const height = patch?.height ?? ft.height;
   const rotation = patch?.rotation ?? ft.rotation ?? 0;
-  const quadCorners = patch?.quadCorners ?? ft.quadCorners;
+  const quadCorners = patch && 'quadCorners' in patch ? patch.quadCorners : ft.quadCorners;
 
   if (ft.targetType === 'layer') {
     const owner = layers.find(item => item.id === ft.targetId);
     if (!owner) return null;
     const ov: LiveLayerTransformOverride = { x, y, width, height, rotation, quadCorners };
+    if (owner.type === 'gradient' && owner.gradientData && !quadCorners) {
+      ov.gradientData = transformGradientDataForBox(owner.gradientData,
+        { x: ft.origX, y: ft.origY, width: ft.origW, height: ft.origH, rotation: ft.origRotation },
+        { x, y, width, height, rotation });
+    }
     if (owner.mask?.linked) {
       let nextMask = scaleMaskWithLayerBox(
         owner.mask,
@@ -83,8 +89,8 @@ export function computeFreeTransformOverrideEntry(
           ...owner.mask,
           x,
           y,
-          width: Math.max(4, width),
-          height: Math.max(4, height),
+          width: Math.max(1, width),
+          height: Math.max(1, height),
           rotation,
         },
       },
@@ -101,8 +107,8 @@ export function computeFreeTransformOverrideEntry(
           ...owner.smartFiltersMask,
           x,
           y,
-          width: Math.max(4, width),
-          height: Math.max(4, height),
+          width: Math.max(1, width),
+          height: Math.max(1, height),
           rotation,
         },
       },
@@ -209,7 +215,7 @@ export function computeFreeTransformOverrideEntry(
       override: {
         surfaceId: ft.baseSurfaceId,
         cutoutOverlay: {
-          surfaceId: ft.cutoutSurfaceId,
+          surfaceId: ft.flip?.cutoutId ?? ft.cutoutSurfaceId,
           x,
           y,
           width: Math.max(1, width),

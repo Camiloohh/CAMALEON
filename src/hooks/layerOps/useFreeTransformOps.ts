@@ -17,8 +17,14 @@ import { LayerEditTarget } from '../../state/editorMachines';
 import { surfaceStore } from '../../engine/SurfaceStore';
 import { TiledSurface, TileSurfaceDelta } from '../../engine/TiledSurface';
 import { renderDocumentToSurfaceSmart } from '../../engine/gpuExporter';
-import { commitSelectionFreeTransform, prepareSelectionFreeTransform } from '../../engine/selectionOps';
-import { isLayerOrParentLocked } from '../../utils/layerHitTest';
+import { stageFlip } from '../../engine/freeTransformFlip';
+import type { FlipAxis } from '../../engine/layerFlip';
+import { technicalMapStore } from '../../pbr';
+import { projectedMasks } from '../../engine/transformProjection';
+import { PROJECT_IMPORT_LIMITS } from '../../utils/projectLimits';
+import { hasGeometryChange, transformCorners, validQuad } from '../../utils/freeTransformGeometry';
+import { expandSelectionTarget, commitSelectionFreeTransform, prepareSelectionFreeTransform } from '../../engine/selectionOps';
+import { isLayerOrParentHiddenDeep, isLayerOrParentLocked } from '../../utils/layerHitTest';
 import { isRasterBackedLayer } from '../../utils/rasterBounds';
 import { renderVectorObjectToContext } from '../../utils/vector';
 import { rotateMaskAroundPivot, scaleMaskWithLayerBox } from '../../utils/maskEngine';
@@ -26,6 +32,7 @@ import { transformGradientDataForBox } from '../../utils/gradientEngine';
 import { QuadCorners, isNonRectangularQuad, warpRgbaByHomography } from '../../utils/perspectiveTransform';
 
 export interface UseFreeTransformOpsParams {
+  setProjectStatusError: (message: string) => void;
   doc: DocumentSettings;
   layers: Layer[];
   docRef: React.MutableRefObject<DocumentSettings>;
@@ -55,6 +62,7 @@ export interface UseFreeTransformOpsParams {
 }
 
 export function useFreeTransformOps({
+  setProjectStatusError,
   doc,
   layers,
   docRef,
@@ -78,10 +86,10 @@ export function useFreeTransformOps({
 }: UseFreeTransformOpsParams) {
   const handleStartFreeTransform = useCallback(() => {
     const activeL = layers.find(l => l.id === activeLayerId);
-    if (!activeL || !activeL.visible || activeL.locked) return;
-    if (activeL.parentId) {
-      const parentFolder = layers.find(l => l.id === activeL.parentId);
-      if (parentFolder && !parentFolder.visible) return;
+    if (freeTransform?.active) return;
+    if (!activeL || isLayerOrParentLocked(layers, activeL) || isLayerOrParentHiddenDeep(layers, activeL)) {
+      setProjectStatusError('Elige una capa visible y desbloqueada.');
+      return;
     }
 
     // Keep the joint handles when a masked adjustment participates in a multi-selection.
@@ -94,7 +102,6 @@ export function useFreeTransformOps({
 
     if (activeL.mask && ((activeL.type === 'adjustment' && activeL.mask.linked) ||
         (activeEditTarget === 'mask' && !activeL.mask.linked))) {
-      if (isLayerOrParentLocked(layers, activeL)) return;
       const m = activeL.mask;
       setFreeTransform({
         active: true,
@@ -142,7 +149,10 @@ export function useFreeTransformOps({
       return;
     }
 
-    if (activeL.type === 'empty' || activeL.type === 'group') return;
+    if (activeL.type === 'empty' || activeL.type === 'group') {
+      setProjectStatusError('Elige una capa con contenido.');
+      return;
+    }
 
     const targetObj =
       (selectedVectorObjectId && activeL.objects?.find(o => o.id === selectedVectorObjectId)) ||
@@ -172,7 +182,7 @@ export function useFreeTransformOps({
     if (activeL.type === 'raster' && selectionStateRef.current.hasSelection) {
       const lW = Math.max(1, Math.round(activeL.width || doc.width));
       const lH = Math.max(1, Math.round(activeL.height || doc.height));
-      const surfId = activeL.surfaceId || `surf_${activeL.id}`;
+      const surfId = activeL.surfaceId || `layer_${activeL.id}`;
       const layerSurface = surfaceStore.get(surfId);
       if (layerSurface) {
         const prep = prepareSelectionFreeTransform(
@@ -209,9 +219,11 @@ export function useFreeTransformOps({
             origLayerRot: activeL.rotation || 0,
           });
           setActiveTool('select');
+          return;
         }
-        return;
       }
+      setProjectStatusError('No hay píxeles disponibles en la selección.');
+      return;
     }
 
     if (activeL.type === 'gradient' && activeL.gradientData) {
@@ -259,8 +271,12 @@ export function useFreeTransformOps({
         lockAspectRatio: false,
       });
       setActiveTool('select');
+      return;
     }
+    setProjectStatusError('Elige una imagen, un objeto o una máscara.');
   }, [
+    freeTransform,
+    setProjectStatusError,
     layers,
     activeLayerId,
     selectedLayerIds,
@@ -274,39 +290,79 @@ export function useFreeTransformOps({
     setFreeTransform,
   ]);
 
+  const flipSource = layers.find(l => l.id === activeLayerId);
+  const canFlipTransform = !!(freeTransform && flipSource && (freeTransform.targetType === 'mask' ||
+    freeTransform.targetType === 'filter-mask' || freeTransform.targetType === 'selection-content' ||
+    (freeTransform.targetType === 'layer' && isRasterBackedLayer(flipSource) && !technicalMapStore.get(flipSource.id))));
+  const handleTransformFlip = (axis: FlipAxis) => {
+    if (!canFlipTransform || !freeTransform || !flipSource) {
+      setProjectStatusError('Aplica o cancela la transformación antes de voltear esta capa.');
+      return;
+    }
+    try {
+      const flip = stageFlip(freeTransform, flipSource, axis, surfaceStore);
+      setFreeTransform({ ...freeTransform, flip });
+    } catch {
+      setProjectStatusError('No se pudo voltear el contenido.');
+    }
+  };
+  const previewLayers = React.useMemo(() => {
+    const flip = freeTransform?.flip;
+    return flip ? layers.map(l => l.id === freeTransform.targetId ? { ...l, ...flip.patch } : l) : layers;
+  }, [layers, freeTransform?.flip, freeTransform?.targetId]);
+
   const handleCommitFreeTransform = useCallback(() => {
     if (!freeTransform) return;
-    const activeL = layers.find(l => l.id === activeLayerId);
-    if (!activeL) {
+    const activeL = previewLayers.find(l => l.id === activeLayerId);
+    const ft = freeTransform;
+    if (!activeL || (ft.targetType !== 'vector' && ft.targetId !== activeL.id) ||
+        isLayerOrParentLocked(previewLayers, activeL) || isLayerOrParentHiddenDeep(previewLayers, activeL) ||
+        !hasGeometryChange(ft)) {
       setFreeTransform(null);
+      return;
+    }
+    const projective = ft.quadCorners && isNonRectangularQuad(ft.quadCorners);
+    if (!(ft.width > 0 && ft.height > 0) || Math.max(ft.width, ft.height) > PROJECT_IMPORT_LIMITS.maxImageDimension ||
+        (projective && (!validQuad(ft.quadCorners!) || ft.width * ft.height > PROJECT_IMPORT_LIMITS.maxPixelsPerSurface))) {
+      setProjectStatusError('Reduce el tamaño o ajusta las esquinas.');
+      return;
+    }
+    const warpedMasks = projective ? projectedMasks(ft, activeL, surfaceStore) : {};
+    if (projective && ((ft.targetType === 'mask' && !warpedMasks.mask) ||
+        (ft.targetType === 'filter-mask' && !warpedMasks.smartFiltersMask))) {
+      setProjectStatusError('La máscara aún no está disponible.');
       return;
     }
 
     if (freeTransform.targetType === 'selection-content') {
-      const targetLayer = layers.find(l => l.id === freeTransform.targetId) || activeL;
-      const layerSurface = targetLayer.surfaceId ? surfaceStore.get(targetLayer.surfaceId) : undefined;
+      const targetLayer = previewLayers.find(l => l.id === freeTransform.targetId) || activeL;
+      const original = surfaceStore.get(ft.origLayerSurfaceId || targetLayer.surfaceId || '');
       const baseHoleSurface = freeTransform.baseSurfaceId
         ? surfaceStore.get(freeTransform.baseSurfaceId)
         : undefined;
       const cutoutSurface = freeTransform.cutoutSurfaceId
-        ? surfaceStore.get(freeTransform.cutoutSurfaceId)
+        ? surfaceStore.get(ft.flip?.cutoutId ?? freeTransform.cutoutSurfaceId)
         : undefined;
-      if (layerSurface && baseHoleSurface && cutoutSurface) {
+      if (original && baseHoleSurface && cutoutSurface) {
         const selSurface = getSelectionSurface();
         const lW = Math.max(1, Math.round(targetLayer.width || docRef.current.width));
         const lH = Math.max(1, Math.round(targetLayer.height || docRef.current.height));
+        const rect = { x: targetLayer.x, y: targetLayer.y, width: lW, height: lH, rotation: targetLayer.rotation || 0 };
+        const expanded = expandSelectionTarget(baseHoleSurface, rect, transformCorners(ft));
+        if (expanded === false) {
+          setProjectStatusError('La transformación supera el tamaño máximo de capa.');
+          return;
+        }
+        const layerSurface = expanded?.surface ?? original;
         const res = commitSelectionFreeTransform({
           layerSurface,
-          baseHoleSurface,
+          baseHoleSurface: expanded?.surface ?? baseHoleSurface,
           cutoutSurface,
           selSurface,
-          layerRect: {
-            x: targetLayer.x,
-            y: targetLayer.y,
-            width: lW,
-            height: lH,
-            rotation: targetLayer.rotation || 0,
-          },
+          layerRect: expanded?.rect ?? rect,
+          quadCorners: ft.quadCorners,
+          flipHorizontal: ft.flip?.horizontal,
+          flipVertical: ft.flip?.vertical,
           origCutoutBox: {
             x: freeTransform.origX,
             y: freeTransform.origY,
@@ -314,8 +370,8 @@ export function useFreeTransformOps({
             height: freeTransform.origH,
           },
           nextCutoutBox: {
-            x: Math.round(freeTransform.x),
-            y: Math.round(freeTransform.y),
+            x: freeTransform.x,
+            y: freeTransform.y,
             width: Math.max(1, Math.round(freeTransform.width)),
             height: Math.max(1, Math.round(freeTransform.height)),
             rotation: freeTransform.rotation,
@@ -323,12 +379,16 @@ export function useFreeTransformOps({
           docW: docRef.current.width,
           docH: docRef.current.height,
         });
+        if (expanded) surfaceStore.set(layerSurface);
         const nextThumb = surfaceStore.renderThumbnailDataUrl(layerSurface.id);
         const nextBounds = layerSurface.computeContentBounds();
         const nextLayers = layersRef.current.map(l =>
           l.id === targetLayer.id
             ? {
                 ...l,
+                ...expanded?.rect,
+                surfaceId: layerSurface.id, surfaceWidth: layerSurface.width, surfaceHeight: layerSurface.height,
+                imageDataUrl: undefined,
                 surfaceVersion: layerSurface.version,
                 thumbnailUrl: nextThumb,
                 contentBounds: nextBounds,
@@ -338,7 +398,7 @@ export function useFreeTransformOps({
         layersRef.current = nextLayers;
         setLayers(nextLayers);
         const nextSel = syncSelectionFromSurface(selSurface);
-        const deltas = [res.deltaLayer, ...(res.deltaSelection ? [res.deltaSelection] : [])];
+        const deltas = [...(expanded ? [] : [res.deltaLayer]), ...(res.deltaSelection ? [res.deltaSelection] : [])];
         pushHistory(
           'Transformar Contenido Seleccionado',
           nextLayers,
@@ -346,28 +406,31 @@ export function useFreeTransformOps({
           deltas,
           createSelectionSnapshot(nextSel)
         );
+      } else {
+        setProjectStatusError('No se pudo recuperar la selección.');
+        return;
       }
       setFreeTransform(null);
       return;
     }
 
     if (freeTransform.targetType === 'mask') {
-      const targetLayer = layers.find(l => l.id === freeTransform.targetId) || activeL;
+      const targetLayer = previewLayers.find(l => l.id === freeTransform.targetId) || activeL;
       if (!targetLayer.mask) {
         setFreeTransform(null);
         return;
       }
-      const nextLayers = layers.map(l =>
+      const nextLayers = previewLayers.map(l =>
         l.id === targetLayer.id && l.mask
           ? {
               ...l,
-              mask: {
+              mask: warpedMasks.mask ?? {
                 ...l.mask,
-                x: Math.round(freeTransform.x),
-                y: Math.round(freeTransform.y),
-                width: Math.max(10, Math.round(freeTransform.width)),
-                height: Math.max(10, Math.round(freeTransform.height)),
-                rotation: Math.round(freeTransform.rotation),
+                x: freeTransform.x,
+                y: freeTransform.y,
+                width: Math.max(1, Math.round(freeTransform.width)),
+                height: Math.max(1, Math.round(freeTransform.height)),
+                rotation: freeTransform.rotation,
               },
             }
           : l
@@ -375,22 +438,22 @@ export function useFreeTransformOps({
       setLayers(nextLayers);
       pushHistory('Transformación Libre Máscara', nextLayers);
     } else if (freeTransform.targetType === 'filter-mask') {
-      const targetLayer = layers.find(l => l.id === freeTransform.targetId) || activeL;
+      const targetLayer = previewLayers.find(l => l.id === freeTransform.targetId) || activeL;
       if (!targetLayer.smartFiltersMask) {
         setFreeTransform(null);
         return;
       }
-      const nextLayers = layers.map(l =>
+      const nextLayers = previewLayers.map(l =>
         l.id === targetLayer.id && l.smartFiltersMask
           ? {
               ...l,
-              smartFiltersMask: {
+              smartFiltersMask: warpedMasks.smartFiltersMask ?? {
                 ...l.smartFiltersMask,
-                x: Math.round(freeTransform.x),
-                y: Math.round(freeTransform.y),
-                width: Math.max(10, Math.round(freeTransform.width)),
-                height: Math.max(10, Math.round(freeTransform.height)),
-                rotation: Math.round(freeTransform.rotation),
+                x: freeTransform.x,
+                y: freeTransform.y,
+                width: Math.max(1, Math.round(freeTransform.width)),
+                height: Math.max(1, Math.round(freeTransform.height)),
+                rotation: freeTransform.rotation,
               },
             }
           : l
@@ -456,7 +519,7 @@ export function useFreeTransformOps({
             const nextBounds = nextSurf.computeContentBounds();
 
             if (activeL.objects.length <= 1) {
-              const nextLayers = layers.map(l => {
+              const nextLayers = previewLayers.map(l => {
                 if (l.id !== activeL.id) return l;
                 const {
                   smartFilters: _sf,
@@ -468,6 +531,7 @@ export function useFreeTransformOps({
                 return {
                   ...rest,
                   type: 'raster' as const,
+                  ...warpedMasks,
                   surfaceId: nextSurfId,
                   surfaceVersion: nextSurf.version,
                   surfaceWidth: warped.width,
@@ -515,7 +579,7 @@ export function useFreeTransformOps({
                 contentBounds: nextBounds,
               };
               const nextLayers: Layer[] = [];
-              for (const l of layers) {
+              for (const l of previewLayers) {
                 if (l.id === activeL.id) {
                   nextLayers.push({
                     ...l,
@@ -538,11 +602,11 @@ export function useFreeTransformOps({
         }
       }
 
-      const nextX = Math.round(freeTransform.x);
-      const nextY = Math.round(freeTransform.y);
-      const nextW = Math.max(5, Math.round(freeTransform.width));
-      const nextH = Math.max(5, Math.round(freeTransform.height));
-      const nextRot = Math.round(freeTransform.rotation);
+      const nextX = freeTransform.x;
+      const nextY = freeTransform.y;
+      const nextW = Math.max(1, Math.round(freeTransform.width));
+      const nextH = Math.max(1, Math.round(freeTransform.height));
+      const nextRot = freeTransform.rotation;
       const nextObjs = activeL.objects.map(o => {
         if (o.id === freeTransform.targetId) {
           return {
@@ -602,7 +666,7 @@ export function useFreeTransformOps({
         }
       }
 
-      const nextLayers = layers.map(l =>
+      const nextLayers = previewLayers.map(l =>
         l.id === activeL.id
           ? { ...l, objects: nextObjs, mask: nextMask, smartFiltersMask: nextFilterMask }
           : l
@@ -610,11 +674,11 @@ export function useFreeTransformOps({
       setLayers(nextLayers);
       pushHistory('Transformación Libre Objeto', nextLayers);
     } else {
-      const nextX = Math.round(freeTransform.x);
-      const nextY = Math.round(freeTransform.y);
-      const nextW = Math.max(10, Math.round(freeTransform.width));
-      const nextH = Math.max(10, Math.round(freeTransform.height));
-      const nextRot = Math.round(freeTransform.rotation);
+      const nextX = freeTransform.x;
+      const nextY = freeTransform.y;
+      const nextW = Math.max(1, Math.round(freeTransform.width));
+      const nextH = Math.max(1, Math.round(freeTransform.height));
+      const nextRot = freeTransform.rotation;
       const dx = nextX - activeL.x;
       const dy = nextY - activeL.y;
 
@@ -632,7 +696,7 @@ export function useFreeTransformOps({
         isNonRectangularQuad(freeTransform.quadCorners as QuadCorners)
       ) {
         if (isRasterBackedLayer(activeL)) {
-          const surfId = activeL.surfaceId;
+          const surfId = activeL.surfaceId || 'layer_' + activeL.id;
           const origSurf = surfId ? surfaceStore.get(surfId) : undefined;
           if (origSurf) {
             const srcRgba = origSurf.readRect(0, 0, origSurf.width, origSurf.height);
@@ -649,10 +713,11 @@ export function useFreeTransformOps({
             const nextThumb = surfaceStore.renderThumbnailDataUrl(nextSurfId);
             const nextBounds = nextSurf.computeContentBounds();
 
-            const nextLayers = layers.map(l =>
+            const nextLayers = previewLayers.map(l =>
               l.id === activeL.id
                 ? {
                     ...l,
+                    ...warpedMasks,
                     surfaceId: nextSurfId,
                     surfaceVersion: nextSurf.version,
                     surfaceWidth: warped.width,
@@ -673,11 +738,14 @@ export function useFreeTransformOps({
             setFreeTransform(null);
             return;
           }
+          setProjectStatusError('La imagen aún no está disponible.');
+          return;
         } else {
           const srcW = Math.max(1, Math.round(freeTransform.origW));
           const srcH = Math.max(1, Math.round(freeTransform.origH));
           const quadSnapshot = freeTransform.quadCorners as QuadCorners;
           const targetLayerSnapshot = { ...activeL };
+          const sourceDoc = docRef.current;
           const tempSurfId = `surf_${activeL.id}_prewarp_${Date.now()}`;
           void renderDocumentToSurfaceSmart(
             tempSurfId,
@@ -702,8 +770,9 @@ export function useFreeTransformOps({
             { includeBackground: false }
           )
             .then(tempSurf => {
-              const srcRgba = tempSurf.readRect(0, 0, srcW, srcH);
               surfaceStore.delete(tempSurfId);
+              if (docRef.current !== sourceDoc || !layersRef.current.includes(activeL)) return;
+              const srcRgba = tempSurf.readRect(0, 0, srcW, srcH);
               const warped = warpRgbaByHomography(srcRgba, srcW, srcH, quadSnapshot);
               const nextSurfId = `surf_${targetLayerSnapshot.id}_warp_${Date.now()}`;
               const nextSurf = new TiledSurface(
@@ -730,6 +799,7 @@ export function useFreeTransformOps({
                 return {
                   ...rest,
                   type: 'raster' as const,
+                  ...warpedMasks,
                   surfaceId: nextSurfId,
                   surfaceVersion: nextSurf.version,
                   surfaceWidth: warped.width,
@@ -753,6 +823,8 @@ export function useFreeTransformOps({
               pushHistory('Transformación en Perspectiva / Distorsión', nextLayers);
             })
             .catch(err => {
+              surfaceStore.delete(tempSurfId);
+              setProjectStatusError('No se pudo aplicar la perspectiva.');
               console.error('Error al aplicar transformación en perspectiva:', err);
             });
           setFreeTransform(null);
@@ -760,7 +832,7 @@ export function useFreeTransformOps({
         }
       }
 
-      const nextLayers = layers.map(l => {
+      const nextLayers = previewLayers.map(l => {
         if (l.id === activeL.id) {
           let nextMask = l.mask;
           if (nextMask && nextMask.linked) {
@@ -851,7 +923,8 @@ export function useFreeTransformOps({
     setFreeTransform(null);
   }, [
     freeTransform,
-    layers,
+    setProjectStatusError,
+    previewLayers,
     activeLayerId,
     docRef,
     layersRef,
@@ -872,6 +945,9 @@ export function useFreeTransformOps({
 
   return {
     handleStartFreeTransform,
+    previewLayers,
+    canFlipTransform,
+    handleTransformFlip,
     handleCommitFreeTransform,
     handleCancelFreeTransform,
   };

@@ -14,6 +14,8 @@ import { Navbar } from './components/Navbar';
 import { OfflineIndicator } from './components/PWAStatusControls';
 import { RightSidebar } from './components/RightPanel/RightSidebar';
 import { StatusBar } from './components/StatusBar';
+import { TRANSFORM_PREVIEWS } from './engine/transformProjection';
+import { FreeTransformBar } from './components/canvas/FreeTransformBar';
 import { ToolOptionsBar } from './components/ToolOptionsBar';
 import { Toolbar } from './components/Toolbar';
 import {
@@ -613,6 +615,13 @@ export default function App() {
     const ids = [SELECTION_SURFACE_ID];
     for (const s of selectionAi.savedSelections) ids.push(s.surfaceId);
     if (selectionAi.selectionClipboard?.surfaceId) ids.push(selectionAi.selectionClipboard.surfaceId);
+    if (freeTransform?.active) ids.push(...Object.values(TRANSFORM_PREVIEWS));
+    const flip = freeTransform?.flip;
+    if (flip) {
+      for (const id of [flip.cutoutId, flip.patch.surfaceId, flip.patch.mask?.surfaceId, flip.patch.smartFiltersMask?.surfaceId]) {
+        if (id) ids.push(id);
+      }
+    }
     if (freeTransform?.cutoutSurfaceId) ids.push(freeTransform.cutoutSurfaceId);
     if (freeTransform?.baseSurfaceId) ids.push(freeTransform.baseSurfaceId);
     if (freeTransform?.origLayerSurfaceId) ids.push(freeTransform.origLayerSurfaceId);
@@ -624,6 +633,8 @@ export default function App() {
   }, [
     selectionAi.savedSelections,
     selectionAi.selectionClipboard?.surfaceId,
+    freeTransform?.active,
+    freeTransform?.flip,
     freeTransform?.cutoutSurfaceId,
     freeTransform?.baseSurfaceId,
     freeTransform?.origLayerSurfaceId,
@@ -836,8 +847,8 @@ export default function App() {
         surfaceColor={prefs.effectiveTheme.surfaceColor}
         onDuplicateActiveLayer={layerOps.handleDuplicateSelectedLayers}
         onDeleteActiveLayer={actions.handleDeleteActiveLayerShortcut}
-        onFlipHorizontal={layerOps.handleFlipHorizontal}
-        onFlipVertical={layerOps.handleFlipVertical}
+        onFlipHorizontal={freeTransform?.active ? () => layerOps.handleTransformFlip('flip-h') : layerOps.handleFlipHorizontal}
+        onFlipVertical={freeTransform?.active ? () => layerOps.handleTransformFlip('flip-v') : layerOps.handleFlipVertical}
         onOpenCurvesModal={layerOps.handleOpenCurvesModal}
         onApplyFastFilter={layerOps.handleApplyFastFilter}
         onOpenProfessionalFilter={layerOps.handleOpenProfessionalFilter}
@@ -929,7 +940,11 @@ export default function App() {
       />
 
       {/* 2. Tool Options Bar */}
-      <ToolOptionsBar
+      {freeTransform?.active ? (
+        <FreeTransformBar ft={freeTransform} update={actions.handleUpdateFreeTransformPartial}
+          flip={layerOps.canFlipTransform ? layerOps.handleTransformFlip : undefined}
+          apply={layerOps.handleCommitFreeTransform} cancel={layerOps.handleCancelFreeTransform}/>
+      ) : <ToolOptionsBar
         activeTool={prefs.activeTool}
         settings={prefs.toolSettings}
         onUpdateSettings={prefs.handleUpdateToolSettingsPartial}
@@ -988,7 +1003,7 @@ export default function App() {
         onUpdateSnapConfig={prefs.handleUpdateSnapConfig}
         onSelectTool={prefs.handleSelectTool}
         onConvertPathToSelection={actions.handleConvertActiveVectorToSelection}
-      />
+      />}
 
       {/* 3. Main Workspace Area: Left Toolbar + Central Canvas + Right Sidebar */}
       <div className="flex flex-1 overflow-hidden relative">
@@ -1009,7 +1024,7 @@ export default function App() {
         <CanvasWorkspace
           fitOnMount={fitOnMount}
           document={doc}
-          layers={layers}
+          layers={layerOps.previewLayers}
           activeLayerId={activeLayerId}
           activeEditTarget={effectiveEditTarget}
           maskForegroundColor={layerOps.maskForegroundColor}
@@ -1049,8 +1064,6 @@ export default function App() {
           onUpdateLayer={layerOps.handleUpdateLayer}
           freeTransform={freeTransform}
           onUpdateFreeTransform={actions.handleUpdateFreeTransformPartial}
-          onCommitFreeTransform={layerOps.handleCommitFreeTransform}
-          onCancelFreeTransform={layerOps.handleCancelFreeTransform}
           onStartFreeTransform={layerOps.handleStartFreeTransform}
           onCommitHistory={commitCurrentStateToHistory}
           onRequestRasterizeConfirm={actions.handleRequestRasterizeConfirmModal}

@@ -21,17 +21,7 @@ export interface CanvasBoundingBoxProps {
   startMove: (e: React.PointerEvent | React.MouseEvent) => void;
   startScale: (handle: ScaleHandleType, e: React.PointerEvent | React.MouseEvent) => void;
   startRotate: (e: React.PointerEvent | React.MouseEvent) => void;
-  onUpdateFreeTransform?: (updates: Partial<FreeTransformState>) => void;
-  onCommitFreeTransform?: () => void;
-  onCancelFreeTransform?: () => void;
 }
-
-export const FT_MODES: Array<{ id: FreeTransformSubMode; label: string; title: string }> = [
-  { id: 'free', label: 'Normal', title: 'Escalar y rotar libremente' },
-  { id: 'skew', label: 'Sesgar', title: 'Sesgar lados paralelamente (o Ctrl+arrastrar lado)' },
-  { id: 'distort', label: 'Distorsionar', title: 'Mover esquinas independientes (o Ctrl+arrastrar esquina)' },
-  { id: 'perspective', label: 'Perspectiva', title: 'Perspectiva simétrica (o Ctrl+Shift+arrastrar esquina)' },
-];
 
 export const CanvasBoundingBox: React.FC<CanvasBoundingBoxProps> = React.memo(({
   selectionBox,
@@ -204,7 +194,7 @@ export const CanvasBoundingBox: React.FC<CanvasBoundingBoxProps> = React.memo(({
         <div className="w-2 h-2 rounded-full border border-[var(--camaleon-selection)] absolute" />
       </div>
 
-      {!isProjectiveQuad && (
+      {(!isProjectiveQuad || activeFtMode === 'free') && (
         <>
           <div
             className="absolute flex flex-col items-center pointer-events-auto"
@@ -219,7 +209,7 @@ export const CanvasBoundingBox: React.FC<CanvasBoundingBoxProps> = React.memo(({
               data-testid="bbox-handle-rotate"
               onPointerDown={startRotate}
               className="w-4 h-4 bg-white border-2 border-[var(--camaleon-selection)] rounded-full cursor-grab active:cursor-grabbing hover:scale-125 shadow-md flex items-center justify-center transition-transform"
-              title="Girar / Rotar (Shift para pasos de 15°)"
+              title="Girar (Shift · 15°)"
             >
               <RotateCw className="w-2.5 h-2.5 text-[var(--camaleon-selection)] stroke-[2.5]" />
             </div>

@@ -4,6 +4,7 @@
  */
 
 import { BezierPoint, FreeTransformState, Layer, VectorObject } from '../../../types/editor';
+import { containsPoint, geometryFromQuad, resizeCorners, rotateTransform, transformCorners, validQuad } from '../../../utils/freeTransformGeometry';
 import { computeRotatedScaledBox, rotatePoint, transformElementsWithJointBox } from '../../../utils/jointBoundingBox';
 import {
   findTopmostUnlockedLayerHit,
@@ -15,7 +16,6 @@ import { rotateMaskAroundPivot, scaleMaskWithLayerBox, translateMask } from '../
 import {
   computeDistortCorners,
   computePerspectiveCorners,
-  computeQuadBoundingBox,
   computeSkewCorners,
   getDefaultQuadCorners,
   isNonRectangularQuad,
@@ -66,7 +66,7 @@ export const transformAndSelectToolHandler: CanvasToolHandler = {
       const ftY = freeTransform.y;
       const ftW = freeTransform.width;
       const ftH = freeTransform.height;
-      if (coords.x >= ftX && coords.x <= ftX + ftW && coords.y >= ftY && coords.y <= ftY + ftH) {
+      if (containsPoint(freeTransform, coords)) {
         commitTransformDrag({
           targetType: 'freeTransform',
           id: freeTransform.targetId,
@@ -77,9 +77,12 @@ export const transformAndSelectToolHandler: CanvasToolHandler = {
           origY: ftY,
           origW: ftW,
           origH: ftH,
+          origRotation: freeTransform.rotation,
+          origQuadCorners: transformCorners(freeTransform),
         });
-        return true;
       }
+      // Never select or drag an unrelated layer behind the active transform.
+      return true;
     }
 
     if (
@@ -618,17 +621,19 @@ export const transformAndSelectToolHandler: CanvasToolHandler = {
       const curLayers = layersRef.current;
 
       if (curFT && curFT.active) {
-        const rotatedQuad = getDefaultQuadCorners(curFT.x, curFT.y, curFT.width, curFT.height, nextRot);
+        const initial = activeRotateDrag.initialTransform ?? curFT;
+        const rotated = rotateTransform(initial, nextRot);
+        if (rotated.quadCorners) {
+          if (bboxDivRef.current) bboxDivRef.current.style.transform = '';
+          onUpdateFreeTransform?.(rotated);
+        }
         pendingDragCommitRef.current = {
           vectorUpdates: [],
           layerUpdates: [],
-          freeTransformUpdates: { rotation: nextRot, quadCorners: rotatedQuad },
+          freeTransformUpdates: rotated,
         };
         transformOverridesRef.current.clear();
-        const ftEntry = computeFreeTransformOverrideEntry(curFT, curLayers, {
-          rotation: nextRot,
-          quadCorners: rotatedQuad,
-        });
+        const ftEntry = computeFreeTransformOverrideEntry(curFT, curLayers, rotated);
         if (ftEntry) {
           transformOverridesRef.current.set(ftEntry.layerId, ftEntry.override);
         }
@@ -943,6 +948,7 @@ export const transformAndSelectToolHandler: CanvasToolHandler = {
 
       let nextQuadCorners: QuadCorners | undefined = undefined;
       let isProjectiveUpdate = false;
+      let nextRotation = activeTransformDrag.origRotation || 0;
 
       if (activeTransformDrag.handle === 'move') {
         if (activeTransformDrag.shiftClickLayerId && Math.hypot(dx, dy) * zoomRef.current < 3) return true;
@@ -996,9 +1002,11 @@ export const transformAndSelectToolHandler: CanvasToolHandler = {
             y: pt.y + effectiveDy,
           })) as QuadCorners;
           isProjectiveUpdate = isNonRectangularQuad(nextQuadCorners);
+          if (!isProjectiveUpdate) nextQuadCorners = undefined;
         }
       } else {
         const subMode = curFT?.transformMode || 'free';
+        const keepRatio = e.shiftKey || (activeTransformDrag.targetType === 'freeTransform' && !!curFT?.lockAspectRatio);
         const isEdge = ['n', 's', 'e', 'w'].includes(activeTransformDrag.handle);
         const hasCtrl = e.ctrlKey || e.metaKey;
         const effMode =
@@ -1017,7 +1025,7 @@ export const transformAndSelectToolHandler: CanvasToolHandler = {
             isNonRectangularQuad(activeTransformDrag.origQuadCorners as QuadCorners)
         );
 
-        if (activeTransformDrag.targetType === 'freeTransform' && (effMode !== 'free' || existingProjective)) {
+        if (activeTransformDrag.targetType === 'freeTransform' && effMode !== 'free') {
           const baseQuad =
             activeTransformDrag.origQuadCorners ||
             getDefaultQuadCorners(
@@ -1033,7 +1041,10 @@ export const transformAndSelectToolHandler: CanvasToolHandler = {
               : effMode === 'skew'
               ? computeSkewCorners(baseQuad, activeTransformDrag.handle, { x: dx, y: dy })
               : computeDistortCorners(baseQuad, activeTransformDrag.handle, { x: dx, y: dy });
-          const qBox = computeQuadBoundingBox(nextQuadCorners);
+          if (!validQuad(nextQuadCorners)) return true;
+          const qBox = geometryFromQuad(nextQuadCorners);
+          nextRotation = qBox.rotation;
+          nextQuadCorners = qBox.quadCorners;
           newX = qBox.x;
           newY = qBox.y;
           newW = qBox.width;
@@ -1050,7 +1061,7 @@ export const transformAndSelectToolHandler: CanvasToolHandler = {
             handle: activeTransformDrag.handle,
             dx,
             dy,
-            isShift: e.shiftKey,
+            isShift: keepRatio,
             isAlt: e.altKey,
             rotation: dragRotation,
           });
@@ -1079,7 +1090,7 @@ export const transformAndSelectToolHandler: CanvasToolHandler = {
               document.width,
               document.height,
               effSnapConfig,
-              e.shiftKey,
+              keepRatio,
               e.altKey,
               document.guides || [],
               explicitAspectRatio
@@ -1097,7 +1108,13 @@ export const transformAndSelectToolHandler: CanvasToolHandler = {
           }
 
           if (activeTransformDrag.targetType === 'freeTransform') {
-            nextQuadCorners = getDefaultQuadCorners(newX, newY, newW, newH, dragRotation);
+            if (existingProjective && activeTransformDrag.origQuadCorners) {
+              nextQuadCorners = resizeCorners(activeTransformDrag.origQuadCorners,
+                { x: activeTransformDrag.origX, y: activeTransformDrag.origY, width: activeTransformDrag.origW, height: activeTransformDrag.origH },
+                { x: newX, y: newY, width: newW, height: newH });
+              if (!validQuad(nextQuadCorners)) return true;
+              isProjectiveUpdate = true;
+            }
           }
         }
       }
@@ -1128,8 +1145,8 @@ export const transformAndSelectToolHandler: CanvasToolHandler = {
           y: newY,
           width: newW,
           height: newH,
-          ...(isProjectiveUpdate ? { rotation: 0 } : {}),
-          ...(nextQuadCorners ? { quadCorners: nextQuadCorners } : {}),
+          rotation: nextRotation,
+          quadCorners: nextQuadCorners,
         };
         pendingDragCommitRef.current = {
           vectorUpdates: [],
@@ -1141,7 +1158,7 @@ export const transformAndSelectToolHandler: CanvasToolHandler = {
         if (ftEntry) {
           transformOverridesRef.current.set(ftEntry.layerId, ftEntry.override);
         }
-        if (isProjectiveUpdate) {
+        if (isProjectiveUpdate || curFT.quadCorners) {
           onUpdateFreeTransform?.(ftUpd);
         }
         scheduleCompositorRender(document.width * document.height > 2_000_000 ? 0.75 : 1, 'interactive');

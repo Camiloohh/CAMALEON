@@ -389,6 +389,7 @@ export interface FreeTransformState {
   lockAspectRatio?: boolean;
   transformMode?: 'free' | 'skew' | 'distort' | 'perspective';
   quadCorners?: [Point, Point, Point, Point];
+  flip?: { horizontal: boolean; vertical: boolean; patch: Partial<Layer>; cutoutId?: string };
   /** Selection cutout runtime metadata when targetType === 'selection-content' */
   cutoutSurfaceId?: string;
   baseSurfaceId?: string;

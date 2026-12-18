@@ -113,6 +113,7 @@ export interface GuideDragState {
 }
 
 export interface RotateDragState {
+  initialTransform?: FreeTransformState;
   centerX: number;
   centerY: number;
   startAngle: number;
@@ -243,8 +244,6 @@ export interface CanvasWorkspaceProps {
   onUpdateLayer: (id: string, updates: Partial<Layer>, actionName?: string | null) => void;
   freeTransform?: FreeTransformState | null;
   onUpdateFreeTransform?: (updates: Partial<FreeTransformState>) => void;
-  onCommitFreeTransform?: () => void;
-  onCancelFreeTransform?: () => void;
   onStartFreeTransform?: () => void;
   onCommitHistory?: (actionName: string) => void;
   onImportImage?: (file: File) => void;

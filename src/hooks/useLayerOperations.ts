@@ -67,6 +67,7 @@ export function useLayerOperations(params: UseLayerOperationsParams) {
   });
 
   const freeTransformOps = useFreeTransformOps({
+    setProjectStatusError,
     doc,
     layers,
     docRef,

@@ -156,6 +156,11 @@ export function useGlobalWorkspaceShortcuts(params: UseGlobalWorkspaceShortcutsP
       const ctrlOrMeta = e.ctrlKey || e.metaKey;
       if (isEditorMenuKey(e)) return;
       if (ctrlOrMeta && shouldHandleUndoRedoShortcut(p.activeModal, e.target)) {
+        if (p.freeTransform?.active && (key === sc.undo || key === sc.redo)) {
+          e.preventDefault();
+          p.handleCancelFreeTransform();
+          return;
+        }
         if (key === sc.undo) {
           e.preventDefault();
           if (e.shiftKey) p.handleRedo();
@@ -173,9 +178,13 @@ export function useGlobalWorkspaceShortcuts(params: UseGlobalWorkspaceShortcutsP
         return;
       }
 
+      if (p.freeTransform?.active && e.target instanceof Element &&
+          e.target.closest('[data-testid="free-transform-hud"]') && (key === 'enter' || key === ' ')) return;
+
       if (isFreeTransformTriggerKey(e, sc.transform)) {
         e.preventDefault();
         e.stopPropagation();
+        if (e.repeat) return;
         if (p.freeTransform?.active) {
           p.handleCommitFreeTransform();
         } else {

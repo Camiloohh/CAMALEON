@@ -218,7 +218,7 @@ export function sanitizeFreeTransformForLayers(
       ? layers.find(l => l.id === freeTransform.targetId)
       : layers.find(l => l.id === activeLayerId);
 
-  if (!targetLayer || !targetLayer.visible || targetLayer.locked) return null;
+  if (!targetLayer || targetLayer.id !== activeLayerId || !targetLayer.visible || targetLayer.locked) return null;
   if (targetLayer.parentId) {
     const parent = layers.find(l => l.id === targetLayer.parentId);
     if (parent && !parent.visible) return null;
