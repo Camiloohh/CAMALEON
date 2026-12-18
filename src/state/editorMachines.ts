@@ -154,6 +154,13 @@ export function isTextTypingElement(target: EventTarget | null): boolean {
   return false;
 }
 
+// Window capture listeners run before the menu can consume Escape, Enter or Delete.
+export function isEditorMenuKey(event: KeyboardEvent): boolean {
+  if (event.ctrlKey || event.metaKey || event.altKey || !(event.target instanceof Element)) return false;
+  const menu = event.target.closest('[data-editor-menu]');
+  return !!menu && (menu.getAttribute('data-editor-menu') === 'open' || event.key === 'Enter' || event.key === ' ');
+}
+
 /**
  * Prevents global tool & canvas hotkeys from executing while a modal dialog is open
  * or while the user is typing inside an editable form control.

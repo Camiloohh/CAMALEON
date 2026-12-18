@@ -1,3 +1,4 @@
+import { isEditorMenuKey, isEditableElement } from '../../state/editorMachines';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   DocumentSettings,
@@ -307,12 +308,7 @@ export function useTransformSystem({
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.key === 'Delete' || e.key === 'Backspace') && activeTool === 'direct-select') {
-        if (
-          (e.target as HTMLElement).tagName === 'INPUT' ||
-          (e.target as HTMLElement).tagName === 'TEXTAREA'
-        ) {
-          return;
-        }
+        if (isEditorMenuKey(e) || isEditableElement(e.target)) return;
         if (selectedPointIndex !== null && selectedObject && selectedObject.points) {
           e.preventDefault();
           e.stopPropagation();

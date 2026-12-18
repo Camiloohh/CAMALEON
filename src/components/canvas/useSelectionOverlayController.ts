@@ -1,3 +1,4 @@
+import { isEditorMenuKey, isEditableElement } from '../../state/editorMachines';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   DocumentSettings,
@@ -493,14 +494,7 @@ export function useSelectionOverlayController({
     if (!polyLassoState && !magneticState && !lassoPreviewPoints && !marqueePreview && !isContourDragging) return;
     const onLassoKey = (e: KeyboardEvent) => {
       if (isModalOpen) return;
-      const targetEl = e.target as HTMLElement | null;
-      if (
-        targetEl?.tagName === 'INPUT' ||
-        targetEl?.tagName === 'TEXTAREA' ||
-        targetEl?.tagName === 'SELECT'
-      ) {
-        return;
-      }
+      if (isEditorMenuKey(e) || isEditableElement(e.target)) return;
 
       if (e.key === 'Escape') {
         e.preventDefault();

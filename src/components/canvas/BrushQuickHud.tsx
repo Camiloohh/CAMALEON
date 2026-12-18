@@ -1,3 +1,4 @@
+import { isEditorMenuKey } from '../../state/editorMachines';
 import React, { useEffect } from 'react';
 import { Eraser, Paintbrush, X } from 'lucide-react';
 import { ToolSettings } from '../ToolOptionsBar';
@@ -22,6 +23,7 @@ export const BrushQuickHud: React.FC<BrushQuickHudProps> = ({
 }) => {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (isEditorMenuKey(e)) return;
       if (e.key === 'Escape' || e.key === 'Enter') {
         e.preventDefault();
         e.stopPropagation();

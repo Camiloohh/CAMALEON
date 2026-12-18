@@ -73,7 +73,7 @@ export function MenuBar({ active, setActive, children }: React.PropsWithChildren
   }
 
   return <Bar.Provider value={{ active, setActive }}>
-    <nav aria-label="Menú principal" ref={nav} onKeyDown={navigate}
+    <nav aria-label="Menú principal" data-editor-menu={active ? 'open' : 'closed'} ref={nav} onKeyDown={navigate}
       className="flex items-center gap-0.5 text-xs overflow-x-auto custom-scrollbar">
       {children}
     </nav>

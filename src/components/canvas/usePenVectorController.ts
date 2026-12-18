@@ -1,3 +1,4 @@
+import { isEditorMenuKey, isEditableElement } from '../../state/editorMachines';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BezierPoint, Layer, Point, ToolType, VectorObject } from '../../types/editor';
 import { isPenDraftingTool } from '../../constants/shortcuts';
@@ -373,15 +374,7 @@ export function usePenVectorController({
     if (penDraftPointCount === 0) return;
 
     const handleDraftKeyDown = (e: KeyboardEvent) => {
-      const targetEl = e.target as HTMLElement | null;
-      if (
-        targetEl?.tagName === 'INPUT' ||
-        targetEl?.tagName === 'TEXTAREA' ||
-        targetEl?.tagName === 'SELECT' ||
-        targetEl?.isContentEditable
-      ) {
-        return;
-      }
+      if (isEditorMenuKey(e) || isEditableElement(e.target)) return;
       if (e.key === 'Backspace' || e.key === 'Delete') {
         e.preventDefault();
         e.stopPropagation();

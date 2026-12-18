@@ -108,3 +108,17 @@ test('Archivo importa varios SVG como capas vectoriales desde un solo selector',
   })));
   await expect(page.locator('[data-layer-id^="layer_svg_"]')).toHaveCount(2);
 });
+
+test('Escape cierra el menú sin cancelar la transformación en curso', async ({ page }) => {
+  const transform = page.getByTestId('free-transform-hud');
+  await page.keyboard.press('Alt+t');
+  await expect(transform).toBeVisible();
+  const view = menu(page, 'Vista');
+  await view.press('Enter');
+  await expect(view).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await expect(view).toHaveAttribute('aria-expanded', 'false');
+  await expect(transform).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(transform).toBeHidden();
+});

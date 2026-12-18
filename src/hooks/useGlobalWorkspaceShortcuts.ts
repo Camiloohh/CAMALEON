@@ -27,6 +27,7 @@ import {
   LayerEditTarget,
   MaskViewMode,
   isModalOpen,
+  isEditorMenuKey,
   shouldHandleCanvasShortcut,
   shouldHandleUndoRedoShortcut,
 } from '../state/editorMachines';
@@ -153,6 +154,7 @@ export function useGlobalWorkspaceShortcuts(params: UseGlobalWorkspaceShortcutsP
 
       if (p.homeVisible) return;
       const ctrlOrMeta = e.ctrlKey || e.metaKey;
+      if (isEditorMenuKey(e)) return;
       if (ctrlOrMeta && shouldHandleUndoRedoShortcut(p.activeModal, e.target)) {
         if (key === sc.undo) {
           e.preventDefault();
