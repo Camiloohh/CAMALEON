@@ -2,7 +2,7 @@ import { CustomFont, Layer, ProjectManifest, SmartObjectData } from '../../types
 import { encodeRgbaToUncompressedPngDataUrl } from '../../engine/SurfaceStore';
 import { inferFontMimeType, normalizeFontMimeType, sanitizeFontFamilyName } from '../fonts';
 import { sanitizeSvgDataUrl } from '../svgSecurity';
-import { normalizeFilterData } from '../../filters/registry';
+import { isProfessionalFilterType, normalizeFilterData } from '../../filters/registry';
 import { normalizeFolderColor } from '../../constants/folderColors';
 import { hasAnyLayerStyleConfigured, normalizeLayerStyles } from '../layerStyles';
 import { decodeTiledSurfaceBinary } from '../camiTilesFormat';
@@ -75,7 +75,9 @@ export function buildBaseReconstructedLayer(
     smartFilters: layerEntry.smartFilters
       ? layerEntry.smartFilters.map(sf => ({
           ...JSON.parse(JSON.stringify(sf)),
-          data: normalizeFilterData(sf.data),
+          data: isProfessionalFilterType(sf.type)
+            ? normalizeFilterData(sf.data, sf.type)
+            : JSON.parse(JSON.stringify(sf.data)),
         }))
       : undefined,
     smartFiltersEnabled: layerEntry.smartFiltersEnabled,

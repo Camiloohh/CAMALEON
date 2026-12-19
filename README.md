@@ -34,7 +34,9 @@ Ambos modelos tienen licencia Apache 2.0. El navegador descarga el modelo elegid
 
 ```text
 docs/
-└── PLUGIN_SDK.md       # Referencia técnica completa para creadores de plugins (SDK v2)
+├── CAMI_SPEC.md        # Especificación pública y versionada del formato .cami v2.0.0
+├── PLUGIN_SDK.md       # Referencia técnica completa para creadores de plugins (SDK v2)
+└── ROADMAP.md          # Plan de acción y hoja de ruta técnica de Camaleon Studio
 examples/
 └── plugins/            # Plugins open-source oficiales listos para probar y empaquetar
 scripts/
@@ -116,6 +118,8 @@ Cada prueba repite la misma curva en 32 pasos sobre una capa opaca. Tras una pas
 Para usar píxeles propios, añade como tercer argumento la ruta a un archivo RGBA8 sin cabecera ni compresión, con cuatro bytes por píxel. Mantén iguales las dimensiones y la entrada al comparar versiones.
 
 ## Contribuir y Ecosistema Open Source
+
+Consulta [`docs/CAMI_SPEC.md`](docs/CAMI_SPEC.md) para la especificación del formato `.cami` y [`docs/ROADMAP.md`](docs/ROADMAP.md) para la hoja de ruta del proyecto.
 
 Lee [`CONTRIBUTING.md`](CONTRIBUTING.md) para consultar la guía de desarrollo y creación de plugins, [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) para las normas de convivencia y [`SECURITY.md`](SECURITY.md) para el modelo de aislamiento y reporte de vulnerabilidades.
 

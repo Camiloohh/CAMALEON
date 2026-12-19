@@ -14,6 +14,7 @@ import { normalizeFilterData } from '../../filters/registry';
 import { assertSafeZipEntryPath } from '../camiZipStream';
 import { ProjectImportLimits, PROJECT_IMPORT_LIMITS } from '../projectLimits';
 import { isSafeThumbnailDataUrl, assertValidImageDimensions } from './binary';
+import { migrateProjectManifest } from './migrations';
 
 export function normalizeSpecialEffectMeta(
   meta: SpecialEffectLayerMeta
@@ -157,19 +158,8 @@ export function validateProjectManifest(
   rawManifest: unknown,
   limits: ProjectImportLimits = PROJECT_IMPORT_LIMITS
 ): ProjectManifest {
-  if (!isPlainRecord(rawManifest)) {
-    throw new Error('Estructura de proyecto Camaleon corrupta o incompatible.');
-  }
-
-  if (typeof rawManifest.version !== 'string' || !rawManifest.version.trim()) {
-    throw new Error('El manifiesto del proyecto no indica una versión válida.');
-  }
-  const majorVer = parseInt(rawManifest.version.split('.')[0], 10);
-  if (!Number.isFinite(majorVer) || majorVer < 1 || majorVer > 2) {
-    throw new Error(`Versión de archivo .cami no compatible (${rawManifest.version}).`);
-  }
-
-  const rawDoc = rawManifest.document;
+  const { manifest: migratedManifest } = migrateProjectManifest(rawManifest);
+  const rawDoc = migratedManifest.document;
   if (!isPlainRecord(rawDoc)) {
     throw new Error('Metadatos de documento inválidos en manifest.json.');
   }
@@ -228,18 +218,18 @@ export function validateProjectManifest(
     throw new Error('Color de fondo inválido en manifest.json.');
   }
 
-  if (!Array.isArray(rawManifest.layers)) {
+  if (!Array.isArray(migratedManifest.layers)) {
     throw new Error('La lista de capas del proyecto está corrupta.');
   }
-  if (rawManifest.layers.length > limits.maxLayerCount) {
+  if (migratedManifest.layers.length > limits.maxLayerCount) {
     throw new Error(
-      `El proyecto contiene demasiadas capas (${rawManifest.layers.length}, máximo ${limits.maxLayerCount}).`
+      `El proyecto contiene demasiadas capas (${migratedManifest.layers.length}, máximo ${limits.maxLayerCount}).`
     );
   }
 
   const layerById = new Map<string, Record<string, unknown>>();
-  for (let i = 0; i < rawManifest.layers.length; i++) {
-    const entry = rawManifest.layers[i];
+  for (let i = 0; i < migratedManifest.layers.length; i++) {
+    const entry = migratedManifest.layers[i];
     if (!isPlainRecord(entry)) {
       throw new Error(`Entrada de capa inválida en índice ${i}.`);
     }
@@ -538,16 +528,16 @@ export function validateProjectManifest(
     }
   }
 
-  if (rawManifest.savedSelections !== undefined) {
-    if (!Array.isArray(rawManifest.savedSelections)) {
+  if (migratedManifest.savedSelections !== undefined) {
+    if (!Array.isArray(migratedManifest.savedSelections)) {
       throw new Error('Sección savedSelections inválida en manifest.json.');
     }
-    if (rawManifest.savedSelections.length > limits.maxSavedSelections) {
+    if (migratedManifest.savedSelections.length > limits.maxSavedSelections) {
       throw new Error(
-        `Demasiadas selecciones guardadas (${rawManifest.savedSelections.length}, máximo ${limits.maxSavedSelections}).`
+        `Demasiadas selecciones guardadas (${migratedManifest.savedSelections.length}, máximo ${limits.maxSavedSelections}).`
       );
     }
-    for (const sel of rawManifest.savedSelections) {
+    for (const sel of migratedManifest.savedSelections) {
       if (!isPlainRecord(sel) || typeof sel.id !== 'string' || typeof sel.name !== 'string') {
         throw new Error('Entrada inválida en selecciones guardadas.');
       }
@@ -558,16 +548,16 @@ export function validateProjectManifest(
     }
   }
 
-  if (rawManifest.customFonts !== undefined) {
-    if (!Array.isArray(rawManifest.customFonts)) {
+  if (migratedManifest.customFonts !== undefined) {
+    if (!Array.isArray(migratedManifest.customFonts)) {
       throw new Error('Sección customFonts inválida en manifest.json.');
     }
-    if (rawManifest.customFonts.length > limits.maxCustomFonts) {
+    if (migratedManifest.customFonts.length > limits.maxCustomFonts) {
       throw new Error(
-        `Demasiadas fuentes embebidas (${rawManifest.customFonts.length}, máximo ${limits.maxCustomFonts}).`
+        `Demasiadas fuentes embebidas (${migratedManifest.customFonts.length}, máximo ${limits.maxCustomFonts}).`
       );
     }
-    for (const font of rawManifest.customFonts) {
+    for (const font of migratedManifest.customFonts) {
       if (!isPlainRecord(font) || typeof font.id !== 'string' || typeof font.name !== 'string') {
         throw new Error('Entrada de fuente personalizada inválida en manifest.json.');
       }
@@ -587,5 +577,5 @@ export function validateProjectManifest(
     }
   }
 
-  return rawManifest as unknown as ProjectManifest;
+  return migratedManifest as unknown as ProjectManifest;
 }

@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "fixtures": {
+    "camiV2": {
+      "file": "golden-scene-v2.cami",
+      "formatVersion": "2.0.0",
+      "layerCount": 9,
+      "digests": {
+        "layer_raster_base_rgba": "4387e8a4aa73ab48e1e56ac880d9f67fc3c4f393b869534cd85a19720cd574e1",
+        "layer_raster_base_mask_gray": "79399b946fb9122b2cd80644717160c89a1c3024b255b24db13870e94dc984ec",
+        "layer_clip_shade_rgba": "2aa6310c6a16381f13b3328793533fce1b4fb2cfda391b2dc58892cf6b8651f9",
+        "layer_smart_fx_rgba": "a5030ff3a5b24f9089b9ccc71001174168875bbc66737156116b65d3038caf49",
+        "layer_smart_fx_fmask_gray": "410caa866f37d17e25ba4e4ce497df2c56e0797c2ab4c01538af36f873f4ff05",
+        "layer_pbr_height_preview_rgba": "5af5271a00af18bf0b82f0fffc707e2b37691bec5fca8dfebe73258d8294cf43",
+        "layer_pbr_height_u16": "36cc985e965b8bab76ed8f5b2e4df055b7716d36cbd478f594d7e20e2c177a25",
+        "sel_golden_1_gray": "320e3e4256945b891c9b7f7e0d8cf6a356312da7f2a5f01cca3254d6198c80b0"
+      }
+    },
+    "camiV1": {
+      "file": "golden-scene-legacy-v1.cami",
+      "sourceVersion": "1.0",
+      "digests": {
+        "legacy_layer_1_rgba": "b101a7aa8bc1563e069cf37d9139c8f8ccaeaccc00d73d92f36e958a04407d65",
+        "legacy_layer_1_mask_gray": "fe95717485bff574a85d1397723fe0c3a62d702458f27fa75b4d6ce3a2d5c51e"
+      }
+    },
+    "psd": {
+      "file": "golden-scene.psd",
+      "width": 16,
+      "height": 16,
+      "dpi": 300,
+      "tightBounds": {
+        "x": 2,
+        "y": 3,
+        "width": 10,
+        "height": 10
+      },
+      "digests": {
+        "psd_child_tight_rgba": "96c9cc26c9e4de4b2d343dab50adc0c734f8bfb6bd6adf53978130ee3f951605",
+        "psd_child_mask_gray": "ec36628a0d3656f15674ee1b339e13550a14319faa2aea602fa9b174d329bc28"
+      }
+    }
+  }
+}

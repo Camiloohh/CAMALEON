@@ -2,6 +2,7 @@
 export { PROJECT_IMPORT_LIMITS, type ProjectImportLimits } from './projectLimits';
 export { isLayerEffectivelyVisible } from './layerVisibility';
 export {
+  CAMALEON_FORMAT_VERSION,
   CAMALEON_PROJECT_EXTENSION,
   CAMALEON_PREVIEW_ICON_PATH,
   type Pbr16BitBufferPayload,
@@ -18,6 +19,12 @@ export {
   type DeferredCamiLayerHydrator,
   type PreparedOpenProject,
 } from './project/format';
+export {
+  parseCamiSemver,
+  migrateProjectManifest,
+  type ParsedCamiVersion,
+  type CamiMigrationResult,
+} from './project/migrations';
 export {
   validateProjectManifest,
 } from './project/manifest';

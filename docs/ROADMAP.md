@@ -1,0 +1,164 @@
+# Camaleon Studio — Plan de Acción y Hoja de Ruta
+
+> Guía viva para llevar a **Camaleon Studio** a un nivel sólido, profesional y competitivo frente a proyectos open source como **ArtCraft**, manteniendo una arquitectura **100% Web / PWA en TypeScript**.
+
+## Principios y Alcance
+
+- **100% Web-first (sin Rust y sin app de escritorio por ahora):** toda evolución técnica aprovechará APIs modernas del navegador (WebGL2, WebGPU, Web Workers, OPFS, IndexedDB, Pointer Events, Service Worker/PWA).
+- **No se planifica por ahora:** migración del motor a Rust ni empaquetado como programa nativo de escritorio (Tauri/Electron).
+- **Confianza antes que volumen:** priorizar fidelidad de archivos, estabilidad en capas/máscaras y rendimiento predecible antes de sumar funciones llamativas.
+- **Diferenciación real:** potenciar lo que pocos editores 2D open source integran de fábrica: grafo **PBR** de 16 bits, **IA local** en el navegador y **Plugins SDK v2** aislado en Web Workers.
+
+---
+
+## Base Actual (Ya implementado en el repositorio)
+
+Para evitar duplicar trabajo, este plan parte de lo que Camaleon **ya tiene**:
+
+- Compositor GPU **WebGL 2 por tiles (`256×256 px`)** (`src/engine/WebGL2Compositor.ts`, `src/engine/webgl/`) con caché por capas/grupos, compresión de deltas (`src/engine/tileDeltaCompression.ts`), exportador GPU y respaldo en Canvas 2D.
+- Gestión de color con **LittleCMS WASM (`lcms-wasm`)** y LUTs 3D.
+- Formato nativo **`.cami` v2.0.0** (`src/utils/project/`) con recursos binarios `CP16` (16 bits), carga diferida (`deferred.ts`), límites de seguridad y recuperación automática en IndexedDB.
+- Capas no destructivas: raster, vector/formas, texto, carpetas anidadas, objetos inteligentes, filtros inteligentes apilables (incl. Licuar), estilos de capa, degradados, ajustes y máscaras con morfología.
+- **Transformación Libre** (`FreeTransformBar.tsx`, `src/engine/transformProjection.ts`) con perspectiva y volteo.
+- Pincel con **`pointerrawupdate`**, **`getCoalescedEvents()`**, estabilizador exponencial (`src/utils/brushEngine.ts`) y parser de pinceles **`.abr`** (`src/utils/abrParser.ts`).
+- **Grafo PBR** (`src/pbr/`) para `height`, `normal`, `roughness`, `ao`, `curvature`, `seamless` y empaquetado ORM.
+- **IA local** en Web Worker (`src/ai/`) con `onnxruntime-web/webgpu` (SlimSAM, YOLOS-tiny, LaMa, Superresolución Sub-Pixel CNN / Swin2SR).
+- **Ecosistema de Plugins SDK v2** (`src/plugins/`, `docs/PLUGIN_SDK.md`) con 2 ejemplos oficiales (`grid-guides-pro`, `halftone-raster`), validador y empaquetador CLI.
+- Importación/exportación **PSD** (`ag-psd`) y **PDF** (`jspdf` con CMYK/sangrado/marcas de corte).
+- Infraestructura de calidad: pruebas unitarias (`bun run test`), E2E (`tests/e2e/`), benchmarks (`bench:brush`, `bench:editor`), licencia Apache-2.0, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` y `SECURITY.md`.
+
+---
+
+## Fase 1 — Confiabilidad y Fidelidad de Archivos (Prioridad Inmediata)
+
+El factor #1 para que un artista confíe en un editor open source es saber que sus archivos complejos se abren, editan y guardan sin perder información ni corromper capas.
+
+- [x] **Suite de pruebas "golden" para `.cami` v2 y `.psd`**
+  - Reunir fixtures pequeños y reproducibles en `tests/fixtures/` que cubran: carpetas anidadas, máscaras de capa y de filtro, capas de ajuste, degradados, texto editable, estilos de capa, objetos inteligentes y modos de fusión.
+  - Verificar en test automatizado el ciclo **abrir → editar → guardar → reabrir** comparando manifiesto y hash/diferencia de píxeles renderizados (tolerancia controlada).
+  - Criterio de cierre: ningún cambio futuro en `src/utils/project/`, `src/engine/` o el puente PSD pasa CI si degrada un fixture golden.
+- [x] **Especificación pública y versionada de `.cami` (`docs/CAMI_SPEC.md`)**
+  - Documentar estructura del ZIP, `manifest.json`, recursos binarios `CP16`, convenciones de coordenadas/alfa premultiplicado, límites de seguridad y política de compatibilidad hacia atrás.
+  - Centralizar y probar migraciones explícitas entre versiones (`1.x → 2.0.0 → futuras`).
+  - Criterio de cierre: un desarrollador externo puede leer o generar un `.cami` válido leyendo únicamente `docs/CAMI_SPEC.md`.
+- [x] **Regresión visual E2E de flujos críticos**
+  - Ampliar `tests/e2e/` para cubrir edición con máscara (pintar/invertir/desactivar), múltiples capas (selección, borrado, agrupación), filtros inteligentes no destructivos y cambio entre temas oscuros/claros.
+  - Criterio de cierre: suite E2E estable y rápida en CI sin falsos positivos.
+
+---
+
+## Fase 2 — Profundidad Profesional en Pintura, Color, Vector y Tipografía
+
+Cerrar las brechas funcionales diarias que más notan ilustradores, fotógrafos y diseñadores gráficos.
+
+### Pintura y Tableta Gráfica
+- [ ] **Dinámicas completas de lápiz óptico**
+  - Leer `tiltX`, `tiltY` y `twist` de `PointerEvent` y permitir mapearlos (junto con presión y velocidad) a tamaño, opacidad, flujo, ángulo y redondez del pincel.
+  - Añadir `getPredictedEvents()` como opción de baja latencia configurable para trazos rápidos.
+- [ ] **Motor de pincel avanzado**
+  - Mezcla húmeda / *smudge* realista (arrastre de pigmento y carga de color).
+  - Dinámicas de dispersión (*scatter*), textura/grano continuo y pinceles dobles.
+  - Ampliar compatibilidad del importador `.abr` (`src/utils/abrParser.ts`) para importar metadatos de espaciado, dureza y dinámica cuando estén presentes.
+
+### Color y Composición
+- [ ] **Ampliar modos de fusión W3C / Photoshop**
+  - Hoy `ALLOWED_BLEND_MODES` (`src/utils/project/manifest.ts`) soporta 12 modos. Agregar los modos no separables HSL (**`hue`**, **`saturation`**, **`color`**, **`luminosity`**) —esenciales para retoque fotográfico y pintura digital— más **`linear-dodge` (Add)**, **`linear-burn`**, **`vivid-light`**, **`linear-light`**, **`pin-light`** y **`dissolve`**.
+  - Actualizar shaders WebGL2, fallback Canvas 2D, validación `.cami` y mapeo PSD.
+- [ ] **Vista de comparación Antes/Después y Pruebas de color**
+  - Modo de pantalla dividida (línea deslizable) para ajustes, filtros inteligentes y correcciones de color.
+  - Simulación de daltonismo (deuteranopia, protanopia, tritanopia) y aviso de gamut (*gamut warning*) en Soft Proofing.
+
+### Vector y Tipografía
+- [ ] **Operaciones booleanas sólidas en trazados y formas**
+  - Unir, Restar, Intersectar y Excluir sobre paths Bézier / formas vectoriales, conservando trazados editables limpios.
+- [ ] **Tipografía de producción**
+  - Texto sobre trazado (*text on path*).
+  - Controles **OpenType** avanzados (ligaduras, alternativas estilísticas, kerning óptico/métrico, soporte de ejes para *variable fonts*).
+  - Mejorar el round-trip de **importación/exportación SVG** preservando grupos, gradientes, `stroke-dasharray`, máscaras y texto cuando sea posible.
+
+---
+
+## Fase 3 — Rendimiento y Escalabilidad Web (Sin Rust)
+
+Aumentar la capacidad de manejar archivos grandes y edición fluida usando capacidades nativas del **propio navegador**.
+
+- [ ] **Swap de tiles e historial a OPFS (Origin Private File System)**
+  - Crear un almacenamiento de respaldo en OPFS (`src/engine/`) para descargar tiles fríos (capas ocultas o antiguas, snapshots profundos de historial) fuera de la RAM del tab.
+  - Mantener una política LRU configurable desde *Configuración → Rendimiento / Caché* junto con telemetría opcional interna de uso de memoria.
+  - Criterio de cierre: editar documentos de `8192×8192 px` con 20+ capas sin agotar la memoria del navegador.
+- [ ] **Backend de renderizado y cómputo WebGPU (progresivo)**
+  - Hoy WebGPU solo se usa en IA (`onnxruntime-web/webgpu`). Diseñar una interfaz abstracta de backend gráfico (`WebGPU → WebGL2 → Canvas 2D`).
+  - Migrar primero con *compute shaders* las tareas más pesadas: **Licuar**, **desenfoque gaussiano/inteligente**, **morfología de máscaras** y **composición de escenas grandes**.
+  - Conservar WebGL2 y Canvas 2D intactos como respaldo automático.
+- [ ] **Pipeline de precisión lineal 16-bit / 32-bit float**
+  - Extender la precisión de 16 bits (hoy enfocada en PBR y `.cami`) a texturas de composición, ajustes y filtros en GPU (`RGBA16F` cuando el dispositivo lo soporte), reduciendo banding en cielos, degradados y retoques agresivos.
+- [ ] **Formatos profesionales adicionales (vía librerías JS/WASM del navegador)**
+  - Importación y exportación de **TIFF** (8/16 bits) y **OpenEXR** (para flujos PBR/HDR/VFX).
+  - Decodificación básica de **RAW** de cámara (o conversión vía módulo WASM de terceros opcional/lazy-loaded para no inflar el bundle inicial).
+- [ ] **Optimización continua del bundle y arranque**
+  - Mantener lazy-loading agresivo de paneles, modales pesados, fuentes y runtimes de IA/WASM.
+  - Registrar resultados periódicos de `bun run bench:editor` y `bun run bench:brush` como línea base por release.
+
+---
+
+## Fase 4 — Arquitectura Headless, Automatización y Flujos Pro
+
+Preparar el código para crecer sin convertirse en un monolito frágil y habilitar flujos reproducibles.
+
+- [ ] **Separar núcleo headless de la UI React**
+  - Establecer fronteras estrictas (sin imports de `react` ni DOM innecesario) para los módulos core: `engine/`, `filters/`, `pbr/`, `plugins/` y `utils/project/`.
+  - Objetivo: reutilizar el mismo motor en tests rápidos, Workers, embeds web y futuros paquetes publicados (`@camaleon/core`, `@camaleon/cami`) sin reescribir lógica.
+- [ ] **Sistema de Acciones / Macros y Procesamiento por Lotes**
+  - Grabador y reproductor de secuencias de comandos (ajustes, filtros, redimensionado, exportación).
+  - Procesamiento por lotes en el navegador sobre múltiples archivos (ej. redimensionar + aplicar marca de agua + exportar WebP/AVIF/PNG).
+- [ ] **Scripting y API de automatización / puente MCP (opcional)**
+  - Exponer un registro unificado de comandos del editor (el mismo que alimenta menú, atajos, macros y Plugins SDK v2).
+  - Permitir un conector opcional de automatización (WebSocket/PostMessage o servidor puente local en Node para pruebas/agentes externos) que ejecute acciones reproducibles sobre documentos abiertos.
+- [ ] **Historial de versiones ligero y comentarios en `.cami`**
+  - Snapshots nombrados dentro del proyecto (ej. *"Antes de colorizar"*, *"Logo v3 aprobado"*) para volver atrás entre sesiones sin duplicar archivos enteros.
+- [ ] **Exportación moderna y flujos de entrega**
+  - Exportación **AVIF** (cuando el navegador lo soporte vía `OffscreenCanvas`/WebCodecs o encoder lazy).
+  - Exportación de **Slices / Artboards** y generación de hojas de sprites (*sprite sheets*) para UI y videojuegos.
+- [ ] **Internacionalización (i18n) y Accesibilidad (a11y)**
+  - Extraer cadenas de UI a diccionarios (`es` por defecto + `en`) para ampliar alcance global del proyecto open source.
+  - Garantizar navegación por teclado completa, foco visible, roles ARIA correctos y buen contraste en todos los temas.
+
+---
+
+## Fase 5 — Diferenciación Estratégica y Comunidad Open Source
+
+Consolidar lo que hace único a Camaleon frente a ArtCraft y facilitar que otros desarrolladores y artistas contribuyan.
+
+- [ ] **Vista previa 3D PBR en tiempo real (tu diferenciador frente a editores 2D)**
+  - Conectar el grafo `src/pbr/` a un visor interactivo WebGL2/Three.js lazy-loaded (esfera, plano, cubo, cilindro o importación `.obj`/`.glb` simple) con rotación, iluminación HDRI y actualización en vivo al pintar mapas `albedo/normal/roughness/ao/height`.
+- [ ] **Ecosistema de Plugins SDK v2 más fuerte**
+  - Pasar de 2 a **5–6 plugins oficiales de ejemplo** que demuestren cada capacidad (ej. generador de ruido/textura procedural, paleta de armonías cromáticas, exportador de sprite sheets, asistente de recorte/guías de redes sociales, efecto duotono/LUT).
+  - Documentar guías paso a paso y un plantilla `create-camaleon-plugin` sencilla.
+- [ ] **Galería de proyectos de ejemplo y plantillas**
+  - Plantillas listas desde la pantalla de inicio (redes sociales, miniatura, póster CMYK, material PBR 1K/2K, UI kit) con archivos `.cami` de demostración inspeccionables.
+- [ ] **Gobernanza y adopción en GitHub**
+  - Releases con versionado semántico (`CHANGELOG.md`), etiquetas `good first issue` / `help wanted` y plantilla de issues/PRs clara.
+  - Enlazar `docs/ROADMAP.md` desde `README.md` para que la comunidad vea la dirección del proyecto.
+  - Página/README en inglés y español (o sección bilingüe) con GIFs/capturas reales de funciones clave.
+
+---
+
+## Checklist de Calidad por Cada Entrega
+
+Antes de dar por cerrada cualquier tarea de este plan:
+
+1. `bun run typecheck` — cero errores de TypeScript (`strict: true`).
+2. `bun run lint` — cero advertencias y cero errores (`oxlint`).
+3. `bun run test` — pruebas unitarias (incluyendo golden tests aplicables) en verde.
+4. `bun run test:e2e` — flujos afectados verificados en Chromium real.
+5. `bun run bench:brush` / `bun run bench:editor` — sin regresiones graves cuando se toque `src/engine/`, pinceles, caché o carga inicial.
+6. Verificación manual de UI en escritorio (y temas claro/oscuro si se añaden controles).
+
+---
+
+## Orden Sugerido de Ejecución
+
+1. **Bloque A (Fundaciones):** Golden tests `.cami`/`.psd` + `docs/CAMI_SPEC.md` + `tilt/twist` en pincel.
+2. **Bloque B (Calidad Creativa):** Modos de fusión HSL + comparación Antes/Después + booleanas vectoriales + SVG limpio.
+3. **Bloque C (Escala Web):** Swap de tiles en OPFS + pipeline 16F + primeros compute shaders WebGPU + TIFF/EXR.
+4. **Bloque D (Plataforma & Diferenciación):** Core headless desacoplado + Macros/Batch + Visor 3D PBR en vivo + i18n `es/en` + nuevos plugins SDK v2.
