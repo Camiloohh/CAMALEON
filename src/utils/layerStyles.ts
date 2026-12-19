@@ -1,4 +1,5 @@
 import { BlendMode } from '../types/editor';
+import { ALLOWED_BLEND_MODES as VALID_BLEND_MODES, mapBlendModeToCanvas2D as mapBlendToCanvas2D } from './blendModes';
 
 export type StrokePosition = 'outside' | 'center' | 'inside';
 
@@ -96,20 +97,7 @@ export function createDefaultLayerStyles(): LayerStylesConfig {
   };
 }
 
-const VALID_BLEND_MODES = new Set<BlendMode>([
-  'normal',
-  'multiply',
-  'screen',
-  'overlay',
-  'darken',
-  'lighten',
-  'color-dodge',
-  'color-burn',
-  'hard-light',
-  'soft-light',
-  'difference',
-  'exclusion',
-]);
+
 
 function clampNum(v: unknown, min: number, max: number, fallback: number): number {
   const n = typeof v === 'number' && Number.isFinite(v) ? v : fallback;
@@ -275,26 +263,7 @@ export function hexToRgbNormalized(hex: string): [number, number, number] {
   return [r, g, b];
 }
 
-function mapBlendToCanvas2D(mode: BlendMode): GlobalCompositeOperation {
-  switch (mode) {
-    case 'normal':
-      return 'source-over';
-    case 'multiply':
-    case 'screen':
-    case 'overlay':
-    case 'darken':
-    case 'lighten':
-    case 'color-dodge':
-    case 'color-burn':
-    case 'hard-light':
-    case 'soft-light':
-    case 'difference':
-    case 'exclusion':
-      return mode;
-    default:
-      return 'source-over';
-  }
-}
+
 
 function makeOffscreenCanvas(w: number, h: number): HTMLCanvasElement {
   const c = document.createElement('canvas');

@@ -12,27 +12,12 @@ import {
   startBlendModePreviewSession,
 } from '../../state/layersPanelMachine';
 
-export const LAYER_BLEND_MODES: Array<{
-  id: BlendMode;
-  label: string;
-  group: 'normal' | 'darken' | 'lighten' | 'contrast' | 'compare';
-}> = [
-  { id: 'normal', label: 'Normal', group: 'normal' },
-  { id: 'darken', label: 'Oscurecer', group: 'darken' },
-  { id: 'multiply', label: 'Multiplicar', group: 'darken' },
-  { id: 'color-burn', label: 'Subexponer Color', group: 'darken' },
-  { id: 'lighten', label: 'Aclarar', group: 'lighten' },
-  { id: 'screen', label: 'Trama (Screen)', group: 'lighten' },
-  { id: 'color-dodge', label: 'Sobreexponer Color', group: 'lighten' },
-  { id: 'overlay', label: 'Superponer (Overlay)', group: 'contrast' },
-  { id: 'soft-light', label: 'Luz Suave', group: 'contrast' },
-  { id: 'hard-light', label: 'Luz Fuerte', group: 'contrast' },
-  { id: 'difference', label: 'Diferencia', group: 'compare' },
-  { id: 'exclusion', label: 'Exclusión', group: 'compare' },
-];
+import { BLEND_MODE_OPTIONS_ES } from '../../utils/blendModes';
+
+export const LAYER_BLEND_MODES = BLEND_MODE_OPTIONS_ES;
 
 export const BLEND_MODE_GROUPS: Array<{
-  key: 'normal' | 'darken' | 'lighten' | 'contrast' | 'compare';
+  key: 'normal' | 'darken' | 'lighten' | 'contrast' | 'compare' | 'hsl';
   title?: string;
 }> = [
   { key: 'normal' },
@@ -40,6 +25,7 @@ export const BLEND_MODE_GROUPS: Array<{
   { key: 'lighten', title: 'Aclarar' },
   { key: 'contrast', title: 'Contraste' },
   { key: 'compare', title: 'Comparación' },
+  { key: 'hsl', title: 'Componente (HSL)' },
 ];
 
 interface LayersHeaderControlsProps {

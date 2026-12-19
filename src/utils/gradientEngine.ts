@@ -8,6 +8,7 @@ import type {
 } from '../types/gradient';
 import { TILE_SIZE, type TiledSurface, type TileSurfaceDelta } from '../engine/TiledSurface';
 import { hexToRgba } from './color';
+import { blendChannelSeparable01, blendRgb01 } from './blendModes';
 
 export const GRADIENT_SHAPE_LABELS: Record<GradientShapeType, string> = {
   linear: 'Lineal',
@@ -609,41 +610,6 @@ export function renderGradientBandToRgba(
 
 // ---------- CPU Blend Helpers & Direct Raster / Mask Application ----------
 
-function applyBlendChannel(b: number, s: number, mode: BlendMode): number {
-  switch (mode) {
-    case 'multiply':
-      return b * s;
-    case 'screen':
-      return b + s - b * s;
-    case 'overlay':
-      return b < 0.5 ? 2 * b * s : 1 - 2 * (1 - b) * (1 - s);
-    case 'darken':
-      return Math.min(b, s);
-    case 'lighten':
-      return Math.max(b, s);
-    case 'color-dodge':
-      if (b <= 0.0001) return 0;
-      if (s >= 0.9999) return 1;
-      return Math.min(1, b / Math.max(0.0001, 1 - s));
-    case 'color-burn':
-      if (b >= 0.9999) return 1;
-      if (s <= 0.0001) return 0;
-      return 1 - Math.min(1, (1 - b) / Math.max(0.0001, s));
-    case 'hard-light':
-      return s < 0.5 ? 2 * b * s : 1 - 2 * (1 - b) * (1 - s);
-    case 'soft-light': {
-      const d = b <= 0.25 ? ((16 * b - 12) * b + 4) * b : Math.sqrt(Math.max(0, b));
-      return s <= 0.5 ? b - (1 - 2 * s) * b * (1 - b) : b + (2 * s - 1) * (d - b);
-    }
-    case 'difference':
-      return Math.abs(b - s);
-    case 'exclusion':
-      return b + s - 2 * b * s;
-    default:
-      return s;
-  }
-}
-
 function compositeStraightPixel(
   dstR: number,
   dstG: number,
@@ -665,9 +631,7 @@ function compositeStraightPixel(
   const dg = dstG / 255;
   const db = dstB / 255;
 
-  const br = mode === 'normal' ? sr : applyBlendChannel(dr, sr, mode);
-  const bg = mode === 'normal' ? sg : applyBlendChannel(dg, sg, mode);
-  const bb = mode === 'normal' ? sb : applyBlendChannel(db, sb, mode);
+  const [br, bg, bb] = mode === 'normal' ? [sr, sg, sb] : blendRgb01([dr, dg, db], [sr, sg, sb], mode);
 
   const outA = sa + da * (1 - sa);
   if (outA <= 1e-5) return [0, 0, 0, 0];
@@ -781,7 +745,7 @@ export function applyGradientToSurfaceWithDelta(
           const blendGray =
             blendMode === 'normal'
               ? gray
-              : Math.round(applyBlendChannel(dr1 / 255, gray / 255, blendMode) * 255);
+              : Math.round(blendChannelSeparable01(dr1 / 255, gray / 255, blendMode) * 255);
           const weight = maskSrcA / 255;
           const outGray = clampNum(Math.round(dr1 * (1 - weight) + blendGray * weight), 0, 255);
           if (outGray !== dr1) {
@@ -800,7 +764,7 @@ export function applyGradientToSurfaceWithDelta(
           const blendGray =
             blendMode === 'normal'
               ? gray
-              : Math.round(applyBlendChannel(dr / 255, gray / 255, blendMode) * 255);
+              : Math.round(blendChannelSeparable01(dr / 255, gray / 255, blendMode) * 255);
           const weight = maskSrcA / 255;
           const outGray = clampNum(Math.round(dr * (1 - weight) + blendGray * weight), 0, 255);
           if (outGray !== dr || dr !== dg || dg !== db || da !== 255) {

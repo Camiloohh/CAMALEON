@@ -36,6 +36,8 @@ import {
 } from '../../utils/shapeGeometry';
 import { RendererCapabilities } from '../../engine/rendererCapabilities';
 import { isLayerOrParentLocked } from '../../utils/layerHitTest';
+import { applyVectorBoolean, type VectorBooleanOp } from '../../utils/vectorBoolean';
+import { TEXT_ON_PATH_PRESETS } from '../../utils/typographyOpenType';
 import type { GradientLayerData, GradientPreset } from '../../types/gradient';
 
 const AdjustmentPropertiesView = React.lazy(() =>
@@ -867,6 +869,154 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                     className="w-full"
                   />
                 </div>
+
+                {/* OpenType & Text-on-Path controls */}
+                <div
+                  data-testid="typography-opentype-section"
+                  className="pt-2 border-t border-neutral-800/80 space-y-2"
+                >
+                  <div className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
+                    OpenType y Trazado
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[11px] text-neutral-400">Texto sobre trazado</label>
+                    <StyledSelect
+                      size="xs"
+                      ariaLabel="Texto sobre trazado"
+                      testId="text-on-path-select"
+                      value={
+                        TEXT_ON_PATH_PRESETS.find(p => p.pathData === (selectedObject.textPathData ?? ''))?.id ??
+                        'none'
+                      }
+                      options={TEXT_ON_PATH_PRESETS.map(p => ({ value: p.id, label: p.label }))}
+                      onChange={presetId => {
+                        const preset = TEXT_ON_PATH_PRESETS.find(p => p.id === presetId);
+                        onUpdateObject(
+                          selectedObject.id,
+                          { textPathData: preset?.pathData || undefined },
+                          'Texto sobre trazado'
+                        );
+                      }}
+                      className="w-full"
+                    />
+                  </div>
+
+                  {selectedObject.textPathData && (
+                    <div>
+                      <div className="flex justify-between text-[11px] text-neutral-400 mb-0.5">
+                        <span>Desplazamiento en trazado</span>
+                        <span className="font-mono text-white">{selectedObject.textPathOffset ?? 0}%</span>
+                      </div>
+                      <RangeSlider
+                        min={0}
+                        max={80}
+                        step={1}
+                        value={selectedObject.textPathOffset ?? 0}
+                        unit="%"
+                        size="sm"
+                        onChange={e => {
+                          onUpdateObject(selectedObject.id, { textPathOffset: Number(e.target.value) }, null);
+                          pendingActionRef.current = 'Desplazar texto en trazado';
+                        }}
+                        onKeyUp={() => scheduleSettleCommit('Desplazar texto en trazado', 150)}
+                        onPointerUp={flushPendingCommit}
+                        className="w-full"
+                      />
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-testid="ot-ligatures-toggle"
+                      aria-pressed={selectedObject.openTypeLigatures !== false}
+                      onClick={() =>
+                        onUpdateObject(
+                          selectedObject.id,
+                          { openTypeLigatures: selectedObject.openTypeLigatures === false },
+                          'Alternar Ligaduras OpenType'
+                        )
+                      }
+                      className={`flex-1 py-1 px-1.5 rounded text-[11px] border transition cursor-pointer ${
+                        selectedObject.openTypeLigatures !== false
+                          ? 'bg-[var(--camaleon-accent)]/15 border-[var(--camaleon-accent)]/60 text-[var(--camaleon-accent)]'
+                          : 'bg-neutral-900 border-neutral-700 text-neutral-400 hover:text-white'
+                      }`}
+                    >
+                      Ligaduras
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="ot-alternates-toggle"
+                      aria-pressed={Boolean(selectedObject.openTypeStylisticAlternates)}
+                      onClick={() =>
+                        onUpdateObject(
+                          selectedObject.id,
+                          { openTypeStylisticAlternates: !selectedObject.openTypeStylisticAlternates },
+                          'Alternar Estilísticas OpenType'
+                        )
+                      }
+                      className={`flex-1 py-1 px-1.5 rounded text-[11px] border transition cursor-pointer ${
+                        selectedObject.openTypeStylisticAlternates
+                          ? 'bg-[var(--camaleon-accent)]/15 border-[var(--camaleon-accent)]/60 text-[var(--camaleon-accent)]'
+                          : 'bg-neutral-900 border-neutral-700 text-neutral-400 hover:text-white'
+                      }`}
+                    >
+                      Estilísticas
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-neutral-400">Kerning</span>
+                    <StyledSelect<'auto' | 'normal' | 'none'>
+                      size="xs"
+                      ariaLabel="Modo de kerning"
+                      testId="ot-kerning-select"
+                      value={selectedObject.kerningMode ?? 'auto'}
+                      options={[
+                        { value: 'auto', label: 'Automático' },
+                        { value: 'normal', label: 'Métrico (normal)' },
+                        { value: 'none', label: 'Desactivado' },
+                      ]}
+                      onChange={kerningMode =>
+                        onUpdateObject(selectedObject.id, { kerningMode }, 'Cambiar Kerning')
+                      }
+                      className="min-w-[125px]"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-[11px] text-neutral-400 mb-0.5">
+                      <span>Eje variable Peso (wght)</span>
+                      <span className="font-mono text-white">
+                        {selectedObject.variableAxes?.wght ?? Number(selectedObject.fontWeight || 400)}
+                      </span>
+                    </div>
+                    <RangeSlider
+                      min={100}
+                      max={900}
+                      step={10}
+                      value={selectedObject.variableAxes?.wght ?? (Number(selectedObject.fontWeight) || 400)}
+                      size="sm"
+                      onChange={e => {
+                        const wght = Number(e.target.value);
+                        onUpdateObject(
+                          selectedObject.id,
+                          {
+                            fontWeight: String(wght),
+                            variableAxes: { ...(selectedObject.variableAxes ?? {}), wght },
+                          },
+                          null
+                        );
+                        pendingActionRef.current = 'Ajustar eje variable wght';
+                      }}
+                      onKeyUp={() => scheduleSettleCommit('Ajustar eje variable wght', 150)}
+                      onPointerUp={flushPendingCommit}
+                      className="w-full"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
           )}
@@ -1571,6 +1721,56 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
               </div>
             </div>
           )}
+          {onUpdateLayer &&
+            activeLayer.objects &&
+            activeLayer.objects.filter(o => o.type === 'shape' || (o.type === 'path' && (o.points?.length ?? 0) >= 3)).length >= 2 && (
+              <div
+                data-testid="vector-boolean-ops-section"
+                className="pt-2 border-t border-neutral-800 space-y-1.5"
+              >
+                <span className="block text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
+                  Operaciones Booleanas
+                </span>
+                <div className="grid grid-cols-4 gap-1">
+                  {(
+                    [
+                      ['union', 'Unir', 'Unión booleana (A ∪ B)'],
+                      ['subtract', 'Restar', 'Resta booleana (A \\ B)'],
+                      ['intersect', 'Intersec.', 'Intersección booleana (A ∩ B)'],
+                      ['exclude', 'Excluir', 'Exclusión XOR (A △ B)'],
+                    ] as Array<[VectorBooleanOp, string, string]>
+                  ).map(([op, label, title]) => (
+                    <button
+                      key={op}
+                      type="button"
+                      data-testid={`vector-bool-${op}`}
+                      title={title}
+                      onClick={() => {
+                        const objs = activeLayer.objects || [];
+                        const eligible = objs.filter(
+                          o => o.type === 'shape' || (o.type === 'path' && (o.points?.length ?? 0) >= 3)
+                        );
+                        if (eligible.length < 2) return;
+                        const a = eligible.find(o => o.id === selectedObject.id) ?? eligible[0];
+                        const b = eligible.find(o => o.id !== a.id);
+                        if (!a || !b) return;
+                        const result = applyVectorBoolean(a, b, op);
+                        if (!result) return;
+                        const remaining = objs.filter(o => o.id !== a.id && o.id !== b.id);
+                        onUpdateLayer(
+                          activeLayer.id,
+                          { objects: [...remaining, result] },
+                          `Operación booleana: ${label}`
+                        );
+                      }}
+                      className="py-1 px-1 rounded bg-neutral-800/90 hover:bg-neutral-700 border border-neutral-700 text-[10px] font-medium text-neutral-200 transition cursor-pointer"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           {selectedObject.type === 'path' && (
             <div data-testid="path-properties-section" className="pt-2 border-t border-neutral-800 space-y-2.5">
               <div className="flex items-center justify-between text-[11px]">

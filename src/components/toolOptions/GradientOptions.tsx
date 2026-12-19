@@ -20,20 +20,12 @@ const GRADIENT_SHAPES_ORDER: GradientShapeType[] = [
   'rectangular',
 ];
 
-const GRADIENT_BLEND_MODES: Array<{ id: BlendMode; label: string }> = [
-  { id: 'normal', label: 'Normal' },
-  { id: 'multiply', label: 'Multiplicar' },
-  { id: 'screen', label: 'Trama' },
-  { id: 'overlay', label: 'Superponer' },
-  { id: 'darken', label: 'Oscurecer' },
-  { id: 'lighten', label: 'Aclarar' },
-  { id: 'color-dodge', label: 'Sobreexp. color' },
-  { id: 'color-burn', label: 'Subexp. color' },
-  { id: 'hard-light', label: 'Luz fuerte' },
-  { id: 'soft-light', label: 'Luz suave' },
-  { id: 'difference', label: 'Diferencia' },
-  { id: 'exclusion', label: 'Exclusión' },
-];
+import { BLEND_MODE_OPTIONS_ES } from '../../utils/blendModes';
+
+const GRADIENT_BLEND_MODES: Array<{ id: BlendMode; label: string }> = BLEND_MODE_OPTIONS_ES.map(m => ({
+  id: m.id,
+  label: m.label,
+}));
 
 type Props = Pick<ToolOptionsBarProps,
   'isEditingMask' | 'gradientSettings' | 'onUpdateGradientSettings'

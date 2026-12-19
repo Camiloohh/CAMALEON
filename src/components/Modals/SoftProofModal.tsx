@@ -5,6 +5,10 @@ import { StyledSelect } from '../Common/StyledSelect';
 import { BUILTIN_PROFILE_OPTIONS } from '../../utils/colorManagement/iccProfiles';
 import { uint8ArrayToBase64 } from '../../utils/colorManagement/colorSettingsStore';
 import { inspectIccBytesWithLcms } from '../../utils/colorManagement/lcmsService';
+import {
+  COLOR_SIMULATION_OPTIONS_ES,
+  type ColorVisionSimulation,
+} from '../../utils/colorManagement/colorProofing';
 import type {
   CustomIccProfileRecord,
   RenderingIntent,
@@ -242,6 +246,26 @@ export const SoftProofModal: React.FC<SoftProofModalProps> = ({
                 setDraft(prev => ({ ...prev, gamutWarningColor: e.target.value }))
               }
               className="w-7 h-6 bg-transparent border border-neutral-700 rounded cursor-pointer"
+            />
+          </div>
+          <div className="space-y-1 pt-2 border-t border-neutral-800/80">
+            <label htmlFor="sp-cvd-mode" className="block text-neutral-300 font-medium">
+              Simulación de daltonismo (accesibilidad)
+            </label>
+            <StyledSelect<ColorVisionSimulation>
+              id="sp-cvd-mode"
+              ariaLabel="Simulación de daltonismo"
+              testId="soft-proof-cvd-select"
+              size="md"
+              value={draft.colorVisionSimulation ?? 'none'}
+              onChange={mode =>
+                setDraft(prev => ({ ...prev, colorVisionSimulation: mode }))
+              }
+              className="w-full"
+              options={COLOR_SIMULATION_OPTIONS_ES.map(o => ({
+                value: o.value,
+                label: o.label,
+              }))}
             />
           </div>
         </div>

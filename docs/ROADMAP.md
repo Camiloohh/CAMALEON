@@ -52,29 +52,29 @@ El factor #1 para que un artista confíe en un editor open source es saber que s
 Cerrar las brechas funcionales diarias que más notan ilustradores, fotógrafos y diseñadores gráficos.
 
 ### Pintura y Tableta Gráfica
-- [ ] **Dinámicas completas de lápiz óptico**
-  - Leer `tiltX`, `tiltY` y `twist` de `PointerEvent` y permitir mapearlos (junto con presión y velocidad) a tamaño, opacidad, flujo, ángulo y redondez del pincel.
+- [x] **Dinámicas completas de lápiz óptico**
+  - Leer `tiltX`, `tiltY` y `twist` de `PointerEvent` y permitir mapearlos (junto con presión) a tamaño, opacidad, flujo, ángulo y redondez del pincel (`src/utils/stylusDynamics.ts` + popover **Dinámicas** en `BrushOptions.tsx`).
   - Añadir `getPredictedEvents()` como opción de baja latencia configurable para trazos rápidos.
-- [ ] **Motor de pincel avanzado**
-  - Mezcla húmeda / *smudge* realista (arrastre de pigmento y carga de color).
-  - Dinámicas de dispersión (*scatter*), textura/grano continuo y pinceles dobles.
-  - Ampliar compatibilidad del importador `.abr` (`src/utils/abrParser.ts`) para importar metadatos de espaciado, dureza y dinámica cuando estén presentes.
+- [x] **Motor de pincel avanzado**
+  - Mezcla húmeda / *smudge* realista (arrastre de pigmento y carga de color en `TiledBrushSession.stampSmudgeDab`).
+  - Dinámicas de dispersión (*scatter*) y textura/grano continuo (pinceles dobles quedan pendientes como mejora futura).
+  - Ampliar compatibilidad del importador `.abr` (`src/utils/abrParser.ts`) para importar metadatos `8BIM desc` de espaciado, dureza, redondez, ángulo y dispersión cuando estén presentes.
 
 ### Color y Composición
-- [ ] **Ampliar modos de fusión W3C / Photoshop**
-  - Hoy `ALLOWED_BLEND_MODES` (`src/utils/project/manifest.ts`) soporta 12 modos. Agregar los modos no separables HSL (**`hue`**, **`saturation`**, **`color`**, **`luminosity`**) —esenciales para retoque fotográfico y pintura digital— más **`linear-dodge` (Add)**, **`linear-burn`**, **`vivid-light`**, **`linear-light`**, **`pin-light`** y **`dissolve`**.
-  - Actualizar shaders WebGL2, fallback Canvas 2D, validación `.cami` y mapeo PSD.
-- [ ] **Vista de comparación Antes/Después y Pruebas de color**
-  - Modo de pantalla dividida (línea deslizable) para ajustes, filtros inteligentes y correcciones de color.
-  - Simulación de daltonismo (deuteranopia, protanopia, tritanopia) y aviso de gamut (*gamut warning*) en Soft Proofing.
+- [x] **Ampliar modos de fusión W3C / Photoshop**
+  - Centralizado en `src/utils/blendModes.ts`: 22 modos incluyendo los no separables HSL (**`hue`**, **`saturation`**, **`color`**, **`luminosity`**), más **`linear-dodge` (Add)**, **`linear-burn`**, **`vivid-light`**, **`linear-light`**, **`pin-light`** y **`dissolve`**.
+  - Actualizados shaders WebGL2, fallback Canvas 2D, validación `.cami`, `docs/CAMI_SPEC.md`, `smartFilterEngine`, `gradientEngine`, SVG exporter y mapeo PSD.
+- [x] **Vista de comparación Antes/Después y Pruebas de color**
+  - Modo de pantalla dividida deslizable (`SplitCompareOverlay.tsx`) integrado en el diálogo de ajustes raster.
+  - Simulación de daltonismo (deuteranopia, protanopia, tritanopia) vía filtro SVG `<feColorMatrix>` (`src/utils/colorManagement/colorProofing.ts`) y aviso de gamut (*gamut warning*) en Soft Proofing.
 
 ### Vector y Tipografía
-- [ ] **Operaciones booleanas sólidas en trazados y formas**
-  - Unir, Restar, Intersectar y Excluir sobre paths Bézier / formas vectoriales, conservando trazados editables limpios.
-- [ ] **Tipografía de producción**
-  - Texto sobre trazado (*text on path*).
-  - Controles **OpenType** avanzados (ligaduras, alternativas estilísticas, kerning óptico/métrico, soporte de ejes para *variable fonts*).
-  - Mejorar el round-trip de **importación/exportación SVG** preservando grupos, gradientes, `stroke-dasharray`, máscaras y texto cuando sea posible.
+- [x] **Operaciones booleanas sólidas en trazados y formas**
+  - Unir, Restar, Intersectar y Excluir sobre formas y paths cerrados (`src/utils/vectorBoolean.ts` + controles en `PropertiesPanel.tsx` con soporte `evenodd` para agujeros/XOR).
+- [x] **Tipografía de producción**
+  - Texto sobre trazado (*text on path*) con presets y desplazamiento en exportación SVG (`<textPath>`).
+  - Controles **OpenType** avanzados (ligaduras, alternativas estilísticas, kerning automático/métrico/desactivado y eje variable `wght`) en `PropertiesPanel.tsx` y `src/utils/typographyOpenType.ts`.
+  - Round-trip de **importación/exportación SVG** preservando grupos, gradientes, `stroke-dasharray`, máscaras, reglas `evenodd`, `textPath` y metadatos tipográficos.
 
 ---
 

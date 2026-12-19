@@ -8,7 +8,61 @@ export interface AbrParsedBrush {
   width: number;
   height: number;
   spacing: number; // fraction 0.05..0.5
+  hardness?: number; // 0..100
+  roundness?: number; // 0.1..1.0
+  angle?: number; // -180..180 deg
+  scatter?: number; // 0..1.5
   alphaMask: Uint8ClampedArray; // length = width * height (0..255)
+}
+
+interface AbrDescMeta {
+  spacing?: number;
+  hardness?: number;
+  roundness?: number;
+  angle?: number;
+  scatter?: number;
+}
+
+/**
+ * Best-effort scan of an Adobe Descriptor (`8BIM desc`) section for brush spacing/hardness/dynamics.
+ */
+function scanAbrDescMetadata(view: DataView, start: number, end: number): AbrDescMeta[] {
+  const metas: AbrDescMeta[] = [];
+  const tags = ['Spcn', 'Hrdn', 'Rndn', 'Angl', 'Scat'] as const;
+  let current: AbrDescMeta = {};
+
+  for (let i = start; i + 16 < end; i++) {
+    const key = readAscii(view, i, 4);
+    if (!tags.includes(key as (typeof tags)[number])) continue;
+    const type = readAscii(view, i + 4, 4);
+    // Adobe double value ('UntF' + 4-byte unit + 8-byte BE float64, or 'doub' + 8-byte BE float64)
+    let val: number | null = null;
+    if (type === 'UntF' && i + 20 <= end) {
+      val = view.getFloat64(i + 12, false);
+    } else if (type === 'doub' && i + 16 <= end) {
+      val = view.getFloat64(i + 8, false);
+    }
+    if (val === null || !Number.isFinite(val)) continue;
+    if (key === 'Spcn') {
+      if (Object.keys(current).length > 0) {
+        metas.push(current);
+        current = {};
+      }
+      current.spacing = Math.max(0.05, Math.min(0.5, val / 100));
+    } else if (key === 'Hrdn') {
+      current.hardness = Math.max(0, Math.min(100, val));
+    } else if (key === 'Rndn') {
+      current.roundness = Math.max(0.1, Math.min(1, val / 100));
+    } else if (key === 'Angl') {
+      current.angle = Math.max(-180, Math.min(180, val));
+    } else if (key === 'Scat') {
+      current.scatter = Math.max(0, Math.min(1.5, val / 100));
+    }
+  }
+  if (Object.keys(current).length > 0) {
+    metas.push(current);
+  }
+  return metas;
 }
 
 /**
@@ -206,6 +260,26 @@ export function parseAbrBuffer(buffer: ArrayBuffer, baseName = 'Pincel ABR'): Ab
   if (version >= 6) {
     let offset = 4; // major + minor version
     let idx = 1;
+    let descMetas: AbrDescMeta[] = [];
+
+    // First pass: collect optional descriptor metadata (`desc`) so sample brushes can attach it
+    let scanOff = 4;
+    while (scanOff + 12 <= view.byteLength) {
+      const sig = readAscii(view, scanOff, 4);
+      if (sig !== '8BIM') break;
+      const tag = readAscii(view, scanOff + 4, 4);
+      const sectionSize = view.getUint32(scanOff + 8, false);
+      const secStart = scanOff + 12;
+      const secEnd = Math.min(view.byteLength, secStart + sectionSize);
+      if (tag === 'desc') {
+        descMetas = scanAbrDescMetadata(view, secStart, secEnd);
+      }
+      scanOff = secEnd;
+      if (scanOff < view.byteLength && readAscii(view, scanOff, 4) !== '8BIM') {
+        const mod = scanOff % 4;
+        if (mod !== 0) scanOff += 4 - mod;
+      }
+    }
 
     while (offset + 12 <= view.byteLength) {
       const sig = readAscii(view, offset, 4);
@@ -273,11 +347,16 @@ export function parseAbrBuffer(buffer: ArrayBuffer, baseName = 'Pincel ABR'): Ab
                   depth,
                   compression
                 );
+                const meta = descMetas[idx - 1];
                 brushes.push({
                   name: `${baseName} #${idx++}`,
                   width,
                   height,
-                  spacing: 0.1,
+                  spacing: meta?.spacing ?? 0.1,
+                  ...(meta?.hardness !== undefined ? { hardness: meta.hardness } : {}),
+                  ...(meta?.roundness !== undefined ? { roundness: meta.roundness } : {}),
+                  ...(meta?.angle !== undefined ? { angle: meta.angle } : {}),
+                  ...(meta?.scatter !== undefined ? { scatter: meta.scatter } : {}),
                   alphaMask,
                 });
               }

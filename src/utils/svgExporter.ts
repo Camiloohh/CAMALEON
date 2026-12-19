@@ -1,5 +1,4 @@
 import type {
-  BlendMode,
   CustomFont,
   DocumentSettings,
   Layer,
@@ -37,25 +36,13 @@ import {
   validateFontDataUrl,
   validateRasterDataUrl,
 } from './svgSecurity';
+import { ALLOWED_BLEND_MODES } from './blendModes';
 
 function sanitizeSvgId(raw: string): string {
   return String(raw).replace(/[^a-zA-Z0-9_-]/g, '_');
 }
 
-const ALLOWED_BLEND_MODES = new Set<BlendMode>([
-  'normal',
-  'multiply',
-  'screen',
-  'overlay',
-  'darken',
-  'lighten',
-  'color-dodge',
-  'color-burn',
-  'hard-light',
-  'soft-light',
-  'difference',
-  'exclusion',
-]);
+
 
 function safeColorAttr(raw: string | undefined, fallback = '#000000'): string {
   if (!raw || typeof raw !== 'string') return fallback;

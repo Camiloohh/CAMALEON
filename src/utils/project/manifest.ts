@@ -15,6 +15,7 @@ import { assertSafeZipEntryPath } from '../camiZipStream';
 import { ProjectImportLimits, PROJECT_IMPORT_LIMITS } from '../projectLimits';
 import { isSafeThumbnailDataUrl, assertValidImageDimensions } from './binary';
 import { migrateProjectManifest } from './migrations';
+import { ALLOWED_BLEND_MODES } from '../blendModes';
 
 export function normalizeSpecialEffectMeta(
   meta: SpecialEffectLayerMeta
@@ -46,20 +47,7 @@ const ALLOWED_LAYER_TYPES = new Set<Layer['type']>([
   'smart_object',
 ]);
 
-const ALLOWED_BLEND_MODES = new Set<BlendMode>([
-  'normal',
-  'multiply',
-  'screen',
-  'overlay',
-  'darken',
-  'lighten',
-  'color-dodge',
-  'color-burn',
-  'hard-light',
-  'soft-light',
-  'difference',
-  'exclusion',
-]);
+
 
 const ALLOWED_SMART_ORIG_TYPES = new Set<SmartObjectData['originalType']>([
   'empty',

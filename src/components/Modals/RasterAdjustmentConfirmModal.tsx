@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Eye, Component, GripHorizontal, Sparkles, X } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Columns2, Eye, Component, GripHorizontal, Sparkles, X } from 'lucide-react';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 import { Layer } from '../../types/editor';
 import {
@@ -52,12 +52,46 @@ export const RasterAdjustmentConfirmModal: React.FC<RasterAdjustmentConfirmModal
   const [isBusy, setIsBusy] = useState(false);
 
   const [preview, setPreview] = useState(true);
+  const [splitCompare, setSplitCompare] = useState(false);
+  const capturingRef = useRef(false);
 
   useEffect(() => {
+    if (capturingRef.current) return;
     onPreview(layerId, isOpen && preview ? data : null);
   }, [data, isOpen, layerId, onPreview, preview]);
 
-  useEffect(() => () => onPreview(layerId, null), [layerId, onPreview]);
+  useEffect(() => {
+    if (!isOpen || !preview) {
+      window.dispatchEvent(new CustomEvent('camaleon-split-compare', { detail: { active: false } }));
+      if (!preview && splitCompare) setSplitCompare(false);
+    }
+  }, [isOpen, preview, splitCompare]);
+
+  useEffect(() => {
+    return () => {
+      onPreview(layerId, null);
+      window.dispatchEvent(new CustomEvent('camaleon-split-compare', { detail: { active: false } }));
+    };
+  }, [layerId, onPreview]);
+
+  const handleToggleSplit = () => {
+    if (splitCompare) {
+      setSplitCompare(false);
+      window.dispatchEvent(new CustomEvent('camaleon-split-compare', { detail: { active: false } }));
+      return;
+    }
+    capturingRef.current = true;
+    onPreview(layerId, null);
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        window.dispatchEvent(new CustomEvent('camaleon-split-compare', { detail: { active: true } }));
+        capturingRef.current = false;
+        setSplitCompare(true);
+        setPreview(true);
+        onPreview(layerId, data);
+      });
+    });
+  };
 
   if (!isOpen) return null;
 
@@ -147,17 +181,31 @@ export const RasterAdjustmentConfirmModal: React.FC<RasterAdjustmentConfirmModal
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-neutral-800">
-          <button
-            type="button"
-            aria-pressed={preview}
-            data-testid="adjustment-preview"
-            disabled={isBusy}
-            onClick={() => setPreview(value => !value)}
-            className="mr-auto flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-neutral-400 hover:text-white aria-pressed:bg-neutral-800 aria-pressed:text-[var(--camaleon-accent)]"
-          >
-            <Eye className="h-4 w-4" />
-            Vista previa
-          </button>
+          <div className="mr-auto flex items-center gap-1">
+            <button
+              type="button"
+              aria-pressed={preview}
+              data-testid="adjustment-preview"
+              disabled={isBusy}
+              onClick={() => setPreview(value => !value)}
+              className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-neutral-400 hover:text-white aria-pressed:bg-neutral-800 aria-pressed:text-[var(--camaleon-accent)]"
+            >
+              <Eye className="h-4 w-4" />
+              Vista previa
+            </button>
+            <button
+              type="button"
+              aria-pressed={splitCompare}
+              data-testid="adjustment-split-compare"
+              disabled={isBusy}
+              onClick={handleToggleSplit}
+              title="Comparar Antes / Después con divisor deslizable"
+              className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-neutral-400 hover:text-white aria-pressed:bg-neutral-800 aria-pressed:text-[var(--camaleon-accent)]"
+            >
+              <Columns2 className="h-3.5 w-3.5" />
+              Dividida
+            </button>
+          </div>
           <button
             type="button"
             disabled={isBusy}

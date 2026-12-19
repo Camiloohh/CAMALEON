@@ -1,8 +1,11 @@
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { HardnessPreviewIcon } from './HardnessPreviewIcon';
-import { ChevronDown, Paintbrush, X } from 'lucide-react';
+import { ChevronDown, Paintbrush, SlidersHorizontal, X } from 'lucide-react';
 import type { ToolOptionsBarProps } from './types';
 import { CompactSliderControl } from './CompactSliderControl';
 import { StyledSelect } from '../Common/StyledSelect';
+import { DEFAULT_STYLUS_DYNAMICS, type StylusDynamicsConfig } from '../../utils/stylusDynamics';
 
 type Props = Pick<ToolOptionsBarProps,
   'activeTool' | 'settings' | 'onUpdateSettings' | 'activeBrushPreset'
@@ -22,6 +25,42 @@ export function BrushOptions({
   cloneSourceAnchor,
   onClearCloneSource,
 }: Props) {
+  const [dynOpen, setDynOpen] = useState(false);
+  const [popoverPos, setPopoverPos] = useState<{ left: number; top: number } | null>(null);
+  const dynRef = useRef<HTMLDivElement>(null);
+  const popoverElRef = useRef<HTMLDivElement>(null);
+  const dynamics: StylusDynamicsConfig = {
+    ...DEFAULT_STYLUS_DYNAMICS,
+    ...(settings.stylusDynamics ?? {}),
+  };
+
+  useEffect(() => {
+    if (!dynOpen) return;
+    const syncPos = () => {
+      const rect = dynRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const popW = 256;
+      const left = Math.max(8, Math.min(window.innerWidth - popW - 8, rect.left));
+      setPopoverPos({ left, top: rect.bottom + 6 });
+    };
+    syncPos();
+    const onOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (dynRef.current?.contains(target) || popoverElRef.current?.contains(target)) return;
+      setDynOpen(false);
+    };
+    window.addEventListener('mousedown', onOutside);
+    window.addEventListener('resize', syncPos);
+    return () => {
+      window.removeEventListener('mousedown', onOutside);
+      window.removeEventListener('resize', syncPos);
+    };
+  }, [dynOpen]);
+
+  const updateDynamics = (partial: Partial<StylusDynamicsConfig>) => {
+    onUpdateSettings({ stylusDynamics: { ...dynamics, ...partial } });
+  };
+
   return (
     <div className="flex items-center gap-2.5 shrink-0">
       {(activeTool === 'brush' || activeTool === 'eraser') && (
@@ -117,15 +156,125 @@ export function BrushOptions({
       />
 
       {(activeTool === 'brush' || activeTool === 'eraser') && (
-        <CompactSliderControl
-          label="Suavizar"
-          testId="brush-smoothing-input"
-          value={settings.brushSmoothing ?? 35}
-          min={0}
-          max={100}
-          unit="%"
-          onChange={val => onUpdateSettings({ brushSmoothing: val })}
-        />
+        <>
+          <CompactSliderControl
+            label="Suavizar"
+            testId="brush-smoothing-input"
+            value={settings.brushSmoothing ?? 35}
+            min={0}
+            max={100}
+            unit="%"
+            onChange={val => onUpdateSettings({ brushSmoothing: val })}
+          />
+
+          <div ref={dynRef} className="relative shrink-0">
+            <button
+              type="button"
+              data-testid="brush-dynamics-btn"
+              onClick={() => setDynOpen(v => !v)}
+              className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] border transition cursor-pointer ${
+                dynOpen || dynamics.scatterAmount > 0 || dynamics.grainAmount > 0 || dynamics.smudgeStrength > 0 || dynamics.usePredictedEvents
+                  ? 'bg-[var(--camaleon-accent)]/15 border-[var(--camaleon-accent)]/60 text-[var(--camaleon-accent)]'
+                  : 'bg-neutral-800/90 hover:bg-neutral-700 border-neutral-700/80 text-neutral-300'
+              }`}
+              title="Dinámicas de tableta gráfica, dispersión, grano y mezcla húmeda"
+            >
+              <SlidersHorizontal className="w-3 h-3" />
+              <span>Dinámicas</span>
+              <ChevronDown className="w-3 h-3 opacity-70" />
+            </button>
+
+            {dynOpen && popoverPos && createPortal(
+              <div
+                ref={popoverElRef}
+                data-testid="brush-dynamics-popover"
+                style={{ left: popoverPos.left, top: popoverPos.top }}
+                className="fixed w-64 rounded-lg border border-neutral-700/90 bg-neutral-900/98 p-3 shadow-2xl z-[120] space-y-2.5 text-[11px] text-neutral-200 backdrop-blur-sm"
+              >
+                <div className="flex items-center justify-between border-b border-neutral-800 pb-1.5">
+                  <span className="font-semibold text-neutral-100">Dinámicas de Lápiz</span>
+                  <label className="flex items-center gap-1.5 text-neutral-400 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={dynamics.enabled}
+                      onChange={e => updateDynamics({ enabled: e.target.checked })}
+                      className="accent-[var(--camaleon-accent)]"
+                    />
+                    <span>Activas</span>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 gap-1.5">
+                  {(
+                    [
+                      ['sizeFromTilt', 'Tamaño por inclinación (tilt)'],
+                      ['opacityFromTilt', 'Opacidad por inclinación'],
+                      ['roundnessFromTilt', 'Redondez por inclinación'],
+                      ['angleFromTwist', 'Ángulo por giro (twist/azimut)'],
+                      ['usePredictedEvents', 'Predicción baja latencia'],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <label key={key} className="flex items-center justify-between cursor-pointer text-neutral-300 hover:text-white">
+                      <span>{label}</span>
+                      <input
+                        type="checkbox"
+                        checked={dynamics[key]}
+                        onChange={e => updateDynamics({ [key]: e.target.checked })}
+                        className="accent-[var(--camaleon-accent)]"
+                      />
+                    </label>
+                  ))}
+                </div>
+
+                <div className="space-y-2 border-t border-neutral-800 pt-2">
+                  <div>
+                    <div className="flex justify-between text-neutral-400 mb-0.5">
+                      <span>Dispersión (scatter)</span>
+                      <span className="font-mono text-neutral-200">{Math.round(dynamics.scatterAmount * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={Math.round(dynamics.scatterAmount * 100)}
+                      onChange={e => updateDynamics({ scatterAmount: Number(e.target.value) / 100 })}
+                      className="w-full accent-[var(--camaleon-accent)] h-1.5"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-neutral-400 mb-0.5">
+                      <span>Grano / textura</span>
+                      <span className="font-mono text-neutral-200">{Math.round(dynamics.grainAmount * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={Math.round(dynamics.grainAmount * 100)}
+                      onChange={e => updateDynamics({ grainAmount: Number(e.target.value) / 100 })}
+                      className="w-full accent-[var(--camaleon-accent)] h-1.5"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-neutral-400 mb-0.5">
+                      <span>Mezcla húmeda (smudge)</span>
+                      <span className="font-mono text-neutral-200">{Math.round(dynamics.smudgeStrength * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={Math.round(dynamics.smudgeStrength * 100)}
+                      onChange={e => updateDynamics({ smudgeStrength: Number(e.target.value) / 100 })}
+                      className="w-full accent-[var(--camaleon-accent)] h-1.5"
+                    />
+                  </div>
+                </div>
+              </div>,
+              document.body
+            )}
+          </div>
+        </>
       )}
 
       {(activeTool === 'clone-stamp' || activeTool === 'healing-brush') && (

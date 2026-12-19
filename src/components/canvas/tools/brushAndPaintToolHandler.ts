@@ -20,6 +20,7 @@ import { TiledBrushSession, tiledFloodFillAsync } from '../../../engine/tiledBru
 import { TiledRetouchSession } from '../../../engine/retouchEngine';
 import {
   extractCoalescedClientSamples,
+  extractPredictedClientSamples,
   mergeClearAndStrokeSelectionDeltas,
   resolveEffectivePointerPressure,
 } from '../canvasHelpers';
@@ -616,15 +617,23 @@ export const brushAndPaintToolHandler: CanvasToolHandler = {
         'pressure' in e && typeof e.pressure === 'number' ? e.pressure : 0.5,
         'pointerType' in e && e.pointerType ? e.pointerType : 'mouse'
       );
-      for (const s of samples) {
+      const usePredicted = Boolean(params.toolSettings.stylusDynamics?.usePredictedEvents);
+      const allSamples = usePredicted
+        ? [...samples, ...extractPredictedClientSamples(nativeEv)]
+        : samples;
+      for (const s of allSamples) {
         const pt = getDocCoordsFromClient(s.clientX, s.clientY);
+        const pressure = resolveEffectivePointerPressure(s.pointerType, s.pressure);
         if (brushSessionRef.current && (params.activeTool === 'brush' || params.activeTool === 'eraser')) {
-          params.lineAnchorRef.current = { ...pt, pressure: resolveEffectivePointerPressure(s.pointerType, s.pressure) };
+          params.lineAnchorRef.current = { ...pt, pressure, tiltX: s.tiltX, tiltY: s.tiltY, twist: s.twist };
         }
         pendingStrokeDocPtsRef.current.push({
           x: pt.x,
           y: pt.y,
-          pressure: resolveEffectivePointerPressure(s.pointerType, s.pressure),
+          pressure,
+          tiltX: s.tiltX,
+          tiltY: s.tiltY,
+          twist: s.twist,
         });
       }
       const lastSample = samples[samples.length - 1];

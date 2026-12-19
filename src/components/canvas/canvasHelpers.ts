@@ -453,6 +453,9 @@ export interface CoalescedPointerSample {
   clientY: number;
   pressure: number;
   pointerType: string;
+  tiltX?: number;
+  tiltY?: number;
+  twist?: number;
 }
 
 /**
@@ -467,29 +470,69 @@ export function extractCoalescedClientSamples(
   fallbackPointerType = 'mouse'
 ): CoalescedPointerSample[] {
   const ptrEv = nativeEvent as (PointerEvent & { getCoalescedEvents?: () => PointerEvent[] }) | null | undefined;
+  const fallbackTiltX = ptrEv && typeof ptrEv.tiltX === 'number' && Number.isFinite(ptrEv.tiltX) ? ptrEv.tiltX : undefined;
+  const fallbackTiltY = ptrEv && typeof ptrEv.tiltY === 'number' && Number.isFinite(ptrEv.tiltY) ? ptrEv.tiltY : undefined;
+  const fallbackTwist = ptrEv && typeof ptrEv.twist === 'number' && Number.isFinite(ptrEv.twist) ? ptrEv.twist : undefined;
   if (ptrEv && typeof ptrEv.getCoalescedEvents === 'function') {
     try {
       const coalesced = ptrEv.getCoalescedEvents();
       if (Array.isArray(coalesced) && coalesced.length > 0) {
-        return coalesced.map(ce => ({
-          clientX: ce.clientX,
-          clientY: ce.clientY,
-          pressure: typeof ce.pressure === 'number' && Number.isFinite(ce.pressure) ? ce.pressure : fallbackPressure,
-          pointerType: ce.pointerType || fallbackPointerType,
-        }));
+        return coalesced.map(ce => {
+          const sample: CoalescedPointerSample = {
+            clientX: ce.clientX,
+            clientY: ce.clientY,
+            pressure: typeof ce.pressure === 'number' && Number.isFinite(ce.pressure) ? ce.pressure : fallbackPressure,
+            pointerType: ce.pointerType || fallbackPointerType,
+          };
+          const tx = typeof ce.tiltX === 'number' && Number.isFinite(ce.tiltX) ? ce.tiltX : fallbackTiltX;
+          const ty = typeof ce.tiltY === 'number' && Number.isFinite(ce.tiltY) ? ce.tiltY : fallbackTiltY;
+          const tw = typeof ce.twist === 'number' && Number.isFinite(ce.twist) ? ce.twist : fallbackTwist;
+          if (tx !== undefined) sample.tiltX = tx;
+          if (ty !== undefined) sample.tiltY = ty;
+          if (tw !== undefined) sample.twist = tw;
+          return sample;
+        });
       }
     } catch {
       // Ignore synthetic events where getCoalescedEvents throws
     }
   }
-  return [
-    {
-      clientX: fallbackClientX,
-      clientY: fallbackClientY,
-      pressure: fallbackPressure,
-      pointerType: fallbackPointerType,
-    },
-  ];
+  const fallback: CoalescedPointerSample = {
+    clientX: fallbackClientX,
+    clientY: fallbackClientY,
+    pressure: fallbackPressure,
+    pointerType: fallbackPointerType,
+  };
+  if (fallbackTiltX !== undefined) fallback.tiltX = fallbackTiltX;
+  if (fallbackTiltY !== undefined) fallback.tiltY = fallbackTiltY;
+  if (fallbackTwist !== undefined) fallback.twist = fallbackTwist;
+  return [fallback];
+}
+
+/**
+ * Extracts optional low-latency predicted pointer samples via PointerEvent.getPredictedEvents()
+ * when supported by the browser/hardware. Returns [] when unavailable.
+ */
+export function extractPredictedClientSamples(
+  nativeEvent: Event | PointerEvent | MouseEvent | null | undefined
+): CoalescedPointerSample[] {
+  const ptrEv = nativeEvent as (PointerEvent & { getPredictedEvents?: () => PointerEvent[] }) | null | undefined;
+  if (!ptrEv || typeof ptrEv.getPredictedEvents !== 'function') return [];
+  try {
+    const predicted = ptrEv.getPredictedEvents();
+    if (!Array.isArray(predicted) || predicted.length === 0) return [];
+    return predicted.map(pe => ({
+      clientX: pe.clientX,
+      clientY: pe.clientY,
+      pressure: typeof pe.pressure === 'number' && Number.isFinite(pe.pressure) ? pe.pressure : 0.5,
+      pointerType: pe.pointerType || 'pen',
+      tiltX: typeof pe.tiltX === 'number' && Number.isFinite(pe.tiltX) ? pe.tiltX : 0,
+      tiltY: typeof pe.tiltY === 'number' && Number.isFinite(pe.tiltY) ? pe.tiltY : 0,
+      twist: typeof pe.twist === 'number' && Number.isFinite(pe.twist) ? pe.twist : 0,
+    }));
+  } catch {
+    return [];
+  }
 }
 
 /**

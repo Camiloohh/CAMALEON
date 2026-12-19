@@ -18,6 +18,8 @@ import {
   SafePluginDocumentSnapshot,
 } from './types';
 
+import { ALLOWED_BLEND_MODES } from '../utils/blendModes';
+
 export const DEFAULT_PLUGIN_TIMEOUT_MS = 10_000;
 const MAX_PLUGIN_MUTATIONS = 24;
 const MAX_PLUGIN_RASTER_DIM = 8192;
@@ -25,20 +27,7 @@ const MAX_PANEL_UI_BLOCKS = 24;
 const MAX_EXPORT_BYTES = 64 * 1024 * 1024;
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
-const ALLOWED_BLEND_MODES: ReadonlySet<BlendMode> = new Set<BlendMode>([
-  'normal',
-  'multiply',
-  'screen',
-  'overlay',
-  'darken',
-  'lighten',
-  'color-dodge',
-  'color-burn',
-  'hard-light',
-  'soft-light',
-  'difference',
-  'exclusion',
-]);
+
 
 const ALLOWED_SHAPE_KINDS: ReadonlySet<PluginShapeKind> = new Set<PluginShapeKind>([
   'rect',

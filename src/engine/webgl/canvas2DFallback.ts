@@ -27,9 +27,11 @@ function makeOffscreen(w: number, h: number, colorSpace: 'srgb' | 'display-p3', 
   return { c, ctx };
 }
 
+import { mapBlendModeToCanvas2D } from '../../utils/blendModes';
+
 function mapBlendMode(mode: string | undefined): GlobalCompositeOperation {
   if (!mode || mode === 'normal') return 'source-over';
-  return mode as GlobalCompositeOperation;
+  return mapBlendModeToCanvas2D(mode as Parameters<typeof mapBlendModeToCanvas2D>[0]);
 }
 
 export function renderCompositorCanvas2DFallback(

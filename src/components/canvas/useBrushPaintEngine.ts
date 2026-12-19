@@ -32,6 +32,7 @@ import { hexToGrayscaleHex } from '../../utils/maskEngine';
 import { isRasterBackedLayer } from '../../utils/rasterBounds';
 import { renderVectorObjectToContext } from '../../utils/vector';
 import { computePressureDabSize, computePressureFlow } from './canvasHelpers';
+import { DEFAULT_STYLUS_DYNAMICS, evaluateStylusDab } from '../../utils/stylusDynamics';
 import type { EyedropperSampleTarget } from '../../utils/colorManagement/types';
 import type { EyedropperSampleDetail } from './types';
 import { emitCursorPosition } from '../../engine/cursorBus';
@@ -593,10 +594,17 @@ export function useBrushPaintEngine({
       const spacingRatio = isSelectionStroke ? 0.08 : (preset.spacing || 0.08);
       const baseFlow = isSelectionStroke ? 100 : (ts.brushFlow ?? 100);
       const smoothingPct = isSelectionStroke ? 20 : (ts.brushSmoothing ?? 35);
-      const hasJitter = !isSelectionStroke && (preset.scatter > 0 || preset.sizeJitter > 0 || preset.angleJitter > 0);
+      const dynCfg = { ...DEFAULT_STYLUS_DYNAMICS, ...(ts.stylusDynamics ?? {}) };
+      const hasDynamicsExtras =
+        !isSelectionStroke &&
+        (dynCfg.scatterAmount > 0 || dynCfg.grainAmount > 0 || dynCfg.smudgeStrength > 0 || dynCfg.sizeFromTilt || dynCfg.opacityFromTilt);
+      const hasJitter =
+        !isSelectionStroke &&
+        (preset.scatter > 0 || preset.sizeJitter > 0 || preset.angleJitter > 0 || dynCfg.scatterAmount > 0 || dynCfg.grainAmount > 0);
       const isAnalyticRound =
         isSelectionStroke || ((preset.tipType === 'round' || preset.tipType === 'calligraphy') && !hasJitter);
-      const canUseCapsuleSdf = isAnalyticRound && effHardness >= 95 && baseFlow >= 99.5;
+      const canUseCapsuleSdf =
+        isAnalyticRound && effHardness >= 95 && baseFlow >= 99.5 && !hasDynamicsExtras;
       const mir = mirrorRef.current;
       const useMirror = !isSelectionStroke && mir.enabled;
 
@@ -676,20 +684,66 @@ export function useBrushPaintEngine({
         anyStamped = true;
 
         const dabCount = dabs.length;
-        if (isAnalyticRound) {
+        const hasStylusTiltTwist =
+          !isSelectionStroke &&
+          (Math.abs(ctrl.tiltX ?? 0) > 0.1 || Math.abs(ctrl.tiltY ?? 0) > 0.1 || Math.abs(ctrl.twist ?? 0) > 0.1);
+        const isSmudgeMode = !isSelectionStroke && session.mode === 'brush' && dynCfg.smudgeStrength > 0.01;
+
+        if (isSmudgeMode) {
           for (let di = 0; di < dabCount; di++) {
             const dabPt = dabs[di];
             const dabP = hasVariablePressure ? p0 + ((p1 - p0) * (di + 1)) / dabCount : 1;
             const dabSize = hasVariablePressure ? computePressureDabSize(baseSize, dabP) : baseSize;
             const dabFlow = hasVariablePressure ? computePressureFlow(baseFlow, dabP) : baseFlow;
             dabCountRef.current += 1;
-            session.stampAnalyticDab(
+            session.stampSmudgeDab(
               dabPt.x,
               dabPt.y,
               dabSize,
               effHardness,
-              effAngle,
-              effRoundness,
+              dynCfg.smudgeStrength,
+              dabFlow
+            );
+          }
+        } else if (isAnalyticRound) {
+          for (let di = 0; di < dabCount; di++) {
+            const dabPt = dabs[di];
+            const dabP = hasVariablePressure ? p0 + ((p1 - p0) * (di + 1)) / dabCount : 1;
+            let dabSize = hasVariablePressure ? computePressureDabSize(baseSize, dabP) : baseSize;
+            let dabFlow = hasVariablePressure ? computePressureFlow(baseFlow, dabP) : baseFlow;
+            let dabAngle = effAngle;
+            let dabRoundness = effRoundness;
+            let offX = 0;
+            let offY = 0;
+            dabCountRef.current += 1;
+            if (!isSelectionStroke && (hasStylusTiltTwist || hasDynamicsExtras)) {
+              const ev = evaluateStylusDab(
+                { size: baseSize, opacityPct: ts.brushOpacity, flowPct: baseFlow, angleDeg: effAngle, roundness: effRoundness },
+                {
+                  pointerType: hasStylusTiltTwist || hasVariablePressure ? 'pen' : 'mouse',
+                  pressure: dabP,
+                  tiltX: ctrl.tiltX ?? 0,
+                  tiltY: ctrl.tiltY ?? 0,
+                  twist: ctrl.twist ?? 0,
+                  velocityPxPerMs: 0,
+                },
+                dynCfg,
+                dabCountRef.current
+              );
+              dabSize = ev.size;
+              dabFlow = ev.flowPct * ev.grainMultiplier;
+              dabAngle = ev.angleDeg;
+              dabRoundness = ev.roundness;
+              offX = ev.scatterOffsetX;
+              offY = ev.scatterOffsetY;
+            }
+            session.stampAnalyticDab(
+              dabPt.x + offX,
+              dabPt.y + offY,
+              dabSize,
+              effHardness,
+              dabAngle,
+              dabRoundness,
               dabFlow,
               spacingRatio,
               'source-over'
@@ -697,12 +751,12 @@ export function useBrushPaintEngine({
             if (useMirror) {
               const mirrorLocal = toMirrorLocal(dabPt);
               session.stampAnalyticDab(
-                mirrorLocal.x,
-                mirrorLocal.y,
+                mirrorLocal.x - offX,
+                mirrorLocal.y + offY,
                 dabSize,
                 effHardness,
-                -effAngle,
-                effRoundness,
+                -dabAngle,
+                dabRoundness,
                 dabFlow,
                 spacingRatio,
                 'source-over'
@@ -720,23 +774,49 @@ export function useBrushPaintEngine({
             const dabPt = dabs[di];
             const dabP = hasVariablePressure ? p0 + ((p1 - p0) * (di + 1)) / dabCount : 1;
             const dabBaseSize = hasVariablePressure ? computePressureDabSize(baseSize, dabP) : baseSize;
-            const dabFlow = hasVariablePressure ? computePressureFlow(baseFlow, dabP) : baseFlow;
+            let dabFlow = hasVariablePressure ? computePressureFlow(baseFlow, dabP) : baseFlow;
             dabCountRef.current += 1;
             const variation = computeDabVariation(preset, dabBaseSize, dabCountRef.current);
-            const tipKey = `${preset.id}|${Math.round(variation.size)}|${effHardness}|${Math.round(variation.angle)}|${effRoundness}`;
+            let varSize = variation.size;
+            let varAngle = variation.angle;
+            let varRoundness = effRoundness;
+            let varOffX = variation.offsetX;
+            let varOffY = variation.offsetY;
+            if (!isSelectionStroke && (hasStylusTiltTwist || hasDynamicsExtras)) {
+              const ev = evaluateStylusDab(
+                { size: variation.size, opacityPct: ts.brushOpacity, flowPct: dabFlow, angleDeg: variation.angle, roundness: effRoundness },
+                {
+                  pointerType: hasStylusTiltTwist || hasVariablePressure ? 'pen' : 'mouse',
+                  pressure: dabP,
+                  tiltX: ctrl.tiltX ?? 0,
+                  tiltY: ctrl.tiltY ?? 0,
+                  twist: ctrl.twist ?? 0,
+                  velocityPxPerMs: 0,
+                },
+                { ...dynCfg, sizeFromPressure: false, flowFromPressure: false },
+                dabCountRef.current
+              );
+              varSize = ev.size;
+              varAngle = ev.angleDeg;
+              varRoundness = ev.roundness;
+              dabFlow = ev.flowPct * ev.grainMultiplier;
+              varOffX += ev.scatterOffsetX;
+              varOffY += ev.scatterOffsetY;
+            }
+            const tipKey = `${preset.id}|${Math.round(varSize)}|${effHardness}|${Math.round(varAngle)}|${varRoundness}`;
             let tipMask: TipMask;
             if (!hasJitter && cachedResampledTipRef.current?.key === tipKey) {
               tipMask = cachedResampledTipRef.current.mask;
             } else {
               tipMask = srcImgMask
-                ? resampleImageTipMask(srcImgMask, variation.size, effHardness, variation.angle, effRoundness)
+                ? resampleImageTipMask(srcImgMask, varSize, effHardness, varAngle, varRoundness)
                 : generateProceduralTipMask(
-                    variation.size,
+                    varSize,
                     effHardness,
                     preset.tipType,
-                    variation.angle,
-                    effRoundness,
-                    preset.grain
+                    varAngle,
+                    varRoundness,
+                    Math.max(preset.grain ?? 0, dynCfg.grainAmount)
                   );
               if (!hasJitter) {
                 cachedResampledTipRef.current = { key: tipKey, mask: tipMask };
@@ -744,8 +824,8 @@ export function useBrushPaintEngine({
             }
 
             session.stampTipMask(
-              dabPt.x + variation.offsetX,
-              dabPt.y + variation.offsetY,
+              dabPt.x + varOffX,
+              dabPt.y + varOffY,
               tipMask,
               dabFlow,
               spacingRatio,
@@ -754,8 +834,8 @@ export function useBrushPaintEngine({
             if (useMirror) {
               const mirrorLocal = toMirrorLocal(dabPt);
               session.stampTipMask(
-                mirrorLocal.x - variation.offsetX,
-                mirrorLocal.y + variation.offsetY,
+                mirrorLocal.x - varOffX,
+                mirrorLocal.y + varOffY,
                 tipMask,
                 dabFlow,
                 spacingRatio,
@@ -780,17 +860,34 @@ export function useBrushPaintEngine({
             rot
           );
           const ptPressure = docPt.pressure ?? 1;
-          const rawLocal: Point = { x: mapped.x, y: mapped.y, pressure: ptPressure };
+          const rawLocal: Point = {
+            x: mapped.x,
+            y: mapped.y,
+            pressure: ptPressure,
+            tiltX: docPt.tiltX,
+            tiltY: docPt.tiltY,
+            twist: docPt.twist,
+          };
           lastRawPtRef.current = rawLocal;
           const prevCtrl = stabilizedPtRef.current!;
           const smoothed = smoothPointerPoint(prevCtrl, rawLocal, smoothingPct);
           const nextPressure =
             prevCtrl.pressure !== undefined ? prevCtrl.pressure + (ptPressure - prevCtrl.pressure) * 0.5 : ptPressure;
-          const nextStabilized: Point = { x: smoothed.x, y: smoothed.y, pressure: nextPressure };
+          const nextStabilized: Point = {
+            x: smoothed.x,
+            y: smoothed.y,
+            pressure: nextPressure,
+            tiltX: docPt.tiltX,
+            tiltY: docPt.tiltY,
+            twist: docPt.twist,
+          };
           const nextMid: Point = {
             x: (prevCtrl.x + nextStabilized.x) * 0.5,
             y: (prevCtrl.y + nextStabilized.y) * 0.5,
             pressure: ((prevCtrl.pressure ?? ptPressure) + nextPressure) * 0.5,
+            tiltX: docPt.tiltX,
+            tiltY: docPt.tiltY,
+            twist: docPt.twist,
           };
           const prevMid = curveMidPtRef.current!;
           stabilizedPtRef.current = nextStabilized;

@@ -8,6 +8,7 @@ export type LengthUnit = 'px' | 'mm' | 'cm' | 'in';
 
 export type BlendMode =
   | 'normal'
+  | 'dissolve'
   | 'multiply'
   | 'screen'
   | 'overlay'
@@ -15,10 +16,19 @@ export type BlendMode =
   | 'lighten'
   | 'color-dodge'
   | 'color-burn'
+  | 'linear-dodge'
+  | 'linear-burn'
   | 'hard-light'
   | 'soft-light'
+  | 'vivid-light'
+  | 'linear-light'
+  | 'pin-light'
   | 'difference'
-  | 'exclusion';
+  | 'exclusion'
+  | 'hue'
+  | 'saturation'
+  | 'color'
+  | 'luminosity';
 
 export type SelectionToolType =
   | 'marquee-rect'
@@ -120,6 +130,9 @@ export interface Point {
   x: number;
   y: number;
   pressure?: number;
+  tiltX?: number;
+  tiltY?: number;
+  twist?: number;
 }
 
 export interface BezierPoint {
@@ -166,6 +179,12 @@ export interface VectorObject {
   letterSpacing?: number; // interletrado en px (ej. -2 a 40px)
   lineHeight?: number;    // interlinaje (ej. 0.8 a 3.0)
   wordSpacing?: number;   // espaciado entre palabras en px
+  textPathData?: string;  // SVG path `d` for text-on-path layout
+  textPathOffset?: number; // startOffset percentage along path (0..100)
+  openTypeLigatures?: boolean;
+  openTypeStylisticAlternates?: boolean;
+  kerningMode?: 'auto' | 'normal' | 'none';
+  variableAxes?: Record<string, number>; // e.g. { wght: 500, wdth: 100 }
   sides?: number; // for polygon & star
   cornerRadius?: number; // uniform (or outer star) corner rounding radius in px
   innerCornerRadius?: number; // inner angle rounding radius in px for star

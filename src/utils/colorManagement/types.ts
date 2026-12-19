@@ -59,6 +59,7 @@ export interface SoftProofConfig {
   simulatePaperColor: boolean;
   gamutWarningEnabled: boolean;
   gamutWarningColor: string;
+  colorVisionSimulation?: import('./colorProofing').ColorVisionSimulation;
 }
 
 export interface ColorManagementSettings {

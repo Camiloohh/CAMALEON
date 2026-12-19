@@ -46,6 +46,7 @@ import {
   saveCustomGradientPresets,
 } from '../utils/gradientPresets';
 import { loadStoredSnapConfig, saveStoredSnapConfig, SnapConfig } from '../utils/snapping';
+import { DEFAULT_STYLUS_DYNAMICS } from '../utils/stylusDynamics';
 import { normalizeViewAngle } from '../utils/viewportTransform';
 
 interface UseEditorToolPreferencesParams {
@@ -90,6 +91,7 @@ export function useEditorToolPreferences({
     healingMode: 'spot',
     penFreeformSmoothing: 4,
     penAutoCloseFreeform: false,
+    stylusDynamics: { ...DEFAULT_STYLUS_DYNAMICS },
   });
 
   const [customBrushes, setCustomBrushes] = useState<BrushPreset[]>(() => {
@@ -450,6 +452,7 @@ export function useEditorToolPreferences({
       compareOriginal: colorSettings.compareOriginal,
       lut3D,
       gamutWarningColor: colorSettings.softProof.gamutWarningColor,
+      colorVisionSimulation: colorSettings.softProof.colorVisionSimulation,
     }),
     [
       doc.blendColorPolicy,
@@ -457,6 +460,7 @@ export function useEditorToolPreferences({
       colorSettings.viewColorMode,
       colorSettings.compareOriginal,
       colorSettings.softProof.gamutWarningColor,
+      colorSettings.softProof.colorVisionSimulation,
       lut3D,
     ]
   );

@@ -13,6 +13,7 @@ import {
   stampTipMaskIntoFloatBuffer,
 } from '../utils/brushEngine';
 import { clampByte, compositeMaskDirtyRect, compositeMaskGrayDirtyRect } from '../utils/maskEngine';
+import { mixSmudgePigment } from '../utils/stylusDynamics';
 import { TileSurfaceDelta, TiledSurface, markTileBufferShared } from './TiledSurface';
 import {
   SelectionClipContext,
@@ -50,6 +51,7 @@ export class TiledBrushSession {
   private batchDepth = 0;
   private dirtyDocRect: DirtyRect | null = null;
   private frameDirtyRect: DirtyRect | null = null;
+  private smudgePickup: [number, number, number, number] | null = null;
 
   constructor(
     surface: TiledSurface,
@@ -517,6 +519,116 @@ export class TiledBrushSession {
         modified.push(hit.key);
       }
     }
+    return modified;
+  }
+
+  /**
+   * Wet pigment smudge dab: picks up underlying color on the first dab and blends/drags it
+   * across touched 256x256 tiles while respecting active selection clipping.
+   */
+  public stampSmudgeDab(
+    cx: number,
+    cy: number,
+    size: number,
+    hardnessPct: number,
+    strength: number,
+    flowPct: number
+  ): number[] {
+    if (this.surface.channels !== 4 || this.mode !== 'brush') return [];
+    const radius = Math.max(1, size / 2);
+    const hard01 = Math.max(0, Math.min(1, hardnessPct / 100));
+    const flow01 = Math.max(0.05, Math.min(1, flowPct / 100));
+    const clampedStrength = Math.max(0.05, Math.min(1, strength));
+    const hits = this.surface.getTilesInRect(cx - radius - 1, cy - radius - 1, (radius + 1) * 2, (radius + 1) * 2);
+
+    // Initialize pigment pickup from center pixel on the first smudge dab
+    if (!this.smudgePickup) {
+      const sx = Math.max(0, Math.min(this.surface.width - 1, Math.round(cx)));
+      const sy = Math.max(0, Math.min(this.surface.height - 1, Math.round(cy)));
+      const px = this.surface.readRect(sx, sy, 1, 1);
+      this.smudgePickup = [px[0], px[1], px[2], px[3]];
+      return [];
+    }
+
+    const pickup = this.smudgePickup;
+    let accumR = 0;
+    let accumG = 0;
+    let accumB = 0;
+    let accumA = 0;
+    let accumW = 0;
+    const modified: number[] = [];
+
+    for (const hit of hits) {
+      const { base, out, tw, th } = this.ensureTileWorkingBuffers(hit.key);
+      const localCx = cx - hit.x;
+      const localCy = cy - hit.y;
+      const x0 = Math.max(0, Math.floor(localCx - radius));
+      const y0 = Math.max(0, Math.floor(localCy - radius));
+      const x1 = Math.min(tw - 1, Math.ceil(localCx + radius));
+      const y1 = Math.min(th - 1, Math.ceil(localCy + radius));
+      let touched = false;
+
+      for (let y = y0; y <= y1; y++) {
+        const dy = y - localCy;
+        for (let x = x0; x <= x1; x++) {
+          const dx = x - localCx;
+          const dist = Math.hypot(dx, dy);
+          if (dist > radius) continue;
+          const t = dist / radius;
+          const edge = hard01 >= 0.99 ? 1 : t <= hard01 ? 1 : 1 - (t - hard01) / (1 - hard01);
+          const falloff = edge * edge * (3 - 2 * edge);
+          if (falloff <= 0.001) continue;
+
+          const p = (y * tw + x) * 4;
+          const dst: [number, number, number, number] = [out[p], out[p + 1], out[p + 2], out[p + 3]];
+          const selFactor = this.selectionStepper
+            ? getSelectionAlphaAt(
+                this.selectionStepper.selSurface,
+                this.selectionStepper.originDocX + (hit.x + x) * this.selectionStepper.dDocX_dx + (hit.y + y) * this.selectionStepper.dDocX_dy,
+                this.selectionStepper.originDocY + (hit.x + x) * this.selectionStepper.dDocY_dx + (hit.y + y) * this.selectionStepper.dDocY_dy
+              ) / 255
+            : 1;
+          if (selFactor <= 0.001) continue;
+
+          const { outPixel } = mixSmudgePigment(dst, pickup, clampedStrength * falloff * selFactor, flow01);
+          out[p] = outPixel[0];
+          out[p + 1] = outPixel[1];
+          out[p + 2] = outPixel[2];
+          out[p + 3] = outPixel[3];
+          touched = true;
+
+          accumR += base[p] * falloff;
+          accumG += base[p + 1] * falloff;
+          accumB += base[p + 2] * falloff;
+          accumA += base[p + 3] * falloff;
+          accumW += falloff;
+        }
+      }
+
+      if (touched) {
+        const localDirty = { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 };
+        this.surface.markTileDirty(hit.key, localDirty);
+        this.touchedKeys.add(hit.key);
+        this.expandDocDirtyRect({
+          x: hit.x + localDirty.x,
+          y: hit.y + localDirty.y,
+          width: localDirty.width,
+          height: localDirty.height,
+        });
+        modified.push(hit.key);
+      }
+    }
+
+    if (accumW > 0.001) {
+      const sampleRgba: [number, number, number, number] = [
+        accumR / accumW,
+        accumG / accumW,
+        accumB / accumW,
+        accumA / accumW,
+      ];
+      this.smudgePickup = mixSmudgePigment(pickup, sampleRgba, 0.35, 1).nextPickup;
+    }
+
     return modified;
   }
 

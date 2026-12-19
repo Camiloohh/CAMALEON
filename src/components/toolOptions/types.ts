@@ -18,6 +18,7 @@ export interface ToolSettings {
   brushOpacity: number;
   brushFlow: number;
   brushSmoothing: number;
+  stylusDynamics?: Partial<import('../../utils/stylusDynamics').StylusDynamicsConfig>;
   activeBrushId: string;
   brushColor: string;
   fillTolerance: number;

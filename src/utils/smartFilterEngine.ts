@@ -5,6 +5,7 @@
  * - Image Size, Canvas Size, and Full Document Rotation/Flip math & buffer transforms
  */
 import { BlendMode, Layer, LayerMask, VectorObject } from '../types/editor';
+import { blendChannelSeparable01, blendRgb01 } from './blendModes';
 import {
   AdjustmentLayerData,
   ProfessionalFilterData,
@@ -308,49 +309,12 @@ export function validateSmartFilterType(t: unknown): t is SmartFilterEffectType 
 
 // ---------- CPU Blend Mode & Filter Stack Evaluation ----------
 
-function softLightChannel(cb: number, cs: number): number {
-  if (cs <= 0.5) {
-    return cb - (1 - 2 * cs) * cb * (1 - cb);
-  }
-  const d = cb <= 0.25 ? ((16 * cb - 12) * cb + 4) * cb : Math.sqrt(Math.max(0, cb));
-  return cb + (2 * cs - 1) * (d - cb);
-}
 
 /**
  * Matches W3C Compositing / WebGL2 `applyBlendMode` formulas per normalized [0..1] channel.
  */
 export function blendChannel01(cb: number, cs: number, mode: BlendMode): number {
-  switch (mode) {
-    case 'multiply':
-      return cb * cs;
-    case 'screen':
-      return cb + cs - cb * cs;
-    case 'overlay':
-      return cb < 0.5 ? 2 * cb * cs : 1 - 2 * (1 - cb) * (1 - cs);
-    case 'darken':
-      return Math.min(cb, cs);
-    case 'lighten':
-      return Math.max(cb, cs);
-    case 'color-dodge':
-      if (cb <= 0.0001) return 0;
-      if (cs >= 0.9999) return 1;
-      return Math.min(1, cb / Math.max(0.0001, 1 - cs));
-    case 'color-burn':
-      if (cb >= 0.9999) return 1;
-      if (cs <= 0.0001) return 0;
-      return 1 - Math.min(1, (1 - cb) / Math.max(0.0001, cs));
-    case 'hard-light':
-      return cs < 0.5 ? 2 * cb * cs : 1 - 2 * (1 - cb) * (1 - cs);
-    case 'soft-light':
-      return softLightChannel(cb, cs);
-    case 'difference':
-      return Math.abs(cb - cs);
-    case 'exclusion':
-      return cb + cs - 2 * cb * cs;
-    case 'normal':
-    default:
-      return cs;
-  }
+  return blendChannelSeparable01(cb, cs, mode);
 }
 
 /**
@@ -454,9 +418,14 @@ export function applySmartFilterStackToRgba(
           }
         }
       } else {
-        const bR = blendChannel01(work[i] / 255, scratch[i] / 255, mode) * 255;
-        const bG = blendChannel01(work[i + 1] / 255, scratch[i + 1] / 255, mode) * 255;
-        const bB = blendChannel01(work[i + 2] / 255, scratch[i + 2] / 255, mode) * 255;
+        const [bR01, bG01, bB01] = blendRgb01(
+          [work[i] / 255, work[i + 1] / 255, work[i + 2] / 255],
+          [scratch[i] / 255, scratch[i + 1] / 255, scratch[i + 2] / 255],
+          mode
+        );
+        const bR = bR01 * 255;
+        const bG = bG01 * 255;
+        const bB = bB01 * 255;
         work[i] = Math.max(0, Math.min(255, Math.round(work[i] + (bR - work[i]) * op)));
         work[i + 1] = Math.max(0, Math.min(255, Math.round(work[i + 1] + (bG - work[i + 1]) * op)));
         work[i + 2] = Math.max(0, Math.min(255, Math.round(work[i + 2] + (bB - work[i + 2]) * op)));

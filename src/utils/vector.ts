@@ -2,6 +2,7 @@ import { BezierPoint, Point, VectorObject } from '../types/editor';
 import { loadMaskRawCanvas, renderProcessedMaskToDocumentCanvas } from './maskEngine';
 import { sanitizeSvgMarkup } from './svgSecurity';
 import { layoutTextLines, measureTextWithSpacing } from './textLayout';
+import { buildSvgOpenTypeAttrs } from './typographyOpenType';
 import {
   buildRoundedPolygonSvgPath,
   buildRoundedRectSvgPath,
@@ -165,6 +166,17 @@ export function vectorObjectToSvgString(obj: VectorObject): string {
     const textX = obj.textAlign === 'center' ? x + w / 2 : obj.textAlign === 'right' ? x + w : x;
     const firstY = y + layout.halfLeading + fontSize * 0.88;
     const spacingAttrs = `${letterSpacing ? ` letter-spacing="${letterSpacing}px"` : ''}${wordSpacing ? ` word-spacing="${wordSpacing}px"` : ''}`;
+    const openTypeAttrs = buildSvgOpenTypeAttrs(obj);
+
+    if (obj.textPathData && obj.textPathData.trim()) {
+      const safePathId = `tp_${String(obj.id).replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+      const offsetPct = Math.max(0, Math.min(100, safeFinite(obj.textPathOffset, 0)));
+      const escapedPathD = escapeXml(obj.textPathData.trim());
+      const content = escapeXml(obj.text || '');
+      const tpTransform = transform || `transform="translate(${x} ${y})"`;
+      return `<g ${tpTransform} opacity="${opacity}"><defs><path id="${safePathId}" d="${escapedPathD}" fill="none" /></defs><text fill="${fill}" font-size="${fontSize}px" font-family="${fontFamily}" font-weight="${fontWeight}" text-anchor="${anchor}"${spacingAttrs}${openTypeAttrs}><textPath href="#${safePathId}" startOffset="${offsetPct}%">${content}</textPath></text></g>`;
+    }
+
     const tspans = layout.lines
       .map((line, idx) =>
         idx === 0
@@ -172,13 +184,15 @@ export function vectorObjectToSvgString(obj: VectorObject): string {
           : `<tspan x="${textX}" dy="${layout.lineHeightPx}">${escapeXml(line || ' ')}</tspan>`
       )
       .join('');
-    return `<text x="${textX}" y="${firstY}" fill="${fill}" font-size="${fontSize}px" font-family="${fontFamily}" font-weight="${fontWeight}" text-anchor="${anchor}"${spacingAttrs} opacity="${opacity}" ${transform}>${tspans}</text>`;
+    return `<text x="${textX}" y="${firstY}" fill="${fill}" font-size="${fontSize}px" font-family="${fontFamily}" font-weight="${fontWeight}" text-anchor="${anchor}"${spacingAttrs}${openTypeAttrs} opacity="${opacity}" ${transform}>${tspans}</text>`;
   }
 
   if (obj.type === 'path') {
     const d = obj.d || (obj.points ? bezierPointsToPathString(obj.points, obj.closed ?? false) : '');
     if (d) {
-      return `<path d="${escapeXml(d)}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}"${dashAttr}${lineCapAttr} opacity="${opacity}" ${transform} />`;
+      const isCompound = (d.match(/Z/gi)?.length ?? 0) > 1;
+      const fillRuleAttr = isCompound ? ' fill-rule="evenodd"' : '';
+      return `<path d="${escapeXml(d)}" fill="${fill}"${fillRuleAttr} stroke="${stroke}" stroke-width="${strokeWidth}"${dashAttr}${lineCapAttr} opacity="${opacity}" ${transform} />`;
     }
   }
 
@@ -310,12 +324,19 @@ export function renderVectorObjectToContext(
     if (obj.strokeLinecap) {
       ctx.lineCap = obj.strokeLinecap;
     }
+    if (obj.strokeDash && obj.strokeDash.length > 0 && typeof ctx.setLineDash === 'function') {
+      ctx.setLineDash(obj.strokeDash);
+    }
   }
 
-  // Render raw path string if present (e.g. imported SVGs)
+  // Render raw path string if present (e.g. imported SVGs or compound boolean shapes)
   if (obj.d) {
     const p = new Path2D(obj.d);
-    if (obj.fill !== 'none') ctx.fill(p);
+    const isCompound = (obj.d.match(/Z/gi)?.length ?? 0) > 1;
+    if (obj.fill !== 'none') {
+      if (isCompound) ctx.fill(p, 'evenodd');
+      else ctx.fill(p);
+    }
     if (obj.stroke !== 'none' && obj.strokeWidth > 0) ctx.stroke(p);
   } else if (obj.type === 'shape' && obj.shapeType === 'rect') {
     const radii = resolveRectCornerRadii(obj);

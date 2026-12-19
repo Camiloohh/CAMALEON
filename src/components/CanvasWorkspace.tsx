@@ -37,6 +37,8 @@ import { CanvasGuidesAndOverlays } from './canvas/CanvasGuidesAndOverlays';
 import { CanvasBoundingBox } from './canvas/CanvasBoundingBox';
 import { CanvasCropOverlay } from './canvas/CanvasCropOverlay';
 import { CanvasStatusAndCursors } from './canvas/CanvasStatusAndCursors';
+import { SplitCompareOverlay } from './Modals/SplitCompareOverlay';
+import { buildSvgColorMatrixValues } from '../utils/colorManagement/colorProofing';
 import { Check, RotateCcw, Upload } from 'lucide-react';
 
 const GradientCanvasOverlay = React.lazy(() =>
@@ -1031,6 +1033,36 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
   );
 
   const isViewTransformed = Math.abs(viewRotation) >= 0.01 || viewFlipH || viewFlipV;
+  const cvdMode = colorView?.colorVisionSimulation ?? 'none';
+  const cvdMatrixValues = useMemo(() => buildSvgColorMatrixValues(cvdMode), [cvdMode]);
+
+  const [splitCompareState, setSplitCompareState] = useState<{ active: boolean; beforeDataUrl: string | null }>({
+    active: false,
+    beforeDataUrl: null,
+  });
+
+  useEffect(() => {
+    const onSplitEvent = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ active?: boolean }>).detail;
+      if (!detail?.active) {
+        setSplitCompareState({ active: false, beforeDataUrl: null });
+        return;
+      }
+      renderCompositorNowStable(1, 'settled');
+      const glCanvas = webglCanvasRef.current;
+      let snap: string | null = null;
+      if (glCanvas && glCanvas.width > 0 && glCanvas.height > 0) {
+        try {
+          snap = glCanvas.toDataURL('image/png');
+        } catch {
+          snap = null;
+        }
+      }
+      setSplitCompareState({ active: Boolean(snap), beforeDataUrl: snap });
+    };
+    window.addEventListener('camaleon-split-compare', onSplitEvent);
+    return () => window.removeEventListener('camaleon-split-compare', onSplitEvent);
+  }, [renderCompositorNowStable]);
 
   return (
     <div
@@ -1202,10 +1234,27 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
       </div>
 
       {/* 2. WebGL 2 GPU Compositor Canvas */}
+      {cvdMode !== 'none' && (
+        <svg className="absolute w-0 h-0 pointer-events-none" aria-hidden="true">
+          <defs>
+            <filter id="camaleon-cvd-filter">
+              <feColorMatrix type="matrix" values={cvdMatrixValues} />
+            </filter>
+          </defs>
+        </svg>
+      )}
       <canvas
         ref={webglCanvasRef}
         data-testid="webgl-compositor-canvas"
+        data-cvd-mode={cvdMode}
         className="absolute inset-0 w-full h-full pointer-events-none z-[5]"
+        style={cvdMode !== 'none' ? { filter: 'url(#camaleon-cvd-filter)' } : undefined}
+      />
+
+      {/* 2a. Before / After Split Comparison Overlay */}
+      <SplitCompareOverlay
+        active={splitCompareState.active}
+        beforeDataUrl={splitCompareState.beforeDataUrl}
       />
 
       {/* 2b. Animated Marching Ants Overlay Canvas */}

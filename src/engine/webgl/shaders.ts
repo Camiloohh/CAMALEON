@@ -128,6 +128,54 @@ vec3 blendSoftLight(vec3 b, vec3 s) {
 }
 vec3 blendDifference(vec3 b, vec3 s) { return abs(b - s); }
 vec3 blendExclusion(vec3 b, vec3 s) { return b + s - 2.0 * b * s; }
+vec3 blendLinearDodge(vec3 b, vec3 s) { return min(vec3(1.0), b + s); }
+vec3 blendLinearBurn(vec3 b, vec3 s) { return max(vec3(0.0), b + s - vec3(1.0)); }
+vec3 blendVividLight(vec3 b, vec3 s) {
+  vec3 lo = blendColorBurn(b, 2.0 * s);
+  vec3 hi = blendColorDodge(b, 2.0 * s - vec3(1.0));
+  return mix(lo, hi, step(vec3(0.5), s));
+}
+vec3 blendLinearLight(vec3 b, vec3 s) {
+  return clamp(b + 2.0 * s - vec3(1.0), 0.0, 1.0);
+}
+vec3 blendPinLight(vec3 b, vec3 s) {
+  return mix(min(b, 2.0 * s), max(b, 2.0 * s - vec3(1.0)), step(vec3(0.5), s));
+}
+
+// W3C non-separable HSL helpers
+float w3cLum(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
+float w3cSat(vec3 c) { return max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)); }
+vec3 w3cClipColor(vec3 c) {
+  float l = w3cLum(c);
+  float n = min(c.r, min(c.g, c.b));
+  float x = max(c.r, max(c.g, c.b));
+  if (n < 0.0) {
+    c = l + ((c - l) * l) / max(0.0001, l - n);
+  }
+  if (x > 1.0) {
+    c = l + ((c - l) * (1.0 - l)) / max(0.0001, x - l);
+  }
+  return clamp(c, 0.0, 1.0);
+}
+vec3 w3cSetLum(vec3 c, float l) {
+  return w3cClipColor(c + (l - w3cLum(c)));
+}
+vec3 w3cSetSat(vec3 c, float s) {
+  float cmin = min(c.r, min(c.g, c.b));
+  float cmax = max(c.r, max(c.g, c.b));
+  if (cmax <= cmin) return vec3(0.0);
+  float scale = s / (cmax - cmin);
+  return (c - cmin) * scale;
+}
+vec3 blendHue(vec3 b, vec3 s) { return w3cSetLum(w3cSetSat(s, w3cSat(b)), w3cLum(b)); }
+vec3 blendSaturation(vec3 b, vec3 s) { return w3cSetLum(w3cSetSat(b, w3cSat(s)), w3cLum(b)); }
+vec3 blendColor(vec3 b, vec3 s) { return w3cSetLum(s, w3cLum(b)); }
+vec3 blendLuminosity(vec3 b, vec3 s) { return w3cSetLum(b, w3cLum(s)); }
+
+float dissolveHash(vec2 p) {
+  vec2 fp = floor(p);
+  return fract(sin(dot(fp, vec2(12.9898, 78.233))) * 43758.5453123);
+}
 
 vec3 applyBlendMode(vec3 b, vec3 s, int mode) {
   if (mode == 1) return blendMultiply(b, s);
@@ -141,6 +189,15 @@ vec3 applyBlendMode(vec3 b, vec3 s, int mode) {
   if (mode == 9) return blendSoftLight(b, s);
   if (mode == 10) return blendDifference(b, s);
   if (mode == 11) return blendExclusion(b, s);
+  if (mode == 12) return blendLinearDodge(b, s);
+  if (mode == 13) return blendLinearBurn(b, s);
+  if (mode == 14) return blendVividLight(b, s);
+  if (mode == 15) return blendLinearLight(b, s);
+  if (mode == 16) return blendPinLight(b, s);
+  if (mode == 18) return blendHue(b, s);
+  if (mode == 19) return blendSaturation(b, s);
+  if (mode == 20) return blendColor(b, s);
+  if (mode == 21) return blendLuminosity(b, s);
   return s;
 }
 
@@ -161,6 +218,11 @@ vec3 linearToSrgb(vec3 c) {
 
 vec4 compositePremult(vec4 dst, vec4 src, int mode) {
   if (src.a <= 0.0001) return dst;
+  if (mode == 17) {
+    float r = dissolveHash(gl_FragCoord.xy);
+    if (r >= src.a) return dst;
+    return vec4(clamp(src.rgb / src.a, 0.0, 1.0), 1.0);
+  }
   if (uBlendLinear > 0.5) {
     vec3 cb = dst.a > 0.0001 ? srgbToLinear(clamp(dst.rgb / dst.a, 0.0, 1.0)) : vec3(0.0);
     vec3 cs = srgbToLinear(clamp(src.rgb / src.a, 0.0, 1.0));

@@ -66,19 +66,7 @@ export interface SmartFilterItem {
   data: SmartFilterData;
   enabled: boolean;
   opacity: number; // 0 to 1
-  blendMode:
-    | 'normal'
-    | 'multiply'
-    | 'screen'
-    | 'overlay'
-    | 'darken'
-    | 'lighten'
-    | 'color-dodge'
-    | 'color-burn'
-    | 'hard-light'
-    | 'soft-light'
-    | 'difference'
-    | 'exclusion';
+  blendMode: import('./editor').BlendMode;
 }
 
 export interface BrightnessContrastData {

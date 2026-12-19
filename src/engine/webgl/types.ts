@@ -1,4 +1,4 @@
-import { BlendMode, DocumentSettings, Layer, LayerMask, Point, VectorObject } from '../../types/editor';
+import { DocumentSettings, Layer, LayerMask, Point, VectorObject } from '../../types/editor';
 import { GradientLayerData } from '../../types/gradient';
 import { BlendColorPolicy, ViewColorMode } from '../../utils/colorManagement/types';
 import { SurfaceStore } from '../SurfaceStore';
@@ -10,6 +10,7 @@ export interface CompositorViewColorState {
   compareOriginal?: boolean;
   lut3D?: { data: Uint8Array; size: number; signature: string } | null;
   gamutWarningColor?: string;
+  colorVisionSimulation?: import('../../utils/colorManagement/colorProofing').ColorVisionSimulation;
 }
 
 export interface LiveLayerTransformOverride {
@@ -185,17 +186,4 @@ export interface PreparedMaskShaderInfo {
   edgeFill: number;
 }
 
-export const BLEND_MODE_INDEX: Record<BlendMode, number> = {
-  normal: 0,
-  multiply: 1,
-  screen: 2,
-  overlay: 3,
-  darken: 4,
-  lighten: 5,
-  'color-dodge': 6,
-  'color-burn': 7,
-  'hard-light': 8,
-  'soft-light': 9,
-  difference: 10,
-  exclusion: 11,
-};
+export { BLEND_MODE_INDEX } from '../../utils/blendModes';

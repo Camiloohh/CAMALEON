@@ -77,8 +77,8 @@ Codificado en **UTF-8**. Propiedades raíz:
 - **Identidad y orden:** cada capa requiere `id` único (1..200 chars), `name` (<= 500 chars) y `type`.
 - **Tipos de capa permitidos (`ALLOWED_LAYER_TYPES`):**
   `empty`, `raster`, `vector`, `shape`, `text`, `group`, `adjustment`, `gradient`, `smart_object`.
-- **Modos de fusión permitidos (`ALLOWED_BLEND_MODES`, 12 modos en v2.0.0):**
-  `normal`, `multiply`, `screen`, `overlay`, `darken`, `lighten`, `color-dodge`, `color-burn`, `hard-light`, `soft-light`, `difference`, `exclusion`.
+- **Modos de fusión permitidos (`ALLOWED_BLEND_MODES`, 22 modos en v2.0.0):**
+  `normal`, `dissolve`, `darken`, `multiply`, `color-burn`, `linear-burn`, `lighten`, `screen`, `color-dodge`, `linear-dodge`, `overlay`, `soft-light`, `hard-light`, `vivid-light`, `linear-light`, `pin-light`, `difference`, `exclusion`, `hue`, `saturation`, `color`, `luminosity`.
 - **Geometría y composición:**
   - `visible` (`boolean`, default `true`), `locked` (`boolean`, default `false`).
   - `opacity` (`number`, `0..1`, default `1`).

@@ -23,20 +23,12 @@ const STYLE_TABS: Array<{ key: StyleTabKey; label: string; hint: string }> = [
   { key: 'stroke', label: 'Trazo', hint: 'Stroke' },
 ];
 
-const BLEND_MODE_OPTIONS: Array<{ value: BlendMode; label: string }> = [
-  { value: 'normal', label: 'Normal' },
-  { value: 'multiply', label: 'Multiplicar' },
-  { value: 'screen', label: 'Trama' },
-  { value: 'overlay', label: 'Superponer' },
-  { value: 'darken', label: 'Oscurecer' },
-  { value: 'lighten', label: 'Aclarar' },
-  { value: 'color-dodge', label: 'Sobreexponer color' },
-  { value: 'color-burn', label: 'Subexponer color' },
-  { value: 'hard-light', label: 'Luz fuerte' },
-  { value: 'soft-light', label: 'Luz suave' },
-  { value: 'difference', label: 'Diferencia' },
-  { value: 'exclusion', label: 'Exclusión' },
-];
+import { BLEND_MODE_OPTIONS_ES } from '../../utils/blendModes';
+
+const BLEND_MODE_OPTIONS: Array<{ value: BlendMode; label: string }> = BLEND_MODE_OPTIONS_ES.map(m => ({
+  value: m.id,
+  label: m.label,
+}));
 
 const COLOR_SWATCHES = ['#000000', '#ffffff', '#90de4d', '#38bdf8', '#f59e0b', '#ef4444'];
 
