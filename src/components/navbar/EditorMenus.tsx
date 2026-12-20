@@ -150,7 +150,10 @@ function Filters({ options: p }: { options: NavbarProps }) {
   const reason = pixelRestriction(p.activeLayerType, p.layerLocked);
   const raster = p.activeLayerType === 'raster';
   return <>
-    {FILTER_MENU_CATEGORIES.map(cat =>
+    <Item testId="menu-filtro-item-camera-raw" label="Camera Raw…" shortcut={sc.invertSelection === 'a' ? undefined : 'Ctrl+Shift+A'} icon={<AdjustmentIcon type="camera-raw" />}
+      disabled={!!reason} title={reason} onSelect={() => p.onOpenProfessionalFilter?.('camera-raw')} />
+    <Divider />
+    {FILTER_MENU_CATEGORIES.filter(cat => cat.category !== 'photo').map(cat =>
       <Submenu key={cat.category} id={'filter-' + cat.category} testId={'menu-filtro-cat-' + cat.category}
         panelId={'menu-filtro-submenu-' + cat.category} label={cat.label} icon={<Sparkles size={14}/>}>
         {cat.items.map(type => {

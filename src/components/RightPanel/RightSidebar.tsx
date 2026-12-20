@@ -118,6 +118,7 @@ interface RightSidebarProps {
   onAddSmartFilter?: (layerId: string, type: SmartFilterEffectType) => void;
   smartFilterCompareOriginal?: boolean;
   onCompareSmartFilterOriginal?: (compare: boolean) => void;
+  onOpenCameraRaw?: (layerId:string, filterId:string) => void;
   onOpenLiquifyWorkspace?: (layerId: string, filterId: string) => void;
   onUpdateSmartFilter?: (
     layerId: string,
@@ -292,6 +293,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
   onAddSmartFilter,
   smartFilterCompareOriginal,
   onCompareSmartFilterOriginal,
+  onOpenCameraRaw,
   onOpenLiquifyWorkspace,
   onUpdateSmartFilter,
   onRemoveSmartFilter,
@@ -402,10 +404,12 @@ export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
   const handleOpenFilterProperties = useCallback(
     (layerId: string, filterId: string) => {
       onSelectSmartFilter?.(layerId, filterId);
+      const filter=layers.find(l=>l.id===layerId)?.smartFilters?.find(f=>f.id===filterId);
+      if(filter?.type==='camera-raw') onOpenCameraRaw?.(layerId, filterId);
       setTopTab('properties');
       setIsCollapsed(false);
     },
-    [onSelectSmartFilter]
+    [onSelectSmartFilter,layers,onOpenCameraRaw]
   );
 
   const handleOpenGradientEditorSidebar = useCallback(
@@ -583,6 +587,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
               onAddSmartFilter={onAddSmartFilter}
               smartFilterCompareOriginal={smartFilterCompareOriginal}
               onCompareSmartFilterOriginal={onCompareSmartFilterOriginal}
+              onOpenCameraRaw={onOpenCameraRaw}
               onOpenLiquifyWorkspace={onOpenLiquifyWorkspace}
               onUpdateSmartFilter={onUpdateSmartFilter}
               onRemoveSmartFilter={onRemoveSmartFilter}

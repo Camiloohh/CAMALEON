@@ -47,6 +47,7 @@ interface AdjustmentIconProps {
 
 export const AdjustmentIcon: React.FC<AdjustmentIconProps> = ({ type, className = 'w-4 h-4' }) => {
   switch (type) {
+    case 'camera-raw': return <Aperture className={className} />;
     case 'color-fill':
       return <PaintBucket className={`${className} text-rose-400`} />;
     case 'gradient-fill':

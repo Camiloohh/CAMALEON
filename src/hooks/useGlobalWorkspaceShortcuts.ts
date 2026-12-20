@@ -88,6 +88,7 @@ export interface UseGlobalWorkspaceShortcutsParams {
   handleCycleCompositionGuide: () => void;
   handleGroupSelectedLayers: () => void;
   handleDuplicateSelectionOrLayer: () => Promise<void> | void;
+  handleOpenCameraRaw: () => void;
   handleOpenCurvesModal: () => void;
   handleApplyFastFilter: (filterName: 'invert' | 'grayscale' | 'sepia' | 'blur' | 'sharpen') => void;
   handleUpdateSnapConfig: (partial: Partial<SnapConfig>) => void;
@@ -198,6 +199,11 @@ export function useGlobalWorkspaceShortcuts(params: UseGlobalWorkspaceShortcutsP
           e.preventDefault();
         }
 
+        if (e.shiftKey && !e.altKey && key === 'a' && key !== sc.invertSelection) {
+          e.preventDefault();
+          if (!p.freeTransform?.active && !e.repeat) p.handleOpenCameraRaw();
+          return;
+        }
         if (e.shiftKey && key === sc.invertSelection) {
           e.preventDefault();
           p.handleInvertSelection();

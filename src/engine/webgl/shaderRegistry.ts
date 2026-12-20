@@ -56,6 +56,7 @@ import {
   FILTER_TILT_SHIFT_FRAG,
   FILTER_VIGNETTE_FRAG,
 } from './creativeFilterShaders';
+import { CAMERA_RAW_FRAG } from './cameraRawPass';
 import { FilterPrograms } from './filterPass';
 
 export interface CoreCompositorPrograms {
@@ -105,6 +106,7 @@ export function linkCoreCompositorPrograms(gl: WebGL2RenderingContext): CoreComp
 }
 
 export function linkFilterPrograms(gl: WebGL2RenderingContext): FilterPrograms | null {
+  const raw = linkProgram(gl, QUAD_VERTEX_SHADER, CAMERA_RAW_FRAG);
   const fBlend = linkProgram(gl, QUAD_VERTEX_SHADER, FILTER_BLEND_OUTPUT_FRAG);
   const fGauss = linkProgram(gl, QUAD_VERTEX_SHADER, FILTER_GAUSSIAN_FRAG);
   const fMotion = linkProgram(gl, QUAD_VERTEX_SHADER, FILTER_MOTION_FRAG);
@@ -135,6 +137,7 @@ export function linkFilterPrograms(gl: WebGL2RenderingContext): FilterPrograms |
   const fGlassmorphism = linkProgram(gl, QUAD_VERTEX_SHADER, FILTER_GLASSMORPHISM_FRAG);
 
   if (
+    raw &&
     fBlend &&
     fGauss &&
     fMotion &&
@@ -165,6 +168,7 @@ export function linkFilterPrograms(gl: WebGL2RenderingContext): FilterPrograms |
     fGlassmorphism
   ) {
     return {
+      cameraRawProg: raw,
       filterBlendOutputProg: fBlend,
       filterGaussianProg: fGauss,
       filterMotionProg: fMotion,

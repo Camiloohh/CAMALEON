@@ -83,7 +83,7 @@ import {
   hasAnyLayerStyleConfigured,
   normalizeLayerStyles,
 } from '../../utils/layerStyles';
-import { toSmartObjectOriginalType } from './types';
+import { asSmartFilterLayer } from './types';
 
 function layersAfterSurfaceEdit(
   layers: Layer[],
@@ -353,6 +353,15 @@ export function useFilterAndStyleOps({
     ]
   );
 
+  const handleOpenCameraRaw = useCallback((layerId: string, filterId?: string) => {
+    const layer = layersRef.current.find(l => l.id === layerId);
+    const reason = pixelRestriction(layer?.type, isLayerOrParentLocked(layersRef.current, layer));
+    if (reason || !layer) { setProjectStatusError(reason || 'Elige una imagen.'); return false; }
+    if (layer.smartFiltersEnabled === false) { setProjectStatusError('Activa los filtros inteligentes de la capa.'); return false; }
+    openModal({ type: 'camera-raw', layerId, filterId });
+    return true;
+  }, [layersRef, openModal, setProjectStatusError]);
+
   const handleAddSmartFilter = useCallback(
     (layerId: string, type: SmartFilterEffectType, initialData?: SmartFilterData) => {
       const currentLayers = layersRef.current;
@@ -360,6 +369,7 @@ export function useFilterAndStyleOps({
       if (!target || target.type !== 'smart_object') return;
       if (!isSmartFilterEffectType(type)) return;
 
+      if (type === 'camera-raw' && !initialData) { handleOpenCameraRaw(layerId); return; }
       if (type === 'liquify' && !initialData && onStartLiquifySession) {
         onStartLiquifySession(target);
         return;
@@ -392,6 +402,7 @@ export function useFilterAndStyleOps({
       layersRef,
       onOpenPropertiesPanel,
       onStartLiquifySession,
+      handleOpenCameraRaw,
       pushHistory,
       recomputeTechnicalDependencies,
       setActiveEditTarget,
@@ -416,6 +427,7 @@ export function useFilterAndStyleOps({
       const isSpecialFilter = isSpecialEffectLayerFilterType(type);
       if (!isSpecialFilter && !canEditPixels(activeL)) return;
 
+      if (type === 'camera-raw' && activeL) { handleOpenCameraRaw(activeL.id); return; }
       if (type === 'liquify') {
         if (activeL) onStartLiquifySession?.(activeL);
         return;
@@ -441,6 +453,7 @@ export function useFilterAndStyleOps({
     },
     [
       activeLayerId,
+      handleOpenCameraRaw,
       handleAddSmartFilter,
       layersRef,
       onStartLiquifySession,
@@ -718,36 +731,11 @@ export function useFilterAndStyleOps({
       }
 
       if (mode === 'smart-object') {
-        const smartData =
-          target.type === 'smart_object' && target.smartObjectData
-            ? target.smartObjectData
-            : {
-                originalType: toSmartObjectOriginalType(target.type),
-                originalObjects: target.objects ? JSON.parse(JSON.stringify(target.objects)) : [],
-                originalImageDataUrl: target.imageDataUrl,
-                originalSvgDataUrl: target.svgDataUrl,
-                originalWidth: target.width,
-                originalHeight: target.height,
-                originalAdjustmentData: target.adjustmentData
-                  ? JSON.parse(JSON.stringify(target.adjustmentData))
-                  : undefined,
-              };
-
         const filter = createSmartFilterItem(filterType, undefined, customData, {
           width: currentDoc.width,
           height: currentDoc.height,
         });
-        const convertedBase: Layer =
-          target.type === 'smart_object'
-            ? target
-            : {
-                ...target,
-                type: 'smart_object',
-                name: target.name.includes('(Objeto Inteligente)')
-                  ? target.name
-                  : `${target.name} (Objeto Inteligente)`,
-                smartObjectData: smartData,
-              };
+        const convertedBase = asSmartFilterLayer(target);
         const updatedLayers = currentLayers.map(l =>
           l.id === layerId
             ? addSmartFilterToLayer(convertedBase, filter, () =>
@@ -1017,30 +1005,8 @@ export function useFilterAndStyleOps({
       const filterName = getAdjustmentTypeName(adjustmentType);
 
       if (mode === 'smart-object') {
-        const smartData =
-          target.type === 'smart_object' && target.smartObjectData
-            ? target.smartObjectData
-            : {
-                originalType: toSmartObjectOriginalType(target.type),
-                originalObjects: target.objects ? JSON.parse(JSON.stringify(target.objects)) : [],
-                originalImageDataUrl: target.imageDataUrl,
-                originalSvgDataUrl: target.svgDataUrl,
-                originalWidth: target.width,
-                originalHeight: target.height,
-                originalAdjustmentData: target.adjustmentData
-                  ? JSON.parse(JSON.stringify(target.adjustmentData))
-                  : undefined,
-              };
-
         const filter = createSmartFilterItem(adjustmentType, undefined, adjData);
-        const convertedBase: Layer = {
-          ...target,
-          type: 'smart_object',
-          name: target.type === 'smart_object' || target.name.includes('(Objeto Inteligente)')
-            ? target.name
-            : `${target.name} (Objeto Inteligente)`,
-          smartObjectData: smartData,
-        };
+        const convertedBase = asSmartFilterLayer(target);
         const withFilter = addSmartFilterToLayer(convertedBase, filter, () => {
           const { width, height } = docRef.current;
           return selectionStateRef.current.hasSelection
@@ -1558,6 +1524,7 @@ export function useFilterAndStyleOps({
     handleApplyCurves,
     handleSelectSmartFilter,
     handleAddSmartFilter,
+    handleOpenCameraRaw,
     handleOpenProfessionalFilter,
     handleConfirmProfessionalFilter,
     handleApplyImageAdjustment,

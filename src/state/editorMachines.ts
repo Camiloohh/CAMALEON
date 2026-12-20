@@ -48,6 +48,7 @@ export type ActiveModalState =
       layerType: Layer['type'];
       filterType: import('../filters/types').ProfessionalFilterType;
     }
+  | { type: 'camera-raw'; layerId: string; filterId?: string }
   | { type: 'smart-object-edit'; layerId: string }
   | { type: 'layer-styles'; layerId: string }
   | { type: 'color-settings' }

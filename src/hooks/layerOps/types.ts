@@ -76,3 +76,23 @@ export function toSmartObjectOriginalType(type: Layer['type']): SmartObjectData[
   }
   return type;
 }
+
+// Preserve the editable source for smart filters, including gradients. A preview
+// can use the same conversion without committing anything to the document.
+export function asSmartFilterLayer(layer: Layer): Layer {
+  if (layer.type === 'smart_object') return layer;
+  return {
+    ...layer, type: 'smart_object',
+    name: layer.name.includes('(Objeto Inteligente)') ? layer.name : layer.name + ' (Objeto Inteligente)',
+    smartObjectData: {
+      originalType: toSmartObjectOriginalType(layer.type),
+      originalObjects: structuredClone(layer.objects ?? []),
+      originalImageDataUrl: layer.imageDataUrl,
+      originalSvgDataUrl: layer.svgDataUrl,
+      originalWidth: layer.width,
+      originalHeight: layer.height,
+      originalAdjustmentData: structuredClone(layer.adjustmentData),
+      originalGradientData: structuredClone(layer.gradientData),
+    },
+  };
+}

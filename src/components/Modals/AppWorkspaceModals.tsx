@@ -67,6 +67,7 @@ const RasterAdjustmentConfirmModal = React.lazy(() =>
     default: m.RasterAdjustmentConfirmModal,
   }))
 );
+const CameraRawModal = React.lazy(() => import('./CameraRaw/CameraRawModal'));
 const FilterConfirmModal = React.lazy(() =>
   import('./FilterConfirmModal').then(m => ({ default: m.FilterConfirmModal }))
 );
@@ -519,6 +520,18 @@ export const AppWorkspaceModals: React.FC<AppWorkspaceModalsProps> = ({
           onConfirm={layerOps.handleConfirmRasterAdjustment}
           onCancel={closeModal}
         />
+      )}
+
+      {activeModal.type === 'camera-raw' && (
+        <CameraRawModal doc={doc} layers={layers} layerId={activeModal.layerId} filterId={activeModal.filterId}
+          onCancel={closeModal} onApply={data => {
+            if (activeModal.filterId) {
+              layerOps.handleUpdateSmartFilter(activeModal.layerId, activeModal.filterId, { data }, 'Editar Camera Raw');
+              closeModal();
+            } else {
+              void layerOps.handleConfirmProfessionalFilter('smart-object', 'camera-raw', activeModal.layerId, data);
+            }
+          }} />
       )}
 
       {activeModal.type === 'filter-confirm' && (

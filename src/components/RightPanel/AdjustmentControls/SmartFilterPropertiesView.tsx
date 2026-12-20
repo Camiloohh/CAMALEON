@@ -51,6 +51,7 @@ interface SmartFilterPropertiesViewProps {
   onCommitHistory?: (actionName: string) => void;
   compareOriginal?: boolean;
   onCompareOriginalChange?: (compare: boolean) => void;
+  onOpenCameraRaw?: (layerId:string, filterId:string) => void;
   onOpenLiquifyWorkspace?: (layerId: string, filterId: string) => void;
   availableLayers?: Layer[];
   onLocateBrightestFlare?: () => { centerX: number; centerY: number } | null;
@@ -65,6 +66,7 @@ export const SmartFilterPropertiesView: React.FC<SmartFilterPropertiesViewProps>
   onCommitHistory,
   compareOriginal = false,
   onCompareOriginalChange,
+  onOpenCameraRaw,
   onOpenLiquifyWorkspace,
   availableLayers,
   onLocateBrightestFlare,
@@ -336,7 +338,12 @@ export const SmartFilterPropertiesView: React.FC<SmartFilterPropertiesViewProps>
 
       {/* Filter Controls (Professional Stage 1 or Pixel Adjustments) */}
       <div className="bg-neutral-950/60 p-3 rounded-lg border border-neutral-800">
-        {isProfessionalFilterType(data.type) ? (
+        {data.type === 'camera-raw' ? (
+          <button type="button" data-testid="raw-reopen" onClick={()=>onOpenCameraRaw?.(layer.id,filter.id)}
+            className="w-full rounded bg-[var(--camaleon-accent)] text-[var(--camaleon-accent-contrast)] text-xs font-semibold py-2">
+            Editar en Camera Raw
+          </button>
+        ) : isProfessionalFilterType(data.type) ? (
           <ProfessionalFilterControls
             data={data as ProfessionalFilterData}
             onChange={handleDataChange}

@@ -1,3 +1,4 @@
+import { rawSettings, rawPresets, rawSteps } from './cameraRaw';
 import {
   AmbientOcclusionData,
   BloomData,
@@ -96,6 +97,7 @@ export const FILTER_MENU_CATEGORIES: ReadonlyArray<FilterMenuCategoryGroup> = [
       'channel-packing',
     ],
   },
+  { category: 'photo', label: 'Fotografía', items: ['camera-raw'] },
 ];
 
 export const DEFAULT_GAUSSIAN_BLUR: GaussianBlurData = {
@@ -347,6 +349,7 @@ export function createDefaultFilterData(
   docSize?: { width: number; height: number }
 ): ProfessionalFilterData {
   switch (type) {
+    case 'camera-raw': return rawSettings();
     case 'gaussian-blur':
       return { ...DEFAULT_GAUSSIAN_BLUR };
     case 'motion-blur':
@@ -402,6 +405,12 @@ export function createDefaultFilterData(
 }
 
 export const FILTER_REGISTRY: Record<ProfessionalFilterType, FilterDescriptor> = {
+  'camera-raw': {
+    id: 'camera-raw', name: 'Camera Raw', category: 'photo', categoryLabel: 'Fotografía',
+    description: 'Revelado fotográfico', supportsSmartObject: true, supportsDestructive: false,
+    isInteractiveWorkspace: true, createDefaultData: () => rawSettings(),
+    builtInPresets: rawPresets.map(([name, values], i) => ({ id: 'raw-' + i, name, builtIn: true, data: rawSettings(values) })),
+  },
   'gaussian-blur': {
     id: 'gaussian-blur',
     name: 'Desenfoque gaussiano',
@@ -755,6 +764,7 @@ export function normalizeFilterData(
   if (!isProfessionalFilterType(type)) return null;
 
   switch (type) {
+    case 'camera-raw': return rawSettings(obj);
     case 'gaussian-blur':
       return {
         type: 'gaussian-blur',
@@ -1129,6 +1139,11 @@ export function computeFilterMaxExtentPx(data: unknown): number {
   if (!isProfessionalFilterType(obj.type)) return 0;
 
   switch (obj.type) {
+    case 'camera-raw': {
+      const raw = rawSettings(obj);
+      const { before, after } = rawSteps(raw);
+      return [...before, ...after].reduce((sum, f) => sum + computeFilterMaxExtentPx(f), (raw.clarity ? 26 : 0) + (raw.texture ? 5 : 0));
+    }
     case 'gaussian-blur': {
       const d = obj as GaussianBlurData;
       if ((d.intensity ?? 100) <= 0 || (d.radius ?? 0) <= 0) return 0;

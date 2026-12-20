@@ -116,6 +116,7 @@ interface PropertiesPanelProps {
   onAddSmartFilter?: (layerId: string, type: SmartFilterEffectType) => void;
   smartFilterCompareOriginal?: boolean;
   onCompareSmartFilterOriginal?: (compare: boolean) => void;
+  onOpenCameraRaw?: (layerId:string, filterId:string) => void;
   onOpenLiquifyWorkspace?: (layerId: string, filterId: string) => void;
   onUpdateSmartFilter?: (
     layerId: string,
@@ -202,6 +203,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
   onAddSmartFilter,
   smartFilterCompareOriginal,
   onCompareSmartFilterOriginal,
+  onOpenCameraRaw,
   onOpenLiquifyWorkspace,
   onUpdateSmartFilter,
   onRemoveSmartFilter,
@@ -417,6 +419,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
               onCommitHistory={onCommitHistory}
               compareOriginal={smartFilterCompareOriginal}
               onCompareOriginalChange={onCompareSmartFilterOriginal}
+              onOpenCameraRaw={onOpenCameraRaw}
               onOpenLiquifyWorkspace={onOpenLiquifyWorkspace}
               availableLayers={layers}
               onLocateBrightestFlare={

@@ -1,4 +1,5 @@
 export type FilterCategoryId =
+  | 'photo'
   | 'blur'
   | 'sharpen-noise'
   | 'effects'
@@ -7,6 +8,7 @@ export type FilterCategoryId =
   | 'ai';
 
 export type ProfessionalFilterType =
+  | 'camera-raw'
   | 'gaussian-blur'
   | 'motion-blur'
   | 'smart-sharpen'
@@ -83,6 +85,7 @@ export const STAGE2_PBR_FILTER_TYPES: ReadonlyArray<ProfessionalFilterType> = [
 ];
 
 export const PROFESSIONAL_FILTER_TYPES: ReadonlyArray<ProfessionalFilterType> = [
+  'camera-raw',
   ...STAGE1_FILTER_TYPES,
   ...STAGE1_5_CREATIVE_FILTER_TYPES,
   ...STAGE2_PBR_FILTER_TYPES,
@@ -384,6 +387,7 @@ export interface ChannelPackingData {
 }
 
 export type ProfessionalFilterData =
+  | import('./cameraRaw').CameraRawData
   | GaussianBlurData
   | MotionBlurData
   | SmartSharpenData

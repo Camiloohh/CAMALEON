@@ -4,6 +4,7 @@
  * - CPU sequential filter evaluation with per-filter blend mode, opacity, and shared filter mask
  * - Image Size, Canvas Size, and Full Document Rotation/Flip math & buffer transforms
  */
+import { rawCoordinates, type RawGeometry } from '../filters/rawFrame';
 import { BlendMode, Layer, LayerMask, VectorObject } from '../types/editor';
 import { blendChannelSeparable01, blendRgb01 } from './blendModes';
 import {
@@ -327,7 +328,7 @@ export function applySmartFilterStackToRgba(
   baseRgba: Uint8ClampedArray,
   width: number,
   height: number,
-  layer: Pick<Layer, 'smartFilters' | 'smartFiltersEnabled'>,
+  layer: Pick<Layer, 'smartFilters' | 'smartFiltersEnabled'> & RawGeometry,
   filterMaskAlpha?: Uint8ClampedArray | null,
   coordContext?: FilterCoordContext,
   pbrOptions?: {
@@ -366,7 +367,7 @@ export function applySmartFilterStackToRgba(
         width,
         height,
         filter.data as ProfessionalFilterData,
-        effCoord,
+        filter.data.type === 'camera-raw' ? rawCoordinates(layer, effCoord) : effCoord,
         null,
         pbrOptions
       );

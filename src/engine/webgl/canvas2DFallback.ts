@@ -373,7 +373,7 @@ export function renderCompositorCanvas2DFallback(
           imgData.data,
           off.width,
           off.height,
-          { smartFilters: effFilters, smartFiltersEnabled: true },
+          { ...layer, smartFilters: effFilters, smartFiltersEnabled: true },
           filterMaskAlpha,
           {
             docWidth: doc.width,

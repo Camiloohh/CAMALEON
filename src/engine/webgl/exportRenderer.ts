@@ -1,3 +1,4 @@
+import { filterView } from '../../filters/rawFrame';
 import { BlendMode, DocumentSettings, Layer, LayerMask } from '../../types/editor';
 import { AdjustmentLayerData, isProfessionalFilterType } from '../../types/adjustments';
 import { ProfessionalFilterData } from '../../filters/types';
@@ -328,8 +329,7 @@ export class WebGL2ExportRenderer {
               sDst,
               { blendMode: f.blendMode, opacity: f.opacity },
               f.data as ProfessionalFilterData,
-              doc,
-              visDoc,
+              ...filterView(f.data.type, layer, doc, visDoc),
               `offscreen:${layer.id}:${f.id}`,
               f.data.type === 'glassmorphism' ? (backdropFbo ?? null) : null
             );

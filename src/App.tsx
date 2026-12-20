@@ -711,6 +711,7 @@ export default function App() {
     workspaceDocs,
   });
 
+  const { handleOpenCameraRaw } = layerOps;
   const { shortcuts, handleSaveShortcuts } = useGlobalWorkspaceShortcuts({
     homeVisible,
     selectionStateRef: selectionAi.selectionStateRef,
@@ -756,6 +757,7 @@ export default function App() {
     handleGroupSelectedLayers: layerOps.handleGroupSelectedLayers,
     handleDuplicateSelectionOrLayer: layerOps.handleDuplicateSelectionOrLayer,
     handleOpenCurvesModal: layerOps.handleOpenCurvesModal,
+    handleOpenCameraRaw: () => handleOpenCameraRaw(activeLayerId),
     handleApplyFastFilter: layerOps.handleApplyFastFilter,
     handleUpdateSnapConfig: prefs.handleUpdateSnapConfig,
     fitDocumentToScreen,
@@ -783,6 +785,15 @@ export default function App() {
         execute: () => {
           actions.handleOpenExportModal();
           return { opened: 'export' };
+        },
+      }),
+      editorCommandRegistry.register({
+        id: 'app.openCameraRaw',
+        title: 'Abrir Camera Raw',
+        category: 'filter',
+        execute: () => {
+          if (homeVisible || isModalOpen(activeModal) || freeTransform?.active) return { opened: false };
+          return { opened: handleOpenCameraRaw(activeLayerId) };
         },
       }),
       editorCommandRegistry.register({
@@ -853,7 +864,7 @@ export default function App() {
       detachBridge();
       for (const unreg of unregisters) unreg();
     };
-  }, [actions, docRef, layersRef, openModal]);
+  }, [actions, docRef, layersRef, openModal, activeLayerId, handleOpenCameraRaw, homeVisible, activeModal, freeTransform?.active]);
 
   return (
     <div
@@ -1392,6 +1403,7 @@ export default function App() {
           onAddSmartFilter={layerOps.handleAddSmartFilter}
           smartFilterCompareOriginal={liquifyPreview.smartFilterCompareOriginal}
           onCompareSmartFilterOriginal={liquifyPreview.setSmartFilterCompareOriginal}
+              onOpenCameraRaw={layerOps.handleOpenCameraRaw}
           onOpenLiquifyWorkspace={liquifyPreview.handleOpenLiquifyWorkspaceFromPanel}
           onUpdateSmartFilter={layerOps.handleUpdateSmartFilter}
           onRemoveSmartFilter={layerOps.handleRemoveSmartFilter}

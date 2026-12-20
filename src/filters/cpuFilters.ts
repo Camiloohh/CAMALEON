@@ -1,3 +1,5 @@
+import { rawSteps } from './cameraRaw';
+import { renderRawColor } from './rawColor';
 import { hexToRgb } from '../utils/adjustmentEngine';
 import {
   decodeLiquifyFieldFromBase64,
@@ -1068,6 +1070,15 @@ export function applyProfessionalFilterCpu(
   extraOptions?: CpuFilterExtraOptions
 ): Uint8ClampedArray {
   switch (filter.type) {
+    case 'camera-raw': {
+      const { before, after } = rawSteps(filter);
+      const run = (src: Uint8ClampedArray, step: ProfessionalFilterData) =>
+        applyProfessionalFilterCpu(src, width, height, step, coord);
+      const src = before.reduce(run, srcRgba);
+      const blur = (radius: number) => run(src, { type: 'gaussian-blur', radius, intensity: 100, edgeMode: 'clamp', quality: 'balanced' });
+      const color = renderRawColor(src, width, height, filter, filter.texture ? blur(2) : src, filter.clarity ? blur(12) : src, coord);
+      return after.reduce(run, color);
+    }
     case 'gaussian-blur':
       return applyGaussianBlurCpu(srcRgba, width, height, filter, coord);
     case 'motion-blur':

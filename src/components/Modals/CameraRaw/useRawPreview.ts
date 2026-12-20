@@ -1,0 +1,81 @@
+import { rawFrame } from '../../../filters/rawFrame';
+import { useEffect, useMemo, useState, useRef } from 'react';
+import { renderDocumentThumbnailCanvasSmart } from '../../../engine/gpuExporter';
+import { surfaceStore } from '../../../engine/SurfaceStore';
+import type { CameraRawData } from '../../../filters/cameraRaw';
+import { asSmartFilterLayer } from '../../../hooks/layerOps/types';
+import type { Layer, DocumentSettings } from '../../../types/editor';
+import { addSmartFilterToLayer, createSmartFilterItem, updateSmartFilterInLayer } from '../../../utils/smartFilterEngine';
+import { computeHistogram } from '../../../utils/adjustmentEngine';
+
+export type Preview = { pixelScale: number; bounds: { x: number; y: number; width: number; height: number }; canvas: HTMLCanvasElement; pixels: ImageData; hist: ReturnType<typeof computeHistogram> };
+export type Source = { doc: DocumentSettings; layers: Layer[]; layerId: string; filterId?: string };
+
+// Use the export renderer so that existing filter order, opacity, masks and blend
+// modes also participate in the preview. Only the temporary layer list changes.
+export function useRawPreview({ doc, layers, layerId, filterId }: Source, d: CameraRawData, all: boolean) {
+  const [base, setBase] = useState<Preview>();
+  const [result, setResult] = useState<Preview>();
+  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const render = useMemo(() => {
+    const target = layers.find(l => l.id === layerId);
+    const smart = target && asSmartFilterLayer(target);
+    return async (settings?: CameraRawData): Promise<Preview> => {
+      if (!smart) throw new Error('Capa no disponible');
+      const next = filterId ? updateSmartFilterInLayer(smart, filterId, settings ? { data: settings, enabled: true } : { enabled: false }) :
+        settings ? addSmartFilterToLayer(smart, createSmartFilterItem('camera-raw', 'raw_preview', settings)) : smart;
+      const stack = all ? layers.map(l => l === target ? next : l) :
+        [{ ...next, parentId: null, visible: true, blendMode: 'normal' as const, opacity: 1, clippingMask: false }];
+      const rendered = await renderDocumentThumbnailCanvasSmart(doc, stack, surfaceStore, { includeBackground: all, maxSize: 1440 });
+      const rect = rawFrame(next, doc);
+      const sx = rendered.width / doc.width, sy = rendered.height / doc.height;
+      const x = all ? 0 : Math.max(0, Math.floor(rect.x * sx)), y = all ? 0 : Math.max(0, Math.floor(rect.y * sy));
+      const w = all ? rendered.width : Math.min(rendered.width, Math.ceil((rect.x + rect.width) * sx)) - x;
+      const h = all ? rendered.height : Math.min(rendered.height, Math.ceil((rect.y + rect.height) * sy)) - y;
+      if (w <= 0 || h <= 0) throw new Error('Capa fuera del lienzo');
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d')!.drawImage(rendered, x, y, w, h, 0, 0, w, h);
+      const bounds = { x: (rect.x * sx - x) / w, y: (rect.y * sy - y) / h, width: rect.width * sx / w, height: rect.height * sy / h };
+      const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+      return { canvas, pixels, bounds, pixelScale: sx, hist: computeHistogram(pixels) };
+    };
+  }, [doc, layers, layerId, filterId, all]);
+  useEffect(() => {
+    let stale = false;
+    setBase(undefined); setResult(undefined); setError(false);
+    void render().then(frame => { if (!stale) setBase(frame); }).catch(() => { if (!stale) setError(true); });
+    return () => { stale = true; };
+  }, [render]);
+  const lastRender = useRef(0);
+  useEffect(() => {
+    if (!base) return;
+    let stale = false;
+    setBusy(true);
+    const timer = window.setTimeout(() => {
+      lastRender.current = performance.now();
+      void render(d).then(frame => { if (!stale) { setResult(frame); setError(false); } })
+        .catch(() => { if (!stale) setError(true); }).finally(() => { if (!stale) setBusy(false); });
+    }, Math.max(0, 60 - (performance.now() - lastRender.current)));
+    return () => { stale = true; window.clearTimeout(timer); };
+  }, [render, d, base]);
+  return { base, result, error, busy };
+}
+
+// Percentile metering ignores the transparent canvas and isolated hot pixels.
+export function autoLight({ hist }: Preview) {
+  const count = hist.composite.reduce((sum, n) => sum + n, 0);
+  if (!count) return {};
+  function percentile(q: number) {
+    let acc = 0;
+    return hist.composite.findIndex(n => (acc += n) >= q * count);
+  }
+  const low = percentile(.02), high = percentile(.98), mid = percentile(.5);
+  const exposure = Math.min(2, Math.max(-2, 2.2 * Math.log2(118 / Math.max(8, mid))));
+  return {    
+exposure: Math.round(exposure * 20) / 20, highlights: high > 236 ? -28 : 0,
+    shadows: low < 26 ? 22 : 0, whites: Math.round((241 - high) * .22), blacks: -Math.round(Math.max(0, low - 12) * .22),
+    contrast: high - low < 165 ? 15 : 0  
+};
+}

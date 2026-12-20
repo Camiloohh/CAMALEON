@@ -13,7 +13,11 @@ import { evaluateCurvePiecewise } from '../../pbr/sampling';
 import { getUniformLoc } from './shaders';
 import { BLEND_MODE_INDEX, FboTarget } from './types';
 
+import { renderRawPass } from './cameraRawPass';
+import { rawSteps } from '../../filters/cameraRaw';
+
 export interface FilterPrograms {
+  cameraRawProg: WebGLProgram;
   filterBlendOutputProg: WebGLProgram;
   filterGaussianProg: WebGLProgram;
   filterMotionProg: WebGLProgram;
@@ -52,6 +56,7 @@ export interface AuxLayerSourcePayload {
 }
 
 export interface FilterScratchPool {
+  rawTemp: FboTarget | null;
   workA: FboTarget | null;
   workB: FboTarget | null;
   workC: FboTarget | null;
@@ -74,6 +79,7 @@ export interface FilterScratchPool {
 
 export function createFilterScratchPool(): FilterScratchPool {
   return {
+    rawTemp: null,
     workA: null,
     workB: null,
     workC: null,
@@ -99,6 +105,7 @@ export function releaseFilterScratchPool(
       'dispTexCache' | 'auxTexCache' | 'pbrCurveLutTex' | 'pbrCurveLutSig'
     >
   > = [
+      'rawTemp',
     'workA',
     'workB',
     'workC',
@@ -442,7 +449,34 @@ export function renderWebGL2FilterPass(
   const filteredFbo = pool.workA;
   let effectiveOpacity = Math.max(0, Math.min(1, style.opacity));
 
-  if (filter.type === 'gaussian-blur') {
+  if (filter.type === 'camera-raw') {
+    const { before, after } = rawSteps(filter);
+    let src = dst;
+    // Subfilters use workA-D internally. Keep their inputs/outputs separate and
+    // apply the outer opacity, mask and blend mode only once after all stages.
+    const step = (data: ProfessionalFilterData) => {
+      const target = src === out ? (pool.rawTemp = ensureFbo(pool.rawTemp, w, h)) : out;
+      renderWebGL2FilterPass(ctx, src, target, { blendMode: 'normal', opacity: 1 }, data, doc, visDoc, cacheKey);
+      src = target;
+    };
+    before.forEach(step);
+    if (filter.texture) {
+      pool.workC = ensureFbo(pool.workC, w, h);
+      runGaussian(src, pool.workC, 2 * pxScale, 'clamp', 'balanced');
+    }
+    if (filter.clarity) {
+      pool.workD = ensureFbo(pool.workD, w, h);
+      runGaussian(src, pool.workD, 12 * pxScale, 'clamp', 'balanced');
+    }
+    renderRawPass(ctx, src, filteredFbo, filter.texture ? pool.workC! : src,
+      filter.clarity ? pool.workD! : src, filter, visArr, doc.width, doc.height);
+    if (after.length) {
+      src = src === out ? (pool.rawTemp = ensureFbo(pool.rawTemp, w, h)) : out;
+      copyFboToFbo(filteredFbo, src);
+      after.forEach(step);
+      copyFboToFbo(src, filteredFbo);
+    }
+  } else if (filter.type === 'gaussian-blur') {
     const rPx = Math.max(0, filter.radius * pxScale);
     const inten = Math.max(0, Math.min(1, (filter.intensity ?? 100) / 100));
     runGaussian(dst, filteredFbo, rPx, filter.edgeMode, filter.quality);
@@ -1094,7 +1128,7 @@ export function renderWebGL2FilterPass(
     gl.uniform1f(getUniformLoc(gl, p, 'uIntensity'), (filter.intensity ?? 0) / 100);
     gl.uniform3f(getUniformLoc(gl, p, 'uShiftsPx'), filter.shiftR, filter.shiftG, filter.shiftB);
     gl.uniform1f(getUniformLoc(gl, p, 'uAngleRad'), ((filter.angle || 0) * Math.PI) / 180);
-    gl.uniform2f(getUniformLoc(gl, p, 'uCenter'), filter.centerX ?? 0.5, filter.centerY ?? 0.5);
+    gl.uniform2f(getUniformLoc(gl, p, 'uCenterNorm'), filter.centerX ?? 0.5, filter.centerY ?? 0.5);
     gl.uniform1f(getUniformLoc(gl, p, 'uRadiusNorm'), (filter.radius ?? 25) / 100);
     gl.uniform1f(getUniformLoc(gl, p, 'uSoftness'), (filter.softness ?? 55) / 100);
     gl.uniform1f(getUniformLoc(gl, p, 'uEdgeDistortion'), (filter.edgeDistortion ?? 45) / 100);
@@ -1283,7 +1317,7 @@ export function renderWebGL2FilterPass(
     gl.uniform1f(getUniformLoc(gl, p, 'uRadius'), (filter.radius ?? 68) / 100);
     gl.uniform1f(getUniformLoc(gl, p, 'uRoundness'), (filter.roundness ?? 0) / 100);
     gl.uniform1f(getUniformLoc(gl, p, 'uSoftness'), (filter.softness ?? 55) / 100);
-    gl.uniform2f(getUniformLoc(gl, p, 'uCenter'), filter.centerX ?? 0.5, filter.centerY ?? 0.5);
+    gl.uniform2f(getUniformLoc(gl, p, 'uCenterNorm'), filter.centerX ?? 0.5, filter.centerY ?? 0.5);
     gl.uniform3f(getUniformLoc(gl, p, 'uColor'), vr / 255, vg / 255, vb / 255);
     gl.uniform1f(getUniformLoc(gl, p, 'uRespectAspect'), filter.respectAspectRatio !== false ? 1 : 0);
     drawQuad(p, [0, 0, w, h], [w, h], 0, undefined, visArr);
@@ -1355,7 +1389,7 @@ export function renderWebGL2FilterPass(
     gl.uniform2f(getUniformLoc(gl, p, 'uDocSize'), doc.width, doc.height);
     gl.uniform1i(getUniformLoc(gl, p, 'uMode'), filter.mode === 'radial' ? 1 : 0);
     gl.uniform1f(getUniformLoc(gl, p, 'uAngleRad'), ((filter.angle || 0) * Math.PI) / 180);
-    gl.uniform2f(getUniformLoc(gl, p, 'uCenter'), filter.centerX ?? 0.5, filter.centerY ?? 0.5);
+    gl.uniform2f(getUniformLoc(gl, p, 'uCenterNorm'), filter.centerX ?? 0.5, filter.centerY ?? 0.5);
     gl.uniform1f(getUniformLoc(gl, p, 'uFocusWidth'), (filter.focusWidth ?? 24) / 100);
     gl.uniform1f(getUniformLoc(gl, p, 'uTransSoftness'), (filter.transitionSoftness ?? 28) / 100);
     gl.uniform1f(getUniformLoc(gl, p, 'uSatBoost'), (filter.saturationBoost ?? 0) / 100);
@@ -1383,7 +1417,7 @@ export function renderWebGL2FilterPass(
     gl.uniform1f(getUniformLoc(gl, p, 'uStrength'), (filter.strength ?? 0) * pxScale);
     gl.uniform1f(getUniformLoc(gl, p, 'uDispersion'), (filter.dispersion ?? 68) / 100);
     gl.uniform1f(getUniformLoc(gl, p, 'uAngleRad'), ((filter.angle || 0) * Math.PI) / 180);
-    gl.uniform2f(getUniformLoc(gl, p, 'uCenter'), filter.centerX ?? 0.5, filter.centerY ?? 0.5);
+    gl.uniform2f(getUniformLoc(gl, p, 'uCenterNorm'), filter.centerX ?? 0.5, filter.centerY ?? 0.5);
     gl.uniform1f(getUniformLoc(gl, p, 'uFacetCount'), Math.max(2, filter.facetCount || 7));
     gl.uniform1f(getUniformLoc(gl, p, 'uSoftness'), (filter.softness ?? 42) / 100);
     gl.uniform1f(getUniformLoc(gl, p, 'uMix'), Math.max(0, Math.min(1, (filter.mix ?? 100) / 100)));

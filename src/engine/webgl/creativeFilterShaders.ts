@@ -16,7 +16,7 @@ uniform int uMode; // 0=optical, 1=linear, 2=radial, 3=glitch
 uniform float uIntensity; // 0..2
 uniform vec3 uShiftsPx; // (shiftR, shiftG, shiftB) in doc px
 uniform float uAngleRad;
-uniform vec2 uCenter; // normalized 0..1 doc coords
+uniform vec2 uCenterNorm; // normalized 0..1 doc coords
 uniform float uRadiusNorm; // 0..1
 uniform float uSoftness; // 0..1
 uniform float uEdgeDistortion; // 0..1
@@ -53,7 +53,7 @@ void main() {
   vec3 origStraight = clamp(orig.rgb / orig.a, 0.0, 1.0);
   vec2 docPos = uVisDocRect.xy + vUv * uVisDocRect.zw;
   vec2 normPos = docPos / max(vec2(1.0), uDocSize);
-  vec2 dCenter = normPos - uCenter;
+  vec2 dCenter = normPos - uCenterNorm;
   float aspect = uDocSize.x / max(1.0, uDocSize.y);
   vec2 dScaled = vec2(dCenter.x * aspect, dCenter.y);
   float dist = length(dScaled);
@@ -433,7 +433,7 @@ uniform float uIntensity; // 0..1
 uniform float uRadius; // 0.1..1.2
 uniform float uRoundness; // -1..1
 uniform float uSoftness; // 0.05..1
-uniform vec2 uCenter; // 0..1
+uniform vec2 uCenterNorm; // 0..1
 uniform vec3 uColor;
 uniform float uRespectAspect;
 in vec2 vUv;
@@ -451,7 +451,7 @@ void main() {
   }
   vec2 docPos = uVisDocRect.xy + vUv * uVisDocRect.zw;
   vec2 normPos = docPos / max(vec2(1.0), uDocSize);
-  vec2 d = (normPos - uCenter) * 2.0;
+  vec2 d = (normPos - uCenterNorm) * 2.0;
   if (uRespectAspect > 0.5) {
     float aspect = uDocSize.x / max(1.0, uDocSize.y);
     if (aspect >= 1.0) d.x *= aspect;
@@ -665,7 +665,7 @@ uniform vec4 uVisDocRect;
 uniform vec2 uDocSize;
 uniform int uMode; // 0=linear, 1=radial
 uniform float uAngleRad;
-uniform vec2 uCenter;
+uniform vec2 uCenterNorm;
 uniform float uFocusWidth; // 0.02..0.8
 uniform float uTransSoftness; // 0.02..0.8
 uniform float uSatBoost; // -0.5..1.0
@@ -685,7 +685,7 @@ void main() {
 
   vec2 docPos = uVisDocRect.xy + vUv * uVisDocRect.zw;
   vec2 normPos = docPos / max(vec2(1.0), uDocSize);
-  vec2 d = normPos - uCenter;
+  vec2 d = normPos - uCenterNorm;
   float aspect = uDocSize.x / max(1.0, uDocSize.y);
 
   float dist = 0.0;
@@ -728,7 +728,7 @@ uniform int uMode; // 0=linear-facets, 1=radial-crystal, 2=kaleido-edge
 uniform float uStrength; // px
 uniform float uDispersion; // 0..1
 uniform float uAngleRad;
-uniform vec2 uCenter;
+uniform vec2 uCenterNorm;
 uniform float uFacetCount;
 uniform float uSoftness; // 0..1
 uniform float uMix; // 0..1
@@ -749,7 +749,7 @@ void main() {
   vec2 docPos = uVisDocRect.xy + vUv * uVisDocRect.zw;
   vec2 normPos = docPos / max(vec2(1.0), uDocSize);
   float aspect = uDocSize.x / max(1.0, uDocSize.y);
-  vec2 d = vec2((normPos.x - uCenter.x) * aspect, normPos.y - uCenter.y);
+  vec2 d = vec2((normPos.x - uCenterNorm.x) * aspect, normPos.y - uCenterNorm.y);
 
   float ca = cos(uAngleRad);
   float sa = sin(uAngleRad);
