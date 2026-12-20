@@ -87,8 +87,14 @@ function Search({
   );
 }
 
-type Props = PanelProps & { info?: LayerColorProfileInfo; settings: ColorManagementSettings; working: string };
-export default function Profiles({ d, patch, info, settings, working }: Props) {
+type Props = PanelProps & {
+  info?: LayerColorProfileInfo;
+  settings: ColorManagementSettings;
+  working: string;
+  workingIcc?: string;
+  surfaceId?: string;
+};
+export default function Profiles({ d, patch, info, settings, working, workingIcc, surfaceId }: Props) {
   const exif = info?.cameraExif;
   const camera = typeof exif?.camera === 'string' ? exif.camera : '';
   const lens = typeof exif?.lens === 'string' ? exif.lens : '';
@@ -122,7 +128,7 @@ export default function Profiles({ d, patch, info, settings, working }: Props) {
       const bytes =
         typeof input === 'string' ? base64ToUint8Array(input) : new Uint8Array(await input.arrayBuffer());
       if (bytes && typeof input !== 'string' && /\.dcp$/i.test(name)) {
-        if (resolveCustomProfileBytes(working, settings.customProfiles))
+        if (resolveCustomProfileBytes(working, settings.customProfiles, workingIcc))
           throw new Error('El DCP requiere un espacio RGB integrado.');
         const cameraProfile = buildDcpProfile(bytes, name, working, info?.cameraInput);
         if (alive.current && current.current === initial) patch({ cameraProfile });
@@ -135,7 +141,10 @@ export default function Profiles({ d, patch, info, settings, working }: Props) {
       const lut = await buildDisplayProof3DLut({
         size: PROFILE_SIZE,
         workingSpec: { id: 'camera', iccBytes: bytes },
-        displaySpec: { id: working, iccBytes: resolveCustomProfileBytes(working, settings.customProfiles) },
+        displaySpec: {
+          id: working,
+          iccBytes: resolveCustomProfileBytes(working, settings.customProfiles, workingIcc),
+        },
         intent: settings.renderingIntent,
         blackPointCompensation: settings.blackPointCompensation,
       });
@@ -144,6 +153,27 @@ export default function Profiles({ d, patch, info, settings, working }: Props) {
         patch({ cameraProfile: { name: name.slice(0, 100), amount: 100, data: packRawAsset(lut.data) } });
     } catch (err) {
       if (alive.current) setError(err instanceof Error ? err.message : 'No se pudo leer el perfil.');
+    } finally {
+      if (alive.current) setPending(false);
+    }
+  }
+  async function exportHdr() {
+    setError('');
+    setPending(true);
+    try {
+      const { surfaceStore } = await import('../../../engine/SurfaceStore');
+      const { exportProfileExr } = await import('../../../filters/rawHdrExport');
+      if (!alive.current || d !== current.current) return;
+      const source = surfaceId && surfaceStore.get(surfaceId);
+      if (!source) throw new Error('Capa de origen no disponible.');
+      const bytes = exportProfileExr(source, d);
+      const link = document.createElement('a');
+      link.download = 'Camaleon-HDR.exr';
+      link.href = URL.createObjectURL(new Blob([new Uint8Array(bytes).buffer], { type: 'image/x-exr' }));
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    } catch (err) {
+      if (alive.current) setError(err instanceof Error ? err.message : 'No se pudo exportar el EXR.');
     } finally {
       if (alive.current) setPending(false);
     }
@@ -248,6 +278,38 @@ export default function Profiles({ d, patch, info, settings, working }: Props) {
             <span className="raw-muted" data-testid="raw-dcp-mode">
               {color.dcp === 'sensor' ? 'DCP · Calibración de sensor' : 'DCP · Color RGB sin matriz de sensor'}
             </span>
+          )}
+          {color.weights && (
+            <span className="raw-muted" data-testid="raw-illuminants">
+              3 iluminantes · {color.weights.map((w) => Math.round(100 * w) + '%').join(' / ')}
+            </span>
+          )}
+          {color.hdr && (
+            <>
+              <span className="raw-muted" data-testid="raw-hdr">
+                HDR{color.hdr.hint > 0 ? ' · ' + Number(color.hdr.hint.toPrecision(3)) + ' × blanco' : ''}
+              </span>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={color.hdr.compress}
+                  onChange={(e) =>
+                    patch({ cameraProfile: { ...color, hdr: { ...color.hdr!, compress: e.target.checked } } })
+                  }
+                />
+                Comprimir luces en SDR
+              </label>
+              {surfaceId && (
+                <button
+                  className="raw-btn"
+                  disabled={pending}
+                  onClick={exportHdr}
+                  title="Capa original con perfil, exposición y balance de blancos. Sin otros ajustes."
+                >
+                  EXR lineal · Perfil y exposición
+                </button>
+              )}
+            </>
           )}
           <Slider
             id="profile-amount"

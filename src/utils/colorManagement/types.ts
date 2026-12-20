@@ -96,6 +96,8 @@ export interface LayerColorProfileInfo {
   profileName: string;
   embeddedProfileName?: string;
   embeddedIccBase64?: string;
+  /** Active profile after assigning or converting. Embedded bytes describe the original. */
+  assignedIccBase64?: string;
   detectedSpace: DetectedImageColorSpace;
   status: LayerColorProfileStatus;
   sourceColorModel?: 'RGB' | 'CMYK' | 'GRAY' | 'CICP';

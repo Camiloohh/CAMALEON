@@ -14,7 +14,7 @@ import { ImageAdjustments } from '../types/editor';
 import { AdjustmentLayerData } from '../types/adjustments';
 import { applyProfessionalFilterCpu } from '../filters/cpuFilters';
 import type { FilterCoordContext, ProfessionalFilterData } from '../filters/types';
-import { get2DContextWithColorSpace, WorkingColorSpace } from '../utils/imageColorManagement';
+import { canvasPixelOptions, get2DContextWithColorSpace, WorkingColorSpace } from '../utils/imageColorManagement';
 import {
   DecodeColorOptions,
   decodeImageBlobToColorManagedRgba,
@@ -238,7 +238,7 @@ self.onmessage = async (event: MessageEvent<ImageWorkerRequest>) => {
       const ctx = get2DContextWithColorSpace(canvas, msg.colorSpace ?? 'srgb');
       if (!ctx) throw new Error('OffscreenCanvas 2d unavailable');
       const clamped = new Uint8ClampedArray(msg.rgba.buffer, msg.rgba.byteOffset, msg.rgba.byteLength);
-      const imgData = new ImageData(clamped as Uint8ClampedArray<ArrayBuffer>, msg.width, msg.height);
+      const imgData = new ImageData(clamped as Uint8ClampedArray<ArrayBuffer>, msg.width, msg.height, canvasPixelOptions(ctx));
       ctx.putImageData(imgData, 0, 0);
       const mimeType = msg.mimeType || 'image/png';
       const blob = await canvas.convertToBlob({
@@ -263,7 +263,7 @@ self.onmessage = async (event: MessageEvent<ImageWorkerRequest>) => {
       const ctx = get2DContextWithColorSpace(canvas, msg.colorSpace ?? 'srgb');
       if (!ctx) throw new Error('OffscreenCanvas 2d unavailable');
       const clamped = new Uint8ClampedArray(msg.rgba.buffer, msg.rgba.byteOffset, msg.rgba.byteLength);
-      const imgData = new ImageData(clamped as Uint8ClampedArray<ArrayBuffer>, msg.width, msg.height);
+      const imgData = new ImageData(clamped as Uint8ClampedArray<ArrayBuffer>, msg.width, msg.height, canvasPixelOptions(ctx));
       ctx.putImageData(imgData, 0, 0);
       const mimeType = msg.mimeType || 'image/png';
       const blob = await canvas.convertToBlob({

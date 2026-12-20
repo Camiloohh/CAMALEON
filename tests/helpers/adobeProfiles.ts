@@ -15,7 +15,7 @@ export function sampleDirectory(entries: Entry[], le = true, magic = 0x4352) {
     u16(p, tag);
     u16(p + 2, kind);
     u32(p + 4, values.length);
-    const step = kind <= 2 ? 1 : kind === 3 ? 2 : kind === 10 || kind === 5 ? 8 : 4;
+    const step = kind <= 2 || kind === 7 ? 1 : kind === 3 ? 2 : kind === 10 || kind === 5 ? 8 : 4;
     const size = step * values.length;
     let offset = p + 8;
     if (size > 4) {
@@ -81,4 +81,30 @@ export function sampleDng(mosaic = false) {
   ];
   tags[5][2][0] = sampleDirectory(tags).length;
   return Buffer.concat([sampleDirectory(tags, true, 42), Buffer.alloc(bytes, 64)]);
+}
+
+export function hdrEntries(le = true): Entry[] {
+  const id = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  const range = new DataView(new ArrayBuffer(8));
+  range.setUint16(0, 1, le);
+  range.setUint16(2, 1, le);
+  range.setFloat32(4, 8, le);
+  return [
+    [52551, 7, [...new Uint8Array(range.buffer)]],
+    [50778, 3, [17]],
+    [50779, 3, [23]],
+    [52529, 3, [21]],
+    [50721, 10, id],
+    [50722, 10, id],
+    [52531, 10, id],
+    [50937, 4, [1, 2, 1]],
+    [50938, 11, [0, 1, 1, 0, 0, 1]],
+    [50939, 11, [0, 1, 1, 0, 0.5, 1]],
+    [52537, 11, [0, 1, 1, 0, 1, 1]],
+    [51109, 10, [3]],
+    [50940, 11, [0, 0, 0.5, 0.5, 0.9, 0.9]],
+  ];
+}
+export function sampleHdrDcp(le = true) {
+  return sampleDirectory(hdrEntries(le), le);
 }

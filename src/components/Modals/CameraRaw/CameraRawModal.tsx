@@ -101,7 +101,7 @@ export default function CameraRawModal(props: Props) {
           {tab === 0 && <RawPanels d={d} patch={patch} />}
           {tab === 1 && <MaskPanel ai={ai} d={d} patch={patch} index={activeIndex} select={setMaskIndex} overlay={overlay} toggle={() => setOverlay(!overlay)} />}
           {tab === 3 && <React.Suspense fallback={<span className="raw-muted p-4">Cargando perfiles…</span>}>
-            <Profiles d={d} patch={patch} info={layer?.colorProfileInfo} settings={props.colorSettings}
+            <Profiles surfaceId={layer?.surfaceId} workingIcc={doc.workingCustomIccBase64} d={d} patch={patch} info={layer?.colorProfileInfo} settings={props.colorSettings}
               working={doc.workingProfile || doc.colorSpace || 'srgb'} />
           </React.Suspense>}
           {tab === 2 && <div className="p-3">

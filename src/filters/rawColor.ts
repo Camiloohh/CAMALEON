@@ -10,14 +10,19 @@ const smooth = (n: number) => { const t = sat(n); return t * t * (3 - 2 * t); };
 
 // The same color transform drives CPU rendering and the GPU's trilinear RGB cube.
 // Exposure is in stops on linear light. Temperature/tint are relative on rendered RGB.
+export function exposureGains(d: CameraRawData): [number, number, number] {
+  return [d.temperature / 100 + d.tint / 300, -d.tint / 150, -d.temperature / 100 + d.tint / 300]
+    .map(offset => 2 ** (d.exposure + offset)) as [number, number, number];
+}
+
 export function rawColor(d: CameraRawData) {
-  const profile = d.cameraProfile?.amount ? cameraTransform(d.cameraProfile) : null;
+  const gains = exposureGains(d);
+  const profile = d.cameraProfile?.amount ? cameraTransform(d.cameraProfile, gains) : null;
   const contrast = buildBrightnessContrastLut({ type: 'brightness-contrast', brightness: 0, contrast: d.contrast });
   const rgb = buildCurveLut(d.curves.rgb);
-  const gains = [d.temperature / 100 + d.tint / 300, -d.tint / 150, -d.temperature / 100 + d.tint / 300];
   const channels = [d.curves.red, d.curves.green, d.curves.blue].map((points, i) => {
     const channel = buildCurveLut(points);
-    const gain = 2 ** (d.exposure + gains[i]);
+    const gain = profile && d.cameraProfile?.hdr ? 1 : gains[i];
     return Uint8Array.from(contrast, (_, v) => channel[rgb[contrast[linearChannelToSrgbByte(srgbChannelToLinear(v / 255) * gain)]]]);
   });
   const offsets = Float32Array.from(contrast, (_, v) => {

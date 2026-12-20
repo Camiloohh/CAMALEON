@@ -6,7 +6,7 @@
  */
 import type { DocumentSettings, Layer } from '../types/editor';
 import type { BlendColorPolicy } from '../utils/colorManagement/types';
-import { get2DContextWithColorSpace, WorkingColorSpace } from '../utils/imageColorManagement';
+import { canvasPixelOptions, get2DContextWithColorSpace, WorkingColorSpace } from '../utils/imageColorManagement';
 import { renderFullDocumentToCanvas } from './DocumentExporter';
 import type { SurfaceStore } from './SurfaceStore';
 import type { TiledSurface } from './TiledSurface';
@@ -139,7 +139,7 @@ export async function renderDocumentToRgbaSmart(
   if (!ctx) {
     return new Uint8ClampedArray(docW * docH * 4);
   }
-  return new Uint8ClampedArray(ctx.getImageData(0, 0, docW, docH).data);
+  return new Uint8ClampedArray(ctx.getImageData(0, 0, docW, docH, canvasPixelOptions(ctx)).data);
 }
 
 /**
@@ -181,7 +181,7 @@ export async function renderDocumentToCanvasSmart(
       const docSpace: WorkingColorSpace = doc.colorSpace === 'display-p3' ? 'display-p3' : 'srgb';
       const ctx = get2DContextWithColorSpace(canvas, docSpace, { willReadFrequently: true });
       if (ctx) {
-        ctx.putImageData(new ImageData(new Uint8ClampedArray(gpuRgba), docW, docH), 0, 0);
+        ctx.putImageData(new ImageData(new Uint8ClampedArray(gpuRgba), docW, docH, canvasPixelOptions(ctx)), 0, 0);
         return canvas;
       }
     }

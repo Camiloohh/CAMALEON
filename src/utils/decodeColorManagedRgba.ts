@@ -19,12 +19,12 @@ import {
   formatDetectedColorProfileLabel,
   get2DContextWithColorSpace,
   inspectEncodedImageColorMetadataAsync,
+  inspectIccProfile,
 } from './imageColorManagement';
 import {
   getProfileDisplayName,
-  normalizeBuiltinProfileId,
 } from './colorManagement/iccProfiles';
-import { transformRgbaBuffer } from './colorManagement/lcmsService';
+import { transformRgbaBuffer, sameColorProfile } from './colorManagement/lcmsService';
 import { uint8ArrayToBase64 } from './colorManagement/colorSettingsStore';
 import type {
   CicpBt709Treatment,
@@ -46,6 +46,8 @@ export interface DecodeColorOptions {
   intent?: RenderingIntent;
   blackPointCompensation?: boolean;
   skipColorConversion?: boolean;
+  deferMismatch?: boolean;
+  deferMissing?: boolean;
   /** Optional override used after user resolves a profile mismatch dialog */
   overrideSourceProfileId?: ColorProfileId;
 }
@@ -254,25 +256,17 @@ export async function applyColorManagementPolicyToRawRgba(
     cicpSummary,
   } = resolveEffectiveSourceProfileId(meta, options);
 
-  const normalizedSrc = normalizeBuiltinProfileId(sourceProfileId);
-  const normalizedDst = normalizeBuiltinProfileId(targetProfile);
-  const hasCustomIcc = Boolean(
-    meta.embeddedIccBytes &&
-      meta.embeddedIccBytes.length >= 128 &&
-      meta.detectedSpace !== 'srgb' &&
-      !meta.isCmyk
+  const sourceIcc = options.overrideSourceProfileId || meta.isCmyk ? null
+    : isMissingProfile && options.missingProfilePolicy === 'treat-as-working'
+    ? options.targetIccBytes : meta.embeddedIccBytes;
+  const different = !sameColorProfile(
+    { id: sourceProfileId, iccBytes: sourceIcc },
+    { id: targetProfile, iccBytes: options.targetIccBytes }
   );
-  const isProfileMismatch =
-    !isMissingProfile &&
-    (hasCustomIcc
-      ? meta.detectedSpace !== normalizedDst && normalizedSrc !== normalizedDst
-      : normalizedSrc !== normalizedDst);
-
+  const isProfileMismatch = !isMissingProfile && different;
   const importPolicy: RgbImportPolicy = options.rgbImportPolicy ?? 'convert-to-working';
-  const shouldConvert =
-    !options.skipColorConversion &&
-    importPolicy === 'convert-to-working' &&
-    (isProfileMismatch || (sourceProfileId === 'rec709' && options.cicpBt709Treatment === 'strict-bt709'));
+  const deferred = (isProfileMismatch && options.deferMismatch) || (isMissingProfile && options.deferMissing);
+  const shouldConvert = !deferred && !options.skipColorConversion && importPolicy === 'convert-to-working' && different;
 
   let outRgba = rawRgba;
   let status: LayerColorProfileInfo['status'] = 'matched';
@@ -285,7 +279,7 @@ export async function applyColorManagementPolicyToRawRgba(
     assignedProfileId = 'srgb';
     assignedProfileName = 'sRGB (convertido desde CMYK)';
     appliedTransformLabel = 'CMYK decodificado a sRGB por navegador';
-    if (normalizedDst !== 'srgb' && !options.skipColorConversion) {
+    if (shouldConvert) {
       outRgba = await transformRgbaBuffer(
         rawRgba,
         width,
@@ -306,7 +300,7 @@ export async function applyColorManagementPolicyToRawRgba(
     const srcSpec: ProfileSpec = {
       id: sourceProfileId,
       name: meta.profileName || formatDetectedColorProfileLabel(meta),
-      iccBytes: meta.embeddedIccBytes && !options.overrideSourceProfileId ? meta.embeddedIccBytes : null,
+      iccBytes: sourceIcc,
     };
     const dstSpec: ProfileSpec = {
       id: targetProfile,
@@ -322,10 +316,10 @@ export async function applyColorManagementPolicyToRawRgba(
     assignedProfileId = targetProfile;
     assignedProfileName = targetName;
     appliedTransformLabel = `${srcSpec.name} → ${targetName}`;
-  } else if (importPolicy === 'preserve-embedded' && isProfileMismatch) {
+  } else if (isProfileMismatch) {
     status = 'preserved-embedded';
     assignedProfileId = sourceProfileId;
-    assignedProfileName = meta.profileName || getProfileDisplayName(sourceProfileId);
+    assignedProfileName = (!options.overrideSourceProfileId && meta.profileName) || getProfileDisplayName(sourceProfileId);
     appliedTransformLabel = `Conservado perfil incrustado (${assignedProfileName})`;
   } else if (isMissingProfile) {
     status = 'missing-assigned-srgb';
@@ -344,8 +338,9 @@ export async function applyColorManagementPolicyToRawRgba(
     assignedProfileId,
     profileName: assignedProfileName,
     embeddedProfileName: meta.profileName || (meta.hasEmbeddedIcc ? formatDetectedColorProfileLabel(meta) : undefined),
+    assignedIccBase64: shouldConvert && options.targetIccBytes ? uint8ArrayToBase64(options.targetIccBytes) : undefined,
     embeddedIccBase64:
-      meta.embeddedIccBytes && meta.embeddedIccBytes.length >= 128 && meta.embeddedIccBytes.length <= 256 * 1024
+      !options.overrideSourceProfileId && meta.embeddedIccBytes && meta.embeddedIccBytes.length >= 128 && meta.embeddedIccBytes.length <= 8 * 1024 * 1024
         ? uint8ArrayToBase64(meta.embeddedIccBytes)
         : undefined,
     detectedSpace: meta.detectedSpace,
@@ -364,7 +359,7 @@ export async function applyColorManagementPolicyToRawRgba(
     warningMessage: isIncompatible
       ? `Espacio origen ${formatDetectedColorProfileLabel(meta)} requiere conversión o revisión de gama.`
       : isMissingProfile
-      ? 'Archivo sin perfil ICC incrustado; interpretado como sRGB.'
+      ? 'Sin perfil ICC. Interpretado como ' + getProfileDisplayName(sourceProfileId) + '.'
       : undefined,
   };
 
@@ -387,6 +382,30 @@ export async function decodeImageBlobWithColorAudit(
   options: DecodeColorOptions = {}
 ): Promise<DecodedColorManagedResult> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
+  // Baseline TIFF is not decoded by createImageBitmap in most browsers.
+  const sig = bytes.length >= 4 ? new DataView(bytes.buffer).getUint32(0) : 0;
+  if (!targetWidth && !targetHeight && (sig === 0x49492a00 || sig === 0x4d4d002a)) {
+    const { decodeTiff } = await import('./codecs/tiffCodec');
+    const tiff = decodeTiff(bytes);
+    const embeddedIccBytes = tiff.iccProfileBytes;
+    const icc = embeddedIccBytes && inspectIccProfile(embeddedIccBytes);
+    return applyColorManagementPolicyToRawRgba(tiff.rgba8, tiff.width, tiff.height, {
+      cameraExif: readCameraExif(bytes),
+      format: 'unknown',
+      bitDepth: tiff.bitDepth,
+      numComponents: 4,
+      isCmyk: false,
+      adobeColorTransform: null,
+      hasEmbeddedIcc: Boolean(embeddedIccBytes),
+      embeddedIccBytes,
+      profileName: icc?.description || null,
+      detectedSpace: icc?.detectedSpace || 'untagged',
+      isWideGamut: !!icc && icc.detectedSpace !== 'srgb',
+      hasLegacyGamma: false,
+      gammaValue: null,
+      cicp: null,
+    }, options);
+  }
   const meta = await inspectEncodedImageColorMetadataAsync(bytes);
   meta.cameraExif = readCameraExif(bytes);
 

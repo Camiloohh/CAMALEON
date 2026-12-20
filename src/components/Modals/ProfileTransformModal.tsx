@@ -56,10 +56,12 @@ export const ProfileTransformModal: React.FC<ProfileTransformModalProps> = ({
   const [blackPointCompensation, setBlackPointCompensation] = useState<boolean>(
     colorSettings.blackPointCompensation
   );
+  const [error, setError] = useState('');
   const [isApplying, setIsApplying] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
+      setError('');
       setTarget('document');
       setProfileId(document.workingProfile || document.colorSpace || 'srgb');
       setIntent(colorSettings.renderingIntent);
@@ -82,6 +84,7 @@ export const ProfileTransformModal: React.FC<ProfileTransformModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const customRecord = rgbCustomProfiles.find(p => p.id === profileId);
+    setError('');
     setIsApplying(true);
     try {
       if (mode === 'assign') {
@@ -90,6 +93,8 @@ export const ProfileTransformModal: React.FC<ProfileTransformModalProps> = ({
         await onConfirmConvert(target, profileId, intent, blackPointCompensation, customRecord);
       }
       onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo convertir el perfil.');
     } finally {
       setIsApplying(false);
     }
@@ -171,6 +176,7 @@ export const ProfileTransformModal: React.FC<ProfileTransformModalProps> = ({
         </div>
 
         <div className="space-y-1.5">
+          {error && <p role="alert" className="text-red-400">{error}</p>}
           <label htmlFor="pt-destination-profile" className="block text-neutral-300 font-medium">
             {mode === 'assign' ? 'Perfil a asignar' : 'Perfil de destino'}
           </label>

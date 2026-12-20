@@ -55,6 +55,8 @@ interface UseEditorToolPreferencesParams {
   setFreeTransform: React.Dispatch<React.SetStateAction<FreeTransformState | null>>;
 }
 
+let displayLutVersion = 0;
+
 export function useEditorToolPreferences({
   doc,
   setActiveSelectionTool,
@@ -368,7 +370,7 @@ export function useEditorToolPreferences({
     const sp = colorSettings.softProof;
 
     const isStandardSrgbManaged =
-      viewMode === 'managed' && (workingProfile === 'srgb' || workingProfile === 'rec709');
+      viewMode === 'managed' && workingProfile === 'srgb' && !doc.workingCustomIccBase64;
     if (viewMode === 'unmanaged-raw' || isStandardSrgbManaged) {
       setLut3D(null);
       return;
@@ -388,17 +390,8 @@ export function useEditorToolPreferences({
       ? resolveCustomProfileBytes(sp.profileId, colorSettings.customProfiles, sp.customIccBase64)
       : null;
 
-    const signature = [
-      workingProfile,
-      doc.workingCustomIccBase64 ? doc.workingCustomIccBase64.slice(0, 16) : '',
-      viewMode,
-      useProof ? sp.profileId : '',
-      useProof && sp.customIccBase64 ? sp.customIccBase64.slice(0, 16) : '',
-      useProof ? sp.intent : colorSettings.renderingIntent,
-      useProof ? sp.blackPointCompensation : colorSettings.blackPointCompensation,
-      computeGamutCheck ? 'oog' : 'noog',
-    ].join('|');
-
+    // ICC files often have identical headers. Every newly computed LUT needs its own texture.
+    const signature = 'display-' + ++displayLutVersion;
     buildDisplayProof3DLut({
       size: 17,
       workingSpec: {
@@ -419,6 +412,7 @@ export function useEditorToolPreferences({
         ? sp.blackPointCompensation
         : colorSettings.blackPointCompensation,
       computeGamutCheck,
+      simulatePaperColor: useProof && sp.simulatePaperColor,
     })
       .then(res => {
         if (!cancelled) {

@@ -1,3 +1,5 @@
+import { convertForOutput } from '../../utils/colorManagement/outputColor';
+import { canvasPixelOptions, get2DContextWithColorSpace } from '../../utils/imageColorManagement';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CustomFont, DocumentSettings, Layer } from '../../types/editor';
 import { surfaceStore } from '../../engine/SurfaceStore';
@@ -369,7 +371,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         throw new Error('No se pudo obtener contexto 2D para el exportador de plugin.');
       }
       ctx.drawImage(renderedCanvas, 0, 0, outW, outH);
-      const rgba = new Uint8ClampedArray(ctx.getImageData(0, 0, outW, outH).data);
+      const rgba = new Uint8ClampedArray(ctx.getImageData(0, 0, outW, outH, canvasPixelOptions(ctx)).data);
       const cleanEntryName = sanitizeExportFilenamePart(entryBaseName, 'proyecto');
       const result = await onRunPluginExporter(
         activePluginExporter.pluginId,
@@ -418,12 +420,33 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       };
     }
 
+
+    const workingIccBytes = resolveCustomProfileBytes(
+      docWorkingProfile,
+      colorSettings.customProfiles,
+      targetDoc.workingCustomIccBase64
+    );
+    const customOutputRecord = rgbCustomProfiles.find(p => p.id === effectiveTargetProfile);
+    const customOutputIccBytes = resolveCustomProfileBytes(
+      effectiveTargetProfile,
+      colorSettings.customProfiles,
+      effectiveTargetProfile === docWorkingProfile ? targetDoc.workingCustomIccBase64 : customOutputRecord?.base64
+    );
+
+    const outputOptions = {
+      workingProfile: docWorkingProfile,
+      workingProfileName: targetDoc.workingProfileName || colorSettings.workingProfileName,
+      workingIccBytes,
+      outputProfile: effectiveTargetProfile,
+      outputProfileName: customOutputRecord?.name,
+      customOutputIccBytes,
+      convertToSrgb,
+      embedIccProfile,
+      intent,
+      blackPointCompensation,
+    };
+
     if (format === 'psd') {
-      const workingIccBytes = resolveCustomProfileBytes(
-        docWorkingProfile,
-        colorSettings.customProfiles,
-        targetDoc.workingCustomIccBase64
-      );
       const { exportCamaleonToPsdBlob } = await import('../../utils/psdBridge');
       const psdBlob = await exportCamaleonToPsdBlob(targetDoc, targetLayers, surfaceStore, {
         includeBackground: effectiveIncludeBg,
@@ -439,18 +462,6 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     }
 
     if (format === 'pdf') {
-      const workingIccBytes = resolveCustomProfileBytes(
-        docWorkingProfile,
-        colorSettings.customProfiles,
-        targetDoc.workingCustomIccBase64
-      );
-      const customOutputRecord = rgbCustomProfiles.find(p => p.id === effectiveTargetProfile);
-      const customOutputIccBytes = resolveCustomProfileBytes(
-        effectiveTargetProfile,
-        colorSettings.customProfiles,
-        customOutputRecord?.base64
-      );
-
       const { exportCamaleonToPdfBlob } = await import('../../utils/pdfExporter');
       const pdfRes = await exportCamaleonToPdfBlob(targetDoc, targetLayers, surfaceStore, {
         includeBackground: effectiveIncludeBg,
@@ -479,7 +490,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       };
     }
 
-    if (format === 'tiff' || format === 'exr') {
+    if (format === 'tiff' || format === 'exr' || format === 'avif') {
       const renderedCanvas = await renderDocumentToCanvasSmart(
         targetDoc,
         targetLayers,
@@ -494,32 +505,50 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       const workCanvas = window.document.createElement('canvas');
       workCanvas.width = outW;
       workCanvas.height = outH;
-      const ctx = workCanvas.getContext('2d', { willReadFrequently: true });
-      if (!ctx) {
-        throw new Error('No se pudo obtener contexto 2D para codificar el archivo.');
-      }
+      const colorSpace = targetDoc.colorSpace === 'display-p3' ? 'display-p3' : 'srgb';
+      const ctx = get2DContextWithColorSpace(workCanvas, colorSpace, { willReadFrequently: true });
+      if (!ctx) throw new Error('No se pudo preparar la imagen.');
       ctx.drawImage(renderedCanvas, 0, 0, outW, outH);
-      const rgba = new Uint8ClampedArray(ctx.getImageData(0, 0, outW, outH).data);
-
+      const { finalRgba: rgba, iccBytes, outputSpec, outOfGamutPct } = await convertForOutput(
+        ctx.getImageData(0, 0, outW, outH, canvasPixelOptions(ctx)).data, outW, outH, targetDoc,
+        format === 'tiff' ? outputOptions : { ...outputOptions, convertToSrgb: true, embedIccProfile: false }
+      );
       if (format === 'tiff') {
         const { encodeTiff } = await import('../../utils/codecs/tiffCodec');
-        const workingIccBytes = embedIccProfile
-          ? resolveCustomProfileBytes(
-              docWorkingProfile,
-              colorSettings.customProfiles,
-              targetDoc.workingCustomIccBase64
-            )
-          : null;
         const tiffBytes = encodeTiff(rgba, outW, outH, {
           bitDepth: tiffBitDepth,
           dpi: targetDoc.dpi || 72,
-          iccProfileBytes: workingIccBytes ?? undefined,
+          iccProfileBytes: iccBytes ?? undefined,
         });
         const copy = new Uint8Array(tiffBytes);
         return {
           blob: new Blob([copy.buffer], { type: 'image/tiff' }),
-          outOfGamutPct: 0,
-          effectiveOutputProfileName: `TIFF ${tiffBitDepth}-bit`,
+          outOfGamutPct,
+          effectiveOutputProfileName: `TIFF ${tiffBitDepth}-bit · ${outputSpec.name}`,
+        };
+      }
+
+      if (format === 'avif') {
+        const avifCanvas = window.document.createElement('canvas');
+        avifCanvas.width = outW;
+        avifCanvas.height = outH;
+        const avifCtx = avifCanvas.getContext('2d');
+        if (!avifCtx) throw new Error('No se pudo preparar AVIF.');
+        avifCtx.putImageData(new ImageData(new Uint8ClampedArray(rgba), outW, outH), 0, 0);
+        const avifBlob = await new Promise<Blob>((resolve, reject) => {
+          avifCanvas.toBlob(
+            b =>
+              b && b.type === 'image/avif'
+                ? resolve(b)
+                : reject(new Error('Este navegador no soporta codificación AVIF nativa.')),
+            'image/avif',
+            Math.max(0.1, Math.min(1, quality / 100))
+          );
+        });
+        return {
+          blob: avifBlob,
+          outOfGamutPct,
+          effectiveOutputProfileName: 'AVIF (sRGB / navegador)',
         };
       }
 
@@ -531,74 +560,18 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       const copy = new Uint8Array(exrBytes);
       return {
         blob: new Blob([copy.buffer], { type: 'image/x-exr' }),
-        outOfGamutPct: 0,
+        outOfGamutPct,
         effectiveOutputProfileName:
           exrPixelType === 'float' ? 'OpenEXR 32-bit Float (Lineal)' : 'OpenEXR 16-bit Half (Lineal)',
       };
     }
-
-    if (format === 'avif') {
-      const renderedCanvas = await renderDocumentToCanvasSmart(
-        targetDoc,
-        targetLayers,
-        surfaceStore,
-        {
-          includeBackground: effectiveIncludeBg,
-          blendColorPolicy: targetDoc.blendColorPolicy || colorSettings.blendColorPolicy,
-        }
-      );
-      const outW = Math.max(1, Math.round(renderedCanvas.width * exportScale));
-      const outH = Math.max(1, Math.round(renderedCanvas.height * exportScale));
-      const workCanvas = window.document.createElement('canvas');
-      workCanvas.width = outW;
-      workCanvas.height = outH;
-      const ctx = workCanvas.getContext('2d');
-      if (!ctx) throw new Error('No se pudo obtener contexto 2D para codificar AVIF.');
-      ctx.drawImage(renderedCanvas, 0, 0, outW, outH);
-      const avifBlob = await new Promise<Blob>((resolve, reject) => {
-        workCanvas.toBlob(
-          b =>
-            b && b.type === 'image/avif'
-              ? resolve(b)
-              : reject(new Error('Este navegador no soporta codificación AVIF nativa.')),
-          'image/avif',
-          Math.max(0.1, Math.min(1, quality / 100))
-        );
-      });
-      return {
-        blob: avifBlob,
-        outOfGamutPct: 0,
-        effectiveOutputProfileName: 'AVIF (sRGB / navegador)',
-      };
-    }
-
-    const workingIccBytes = resolveCustomProfileBytes(
-      docWorkingProfile,
-      colorSettings.customProfiles,
-      targetDoc.workingCustomIccBase64
-    );
-    const customOutputRecord = rgbCustomProfiles.find(p => p.id === effectiveTargetProfile);
-    const customOutputIccBytes = resolveCustomProfileBytes(
-      effectiveTargetProfile,
-      colorSettings.customProfiles,
-      customOutputRecord?.base64
-    );
 
     const res = await exportDocumentToBlobWithColorManagement(targetDoc, targetLayers, surfaceStore, {
       format,
       quality,
       exportScale,
       includeBackground: effectiveIncludeBg,
-      workingProfile: docWorkingProfile,
-      workingProfileName: targetDoc.workingProfileName || colorSettings.workingProfileName,
-      workingIccBytes,
-      outputProfile: effectiveTargetProfile,
-      outputProfileName: customOutputRecord?.name,
-      customOutputIccBytes,
-      convertToSrgb,
-      embedIccProfile,
-      intent,
-      blackPointCompensation,
+      ...outputOptions,
       blendColorPolicy: targetDoc.blendColorPolicy || colorSettings.blendColorPolicy,
     });
 
@@ -1370,7 +1343,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         )}
 
         {/* Color Management Section */}
-        {!activePluginExporter && format !== 'svg' && format !== 'psd' && format !== 'exr' && (
+        {!activePluginExporter && format !== 'svg' && format !== 'psd' && format !== 'exr' && format !== 'avif' && (
           <div className="bg-neutral-950/50 p-3.5 rounded-lg border border-neutral-800 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-semibold text-neutral-200">

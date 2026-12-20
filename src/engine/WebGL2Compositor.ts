@@ -1326,8 +1326,9 @@ export class WebGL2Compositor {
         : 1;
     const [gwR, gwG, gwB] = parseHexToVec4(state.colorView?.gamutWarningColor || '#ff00ff');
 
+    // The display/proof LUT already outputs sRGB. Tagging it P3 would change the primaries twice.
     const targetColorSpace: WorkingColorSpace =
-      doc.colorSpace === 'display-p3' ? 'display-p3' : 'srgb';
+      !activeLutEntry && doc.colorSpace === 'display-p3' ? 'display-p3' : 'srgb';
     if (this.lastDrawingColorSpace !== targetColorSpace) {
       this.lastDrawingColorSpace = targetColorSpace;
       if ('drawingBufferColorSpace' in gl) {

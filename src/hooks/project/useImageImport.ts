@@ -16,7 +16,8 @@ import {
   resolveCustomProfileBytes,
 } from '../../utils/colorManagement/colorSettingsStore';
 import { getProfileDisplayName, toCanvasWorkingColorSpace } from '../../utils/colorManagement/iccProfiles';
-import { decodeImageBlobWithColorAudit, DecodedColorManagedResult } from '../../utils/decodeColorManagedRgba';
+import { inspectEncodedImageColorMetadata } from '../../utils/imageColorManagement';
+import { applyColorManagementPolicyToRawRgba, decodeImageBlobWithColorAudit, DecodedColorManagedResult } from '../../utils/decodeColorManagedRgba';
 import { LocalFileHandle } from '../../utils/localFileAccess';
 import { classifyDroppedFile, computePlacedAssetRect } from '../../utils/dropAndPasteHelpers';
 import type { UseProjectLifecycleParams } from './types';
@@ -28,9 +29,9 @@ function resolveImportProfile(currentDoc: DocumentSettings, currentSettings?: Co
       ? loadColorManagementSettings()
       : DEFAULT_COLOR_MANAGEMENT_SETTINGS);
   const workingProfile =
-    currentDoc.workingProfile || settings.workingRgbProfile || currentDoc.colorSpace || 'srgb';
+    currentDoc.workingProfile || currentDoc.colorSpace || settings.workingRgbProfile || 'srgb';
   const workingProfileName =
-    currentDoc.workingProfileName || settings.workingProfileName;
+    currentDoc.workingProfileName || (workingProfile === settings.workingRgbProfile ? settings.workingProfileName : undefined);
   const targetIccBytes = resolveCustomProfileBytes(
     workingProfile,
     settings.customProfiles,
@@ -264,11 +265,53 @@ export function useImageImport(
       }
 
       const lowerName = (file.name || '').trim().toLowerCase();
-      const isTiffFile = lowerName.endsWith('.tif') || lowerName.endsWith('.tiff') || file.type === 'image/tiff';
+      const isTiff = /\.tiff?$/i.test(lowerName) || file.type === 'image/tiff';
       const isExrFile = lowerName.endsWith('.exr');
       const isRawFile = /\.(dng|raw|cr2|nef|arw|orf|rw2)$/i.test(lowerName);
 
-      if (isTiffFile || isExrFile || isRawFile) {
+      const { settings, workingProfile, workingProfileName, targetIccBytes } =
+        resolveImportProfile(docRef.current, colorSettingsRef?.current);
+
+      const policy = {
+        deferMismatch: settings.askOnProfileMismatch,
+        deferMissing: settings.warnOnMissingProfile && settings.missingProfilePolicy === 'ask',
+        workingProfile,
+        workingProfileName,
+        targetIccBytes,
+        rgbImportPolicy: settings.rgbImportPolicy,
+        missingProfilePolicy: settings.missingProfilePolicy,
+        cicpBt709Treatment: settings.cicpBt709Treatment,
+        intent: settings.renderingIntent,
+        blackPointCompensation: settings.blackPointCompensation,
+      };
+
+      const finishImport = (dataUrl: string, decoded: DecodedColorManagedResult) => {
+        if ((policy.deferMismatch && decoded.isProfileMismatch) ||
+            (policy.deferMissing && decoded.isMissingProfile)) {
+          openModal({
+            type: 'profile-mismatch',
+            file,
+            dataUrl,
+            rgba: decoded.rgba,
+            nativeW: decoded.width,
+            nativeH: decoded.height,
+            metadata: decoded.metadata,
+            detectedProfileId: decoded.detectedSourceProfileId,
+            detectedProfileName:
+              decoded.layerColorInfo.embeddedProfileName || decoded.layerColorInfo.profileName,
+            targetProfileName: getProfileDisplayName(workingProfile, workingProfileName),
+            isMissingProfile: decoded.isMissingProfile,
+            cicpSummary: decoded.layerColorInfo.cicpSummary,
+            dropDocPos: options?.dropDocPos ?? null,
+            staggerIndex: options?.staggerIndex ?? 0,
+          });
+          return;
+        }
+
+        commitDecodedImageLayer(file.name, dataUrl, decoded, options);
+      };
+
+      if (isExrFile || isRawFile) {
         try {
           setProjectStatusError(null);
           const buf = await file.arrayBuffer();
@@ -278,7 +321,7 @@ export function useImageImport(
           let rgba8: Uint8ClampedArray | null = null;
           let profileLabel = 'sRGB IEC61966-2.1';
           let decodedBitDepth: number | null = 8;
-          let embeddedIccBytes: Uint8Array | null = null;
+
 
           if (isExrFile) {
             const { decodeExr } = await import('../../utils/codecs/exrCodec');
@@ -288,15 +331,6 @@ export function useImageImport(
             rgba8 = exr.rgba8;
             decodedBitDepth = exr.pixelType === 'float' ? 32 : 16;
             profileLabel = exr.pixelType === 'float' ? 'OpenEXR Lineal 32-bit Float' : 'OpenEXR Lineal 16-bit Half';
-          } else if (isTiffFile) {
-            const { decodeTiff } = await import('../../utils/codecs/tiffCodec');
-            const tiff = decodeTiff(buf);
-            decodedW = tiff.width;
-            decodedH = tiff.height;
-            rgba8 = tiff.rgba8;
-            decodedBitDepth = tiff.bitDepth;
-            embeddedIccBytes = tiff.iccProfileBytes ?? null;
-            profileLabel = tiff.bitDepth === 16 ? 'TIFF 16-bit' : 'TIFF 8-bit';
           } else {
             const { decodeRawBaseline } = await import('../../utils/codecs/rawDecoder');
             const raw = decodeRawBaseline(buf);
@@ -332,49 +366,30 @@ export function useImageImport(
 
           const { encodeRgbaToUncompressedPngDataUrl } = await import('../../engine/SurfaceStore');
           const dataUrl = encodeRgbaToUncompressedPngDataUrl(rgba8, decodedW, decodedH);
-          const colorDecoded: DecodedColorManagedResult = {
-            width: decodedW,
-            height: decodedH,
-            rgba: rgba8,
-            detectedSourceProfileId: 'srgb',
-            isProfileMismatch: false,
-            isMissingProfile: false,
-            metadata: {
-              format: 'unknown',
-              bitDepth: decodedBitDepth,
-              numComponents: 4,
-              isCmyk: false,
-              adobeColorTransform: null,
-              hasEmbeddedIcc: Boolean(embeddedIccBytes),
-              embeddedIccBytes,
-              profileName: profileLabel,
-              detectedSpace: 'srgb',
-              isWideGamut: false,
-              hasLegacyGamma: false,
-              gammaValue: null,
-              cicp: null,
-            },
-            layerColorInfo: {
-              cameraInput,
-              cameraExif: readCameraExif(new Uint8Array(buf)),
-              assignedProfileId: 'srgb',
-              profileName: profileLabel,
-              detectedSpace: 'srgb',
-              status: 'matched',
-              sourceColorModel: 'RGB',
-            },
-          };
-          commitDecodedImageLayer(file.name, dataUrl, colorDecoded, options);
+          const decoded = await applyColorManagementPolicyToRawRgba(rgba8, decodedW, decodedH, {
+            ...inspectEncodedImageColorMetadata(new Uint8Array()),
+            cameraExif: readCameraExif(new Uint8Array(buf)),
+            bitDepth: decodedBitDepth,
+            numComponents: 4,
+            profileName: profileLabel,
+            detectedSpace: 'srgb',
+          }, cameraInput ? { workingProfile: 'srgb' } : policy);
+          if (cameraInput) {
+            // Preserve uncalibrated DNG samples for the DCP sensor matrix.
+            decoded.layerColorInfo.cameraInput = cameraInput;
+            decoded.layerColorInfo.profileName = profileLabel;
+          }
+          finishImport(dataUrl, decoded);
         } catch (err: any) {
           console.error('Error al importar formato profesional:', err);
           setProjectStatusError(
-            err?.message || 'Error al decodificar el archivo TIFF / OpenEXR / RAW.'
+            err?.message || 'Error al decodificar OpenEXR o RAW.'
           );
         }
         return;
       }
 
-      const dataUrl = await new Promise<string>((resolve, reject) => {
+      const dataUrl = isTiff ? '' : await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
           resolve(typeof reader.result === 'string' ? reader.result : '');
@@ -386,23 +401,11 @@ export function useImageImport(
         return '';
       });
 
-      if (!dataUrl) return;
+      if (!dataUrl && !isTiff) return;
 
       try {
         setProjectStatusError(null);
-        const { settings, workingProfile, workingProfileName, targetIccBytes } =
-          resolveImportProfile(docRef.current, colorSettingsRef?.current);
-
-        const decoded = await decodeImageBlobWithColorAudit(file, 0, 0, {
-          workingProfile,
-          workingProfileName,
-          targetIccBytes,
-          rgbImportPolicy: settings.rgbImportPolicy,
-          missingProfilePolicy: settings.missingProfilePolicy,
-          cicpBt709Treatment: settings.cicpBt709Treatment,
-          intent: settings.renderingIntent,
-          blackPointCompensation: settings.blackPointCompensation,
-        });
+        const decoded = await decodeImageBlobWithColorAudit(file, 0, 0, policy);
 
         if (
           decoded.width > PROJECT_IMPORT_LIMITS.maxImageDimension ||
@@ -419,34 +422,11 @@ export function useImageImport(
           decoded.metadata.cameraExif = { ...decoded.metadata.cameraExif, ...options.cameraExif };
           decoded.layerColorInfo.cameraExif = decoded.metadata.cameraExif;
         }
-        const shouldPromptMismatch =
-          (settings.askOnProfileMismatch && decoded.isProfileMismatch) ||
-          (settings.warnOnMissingProfile &&
-            settings.missingProfilePolicy === 'ask' &&
-            decoded.isMissingProfile);
-
-        if (shouldPromptMismatch) {
-          openModal({
-            type: 'profile-mismatch',
-            file,
-            dataUrl,
-            rgba: decoded.rgba,
-            nativeW: decoded.width,
-            nativeH: decoded.height,
-            metadata: decoded.metadata,
-            detectedProfileId: decoded.detectedSourceProfileId,
-            detectedProfileName:
-              decoded.layerColorInfo.embeddedProfileName || decoded.layerColorInfo.profileName,
-            targetProfileName: getProfileDisplayName(workingProfile, workingProfileName),
-            isMissingProfile: decoded.isMissingProfile,
-            cicpSummary: decoded.layerColorInfo.cicpSummary,
-            dropDocPos: options?.dropDocPos ?? null,
-            staggerIndex: options?.staggerIndex ?? 0,
-          });
-          return;
-        }
-
-        commitDecodedImageLayer(file.name, dataUrl, decoded, options);
+        const sourceUrl = isTiff
+          ? (await import('../../engine/SurfaceStore')).encodeRgbaToUncompressedPngDataUrl(
+              decoded.rgba, decoded.width, decoded.height)
+          : dataUrl;
+        finishImport(sourceUrl, decoded);
       } catch (err: any) {
         console.error('Error al importar imagen:', err);
         setProjectStatusError(err?.message || 'Error al decodificar la imagen importada.');
@@ -503,15 +483,15 @@ export function useImageImport(
         const { settings, workingProfile, workingProfileName, targetIccBytes } =
           resolveImportProfile(docRef.current, colorSettingsRef?.current);
 
-        // Re-decode cleanly from original file blob when user switches policy so we never double-apply transforms
-        const resolved = await decodeImageBlobWithColorAudit(m.file, m.nativeW, m.nativeH, {
+        // Prompted imports retain untouched samples, including formats the browser cannot decode.
+        const resolved = await applyColorManagementPolicyToRawRgba(m.rgba, m.nativeW, m.nativeH, m.metadata, {
           workingProfile,
           workingProfileName,
           targetIccBytes,
           rgbImportPolicy:
             decision === 'convert-to-working' ? 'convert-to-working' : 'preserve-embedded',
           missingProfilePolicy:
-            decision === 'assign-srgb' ? 'treat-as-srgb' : 'treat-as-working',
+            decision === 'assign-srgb' || decision === 'convert-to-working' ? 'treat-as-srgb' : 'treat-as-working',
           overrideSourceProfileId: decision === 'assign-srgb' ? 'srgb' : undefined,
           cicpBt709Treatment: settings.cicpBt709Treatment,
           intent: settings.renderingIntent,

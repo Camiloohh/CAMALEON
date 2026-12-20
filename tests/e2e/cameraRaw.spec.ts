@@ -1,4 +1,5 @@
-import { sampleLcp, sampleDcp, sampleDng, sampleDirectory } from '../helpers/adobeProfiles';
+import { decodeExr } from '../../src/utils/codecs/exrCodec';
+import { sampleHdrDcp, sampleLcp, sampleDcp, sampleDng, sampleDirectory } from '../helpers/adobeProfiles';
 import { sampleExif } from '../helpers/sampleExif';
 import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
@@ -358,4 +359,31 @@ test('Camera Raw distingue el sensor DNG de las imágenes RGB', async ({ page })
   await id('tab-3').click();
   await id('icc-file').setInputFiles(file);
   await expect(id('dcp-mode')).toContainText('Calibración de sensor');
+});
+
+test('DCP HDR de tres iluminantes conserva luces en EXR al reabrir el proyecto', async ({ page }) => {
+  test.setTimeout(65000);
+  const id = (s: string) => page.getByTestId('raw-' + s);
+  await openRaw(page);
+  await id('tab-3').click();
+  await id('icc-file').setInputFiles({
+    name: 'Studio.dcp', mimeType: 'application/octet-stream', buffer: sampleHdrDcp(),
+  });
+  await expect(id('hdr')).toContainText('8 × blanco');
+  await expect(id('illuminants')).toContainText('0% / 0% / 100%');
+  const shoulder = page.getByLabel('Comprimir luces en SDR');
+  await expect(shoulder).toBeChecked();
+  await shoulder.uncheck();
+  await id('apply').click();
+  await saveAndReopen(page);
+  await rows(page).first().dblclick();
+  await id('tab-3').click();
+  await expect(shoulder).not.toBeChecked();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: /EXR lineal/ }).click(),
+  ]);
+  const exr = decodeExr(await readFile(await download.path()));
+  expect([exr.width, exr.height]).toEqual([640, 360]);
+  expect(exr.linearRgba[4 * 320]).toBeGreaterThan(1.9);
 });

@@ -2,7 +2,11 @@ import type instantiateLcms from 'lcms-wasm';
 import * as LCMS from 'lcms-wasm/lib/constants.js';
 import {
   buildStandardIccProfileBytes,
-  normalizeBuiltinProfileId,
+  isBuiltinProfileId,
+  BUILTIN_COLOR_PROFILES,
+  mulMat3,
+  mulMat3Vec,
+  decodeTrcChannel,
   transformBuiltinRgbBytes,
 } from './iccProfiles';
 import type {
@@ -115,14 +119,16 @@ export async function inspectIccBytesWithLcms(
 }
 
 function openProfileFromSpec(lcms: LcmsModule, spec: ProfileSpec): { handle: number; colorSpace: CustomIccProfileRecord['colorSpace'] } {
-  if (spec.iccBytes && spec.iccBytes.length >= 128) {
+  if (spec.iccBytes) {
+    if (spec.iccBytes.length < 128) throw new Error('ICC incompleto.');
     const h = lcms.cmsOpenProfileFromMem(spec.iccBytes, spec.iccBytes.length);
     if (h) {
       const cs = lcmsColorSpaceToString(lcms.cmsGetColorSpace(h));
       return { handle: h, colorSpace: cs };
     }
+    throw new Error('No se pudo abrir el perfil ICC.');
   }
-  const norm = normalizeBuiltinProfileId(spec.id);
+  const norm = requireBuiltin(spec);
   if (norm === 'srgb') {
     const h = lcms.cmsCreate_sRGBProfile();
     if (h) return { handle: h, colorSpace: 'RGB' };
@@ -132,10 +138,26 @@ function openProfileFromSpec(lcms: LcmsModule, spec: ProfileSpec): { handle: num
   return { handle: h, colorSpace: 'RGB' };
 }
 
-function isSameBuiltinSpec(a: ProfileSpec, b: ProfileSpec): boolean {
-  if (a.iccBytes && a.iccBytes.length > 0) return false;
-  if (b.iccBytes && b.iccBytes.length > 0) return false;
-  return normalizeBuiltinProfileId(a.id) === normalizeBuiltinProfileId(b.id);
+// A profile name (including "sRGB") is not an ICC identity.
+function sameBytes(a: Uint8Array, b: Uint8Array) {
+  return a === b || (a.length === b.length && a.every((x, i) => x === b[i]));
+}
+
+export function sameColorProfile(a: ProfileSpec, b: ProfileSpec): boolean {
+  if (!a.iccBytes && !b.iccBytes) return isBuiltinProfileId(a.id) && a.id === b.id;
+  const left = a.iccBytes ?? (isBuiltinProfileId(a.id) && buildStandardIccProfileBytes(a.id));
+  const right = b.iccBytes ?? (isBuiltinProfileId(b.id) && buildStandardIccProfileBytes(b.id));
+  return !!left && !!right && left.length >= 128 && sameBytes(left, right);
+}
+
+function requireBuiltin(spec: ProfileSpec): BuiltinColorProfileId {
+  if (!spec.iccBytes && isBuiltinProfileId(spec.id)) return spec.id;
+  if (spec.iccBytes) {
+    for (const id of Object.keys(BUILTIN_COLOR_PROFILES)) {
+      if (isBuiltinProfileId(id) && sameBytes(spec.iccBytes, buildStandardIccProfileBytes(id))) return id;
+    }
+  }
+  throw new Error('No se pudo convertir el perfil ICC: ' + (spec.name || spec.id));
 }
 
 /**
@@ -157,15 +179,7 @@ export async function transformRgbaBuffer(
   }
 
   // Exact fast-path identity: never distort pixel bytes when source == destination profile
-  if (isSameBuiltinSpec(srcSpec, dstSpec)) {
-    const srcNorm = normalizeBuiltinProfileId(srcSpec.id);
-    if (
-      srcNorm !== 'rec709' ||
-      options.cicpBt709Treatment !== 'strict-bt709'
-    ) {
-      return new Uint8ClampedArray(srcRgba);
-    }
-  }
+  if (sameColorProfile(srcSpec, dstSpec)) return new Uint8ClampedArray(srcRgba);
 
   const intent: RenderingIntent = options.intent ?? 'relative-colorimetric';
   const useBpc = options.blackPointCompensation ?? true;
@@ -177,8 +191,8 @@ export async function transformRgbaBuffer(
     let xform = 0;
     try {
       const openedSrc = openProfileFromSpec(lcms, srcSpec);
-      const openedDst = openProfileFromSpec(lcms, dstSpec);
       srcHandle = openedSrc.handle;
+      const openedDst = openProfileFromSpec(lcms, dstSpec);
       dstHandle = openedDst.handle;
 
       if (srcHandle && dstHandle && openedSrc.colorSpace === 'RGB' && openedDst.colorSpace === 'RGB') {
@@ -263,8 +277,8 @@ export async function transformRgbaBuffer(
   }
 
   // Deterministic TS colorimetric fallback (per-unique-pixel LUT cache for speed on large images)
-  const srcBuiltin: BuiltinColorProfileId = normalizeBuiltinProfileId(srcSpec.id);
-  const dstBuiltin: BuiltinColorProfileId = normalizeBuiltinProfileId(dstSpec.id);
+  const srcBuiltin: BuiltinColorProfileId = requireBuiltin(srcSpec);
+  const dstBuiltin: BuiltinColorProfileId = requireBuiltin(dstSpec);
   if (srcBuiltin === dstBuiltin) {
     return new Uint8ClampedArray(srcRgba);
   }
@@ -309,6 +323,7 @@ export async function buildDisplayProof3DLut(params: {
   intent?: RenderingIntent;
   blackPointCompensation?: boolean;
   computeGamutCheck?: boolean;
+  simulatePaperColor?: boolean;
 }): Promise<Lut3DResult> {
   const N = Math.max(5, Math.min(33, params.size ?? 17));
   const totalEntries = N * N * N;
@@ -348,7 +363,7 @@ export async function buildDisplayProof3DLut(params: {
         LCMS.cmsFLAGS_HIGHRESPRECALC |
         (useBpc ? LCMS.cmsFLAGS_BLACKPOINTCOMPENSATION : 0);
 
-      if (workH && dispH) {
+      if (workH && dispH && (!params.proofSpec || proofH)) {
         if (proofH) {
           colorXform = lcms.cmsCreateProofingTransform(
             workH,
@@ -357,7 +372,7 @@ export async function buildDisplayProof3DLut(params: {
             LCMS.TYPE_RGB_8,
             proofH,
             mapRenderingIntentToLcms(intent),
-            LCMS.INTENT_RELATIVE_COLORIMETRIC,
+            params.simulatePaperColor ? LCMS.INTENT_ABSOLUTE_COLORIMETRIC : LCMS.INTENT_RELATIVE_COLORIMETRIC,
             baseFlags | LCMS.cmsFLAGS_SOFTPROOFING
           );
         } else {
@@ -385,7 +400,7 @@ export async function buildDisplayProof3DLut(params: {
               LCMS.TYPE_RGB_8,
               targetGamutH,
               mapRenderingIntentToLcms(intent),
-              LCMS.INTENT_RELATIVE_COLORIMETRIC,
+              params.simulatePaperColor ? LCMS.INTENT_ABSOLUTE_COLORIMETRIC : LCMS.INTENT_RELATIVE_COLORIMETRIC,
               baseFlags | LCMS.cmsFLAGS_SOFTPROOFING
             );
             alarmXformB = lcms.cmsCreateProofingTransform(
@@ -395,7 +410,7 @@ export async function buildDisplayProof3DLut(params: {
               LCMS.TYPE_RGB_8,
               targetGamutH,
               mapRenderingIntentToLcms(intent),
-              LCMS.INTENT_RELATIVE_COLORIMETRIC,
+              params.simulatePaperColor ? LCMS.INTENT_ABSOLUTE_COLORIMETRIC : LCMS.INTENT_RELATIVE_COLORIMETRIC,
               baseFlags | LCMS.cmsFLAGS_GAMUTCHECK | LCMS.cmsFLAGS_SOFTPROOFING
             );
             const probeColor = alarmXformA
@@ -451,24 +466,26 @@ export async function buildDisplayProof3DLut(params: {
   }
 
   // Fallback builtin LUT
-  const srcId = normalizeBuiltinProfileId(params.workingSpec.id);
-  const dstId = normalizeBuiltinProfileId(params.proofSpec?.id || params.displaySpec.id);
+  const srcId = requireBuiltin(params.workingSpec);
+  const displayId = requireBuiltin(params.displaySpec);
+  const dstId = params.proofSpec ? requireBuiltin(params.proofSpec) : displayId;
+  const src = BUILTIN_COLOR_PROFILES[srcId];
+  const matrix = mulMat3(BUILTIN_COLOR_PROFILES[dstId].xyzD50ToRgb, src.rgbToXyzD50);
   let oogCount = 0;
   for (let p = 0; p < totalEntries; p++) {
     const i3 = p * 3;
     const i4 = p * 4;
-    const [r, g, b] = transformBuiltinRgbBytes(
-      srcRgb8[i3],
-      srcRgb8[i3 + 1],
-      srcRgb8[i3 + 2],
-      srcId,
-      dstId,
-      intent
-    );
-    lutData[i4] = r;
-    lutData[i4 + 1] = g;
-    lutData[i4 + 2] = b;
-    lutData[i4 + 3] = 0;
+    const rgb: [number, number, number] = [srcRgb8[i3], srcRgb8[i3 + 1], srcRgb8[i3 + 2]];
+    const target = transformBuiltinRgbBytes(...rgb, srcId, dstId, intent);
+    lutData.set(transformBuiltinRgbBytes(...target, dstId, displayId,
+      params.simulatePaperColor ? 'absolute-colorimetric' : 'relative-colorimetric'), i4);
+    if (params.computeGamutCheck) {
+      const linear = rgb.map(v => decodeTrcChannel(v / 255, src.trc)) as typeof rgb;
+      if (mulMat3Vec(matrix, linear).some(v => v < -1e-4 || v > 1.0001)) {
+        lutData[i4 + 3] = 255;
+        oogCount++;
+      }
+    }
   }
 
   return {
@@ -492,7 +509,7 @@ export async function estimateBufferOutOfGamutPct(
   options: TransformColorOptions = {}
 ): Promise<number> {
   const pixelCount = Math.max(0, width * height);
-  if (pixelCount === 0 || isSameBuiltinSpec(srcSpec, dstSpec)) return 0;
+  if (pixelCount === 0 || sameColorProfile(srcSpec, dstSpec)) return 0;
 
   const lcms = await getLcmsInstance();
   if (!lcms) return 0;
@@ -503,8 +520,8 @@ export async function estimateBufferOutOfGamutPct(
   let xformB = 0;
   try {
     const openedSrc = openProfileFromSpec(lcms, srcSpec);
-    const openedDst = openProfileFromSpec(lcms, dstSpec);
     srcH = openedSrc.handle;
+    const openedDst = openProfileFromSpec(lcms, dstSpec);
     dstH = openedDst.handle;
     if (!srcH || !dstH) return 0;
 

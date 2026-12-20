@@ -1,11 +1,11 @@
-import type { ColorManagementSettings, CustomIccProfileRecord } from './types';
+import type { ColorManagementSettings, CustomIccProfileRecord, LayerColorProfileInfo } from './types';
 
 const COLOR_SETTINGS_STORAGE_KEY = 'camaleon_color_management_settings_v1';
 
 export const DEFAULT_COLOR_MANAGEMENT_SETTINGS: ColorManagementSettings = {
   workingRgbProfile: 'srgb',
   blendColorPolicy: 'srgb-companded',
-  rgbImportPolicy: 'preserve-embedded',
+  rgbImportPolicy: 'convert-to-working',
   missingProfilePolicy: 'treat-as-srgb',
   cicpBt709Treatment: 'srgb-compatible',
   askOnProfileMismatch: false,
@@ -60,6 +60,17 @@ export function resolveCustomProfileBytes(
   }
   const found = customProfiles?.find(p => p.id === profileId);
   return found ? base64ToUint8Array(found.base64) : null;
+}
+
+export function resolveLayerIccBytes(
+  info: LayerColorProfileInfo | undefined, working: string,
+  custom: CustomIccProfileRecord[], workingIcc?: string
+) {
+  const id = info?.assignedProfileId || working;
+  const converted = info?.status === 'converted' || info?.status === 'cmyk-converted';
+  const inline = info?.assignedIccBase64 || (!converted && info?.embeddedIccBase64)
+    || (id === working ? workingIcc : undefined);
+  return resolveCustomProfileBytes(id, custom, inline);
 }
 
 export function loadColorManagementSettings(): ColorManagementSettings {

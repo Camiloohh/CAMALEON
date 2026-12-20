@@ -16,7 +16,7 @@ import {
   processMaskMorphology,
 } from '../utils/maskPixelOps';
 import type { ImageWorkerRequest, ImageWorkerResponse } from './imageWorker';
-import { get2DContextWithColorSpace, WorkingColorSpace } from '../utils/imageColorManagement';
+import { canvasPixelOptions, get2DContextWithColorSpace, WorkingColorSpace } from '../utils/imageColorManagement';
 import {
   DecodeColorOptions,
   decodeImageBlobToColorManagedRgba,
@@ -314,7 +314,7 @@ class ImageWorkerClient {
     c.height = height;
     const ctx = get2DContextWithColorSpace(c, colorSpace);
     if (!ctx) return new Blob([], { type: mimeType });
-    const imgData = new ImageData(new Uint8ClampedArray(rgba), width, height);
+    const imgData = new ImageData(new Uint8ClampedArray(rgba), width, height, canvasPixelOptions(ctx));
     ctx.putImageData(imgData, 0, 0);
     return await new Promise<Blob>(resolve => {
       c.toBlob(
@@ -357,7 +357,7 @@ class ImageWorkerClient {
     c.height = height;
     const ctx = get2DContextWithColorSpace(c, colorSpace);
     if (!ctx) return '';
-    const imgData = new ImageData(new Uint8ClampedArray(rgba), width, height);
+    const imgData = new ImageData(new Uint8ClampedArray(rgba), width, height, canvasPixelOptions(ctx));
     ctx.putImageData(imgData, 0, 0);
     return c.toDataURL(mimeType, quality);
   }

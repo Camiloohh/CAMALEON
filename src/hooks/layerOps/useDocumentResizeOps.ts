@@ -28,7 +28,7 @@ import {
   toCanvasWorkingColorSpace,
 } from '../../utils/colorManagement/iccProfiles';
 import {
-  base64ToUint8Array,
+  resolveLayerIccBytes,
   DEFAULT_COLOR_MANAGEMENT_SETTINGS,
   resolveCustomProfileBytes,
 } from '../../utils/colorManagement/colorSettingsStore';
@@ -716,6 +716,8 @@ export function useDocumentResizeOps({
       customRecord?: CustomIccProfileRecord
     ) => {
       const currentDoc = docRef.current;
+      const inline = customRecord?.base64 ??
+        (profileId === currentDoc.workingProfile ? currentDoc.workingCustomIccBase64 : undefined);
       const profileName = getProfileDisplayName(profileId, customRecord?.name);
       const canvasCs = toCanvasWorkingColorSpace(profileId);
 
@@ -725,7 +727,7 @@ export function useDocumentResizeOps({
           colorSpace: canvasCs,
           workingProfile: profileId,
           workingProfileName: profileName,
-          workingCustomIccBase64: customRecord?.base64,
+          workingCustomIccBase64: inline,
         };
         const nextLayers = layersRef.current.map(layer => {
           if (!isRasterBackedLayer(layer)) return layer;
@@ -733,7 +735,8 @@ export function useDocumentResizeOps({
             assignedProfileId: profileId,
             profileName,
             embeddedProfileName: profileName,
-            embeddedIccBase64: customRecord?.base64,
+            assignedIccBase64: inline,
+            cameraExif: layer.colorProfileInfo?.cameraExif,
             detectedSpace: layer.colorProfileInfo?.detectedSpace || 'srgb',
             status: 'matched',
             sourceColorModel: layer.colorProfileInfo?.sourceColorModel || 'RGB',
@@ -763,7 +766,8 @@ export function useDocumentResizeOps({
           assignedProfileId: profileId,
           profileName,
           embeddedProfileName: profileName,
-          embeddedIccBase64: customRecord?.base64,
+          assignedIccBase64: inline,
+          cameraExif: layer.colorProfileInfo?.cameraExif,
           detectedSpace: layer.colorProfileInfo?.detectedSpace || 'srgb',
           status: profileId === workingProfile ? 'matched' : 'preserved-embedded',
           sourceColorModel: layer.colorProfileInfo?.sourceColorModel || 'RGB',
@@ -796,20 +800,23 @@ export function useDocumentResizeOps({
       const currentDoc = docRef.current;
       const settings = colorSettingsRef?.current || DEFAULT_COLOR_MANAGEMENT_SETTINGS;
       const dstProfileName = getProfileDisplayName(profileId, customRecord?.name);
+      const inline = customRecord?.base64 ??
+        (profileId === currentDoc.workingProfile ? currentDoc.workingCustomIccBase64 : undefined);
       const dstIccBytes = resolveCustomProfileBytes(
         profileId,
         settings.customProfiles,
-        customRecord?.base64
+        inline
       );
       const canvasCs = toCanvasWorkingColorSpace(profileId);
       const docWorking = currentDoc.workingProfile || currentDoc.colorSpace || 'srgb';
 
       const convertRasterLayer = async (layer: Layer): Promise<Layer> => {
         if (!isRasterBackedLayer(layer)) return layer;
+        const existingSurf = layer.surfaceId ? surfaceStore.get(layer.surfaceId) : undefined;
         const w = Math.max(
           1,
           Math.round(
-            layer.surfaceWidth ||
+            existingSurf?.width || layer.surfaceWidth ||
               (layer.type === 'smart_object' ? layer.smartObjectData?.originalWidth : undefined) ||
               layer.width ||
               currentDoc.width
@@ -818,7 +825,7 @@ export function useDocumentResizeOps({
         const h = Math.max(
           1,
           Math.round(
-            layer.surfaceHeight ||
+            existingSurf?.height || layer.surfaceHeight ||
               (layer.type === 'smart_object' ? layer.smartObjectData?.originalHeight : undefined) ||
               layer.height ||
               currentDoc.height
@@ -826,7 +833,6 @@ export function useDocumentResizeOps({
         );
 
         let srcRgba: Uint8ClampedArray | null = null;
-        const existingSurf = layer.surfaceId ? surfaceStore.get(layer.surfaceId) : undefined;
         if (existingSurf) {
           srcRgba = existingSurf.readRect(0, 0, existingSurf.width, existingSurf.height);
         } else {
@@ -849,13 +855,9 @@ export function useDocumentResizeOps({
           srcProfileId,
           layer.colorProfileInfo?.profileName
         );
-        const srcIccBytes = layer.colorProfileInfo?.embeddedIccBase64
-          ? base64ToUint8Array(layer.colorProfileInfo.embeddedIccBase64)
-          : resolveCustomProfileBytes(
-              srcProfileId,
-              settings.customProfiles,
-              currentDoc.workingCustomIccBase64
-            );
+        const srcIccBytes = resolveLayerIccBytes(
+          layer.colorProfileInfo, docWorking, settings.customProfiles, currentDoc.workingCustomIccBase64
+        );
 
         const convertedRgba = await transformRgbaBuffer(
           srcRgba,
@@ -895,7 +897,8 @@ export function useDocumentResizeOps({
           assignedProfileId: profileId,
           profileName: dstProfileName,
           embeddedProfileName: dstProfileName,
-          embeddedIccBase64: customRecord?.base64,
+          assignedIccBase64: inline,
+          cameraExif: layer.colorProfileInfo?.cameraExif,
           detectedSpace: layer.colorProfileInfo?.detectedSpace || 'srgb',
           status: target === 'document' || profileId === docWorking ? 'matched' : 'converted',
           sourceColorModel: 'RGB',
@@ -929,7 +932,7 @@ export function useDocumentResizeOps({
           colorSpace: canvasCs,
           workingProfile: profileId,
           workingProfileName: dstProfileName,
-          workingCustomIccBase64: customRecord?.base64,
+          workingCustomIccBase64: inline,
         };
         const nextLayers = await Promise.all(
           layersRef.current.map(layer => convertRasterLayer(layer))

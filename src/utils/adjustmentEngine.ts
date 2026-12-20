@@ -72,6 +72,19 @@ export function buildCurveLut(points: CurveControlPoint[]): Uint8Array {
     return lut;
   }
 
+  const evaluate = monotoneCurve(pts);
+  for (let i = 0; i < lut.length; i++) lut[i] = clampByte(evaluate(i));
+  return lut;
+}
+
+// Input points are sorted and strictly increasing. Keep float precision for HDR profiles.
+export function monotoneCurve(pts: CurveControlPoint[]) {
+  const n = pts.length;
+  if (n < 2) throw new Error('La curva requiere al menos dos puntos.');
+  if (n === 2) {
+    const [a, b] = pts;
+    return (x: number) => a.y + (x - a.x) * (b.y - a.y) / (b.x - a.x);
+  }
   // Fritsch–Carlson monotonic cubic Hermite (PCHIP) tangents
   const h = new Float64Array(n - 1);
   const delta = new Float64Array(n - 1);
@@ -126,17 +139,16 @@ export function buildCurveLut(points: CurveControlPoint[]): Uint8Array {
     }
   }
 
-  let seg = 0;
-  for (let i = 0; i < 256; i++) {
-    while (seg < n - 2 && pts[seg + 1].x < i) {
-      seg++;
+  return (i: number) => {
+    if (i >= pts[last].x) return pts[last].y + m[last] * (i - pts[last].x);
+    let seg = 0, end = last;
+    while (end - seg > 1) {
+      const mid = (end + seg) >> 1;
+      if (pts[mid].x < i) seg = mid;
+      else end = mid;
     }
     const x0 = pts[seg].x;
     const width = h[seg];
-    if (width <= 0) {
-      lut[i] = clampByte(pts[seg].y);
-      continue;
-    }
     const t = Math.max(0, Math.min(1, (i - x0) / width));
     const t2 = t * t;
     const t3 = t2 * t;
@@ -149,10 +161,8 @@ export function buildCurveLut(points: CurveControlPoint[]): Uint8Array {
       h10 * width * m[seg] +
       h01 * pts[seg + 1].y +
       h11 * width * m[seg + 1];
-    lut[i] = clampByte(val);
-  }
-
-  return lut;
+    return val;
+  };
 }
 
 // Normalized ImageMagick sigmoid, expressed with tanh. In the centered

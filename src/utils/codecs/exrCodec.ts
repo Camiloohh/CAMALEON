@@ -67,14 +67,16 @@ interface ExrChannelDesc {
 }
 
 export function encodeExr(
-  rgba8: Uint8ClampedArray | Uint8Array,
+  rgba8: Uint8ClampedArray | Uint8Array | null,
   width: number,
   height: number,
   options: ExrEncodeOptions = {},
-  linearFloatOverride?: Float32Array
+  linearFloatOverride?: Float32Array | ((y: number) => Float32Array)
 ): Uint8Array {
   const w = Math.max(1, Math.round(width));
   const h = Math.max(1, Math.round(height));
+  if ((linearFloatOverride instanceof Float32Array && linearFloatOverride.length < w * h * 4) ||
+      (!linearFloatOverride && (!rgba8 || rgba8.length < w * h * 4))) throw new Error('Datos EXR incompletos.');
   const pixelType: ExrPixelType = options.pixelType === 'float' ? 'float' : 'half';
   const exrTypeCode = pixelType === 'float' ? PIXEL_TYPE_FLOAT : PIXEL_TYPE_HALF;
   const bytesPerSample = pixelType === 'float' ? 4 : 2;
@@ -153,6 +155,8 @@ export function encodeExr(
     view.setInt32(blockOff, y, true);
     view.setInt32(blockOff + 4, rowPayloadSize, true);
 
+    const row = typeof linearFloatOverride === 'function' ? linearFloatOverride(y) : undefined;
+    if (row && row.length !== w * 4) throw new Error('Fila EXR incompleta.');
     let chBase = blockOff + 8;
     // Order: A(3), B(2), G(1), R(0)
     const srcChannels = [3, 2, 1, 0];
@@ -160,9 +164,9 @@ export function encodeExr(
       const isAlpha = sc === 3;
       for (let x = 0; x < w; x++) {
         const idx = (y * w + x) * 4 + sc;
-        let val = linearFloatOverride
-          ? linearFloatOverride[idx]
-          : rgba8[idx] / 255;
+        let val = row ? row[x * 4 + sc]
+          : linearFloatOverride instanceof Float32Array ? linearFloatOverride[idx]
+          : rgba8![idx] / 255;
         if (!linearFloatOverride && convert && !isAlpha) {
           val = srgbToLinear(val);
         }

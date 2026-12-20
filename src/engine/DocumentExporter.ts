@@ -27,21 +27,14 @@ import { createLayerPbrResolver, PbrSourceImage } from '../pbr';
 import { SurfaceStore } from './SurfaceStore';
 import { TiledSurface } from './TiledSurface';
 import { imageWorkerClient } from './workerClient';
-import { get2DContextWithColorSpace, WorkingColorSpace } from '../utils/imageColorManagement';
+import { canvasPixelOptions, get2DContextWithColorSpace, WorkingColorSpace } from '../utils/imageColorManagement';
 import {
   computeLayerStyleMaxExtentPx,
   hasActiveLayerStyles,
   renderLayerWithStylesCanvas2D,
 } from '../utils/layerStyles';
-import {
-  buildStandardIccProfileBytes,
-  getProfileDisplayName,
-  normalizeBuiltinProfileId,
-} from '../utils/colorManagement/iccProfiles';
-import {
-  estimateBufferOutOfGamutPct,
-  transformRgbaBuffer,
-} from '../utils/colorManagement/lcmsService';
+import { getProfileDisplayName } from '../utils/colorManagement/iccProfiles';
+import { convertForOutput } from '../utils/colorManagement/outputColor';
 import { injectColorAndDpiMetadataIntoBlob } from '../utils/imageMetadata';
 import { getDefaultWorkerConcurrency, runWithConcurrency } from '../utils/concurrency';
 import { camiSaveCache } from '../utils/camiTilesFormat';
@@ -49,7 +42,6 @@ import type { ProjectBinaryAssets } from '../utils/projectFile';
 import type {
   BlendColorPolicy,
   ColorProfileId,
-  ProfileSpec,
   RenderingIntent,
 } from '../utils/colorManagement/types';
 import {
@@ -170,7 +162,7 @@ function drawTiledSurfaceInBand(
     tileCanvas.height = region.srcH;
   }
   const regionRgba = assembleTiledSurfaceRegionRgba(surface, region);
-  tileCtx.putImageData(new ImageData(regionRgba, region.srcW, region.srcH), 0, 0);
+  tileCtx.putImageData(new ImageData(regionRgba, region.srcW, region.srcH, canvasPixelOptions(tileCtx)), 0, 0);
 
   ctx.save();
   ctx.translate(0, -bandY);
@@ -443,7 +435,7 @@ async function renderLeafSilhouetteToCtx(
   if (effGradData) {
     const gradRgba = new Uint8ClampedArray(doc.width * bandH * 4);
     renderGradientBandToRgba(gradRgba, doc.width, bandY, bandH, effGradData);
-    lCtx.putImageData(new ImageData(gradRgba, doc.width, bandH), 0, 0);
+    lCtx.putImageData(new ImageData(gradRgba, doc.width, bandH, canvasPixelOptions(lCtx)), 0, 0);
     hasDrawn = true;
   } else if (isRasterBackedLayer(layer)) {
     const surf = layer.surfaceId ? store.get(layer.surfaceId) : undefined;
@@ -537,7 +529,7 @@ async function renderLeafSilhouetteToCtx(
   if (!hasDrawn && !hasStandaloneLensFlare) return false;
 
   if (hasActiveSmartFilters(layer)) {
-    const sfImg = lCtx.getImageData(0, 0, doc.width, bandH);
+    const sfImg = lCtx.getImageData(0, 0, doc.width, bandH, canvasPixelOptions(lCtx));
     const filterMaskAlpha =
       layer.smartFiltersMask && layer.smartFiltersMask.enabled
         ? await resolveLayerMaskAlphaForBand(
@@ -586,7 +578,7 @@ async function renderLeafSilhouetteToCtx(
       scratch,
       useWorker
     );
-    const imgData = lCtx.getImageData(0, 0, doc.width, bandH);
+    const imgData = lCtx.getImageData(0, 0, doc.width, bandH, canvasPixelOptions(lCtx));
     if (useWorker) {
       const masked = await imageWorkerClient.applyAlphaMaskBandOffThread(imgData.data, alphaBuffer);
       imgData.data.set(masked);
@@ -633,7 +625,7 @@ async function renderLeafLayerBand(
     if (adj.type === 'color-fill' || adj.type === 'gradient-fill') {
       drawFillAdjustmentInBand(scratch.bandTempCtx, adj, doc, bandY, bandH);
       if (effAlpha) {
-        const imgData = scratch.bandTempCtx.getImageData(0, 0, doc.width, bandH);
+        const imgData = scratch.bandTempCtx.getImageData(0, 0, doc.width, bandH, canvasPixelOptions(scratch.bandTempCtx));
         if (useWorker) {
           const masked = await imageWorkerClient.applyAlphaMaskBandOffThread(imgData.data, effAlpha);
           imgData.data.set(masked);
@@ -654,7 +646,7 @@ async function renderLeafLayerBand(
       return;
     }
 
-    const currentData = targetCtx.getImageData(0, 0, doc.width, bandH);
+    const currentData = targetCtx.getImageData(0, 0, doc.width, bandH, canvasPixelOptions(targetCtx));
     let processedRgba: Uint8ClampedArray;
     if (useWorker) {
       processedRgba = await imageWorkerClient.applyAdjustmentLayerBandOffThread(
@@ -665,7 +657,7 @@ async function renderLeafLayerBand(
         effAlpha || undefined
       );
     } else {
-      const adjImgData = new ImageData(new Uint8ClampedArray(currentData.data), doc.width, bandH);
+      const adjImgData = new ImageData(new Uint8ClampedArray(currentData.data), doc.width, bandH, canvasPixelOptions(targetCtx));
       applyAdjustmentLayer(adjImgData, adj);
       if (effAlpha) {
         blendAdjustedPixelsWithMask(currentData.data, adjImgData.data, effAlpha, adjImgData.data);
@@ -673,7 +665,7 @@ async function renderLeafLayerBand(
       processedRgba = adjImgData.data;
     }
 
-    const tempImg = new ImageData(new Uint8ClampedArray(processedRgba), doc.width, bandH);
+    const tempImg = new ImageData(new Uint8ClampedArray(processedRgba), doc.width, bandH, canvasPixelOptions(scratch.bandTempCtx));
     scratch.bandTempCtx.setTransform(1, 0, 0, 1, 0, 0);
     scratch.bandTempCtx.clearRect(0, 0, doc.width, bandH);
     scratch.bandTempCtx.putImageData(tempImg, 0, 0);
@@ -709,7 +701,7 @@ async function renderLeafLayerBand(
     const win = computeMaskSrcWindowForBand(bandY, bandH, doc.height, totalHalo);
     let backdropRgba: Uint8ClampedArray | undefined;
     if (usesGlass && bandY === 0 && win.srcY === 0 && win.srcH === bandH) {
-      backdropRgba = targetCtx.getImageData(0, 0, doc.width, bandH).data;
+      backdropRgba = targetCtx.getImageData(0, 0, doc.width, bandH, canvasPixelOptions(targetCtx)).data;
     }
     const paddedCanvas = window.document.createElement('canvas');
     paddedCanvas.width = doc.width;
@@ -754,7 +746,7 @@ async function renderLeafLayerBand(
     return;
   }
 
-  const backdropRgba = usesGlass ? targetCtx.getImageData(0, 0, doc.width, bandH).data : undefined;
+  const backdropRgba = usesGlass ? targetCtx.getImageData(0, 0, doc.width, bandH, canvasPixelOptions(targetCtx)).data : undefined;
   const drawn = await renderLeafSilhouetteToCtx(
     scratch.bandLayerCtx,
     layer,
@@ -896,7 +888,7 @@ export async function renderFullDocumentToCanvas(
         scratch,
         useWorker
       );
-      const imgData = gCtx.getImageData(0, 0, docW, winH);
+      const imgData = gCtx.getImageData(0, 0, docW, winH, canvasPixelOptions(gCtx));
       if (useWorker) {
         const masked = await imageWorkerClient.applyAlphaMaskBandOffThread(
           imgData.data,
@@ -976,7 +968,7 @@ export async function renderFullDocumentToCanvas(
           const stackCtx = get2DContextWithColorSpace(stackCanvas, docSpace, { willReadFrequently: true });
           if (stackCtx) {
             stackCtx.drawImage(baseSil, 0, 0);
-            const flatImg = stackCtx.getImageData(0, 0, docW, win.srcH);
+            const flatImg = stackCtx.getImageData(0, 0, docW, win.srcH, canvasPixelOptions(stackCtx));
             flattenAlphaToOpaqueInRgba(flatImg.data);
             stackCtx.putImageData(flatImg, 0, 0);
             for (const dep of clippedDeps) {
@@ -1227,57 +1219,9 @@ export async function exportDocumentToBlobWithColorManagement(
   }
   prepCtx.drawImage(workingCanvas, 0, 0, w, h, 0, 0, outW, outH);
 
-  const effectiveWorkingProfile: ColorProfileId =
-    options.workingProfile || doc.colorSpace || 'srgb';
-  const effectiveOutputProfile: ColorProfileId = options.convertToSrgb
-    ? 'srgb'
-    : options.outputProfile || effectiveWorkingProfile;
-
-  const workingSpec: ProfileSpec = {
-    id: effectiveWorkingProfile,
-    name: getProfileDisplayName(effectiveWorkingProfile, options.workingProfileName),
-    iccBytes: options.workingIccBytes ?? null,
-  };
-  const outputSpec: ProfileSpec = {
-    id: effectiveOutputProfile,
-    name: getProfileDisplayName(
-      effectiveOutputProfile,
-      options.convertToSrgb ? undefined : options.outputProfileName
-    ),
-    iccBytes: options.convertToSrgb ? null : (options.customOutputIccBytes ?? null),
-  };
-
-  const intent: RenderingIntent = options.intent ?? 'relative-colorimetric';
-  const blackPointCompensation = options.blackPointCompensation ?? true;
-
-  const workingImg = prepCtx.getImageData(0, 0, outW, outH);
-  const needsTransform =
-    normalizeBuiltinProfileId(workingSpec.id) !== normalizeBuiltinProfileId(outputSpec.id) ||
-    Boolean(workingSpec.iccBytes) ||
-    Boolean(outputSpec.iccBytes);
-
-  let outOfGamutPct = 0;
-  let finalRgba = workingImg.data;
-
-  if (needsTransform) {
-    outOfGamutPct = await estimateBufferOutOfGamutPct(
-      workingImg.data,
-      outW,
-      outH,
-      workingSpec,
-      outputSpec,
-      { intent, blackPointCompensation }
-    );
-    const converted = await transformRgbaBuffer(
-      workingImg.data,
-      outW,
-      outH,
-      workingSpec,
-      outputSpec,
-      { intent, blackPointCompensation }
-    );
-    finalRgba = new Uint8ClampedArray(converted);
-  }
+  const { finalRgba, outOfGamutPct, effectiveOutputProfile, outputSpec, iccBytes } =
+    await convertForOutput(prepCtx.getImageData(0, 0, outW, outH, canvasPixelOptions(prepCtx)).data,
+      outW, outH, doc, options);
 
   // Write final numeric code values cleanly onto an 'srgb' backing canvas so canvas.toBlob()
   // does not implicitly re-transform wide-gamut values before we inject the target ICC chunk.
@@ -1300,13 +1244,6 @@ export async function exportDocumentToBlobWithColorManagement(
   if (!rawBlob) {
     throw new Error('No se pudo codificar el archivo de salida.');
   }
-
-  const embedIcc = options.embedIccProfile ?? true;
-  const iccBytes = embedIcc
-    ? (outputSpec.iccBytes && outputSpec.iccBytes.length >= 128
-        ? outputSpec.iccBytes
-        : buildStandardIccProfileBytes(normalizeBuiltinProfileId(outputSpec.id)))
-    : null;
 
   const finalBlob = await injectColorAndDpiMetadataIntoBlob(rawBlob, format, {
     dpi: doc.dpi,

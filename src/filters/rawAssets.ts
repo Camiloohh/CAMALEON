@@ -1,3 +1,10 @@
+import {
+  BUILTIN_COLOR_PROFILES,
+  decodeTrcChannel,
+  encodeTrcChannel,
+  isBuiltinProfileId,
+} from '../utils/colorManagement/iccProfiles';
+import type { BuiltinColorProfileId } from '../utils/colorManagement/types';
 import { deflateSync, inflateSync } from 'fflate';
 import { base64ToUint8Array, uint8ArrayToBase64 } from '../utils/colorManagement/colorSettingsStore';
 
@@ -12,6 +19,8 @@ export interface SubjectMap {
 
 export const PROFILE_SIZE = 17;
 export interface CameraProfile {
+  hdr?: { working: BuiltinColorProfileId; hint: number; compress: boolean };
+  weights?: [number, number, number];
   dcp?: 'sensor' | 'rgb';
   name: string;
   data: string;
@@ -81,11 +90,42 @@ export function subjectSampler(m: SubjectMap) {
   };
 }
 
+const floatCache = new WeakMap<Uint8Array, Float32Array>();
+function floatCube(data: string) {
+  const bytes = unpackRawAsset(data, PROFILE_SIZE ** 3 * 12);
+  if (!bytes) return;
+  const cached = floatCache.get(bytes);
+  if (cached) return cached;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const values = new Float32Array(bytes.byteLength / 4);
+  for (let i = 0; i < values.length; i++) {
+    const v = view.getFloat32(i * 4, true);
+    if (!Number.isFinite(v) || Math.abs(v) > 1e12) return;
+    values[i] = v;
+  }
+  floatCache.set(bytes, values);
+  return values;
+}
 export function readCameraProfile(value: unknown): CameraProfile | undefined {
   const p = value as CameraProfile;
-  if (typeof p?.name !== 'string' || !unpackRawAsset(p.data, PROFILE_SIZE ** 3 * 4)) return;
+  if (typeof p?.name !== 'string') return;
+  const { hdr, weights } = p;
+  if (hdr) {
+    if (!isBuiltinProfileId(hdr.working) || !Number.isFinite(hdr.hint) || hdr.hint < 0 || !floatCube(p.data))
+      return;
+  } else if (!unpackRawAsset(p.data, PROFILE_SIZE ** 3 * 4)) return;
+  if (
+    weights &&
+    (!Array.isArray(weights) ||
+      weights.length !== 3 ||
+      !weights.every((v) => Number.isFinite(v) && v >= 0 && v <= 1) ||
+      Math.abs(weights[0] + weights[1] + weights[2] - 1) > 1e-5)
+  )
+    return;
   return {
     name: p.name.slice(0, 100),
+    ...(hdr ? { hdr: { working: hdr.working, hint: hdr.hint, compress: hdr.compress !== false } } : {}),
+    ...(weights ? { weights } : {}),
     ...(p.dcp === 'sensor' || p.dcp === 'rgb' ? { dcp: p.dcp } : {}),
     data: p.data,
     amount: Number.isFinite(p.amount) ? Math.max(0, Math.min(100, p.amount)) : 100,
@@ -93,8 +133,8 @@ export function readCameraProfile(value: unknown): CameraProfile | undefined {
 }
 
 // LittleCMS tables are red-fastest, like the existing WebGL color cube.
-export function cameraTransform(p: CameraProfile) {
-  const lut = unpackRawAsset(p.data, PROFILE_SIZE ** 3 * 4)!;
+type Color = [number, number, number];
+function trilinear(lut: Uint8Array | Float32Array, stride: 3 | 4) {
   const n = PROFILE_SIZE;
   const scale = (n - 1) / 255;
   const index = (v: number) => Math.min(n - 2, Math.floor(v * scale));
@@ -105,11 +145,46 @@ export function cameraTransform(p: CameraProfile) {
     const ax = r * scale - x,
       ay = g * scale - y,
       az = b * scale - z;
-    const row = (i: number) => lut[i] * (1 - ax) + lut[i + 4] * ax;
-    const plane = (i: number) => row(i) * (1 - ay) + row(i + n * 4) * ay;
-    const base = (x + n * (y + n * z)) * 4;
-    const channel = (v: number, i: number) =>
-      Math.round(v + ((plane(i) * (1 - az) + plane(i + n * n * 4) * az - v) * p.amount) / 100);
-    return [channel(r, base), channel(g, base + 1), channel(b, base + 2)];
+    const row = (i: number) => lut[i] * (1 - ax) + lut[i + stride] * ax;
+    const plane = (i: number) => row(i) * (1 - ay) + row(i + n * stride) * ay;
+    const base = (x + n * (y + n * z)) * stride;
+    const channel = (i: number) => plane(i) * (1 - az) + plane(i + n * n * stride) * az;
+    return [channel(base), channel(base + 1), channel(base + 2)];
+  };
+}
+
+export function linearProfileTransform(p: CameraProfile, gains: Color = [1, 1, 1]) {
+  const lut = floatCube(p.data);
+  if (!lut || !p.hdr) throw new Error('Tabla HDR no válida.');
+  const sample = trilinear(lut, 3);
+  const trc = BUILTIN_COLOR_PROFILES[p.hdr.working].trc;
+  const mix = p.amount / 100;
+  const channel = (v: number, mapped: number, k: number) =>
+    ((1 - mix) * decodeTrcChannel(v / 255, trc) + mix * mapped) * gains[k];
+  return (r: number, g: number, b: number): Color => {
+    const rgb = sample(r, g, b);
+    return [channel(r, rgb[0], 0), channel(g, rgb[1], 1), channel(b, rgb[2], 2)];
+  };
+}
+
+export function cameraTransform(p: CameraProfile, gains?: Color) {
+  if (p.hdr) {
+    const linear = linearProfileTransform(p, gains);
+    const { working, compress } = p.hdr;
+    const trc = BUILTIN_COLOR_PROFILES[working].trc;
+    return (r: number, g: number, b: number): Color => {
+      const rgb = linear(r, g, b);
+      // SDR view only. A smooth shoulder above 75% retains highlight hue.
+      const peak = Math.max(...rgb);
+      const scale =
+        p.amount > 0 && compress && peak > 0.75 ? (0.75 + (0.25 * (peak - 0.75)) / (peak - 0.5)) / peak : 1;
+      return rgb.map((c) => Math.round(255 * encodeTrcChannel(c * scale, trc))) as Color;
+    };
+  }
+  const sample = trilinear(unpackRawAsset(p.data, PROFILE_SIZE ** 3 * 4)!, 4);
+  const mix = (x: number, y: number) => Math.round(x + ((y - x) * p.amount) / 100);
+  return (r: number, g: number, b: number): Color => {
+    const rgb = sample(r, g, b);
+    return [mix(r, rgb[0]), mix(g, rgb[1]), mix(b, rgb[2])];
   };
 }

@@ -1,3 +1,5 @@
+import { transformRgbaBuffer } from '../../../utils/colorManagement/lcmsService';
+import { resolveCustomProfileBytes } from '../../../utils/colorManagement/colorSettingsStore';
 import { rawFrame } from '../../../filters/rawFrame';
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { renderDocumentThumbnailCanvasSmart } from '../../../engine/gpuExporter';
@@ -38,7 +40,16 @@ export function useRawPreview({ doc, layers, layerId, filterId }: Source, d: Cam
       canvas.width = w; canvas.height = h;
       canvas.getContext('2d')!.drawImage(rendered, x, y, w, h, 0, 0, w, h);
       const bounds = { x: (rect.x * sx - x) / w, y: (rect.y * sy - y) / h, width: rect.width * sx / w, height: rect.height * sy / h };
-      const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+      const ctx = canvas.getContext('2d')!;
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const id = doc.workingProfile || doc.colorSpace || 'srgb';
+      // Native P3 canvases are already converted by drawImage into this sRGB preview.
+      if (doc.workingCustomIccBase64 || (id !== 'srgb' && id !== 'display-p3')) {
+        const iccBytes = resolveCustomProfileBytes(id, [], doc.workingCustomIccBase64);
+        const display = await transformRgbaBuffer(pixels.data, w, h, { id, iccBytes }, { id: 'srgb' });
+        pixels.data.set(display);
+        ctx.putImageData(pixels, 0, 0);
+      }
       return { canvas, pixels, bounds, pixelScale: sx, hist: computeHistogram(pixels) };
     };
   }, [doc, layers, layerId, filterId, all]);

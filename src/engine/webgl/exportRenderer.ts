@@ -7,7 +7,7 @@ import { computeSmartFiltersMaxExtentPx } from '../../filters/registry';
 import { computeLayerStyleMaxExtentPx, hasActiveLayerStyles, LayerStylesConfig } from '../../utils/layerStyles';
 import { hasActiveSmartFilters } from '../../utils/smartFilterEngine';
 import { BlendColorPolicy } from '../../utils/colorManagement/types';
-import { get2DContextWithColorSpace, WorkingColorSpace } from '../../utils/imageColorManagement';
+import { canvasPixelOptions, get2DContextWithColorSpace, WorkingColorSpace } from '../../utils/imageColorManagement';
 import { isRasterBackedLayer } from '../../utils/rasterBounds';
 import { computeGpuBandRects, unpremultiplyFlipBandRgba } from '../gpuExporter';
 import { SurfaceStore } from '../SurfaceStore';
@@ -846,7 +846,7 @@ export class WebGL2ExportRenderer {
         normalizedDoc.colorSpace === 'display-p3' ? 'display-p3' : 'srgb';
       const ctx = get2DContextWithColorSpace(outCanvas, docSpace, { willReadFrequently: true });
       if (!ctx) return null;
-      ctx.putImageData(new ImageData(straight, outW, outH), 0, 0);
+      ctx.putImageData(new ImageData(straight, outW, outH, canvasPixelOptions(ctx)), 0, 0);
       return outCanvas;
     } finally {
       host.setActiveBlendLinear(prevBlendLinear);

@@ -1,7 +1,9 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { DOCUMENT_PRESETS } from '../../constants/presets';
 import { DocumentMode, DocumentPreset, DocumentSettings, LengthUnit } from '../../types/editor';
-import { WorkingColorSpace, formatDetectedColorProfileLabel } from '../../utils/imageColorManagement';
+import { BUILTIN_PROFILE_OPTIONS, isBuiltinProfileId, toCanvasWorkingColorSpace } from '../../utils/colorManagement/iccProfiles';
+import { loadColorManagementSettings, resolveCustomProfileBytes } from '../../utils/colorManagement/colorSettingsStore';
+import { formatDetectedColorProfileLabel } from '../../utils/imageColorManagement';
 import { unitToPixels } from '../../utils/units';
 import {
   applyOrientationToDimensions,
@@ -12,6 +14,7 @@ import {
 import {
   DecodedColorManagedResult,
   decodeImageBlobWithColorAudit,
+  applyColorManagementPolicyToRawRgba,
 } from '../../utils/decodeColorManagedRgba';
 import {
   deriveNewDocumentConfigFromImage,
@@ -39,7 +42,6 @@ interface NewDocumentModalProps {
 }
 
 interface SelectedImageWorkspaceState {
-  file: File;
   fileName: string;
   dataUrl: string;
   decoded: DecodedColorManagedResult;
@@ -57,11 +59,6 @@ const DPI_OPTIONS: ReadonlyArray<StyledSelectOption<string>> = [
   { value: '72', label: '72 DPI (Pantalla / Web)' },
   { value: '150', label: '150 DPI (Borrador)' },
   { value: '300', label: '300 DPI (Impresión Profesional)' },
-];
-
-const COLOR_SPACE_OPTIONS: ReadonlyArray<StyledSelectOption<WorkingColorSpace>> = [
-  { value: 'srgb', label: 'sRGB IEC61966-2.1 (Estándar web)' },
-  { value: 'display-p3', label: 'Display P3 (Amplia gama de color)' },
 ];
 
 function readFileAsDataUrl(file: File): Promise<string> {
@@ -91,7 +88,12 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
   const [heightInput, setHeightInput] = useState<string>(String(height));
   const [backgroundColor, setBackgroundColor] = useState<string>('#ffffff');
   const [bgType, setBgType] = useState<'white' | 'transparent' | 'custom'>('white');
-  const [colorSpace, setColorSpace] = useState<WorkingColorSpace>('srgb');
+  const [preferences] = useState(loadColorManagementSettings);
+  const profiles = preferences.customProfiles.filter(p => p.colorSpace === 'RGB');
+  const colorOptions = [...BUILTIN_PROFILE_OPTIONS, ...profiles].map(p => ({value:p.id, label:p.name}));
+  const [colorSpace, setColorSpace] = useState<string>(() =>
+    colorOptions.some(p => p.value === preferences.workingRgbProfile) ? preferences.workingRgbProfile : 'srgb'
+  );
 
   const [selectedImage, setSelectedImage] = useState<SelectedImageWorkspaceState | null>(null);
   const [isLoadingImage, setIsLoadingImage] = useState(false);
@@ -157,12 +159,16 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
     setIsLoadingImage(true);
     setImageError(null);
     try {
-      const dataUrl = await readFileAsDataUrl(file);
+      const tiff = /\.tiff?$/i.test(file.name) || file.type === 'image/tiff';
       const inspected = await decodeImageBlobWithColorAudit(file, 0, 0, {
         skipColorConversion: true,
         missingProfilePolicy: 'treat-as-srgb',
       });
 
+      const dataUrl = tiff
+        ? (await import('../../engine/SurfaceStore')).encodeRgbaToUncompressedPngDataUrl(
+            inspected.rgba, inspected.width, inspected.height)
+        : await readFileAsDataUrl(file);
       const derived = deriveNewDocumentConfigFromImage({
         fileName: file.name,
         width: inspected.width,
@@ -171,15 +177,6 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
         detectedSourceProfileId: inspected.detectedSourceProfileId,
       });
 
-      const colorManaged =
-        inspected.detectedSourceProfileId === derived.colorSpace && !inspected.isProfileMismatch
-          ? inspected
-          : await decodeImageBlobWithColorAudit(file, 0, 0, {
-              workingProfile: derived.colorSpace,
-              rgbImportPolicy: 'convert-to-working',
-              missingProfilePolicy: 'treat-as-srgb',
-            });
-
       setName(derived.name);
       setUnit(derived.unit);
       setDpi(72);
@@ -187,18 +184,18 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
       setHeight(derived.height);
       setWidthInput(String(derived.width));
       setHeightInput(String(derived.height));
-      setColorSpace(derived.colorSpace);
+      setColorSpace(isBuiltinProfileId(inspected.detectedSourceProfileId)
+        ? inspected.detectedSourceProfileId : derived.colorSpace);
       setBgType('transparent');
       setBackgroundColor('transparent');
 
       setSelectedImage({
-        file,
         fileName: file.name,
         dataUrl,
-        decoded: colorManaged,
+        decoded: inspected,
         detectedProfileLabel:
-          colorManaged.layerColorInfo.embeddedProfileName ||
-          formatDetectedColorProfileLabel(colorManaged.metadata),
+          inspected.layerColorInfo.embeddedProfileName ||
+          formatDetectedColorProfileLabel(inspected.metadata),
       });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'No se pudo procesar la imagen seleccionada.';
@@ -253,6 +250,7 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
     const finalWidthPx = unit === 'px' ? committedW : unitToPixels(committedW, unit, dpi);
     const finalHeightPx = unit === 'px' ? committedH : unitToPixels(committedH, unit, dpi);
 
+    const custom = profiles.find(p => p.id === colorSpace);
     const docSettings: DocumentSettings = {
       id: `doc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       name: name.trim() || 'Sin Título-1',
@@ -262,7 +260,10 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
       unit,
       dpi,
       backgroundColor: selectedImage ? 'transparent' : backgroundColor,
-      colorSpace,
+      colorSpace: toCanvasWorkingColorSpace(colorSpace),
+      workingProfile: colorSpace,
+      workingProfileName: custom?.name,
+      workingCustomIccBase64: custom?.base64,
     };
 
     if (!selectedImage) {
@@ -273,14 +274,17 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
 
     setIsSubmitting(true);
     try {
-      const needsReconvert = selectedImage.decoded.layerColorInfo.assignedProfileId !== colorSpace;
-      const finalDecoded = needsReconvert
-        ? await decodeImageBlobWithColorAudit(selectedImage.file, 0, 0, {
-            workingProfile: colorSpace,
-            rgbImportPolicy: 'convert-to-working',
-            missingProfilePolicy: 'treat-as-srgb',
-          })
-        : selectedImage.decoded;
+      const { rgba, width: w, height: h, metadata } = selectedImage.decoded;
+      const finalDecoded = await applyColorManagementPolicyToRawRgba(rgba, w, h, metadata, {
+        workingProfile: colorSpace,
+        workingProfileName: custom?.name,
+        targetIccBytes: resolveCustomProfileBytes(colorSpace, profiles),
+        rgbImportPolicy: 'convert-to-working',
+        missingProfilePolicy: 'treat-as-srgb',
+        cicpBt709Treatment: preferences.cicpBt709Treatment,
+        intent: preferences.renderingIntent,
+        blackPointCompensation: preferences.blackPointCompensation,
+      });
 
       onCreate(docSettings, {
         fileName: selectedImage.fileName,
@@ -669,13 +673,13 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
             >
               Perfil de color
             </label>
-            <StyledSelect<WorkingColorSpace>
+            <StyledSelect<string>
               id="new-doc-colorspace"
               testId="new-doc-colorspace"
               ariaLabel="Perfil de color"
               size="md"
               value={colorSpace}
-              options={COLOR_SPACE_OPTIONS}
+              options={colorOptions}
               onChange={v => setColorSpace(v)}
               className="w-full"
               minMenuWidth={260}

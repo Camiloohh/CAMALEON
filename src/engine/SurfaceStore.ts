@@ -5,7 +5,7 @@
  */
 import { RgbaTuple, TiledSurface } from './TiledSurface';
 import { imageWorkerClient } from './workerClient';
-import { get2DContextWithColorSpace, WorkingColorSpace } from '../utils/imageColorManagement';
+import { canvasPixelOptions, get2DContextWithColorSpace, WorkingColorSpace } from '../utils/imageColorManagement';
 
 export interface SurfaceStoreStats {
   surfaceCount: number;
@@ -406,7 +406,7 @@ export class SurfaceStore {
       } else {
         rgba = new Uint8ClampedArray(buf);
       }
-      const imgData = new ImageData(rgba, tc.width, tc.height);
+      const imgData = new ImageData(rgba, tc.width, tc.height, canvasPixelOptions(ctx));
       ctx.putImageData(imgData, tc.x, tc.y);
     }
     return canvas;

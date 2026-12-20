@@ -727,6 +727,12 @@ export function formatDetectedColorProfileLabel(meta: EncodedImageColorMetadata)
   }
 }
 
+// ImageData defaults to sRGB, even on a Display P3 backing canvas.
+// Match the actual context, including browsers that fall back to sRGB.
+export function canvasPixelOptions(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D) {
+  return { colorSpace: (ctx as CanvasRenderingContext2D).getContextAttributes?.().colorSpace ?? 'srgb' };
+}
+
 export function get2DContextWithColorSpace(
   canvas: HTMLCanvasElement,
   colorSpace?: WorkingColorSpace,

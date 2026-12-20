@@ -32,6 +32,36 @@ export function profileIfd(bytes: Uint8Array, magic: number) {
   }
   return {
     has: (tag: number) => entries.has(tag),
+    // UNDEFINED tags have their own packed layout but share the IFD byte order.
+    block(tag: number, limit: number) {
+      const f = field(tag, limit);
+      check(!!f && f.type === 7);
+      const data = new DataView(bytes.buffer, bytes.byteOffset + f.p, f.n);
+      function range(offset: number, size: number) {
+        check(offset >= 0 && offset + size <= f!.n);
+      }
+      return {
+        size: f.n,
+        short(i: number) {
+          range(i, 2);
+          return data.getUint16(i, le);
+        },
+        long(i: number) {
+          range(i, 4);
+          return data.getUint32(i, le);
+        },
+        float(i: number) {
+          range(i, 4);
+          return data.getFloat32(i, le);
+        },
+        rational(i: number) {
+          range(i, 8);
+          const den = data.getUint32(i + 4, le);
+          check(den > 0);
+          return data.getUint32(i, le) / den;
+        },
+      };
+    },
     text(tag: number) {
       const f = field(tag, 1024);
       if (!f) return '';
