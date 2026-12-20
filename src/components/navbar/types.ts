@@ -127,4 +127,5 @@ export interface NavbarProps {
   onRunPluginFilter?: (pluginId: string, filterId: string) => void;
   onRunPluginCommand?: (pluginId: string, commandId: string) => void;
   onOpenPluginPanel?: (pluginId: string, panelId: string) => void;
+  onOpenMacrosBatch?: () => void;
 }

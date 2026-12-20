@@ -105,23 +105,24 @@ Aumentar la capacidad de manejar archivos grandes y edición fluida usando capac
 
 Preparar el código para crecer sin convertirse en un monolito frágil y habilitar flujos reproducibles.
 
-- [ ] **Separar núcleo headless de la UI React**
-  - Establecer fronteras estrictas (sin imports de `react` ni DOM innecesario) para los módulos core: `engine/`, `filters/`, `pbr/`, `plugins/` y `utils/project/`.
-  - Objetivo: reutilizar el mismo motor en tests rápidos, Workers, embeds web y futuros paquetes publicados (`@camaleon/core`, `@camaleon/cami`) sin reescribir lógica.
-- [ ] **Sistema de Acciones / Macros y Procesamiento por Lotes**
-  - Grabador y reproductor de secuencias de comandos (ajustes, filtros, redimensionado, exportación).
-  - Procesamiento por lotes en el navegador sobre múltiples archivos (ej. redimensionar + aplicar marca de agua + exportar WebP/AVIF/PNG).
-- [ ] **Scripting y API de automatización / puente MCP (opcional)**
-  - Exponer un registro unificado de comandos del editor (el mismo que alimenta menú, atajos, macros y Plugins SDK v2).
-  - Permitir un conector opcional de automatización (WebSocket/PostMessage o servidor puente local en Node para pruebas/agentes externos) que ejecute acciones reproducibles sobre documentos abiertos.
-- [ ] **Historial de versiones ligero y comentarios en `.cami`**
-  - Snapshots nombrados dentro del proyecto (ej. *"Antes de colorizar"*, *"Logo v3 aprobado"*) para volver atrás entre sesiones sin duplicar archivos enteros.
-- [ ] **Exportación moderna y flujos de entrega**
-  - Exportación **AVIF** (cuando el navegador lo soporte vía `OffscreenCanvas`/WebCodecs o encoder lazy).
-  - Exportación de **Slices / Artboards** y generación de hojas de sprites (*sprite sheets*) para UI y videojuegos.
-- [ ] **Internacionalización (i18n) y Accesibilidad (a11y)**
-  - Extraer cadenas de UI a diccionarios (`es` por defecto + `en`) para ampliar alcance global del proyecto open source.
-  - Garantizar navegación por teclado completa, foco visible, roles ARIA correctos y buen contraste en todos los temas.
+- [x] **Separar núcleo headless de la UI React**
+  - Barrel headless `src/core/index.ts` sin imports de `react` ni `react-dom`.
+  - Frontera protegida por `src/core/headlessBoundary.test.ts` (verifica `src/core`, `src/engine`, `src/filters`, `src/pbr`, `src/plugins` y `src/utils/project`).
+- [x] **Sistema de Acciones / Macros y Procesamiento por Lotes**
+  - Motor puro `src/utils/macros/actionMacroEngine.ts` (redimensionado, brillo, contraste, escala de grises, inversión, opacidad, marca de agua) persistido en `camaleon_macros_v1`.
+  - Ventana lazy `MacrosBatchModal` accesible desde *Ventana → Macros y lotes...* con procesamiento por lotes en navegador y descarga ZIP.
+- [x] **Scripting y API de automatización / puente MCP (opcional)**
+  - `src/core/commandRegistry.ts`: registro tipado de comandos con validación de parámetros y manifiesto compatible con herramientas (`toToolManifest()`).
+  - Puente local seguro del mismo origen (`window.__CAMALEON_COMMANDS__` + `postMessage` sin `eval`; un servidor daemon MCP externo en Node queda como extensión opcional futura).
+- [x] **Historial de versiones ligero y comentarios en `.cami`**
+  - Snapshots nombrados y notas/comentarios persistidos opcionalmente en `document.snapshots` / `document.comments` (`src/utils/project/versionSnapshots.ts`), sanitizados en `manifest.ts` sin alterar fixtures legacy.
+  - Pestañas **Versiones** y **Notas** integradas en `HistoryPanel.tsx`.
+- [x] **Exportación moderna y flujos de entrega**
+  - Detección de capacidad nativa **AVIF** (`isAvifEncodeSupported`) y exportación integrada en `ExportModal.tsx` (deshabilitada con aviso si el navegador no codifica AVIF).
+  - Empaquetador de **Hoja de Sprites (PNG + JSON)** y utilidades de grid slices en `src/utils/codecs/modernExport.ts`.
+- [x] **Internacionalización (i18n) y Accesibilidad (a11y)**
+  - Diccionarios `es` (por defecto) / `en` (`src/i18n/translations.ts`, hook `useI18n`) con selector en *Configuración → Preferencias Generales* aplicado a barra superior, menús principales y panel de historial.
+  - Roles `tablist`/`tab`/`aria-selected`, etiquetas `aria-label` y foco visible (`focus-visible:outline-2`) en los nuevos controles.
 
 ---
 

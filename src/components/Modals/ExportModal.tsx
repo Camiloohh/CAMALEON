@@ -60,6 +60,11 @@ import {
   resolveLayersForBatchExport,
   sanitizeExportFilenamePart,
 } from '../../utils/batchLayerExport';
+import {
+  buildSpriteSheetAtlasJson,
+  isAvifEncodeSupported,
+  renderSpriteSheetRgba,
+} from '../../utils/codecs/modernExport';
 
 interface ExportModalProps {
   isOpen: boolean;
@@ -122,6 +127,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [psdColorMode, setPsdColorMode] = useState<'rgb' | 'cmyk'>('rgb');
   const [tiffBitDepth, setTiffBitDepth] = useState<8 | 16>(16);
   const [exrPixelType, setExrPixelType] = useState<'half' | 'float'>('half');
+  const [avifSupported, setAvifSupported] = useState<boolean | null>(null);
   const [quality, setQuality] = useState<number>(92);
   const [includeDocBackground, setIncludeDocBackground] = useState<boolean>(true);
   const [includeIsolatedBackground, setIncludeIsolatedBackground] = useState<boolean>(false);
@@ -177,6 +183,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     }
     if (wasOpenRef.current) return;
     wasOpenRef.current = true;
+
+    void isAvifEncodeSupported().then(setAvifSupported);
 
     setFileName(document.name || 'proyecto');
     setBatchCustomBaseName(document.name || 'imagen');
@@ -529,6 +537,41 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       };
     }
 
+    if (format === 'avif') {
+      const renderedCanvas = await renderDocumentToCanvasSmart(
+        targetDoc,
+        targetLayers,
+        surfaceStore,
+        {
+          includeBackground: effectiveIncludeBg,
+          blendColorPolicy: targetDoc.blendColorPolicy || colorSettings.blendColorPolicy,
+        }
+      );
+      const outW = Math.max(1, Math.round(renderedCanvas.width * exportScale));
+      const outH = Math.max(1, Math.round(renderedCanvas.height * exportScale));
+      const workCanvas = window.document.createElement('canvas');
+      workCanvas.width = outW;
+      workCanvas.height = outH;
+      const ctx = workCanvas.getContext('2d');
+      if (!ctx) throw new Error('No se pudo obtener contexto 2D para codificar AVIF.');
+      ctx.drawImage(renderedCanvas, 0, 0, outW, outH);
+      const avifBlob = await new Promise<Blob>((resolve, reject) => {
+        workCanvas.toBlob(
+          b =>
+            b && b.type === 'image/avif'
+              ? resolve(b)
+              : reject(new Error('Este navegador no soporta codificación AVIF nativa.')),
+          'image/avif',
+          Math.max(0.1, Math.min(1, quality / 100))
+        );
+      });
+      return {
+        blob: avifBlob,
+        outOfGamutPct: 0,
+        effectiveOutputProfileName: 'AVIF (sRGB / navegador)',
+      };
+    }
+
     const workingIccBytes = resolveCustomProfileBytes(
       docWorkingProfile,
       colorSettings.customProfiles,
@@ -775,11 +818,17 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           <label className="block text-xs font-medium text-neutral-300 mb-1.5">
             Formato de Salida
           </label>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             {[
               { id: 'png', label: 'PNG', sub: 'RGBA' },
               { id: 'jpeg', label: 'JPG', sub: 'Foto' },
               { id: 'webp', label: 'WebP', sub: 'Web' },
+              {
+                id: 'avif',
+                label: 'AVIF',
+                sub: avifSupported === false ? 'No sop.' : 'HDR Web',
+                disabled: avifSupported === false,
+              },
               { id: 'svg', label: 'SVG', sub: 'Vector' },
               { id: 'pdf', label: 'PDF', sub: 'Imprimir' },
               { id: 'psd', label: 'PSD', sub: 'Capas' },
@@ -789,12 +838,18 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               <button
                 key={f.id}
                 type="button"
+                disabled={Boolean(f.disabled)}
                 data-testid={`export-format-${f.id}`}
+                title={
+                  f.disabled
+                    ? 'La codificación AVIF nativa no está disponible en este navegador'
+                    : undefined
+                }
                 onClick={() => {
                   setSelectedPluginExporterKey(null);
                   setFormat(f.id as ExportFormatId);
                 }}
-                className={`p-2 rounded-lg border text-center transition flex flex-col items-center cursor-pointer ${
+                className={`p-2 rounded-lg border text-center transition flex flex-col items-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                   !activePluginExporter && format === f.id
                     ? 'border-[var(--camaleon-accent)] bg-[var(--camaleon-accent)]/10 text-white font-semibold'
                     : 'border-neutral-800 bg-neutral-800/40 text-neutral-400 hover:border-neutral-700'
@@ -1470,6 +1525,101 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 : `${scopedLayers.filter(l => l.visible).length} capas visibles`}
             </span>
           </div>
+        </div>
+
+        {/* Sprite sheet export utility for UI / games */}
+        <div
+          data-testid="sprite-sheet-export-box"
+          className="p-3 bg-neutral-950/40 rounded-lg border border-neutral-800 flex items-center justify-between gap-3 text-xs"
+        >
+          <div className="min-w-0">
+            <div className="font-medium text-neutral-200">Hoja de Sprites (PNG + JSON)</div>
+            <div className="text-[11px] text-neutral-400">
+              Empaqueta las capas visibles exportables en un atlas con coordenadas JSON.
+            </div>
+          </div>
+          <button
+            type="button"
+            data-testid="export-sprite-sheet-btn"
+            disabled={isExporting}
+            onClick={() => {
+              void (async () => {
+                setIsExporting(true);
+                setExportError(null);
+                setExportSuccess(null);
+                try {
+                  const exportableVisible = flattenedNodes
+                    .filter(n => n.exportable && n.layer.visible)
+                    .map(n => n.layer);
+                  if (exportableVisible.length === 0) {
+                    throw new Error('No hay capas visibles exportables para la hoja de sprites.');
+                  }
+                  const frames = [];
+                  for (const layer of exportableVisible) {
+                    const c = await renderDocumentToCanvasSmart(
+                      document,
+                      collectSingleLayerForIsolatedExport(layer),
+                      surfaceStore,
+                      {
+                        includeBackground: false,
+                        blendColorPolicy: document.blendColorPolicy || colorSettings.blendColorPolicy,
+                      }
+                    );
+                    const ctx = c.getContext('2d', { willReadFrequently: true });
+                    if (!ctx) continue;
+                    const img = ctx.getImageData(0, 0, c.width, c.height);
+                    frames.push({
+                      id: layer.id,
+                      name: layer.name,
+                      width: c.width,
+                      height: c.height,
+                      rgba: new Uint8ClampedArray(img.data),
+                    });
+                  }
+                  const packed = renderSpriteSheetRgba(frames, { padding: 2 });
+                  const base = sanitizeExportFilenamePart(fileName || document.name, 'sprites');
+                  const pngName = `${base}_spritesheet.png`;
+                  const atlas = buildSpriteSheetAtlasJson(packed.layout, pngName);
+
+                  const sheetCanvas = window.document.createElement('canvas');
+                  sheetCanvas.width = packed.width;
+                  sheetCanvas.height = packed.height;
+                  const sCtx = sheetCanvas.getContext('2d');
+                  if (!sCtx) throw new Error('No se pudo generar el lienzo del sprite sheet.');
+                  sCtx.putImageData(
+                    new ImageData(new Uint8ClampedArray(packed.rgba), packed.width, packed.height),
+                    0,
+                    0
+                  );
+                  const pngBlob = await new Promise<Blob>((resolve, reject) => {
+                    sheetCanvas.toBlob(
+                      b => (b ? resolve(b) : reject(new Error('Error codificando sprite sheet PNG.'))),
+                      'image/png'
+                    );
+                  });
+
+                  const { default: JSZip } = await import('jszip');
+                  const zip = new JSZip();
+                  zip.file(pngName, pngBlob);
+                  zip.file(`${base}_spritesheet.json`, JSON.stringify(atlas, null, 2));
+                  const zipBlob = await zip.generateAsync({ type: 'blob' });
+                  triggerDownload(zipBlob, `${base}_spritesheet.zip`);
+                  setExportSuccess(
+                    `Hoja de sprites exportada (${frames.length} frames, ${packed.width}×${packed.height}px).`
+                  );
+                } catch (err) {
+                  setExportError(
+                    err instanceof Error ? err.message : 'No se pudo exportar la hoja de sprites.'
+                  );
+                } finally {
+                  setIsExporting(false);
+                }
+              })();
+            }}
+            className="px-3 py-1.5 rounded-lg border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-neutral-100 font-medium text-[11px] shrink-0 cursor-pointer disabled:opacity-40"
+          >
+            Exportar atlas
+          </button>
         </div>
 
         {/* Batch export live progress bar */}

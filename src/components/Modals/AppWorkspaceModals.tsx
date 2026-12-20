@@ -129,6 +129,9 @@ const PluginFilterModal = React.lazy(() =>
 const PluginPanelModal = React.lazy(() =>
   import('./PluginPanelModal').then(m => ({ default: m.PluginPanelModal }))
 );
+const MacrosBatchModal = React.lazy(() =>
+  import('./MacrosBatchModal').then(m => ({ default: m.MacrosBatchModal }))
+);
 
 interface AppWorkspaceModalsProps {
   activeModal: ActiveModalState;
@@ -713,6 +716,13 @@ export const AppWorkspaceModals: React.FC<AppWorkspaceModalsProps> = ({
           />
         );
       })()}
+
+      {activeModal.type === 'macros-batch' && (
+        <MacrosBatchModal
+          isOpen
+          onClose={closeModal}
+        />
+      )}
 
       {Boolean(projectLifecycle.importProgress?.isOpen) && (
         <ProjectImportModal

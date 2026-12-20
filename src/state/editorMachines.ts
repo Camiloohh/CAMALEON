@@ -71,6 +71,7 @@ export type ActiveModalState =
       staggerIndex?: number;
     }
   | { type: 'plugins-manager' }
+  | { type: 'macros-batch' }
   | { type: 'plugin-filter-run'; pluginId: string; filterId: string }
   | { type: 'plugin-panel-run'; pluginId: string; panelId: string };
 

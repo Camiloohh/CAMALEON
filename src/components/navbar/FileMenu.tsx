@@ -14,6 +14,7 @@ import { Item, Divider, Menu, useCloseMenu } from './Menu';
 import { useRecentFiles } from '../../hooks/useRecentFiles';
 import { Submenu } from './Submenu';
 import type { NavbarProps } from './types';
+import { useI18n } from '../../i18n/useI18n';
 
 export function FileMenu({
   saveKey, onFileError,
@@ -34,6 +35,7 @@ export function FileMenu({
   onClearRecentProjects,
 }: NavbarProps & { saveKey: string }) {
   const closeMenu = useCloseMenu();
+  const { t } = useI18n();
   const { handles, reopen } = useRecentFiles(recentProjects, onFileError);
   const projectFileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -75,7 +77,7 @@ export function FileMenu({
         onChange={handleImageFileChange}
         className="hidden"
       />
-      <Menu id="archivo" label="Archivo">
+      <Menu id="archivo" label={t.nav.file}>
         <Item label="Nuevo archivo..." icon={<FilePlus2/>} shortcut="Ctrl+N" onSelect={onNewDocument}/>
         <Item label="Abrir proyecto / PSD..." icon={<FolderOpen/>} shortcut="Ctrl+O" onSelect={openProjectPicker}/>
         <Submenu

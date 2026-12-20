@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useI18n } from '../i18n/useI18n';
 import { DEFAULT_KEYBOARD_SHORTCUTS } from '../constants/shortcuts';
 import { Download, Settings, Split } from 'lucide-react';
 import { MenuBar } from './navbar/Menu';
@@ -12,6 +13,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo((props) => {
     onOpenSettingsModal, mirror, onToggleMirror, accentColor = 'var(--camaleon-accent)',
     surfaceColor, onOpenExportModal, shortcuts: sc = DEFAULT_KEYBOARD_SHORTCUTS } = props;
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
+  const { t } = useI18n();
 
   return (
     <header
@@ -22,7 +24,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo((props) => {
       {/* Left: Branding & App Menus */}
       <div className="flex items-center gap-3 min-w-0">
         <div className="flex items-center pr-1">
-          <button type="button" onClick={onHome} aria-label="Inicio" title="Inicio"
+          <button type="button" onClick={onHome} aria-label={t.nav.home} title={t.nav.home}
             className="rounded cursor-pointer hover:opacity-80 focus-visible:outline-2">
             <span aria-hidden="true" className="block w-[52px] h-10 shrink-0 transition-colors"
             style={{
@@ -46,12 +48,13 @@ export const Navbar: React.FC<NavbarProps> = React.memo((props) => {
           <FileMenu {...props} saveKey={sc.save.toUpperCase()} />
           <EditorMenus options={props} />
           <button
+            data-testid="navbar-settings-btn"
             onClick={() => { setActiveMenu(null); onOpenSettingsModal(); }}
-            className="px-2.5 py-1 rounded hover:bg-neutral-800 text-neutral-300 hover:text-white transition flex items-center gap-1.5"
-            title="Preferencias y atajos"
+            className="px-2.5 py-1 rounded hover:bg-neutral-800 text-neutral-300 hover:text-white transition flex items-center gap-1.5 focus-visible:outline-2"
+            title={t.nav.settings}
           >
             <Settings className="w-3.5 h-3.5 text-neutral-400" />
-            <span>Configuración</span>
+            <span>{t.nav.settings}</span>
           </button>
         </MenuBar>
       </div>
@@ -115,7 +118,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo((props) => {
             className="w-3.5 h-3.5"
             style={{ color: mirror.enabled ? accentColor : undefined }}
           />
-          <span className="hidden sm:inline">Espejo</span>
+          <span className="hidden sm:inline">{t.nav.mirror}</span>
         </button>
 
         {/* Ko-fi Donate Button */}
@@ -147,7 +150,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo((props) => {
               fill="#f20000"
             />
           </svg>
-          <span>Donar</span>
+          <span>{t.nav.donate}</span>
         </a>
 
         {/* PWA Install button (visible when browser reports installable or iOS) */}
@@ -155,15 +158,16 @@ export const Navbar: React.FC<NavbarProps> = React.memo((props) => {
 
         {/* Export Button */}
         <button
+          data-testid="navbar-export-btn"
           onClick={onOpenExportModal}
           style={{
             backgroundColor: accentColor,
             boxShadow: `0 2px 10px color-mix(in srgb, ${accentColor} 28%, transparent)`,
           }}
-          className="flex items-center gap-1.5 px-3 py-1 text-[var(--camaleon-accent-contrast)] font-bold text-xs rounded transition hover:brightness-110 active:brightness-90 cursor-pointer"
+          className="flex items-center gap-1.5 px-3 py-1 text-[var(--camaleon-accent-contrast)] font-bold text-xs rounded transition hover:brightness-110 active:brightness-90 cursor-pointer focus-visible:outline-2"
         >
           <Download className="w-3.5 h-3.5 stroke-[2.5]" />
-          <span>Exportar</span>
+          <span>{t.nav.export}</span>
         </button>
       </div>
     </header>

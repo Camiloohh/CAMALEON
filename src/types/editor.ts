@@ -436,6 +436,8 @@ export interface DocumentSettings {
   blendColorPolicy?: import('../utils/colorManagement/types').BlendColorPolicy;
   colorManagementVersion?: number;
   guides?: import('../utils/guides').GuideLine[];
+  snapshots?: import('../utils/project/versionSnapshots').VersionSnapshot[];
+  comments?: import('../utils/project/versionSnapshots').DocumentComment[];
 }
 
 export interface DocumentPreset {

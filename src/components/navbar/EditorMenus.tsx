@@ -17,19 +17,22 @@ import { requestExternalZoom } from '../../state/editorUiStore';
 import { Submenu } from './Submenu';
 import { Divider, Item, Menu } from './Menu';
 import type { NavbarProps } from './types';
+import { useI18n } from '../../i18n/useI18n';
+import { Wand2 } from 'lucide-react';
 
 const ctrl = (key: string) => 'Ctrl+' + key.toUpperCase();
 const ctrlShift = (key: string) => 'Ctrl+Shift+' + key.toUpperCase();
 
 export function EditorMenus({ options }: { options: NavbarProps }) {
+  const { t } = useI18n();
   return <>
-    <Menu id="edicion" label="Edición"><Edit options={options}/></Menu>
-    <Menu id="imagen" label="Imagen"><ImageMenu options={options}/></Menu>
-    <Menu id="capa" label="Capa"><LayerMenu options={options}/></Menu>
-    <Menu id="seleccionar" label="Seleccionar"><Selection options={options}/></Menu>
-    <Menu id="filtro" label="Filtro"><Filters options={options}/></Menu>
-    <Menu id="vista" label="Vista"><View options={options}/></Menu>
-    <Menu id="ventana" label="Ventana"><Panels options={options}/></Menu>
+    <Menu id="edicion" label={t.nav.edit}><Edit options={options}/></Menu>
+    <Menu id="imagen" label={t.nav.image}><ImageMenu options={options}/></Menu>
+    <Menu id="capa" label={t.nav.layer}><LayerMenu options={options}/></Menu>
+    <Menu id="seleccionar" label={t.nav.select}><Selection options={options}/></Menu>
+    <Menu id="filtro" label={t.nav.filter}><Filters options={options}/></Menu>
+    <Menu id="vista" label={t.nav.view}><View options={options}/></Menu>
+    <Menu id="ventana" label={t.nav.window}><Panels options={options}/></Menu>
   </>;
 }
 
@@ -234,6 +237,7 @@ function View({ options: p }: { options: NavbarProps }) {
 }
 
 function Panels({ options: p }: { options: NavbarProps }) {
+  const { t } = useI18n();
   return <>
     <Item label="Ajustar a pantalla" icon={<Maximize2/>} shortcut="Ctrl+0" onSelect={p.onFitToScreen}/>
     <Item label="Tamaño real (100 %)" onSelect={() => requestExternalZoom(1)}/>
@@ -243,6 +247,9 @@ function Panels({ options: p }: { options: NavbarProps }) {
       ['history','Historial',History]] as const).map(([id,label,Icon]) =>
       <Item key={id} label={label} icon={<Icon/>} onSelect={() => p.onOpenPanel(id)}/>)}
     <Divider/>
+    {p.onOpenMacrosBatch && (
+      <Item testId="menu-ventana-macros-btn" label={t.nav.macrosAndBatch} icon={<Wand2/>} onSelect={p.onOpenMacrosBatch}/>
+    )}
     <Item label="Gestionar fuentes..." icon={<Type/>} onSelect={p.onOpenFontsModal}/>
     {p.pluginPanels?.map(({pluginId,panel}) =>
       <Item key={pluginId + ':' + panel.id} testId={'menu-ventana-panel-' + pluginId + '-' + panel.id}

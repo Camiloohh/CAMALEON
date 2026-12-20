@@ -209,6 +209,11 @@ interface RightSidebarProps {
   onSelectTool?: (tool: ToolType) => void;
   activeTool?: ToolType;
   onConvertPathToSelection?: (obj: VectorObject, layer?: Layer) => void;
+  onSaveVersionSnapshot?: (name: string) => void;
+  onDeleteVersionSnapshot?: (snapshotId: string) => void;
+  onAddDocumentComment?: (text: string) => void;
+  onToggleDocumentCommentResolved?: (commentId: string) => void;
+  onDeleteDocumentComment?: (commentId: string) => void;
 }
 
 export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
@@ -342,6 +347,11 @@ export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
   onSelectTool,
   activeTool,
   onConvertPathToSelection,
+  onSaveVersionSnapshot,
+  onDeleteVersionSnapshot,
+  onAddDocumentComment,
+  onToggleDocumentCommentResolved,
+  onDeleteDocumentComment,
 }) => {
   // Top panel tab state: Properties, Color, Brushes, History
   const [topTab, setTopTab] = useState<'properties' | 'color' | 'brushes' | 'history'>('properties');
@@ -668,6 +678,13 @@ export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
                 currentIndex={currentHistoryIndex}
                 onJumpToStep={onJumpToHistoryStep}
                 maxHistorySteps={maxHistorySteps}
+                snapshots={doc?.snapshots}
+                comments={doc?.comments}
+                onSaveSnapshot={onSaveVersionSnapshot}
+                onDeleteSnapshot={onDeleteVersionSnapshot}
+                onAddComment={onAddDocumentComment}
+                onToggleCommentResolved={onToggleDocumentCommentResolved}
+                onDeleteComment={onDeleteDocumentComment}
               />
             </Suspense>
           )}

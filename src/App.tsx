@@ -27,6 +27,16 @@ import { getRendererCapabilities, RendererBackend } from './engine/rendererCapab
 import { canCopyPixels, canCutPixels } from './engine/selectionClipboard';
 import { surfaceStore } from './engine/SurfaceStore';
 import { compressOldHistoryDeltas } from './engine/tileDeltaCompression';
+import { attachWindowAutomationBridge, editorCommandRegistry } from './core/commandRegistry';
+import {
+  appendDocumentComment,
+  appendVersionSnapshot,
+  createDocumentComment,
+  createVersionSnapshot,
+  removeDocumentComment,
+  removeVersionSnapshot,
+  toggleDocumentCommentResolved,
+} from './utils/project/versionSnapshots';
 import { fitDocumentToScreen, useAppWorkspaceActions } from './hooks/useAppWorkspaceActions';
 import { useEditorToolPreferences } from './hooks/useEditorToolPreferences';
 import { useGlobalWorkspaceShortcuts } from './hooks/useGlobalWorkspaceShortcuts';
@@ -763,6 +773,79 @@ export default function App() {
     onToggleClippingMask: layerOps.handleToggleClippingMask,
   });
 
+  // Register core editor commands and attach safe same-origin automation bridge
+  useEffect(() => {
+    const unregisters = [
+      editorCommandRegistry.register({
+        id: 'app.openExport',
+        title: 'Abrir diálogo de exportación',
+        category: 'file',
+        execute: () => {
+          actions.handleOpenExportModal();
+          return { opened: 'export' };
+        },
+      }),
+      editorCommandRegistry.register({
+        id: 'app.openMacros',
+        title: 'Abrir macros y procesamiento por lotes',
+        category: 'macro',
+        execute: () => {
+          openModal({ type: 'macros-batch' });
+          return { opened: 'macros-batch' };
+        },
+      }),
+      editorCommandRegistry.register({
+        id: 'app.openSettings',
+        title: 'Abrir configuración',
+        category: 'view',
+        execute: () => {
+          actions.handleOpenSettingsModal();
+          return { opened: 'settings' };
+        },
+      }),
+      editorCommandRegistry.register({
+        id: 'doc.getInfo',
+        title: 'Obtener información del documento activo',
+        category: 'file',
+        execute: () => ({
+          id: docRef.current.id,
+          name: docRef.current.name,
+          width: docRef.current.width,
+          height: docRef.current.height,
+          dpi: docRef.current.dpi,
+          layerCount: layersRef.current.length,
+          snapshotCount: docRef.current.snapshots?.length ?? 0,
+          commentCount: docRef.current.comments?.length ?? 0,
+        }),
+      }),
+      editorCommandRegistry.register({
+        id: 'history.undo',
+        title: 'Deshacer',
+        category: 'edit',
+        shortcut: 'Ctrl+Z',
+        execute: () => {
+          actions.handleUndo();
+          return { ok: true };
+        },
+      }),
+      editorCommandRegistry.register({
+        id: 'history.redo',
+        title: 'Rehacer',
+        category: 'edit',
+        shortcut: 'Ctrl+Shift+Z',
+        execute: () => {
+          actions.handleRedo();
+          return { ok: true };
+        },
+      }),
+    ];
+    const detachBridge = attachWindowAutomationBridge(editorCommandRegistry);
+    return () => {
+      detachBridge();
+      for (const unreg of unregisters) unreg();
+    };
+  }, [actions, docRef, layersRef, openModal]);
+
   return (
     <div
       data-active-modal={activeModal.type}
@@ -921,6 +1004,7 @@ export default function App() {
         onRunPluginFilter={pluginSystem.openPluginFilter}
         onRunPluginCommand={pluginSystem.runPluginCommand}
         onOpenPluginPanel={pluginSystem.openPluginPanel}
+        onOpenMacrosBatch={() => openModal({ type: 'macros-batch' })}
       />
 
       {/* 1.5 Multi-Document Workspace Tabs */}
@@ -1233,6 +1317,48 @@ export default function App() {
           history={historyState.entries}
           currentHistoryIndex={historyState.index}
           onJumpToHistoryStep={actions.handleJumpToHistory}
+          onSaveVersionSnapshot={name => {
+            const snap = createVersionSnapshot({
+              name,
+              layerCount: layers.length,
+              width: doc.width,
+              height: doc.height,
+              historyIndex: historyState.index,
+            });
+            setDoc(prev => ({
+              ...prev,
+              snapshots: appendVersionSnapshot(prev.snapshots, snap),
+            }));
+          }}
+          onDeleteVersionSnapshot={snapshotId => {
+            setDoc(prev => ({
+              ...prev,
+              snapshots: removeVersionSnapshot(prev.snapshots, snapshotId),
+            }));
+          }}
+          onAddDocumentComment={text => {
+            try {
+              const comment = createDocumentComment({ text });
+              setDoc(prev => ({
+                ...prev,
+                comments: appendDocumentComment(prev.comments, comment),
+              }));
+            } catch {
+              // ignore blank comment
+            }
+          }}
+          onToggleDocumentCommentResolved={commentId => {
+            setDoc(prev => ({
+              ...prev,
+              comments: toggleDocumentCommentResolved(prev.comments, commentId),
+            }));
+          }}
+          onDeleteDocumentComment={commentId => {
+            setDoc(prev => ({
+              ...prev,
+              comments: removeDocumentComment(prev.comments, commentId),
+            }));
+          }}
           customFonts={customFonts}
           onOpenFontsModal={actions.handleOpenFontsModal}
           maxHistorySteps={historyState.maxSteps}

@@ -51,7 +51,9 @@ import {
   WifiOff,
   CheckCircle2,
   Cpu,
+  Globe,
 } from 'lucide-react';
+import { useI18n } from '../../i18n/useI18n';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 import {
   AIModelId,
@@ -207,6 +209,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onClearCustomFontsState,
   onClearPluginsState,
 }) => {
+  const { locale, setLocale, t } = useI18n();
   const [activeTab, setActiveTab] = useState<'shortcuts' | 'general' | 'theme'>('general');
   const [localShortcuts, setLocalShortcuts] = useState<KeyboardShortcutsConfig>({ ...shortcuts });
   const [localHistorySteps, setLocalHistorySteps] = useState<number>(maxHistorySteps);
@@ -588,6 +591,48 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Restablecer</span>
                 </button>
+              </div>
+
+              {/* Idioma de la interfaz */}
+              <div
+                data-testid="settings-language-section"
+                className="p-4 bg-neutral-950/60 rounded-xl border border-neutral-800 space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-start gap-2.5">
+                    <Globe className="w-4 h-4 text-[var(--camaleon-accent)] shrink-0 mt-0.5" />
+                    <div>
+                      <div className="text-xs font-semibold text-white">{t.settings.languageTitle}</div>
+                      <div className="text-[11px] text-neutral-400">{t.settings.languageDesc}</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0" role="group" aria-label={t.settings.languageTitle}>
+                    <button
+                      type="button"
+                      data-testid="settings-lang-es"
+                      onClick={() => setLocale('es')}
+                      className={`px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer focus-visible:outline-2 ${
+                        locale === 'es'
+                          ? 'border-[var(--camaleon-accent)] bg-[var(--camaleon-accent)]/15 text-white'
+                          : 'border-neutral-700 bg-neutral-900 text-neutral-400 hover:text-white'
+                      }`}
+                    >
+                      {t.settings.spanish}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="settings-lang-en"
+                      onClick={() => setLocale('en')}
+                      className={`px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer focus-visible:outline-2 ${
+                        locale === 'en'
+                          ? 'border-[var(--camaleon-accent)] bg-[var(--camaleon-accent)]/15 text-white'
+                          : 'border-neutral-700 bg-neutral-900 text-neutral-400 hover:text-white'
+                      }`}
+                    >
+                      {t.settings.english}
+                    </button>
+                  </div>
+                </div>
               </div>
 
               {/* Lienzo y Espacio de Trabajo */}

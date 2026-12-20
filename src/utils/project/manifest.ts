@@ -16,6 +16,7 @@ import { ProjectImportLimits, PROJECT_IMPORT_LIMITS } from '../projectLimits';
 import { isSafeThumbnailDataUrl, assertValidImageDimensions } from './binary';
 import { migrateProjectManifest } from './migrations';
 import { ALLOWED_BLEND_MODES } from '../blendModes';
+import { normalizeDocumentComments, normalizeVersionSnapshots } from './versionSnapshots';
 
 export function normalizeSpecialEffectMeta(
   meta: SpecialEffectLayerMeta
@@ -204,6 +205,12 @@ export function validateProjectManifest(
   }
   if (typeof rawDoc.backgroundColor !== 'string' || rawDoc.backgroundColor.length > 64) {
     throw new Error('Color de fondo inválido en manifest.json.');
+  }
+  if (rawDoc.snapshots !== undefined) {
+    rawDoc.snapshots = normalizeVersionSnapshots(rawDoc.snapshots);
+  }
+  if (rawDoc.comments !== undefined) {
+    rawDoc.comments = normalizeDocumentComments(rawDoc.comments);
   }
 
   if (!Array.isArray(migratedManifest.layers)) {
