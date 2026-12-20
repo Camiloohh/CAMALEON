@@ -1,24 +1,10 @@
-## Resumen del Cambio
+## Resumen
+Describe brevemente qué cambia este PR y por qué.
 
-Describe brevemente qué resuelve o añade este Pull Request.
-
-## Tipo de Cambio
-
-- [ ] Corrección de error (`fix`)
-- [ ] Nueva funcionalidad (`feat`)
-- [ ] Ecosistema de plugins / SDK (`plugin`)
-- [ ] Documentación o infraestructura (`docs` / `chore`)
-
-## Verificación Local (Checklist)
-
-- [ ] `npm run typecheck` pasa sin errores
-- [ ] `npm run lint` pasa sin errores
-- [ ] `npm test` pasa todas las pruebas unitarias
-- [ ] `npm run build` compila limpio
-- [ ] Si modifica o añade plugins en `examples/plugins/`, `npm run plugin:validate` pasa correctamente
-- [ ] Si modifica flujos visuales o del lienzo, probado manualmente o con `npm run test:e2e`
-
-## Seguridad y Permisos
-
-- Sin `innerHTML`, `eval` ni secretos hardcodeados en el código cliente.
-- Las nuevas capacidades de plugins respetan la Puerta de Permisos y el Worker sandbox.
+## Checklist de calidad
+- [ ] `npm run typecheck` — cero errores de TypeScript (`strict: true`).
+- [ ] `npm run lint` — cero advertencias/errores (`oxlint`).
+- [ ] `npm run test` — pruebas unitarias en verde.
+- [ ] `npm run test:e2e` — flujos afectados verificados en Chromium (si aplica).
+- [ ] Si modificaste `src/core/`, `src/engine/`, `src/pbr/` o `src/plugins/`, no se añadieron imports de `react` / `react-dom`.
+- [ ] Documentación actualizada (`docs/` o `CHANGELOG.md`) si añade o cambia capacidades.

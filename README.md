@@ -2,7 +2,9 @@
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/T3S02CFG1E)
 
-Editor gráfico profesional en el navegador construido con **React**, **TypeScript**, **Tailwind CSS** y un compositor **WebGL 2 por tiles** (con respaldo automático en Canvas 2D), diseñado para edición no destructiva rasterizada, vectorial, de materiales PBR, IA local y un ecosistema extensible mediante **Plugins SDK v2**.
+Editor gráfico profesional en el navegador construido con **React**, **TypeScript**, **Tailwind CSS** y un compositor **WebGL 2 por tiles** (con respaldo automático en Canvas 2D), diseñado para edición no destructiva rasterizada, vectorial, de materiales PBR, vista previa 3D PBR, IA local y un ecosistema extensible mediante **Plugins SDK v2**.
+
+> **English summary:** **Camaleon Studio** is an open-source, browser-first graphics & PBR texture editor built with React, TypeScript, Tailwind CSS, a tiled WebGL2/WebGPU-ready compositor (with Canvas 2D fallback), lazy-loaded Three.js 3D PBR preview, local ONNX AI tools, `.cami`/PSD/PDF/TIFF/EXR/AVIF workflows, headless command automation, macros & batch processing, and a sandboxed Web Worker Plugin SDK v2. See [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/CAMI_SPEC.md`](docs/CAMI_SPEC.md), [`docs/PLUGIN_SDK.md`](docs/PLUGIN_SDK.md), [`docs/CREATE_PLUGIN_GUIDE.md`](docs/CREATE_PLUGIN_GUIDE.md), [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md), and [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Características principales
 
@@ -119,7 +121,7 @@ Para usar píxeles propios, añade como tercer argumento la ruta a un archivo RG
 
 ## Contribuir y Ecosistema Open Source
 
-Consulta [`docs/CAMI_SPEC.md`](docs/CAMI_SPEC.md) para la especificación del formato `.cami` y [`docs/ROADMAP.md`](docs/ROADMAP.md) para la hoja de ruta del proyecto.
+Consulta [`docs/CAMI_SPEC.md`](docs/CAMI_SPEC.md) para la especificación del formato `.cami`, [`docs/PLUGIN_SDK.md`](docs/PLUGIN_SDK.md) y [`docs/CREATE_PLUGIN_GUIDE.md`](docs/CREATE_PLUGIN_GUIDE.md) para crear plugins SDK v2, [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) para resultados de rendimiento, [`CHANGELOG.md`](CHANGELOG.md) para el historial de versiones y [`docs/ROADMAP.md`](docs/ROADMAP.md) para la hoja de ruta del proyecto.
 
 Lee [`CONTRIBUTING.md`](CONTRIBUTING.md) para consultar la guía de desarrollo y creación de plugins, [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) para las normas de convivencia y [`SECURITY.md`](SECURITY.md) para el modelo de aislamiento y reporte de vulnerabilidades.
 

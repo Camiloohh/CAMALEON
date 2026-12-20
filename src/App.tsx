@@ -795,6 +795,15 @@ export default function App() {
         },
       }),
       editorCommandRegistry.register({
+        id: 'app.openPbr3dPreview',
+        title: 'Abrir vista previa 3D PBR',
+        category: 'view',
+        execute: () => {
+          openModal({ type: 'pbr-3d-preview' });
+          return { opened: 'pbr-3d-preview' };
+        },
+      }),
+      editorCommandRegistry.register({
         id: 'app.openSettings',
         title: 'Abrir configuración',
         category: 'view',
@@ -872,6 +881,12 @@ export default function App() {
           projects={projectLifecycle}
           modalOpen={isModalOpen(activeModal)}
           onNew={(preset, image) => openModal({ type: 'new-doc', preset, image })}
+          onOpenTemplate={templateId => {
+            if (workspaceDocs.openStarterTemplate(templateId)) {
+              setFitOnMount(true);
+              setShowHome(false);
+            }
+          }}
           onReturn={id => {
             workspaceDocs.handleSelectTab(id);
             setShowHome(false);
@@ -1005,6 +1020,7 @@ export default function App() {
         onRunPluginCommand={pluginSystem.runPluginCommand}
         onOpenPluginPanel={pluginSystem.openPluginPanel}
         onOpenMacrosBatch={() => openModal({ type: 'macros-batch' })}
+        onOpenPbr3dPreview={() => openModal({ type: 'pbr-3d-preview' })}
       />
 
       {/* 1.5 Multi-Document Workspace Tabs */}

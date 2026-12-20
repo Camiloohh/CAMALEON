@@ -128,4 +128,5 @@ export interface NavbarProps {
   onRunPluginCommand?: (pluginId: string, commandId: string) => void;
   onOpenPluginPanel?: (pluginId: string, panelId: string) => void;
   onOpenMacrosBatch?: () => void;
+  onOpenPbr3dPreview?: () => void;
 }

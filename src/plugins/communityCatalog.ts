@@ -9,6 +9,16 @@ import {
   STARTER_STUDIO_PACK_MANIFEST,
   STARTER_STUDIO_PACK_SOURCE,
 } from './starterTemplates';
+import {
+  STARTER_COLOR_HARMONIES_MANIFEST,
+  STARTER_COLOR_HARMONIES_SOURCE,
+  STARTER_PROCEDURAL_NOISE_MANIFEST,
+  STARTER_PROCEDURAL_NOISE_SOURCE,
+  STARTER_SOCIAL_GUIDES_MANIFEST,
+  STARTER_SOCIAL_GUIDES_SOURCE,
+  STARTER_SPRITE_ATLAS_MANIFEST,
+  STARTER_SPRITE_ATLAS_SOURCE,
+} from './officialStarterPack';
 import { CamaleonPluginManifest, ParsedPluginPackage } from './types';
 
 export type CommunityPluginCategory = 'all' | 'filters' | 'panels' | 'exporters';
@@ -406,6 +416,34 @@ export const COMMUNITY_PLUGIN_CATALOG: ReadonlyArray<CommunityPluginCatalogEntry
     sourceCode: STARTER_DUOTONE_SOURCE,
     license: 'Apache-2.0',
     categoryTag: 'Filtros',
+  },
+  {
+    id: STARTER_PROCEDURAL_NOISE_MANIFEST.id,
+    manifest: STARTER_PROCEDURAL_NOISE_MANIFEST,
+    sourceCode: STARTER_PROCEDURAL_NOISE_SOURCE,
+    license: 'Apache-2.0',
+    categoryTag: 'Filtros',
+  },
+  {
+    id: STARTER_COLOR_HARMONIES_MANIFEST.id,
+    manifest: STARTER_COLOR_HARMONIES_MANIFEST,
+    sourceCode: STARTER_COLOR_HARMONIES_SOURCE,
+    license: 'Apache-2.0',
+    categoryTag: 'Paneles',
+  },
+  {
+    id: STARTER_SPRITE_ATLAS_MANIFEST.id,
+    manifest: STARTER_SPRITE_ATLAS_MANIFEST,
+    sourceCode: STARTER_SPRITE_ATLAS_SOURCE,
+    license: 'Apache-2.0',
+    categoryTag: 'Exportadores',
+  },
+  {
+    id: STARTER_SOCIAL_GUIDES_MANIFEST.id,
+    manifest: STARTER_SOCIAL_GUIDES_MANIFEST,
+    sourceCode: STARTER_SOCIAL_GUIDES_SOURCE,
+    license: 'Apache-2.0',
+    categoryTag: 'Estudio',
   },
 ];
 

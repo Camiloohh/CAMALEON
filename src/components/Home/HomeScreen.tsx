@@ -7,6 +7,7 @@ import type { useWorkspaceDocuments } from '../../hooks/useWorkspaceDocuments';
 import type { useProjectLifecycle } from '../../hooks/useProjectLifecycle';
 import type { DocumentPreset } from '../../types/editor';
 import { DOCUMENT_PRESETS } from '../../constants/presets';
+import { PROJECT_STARTER_TEMPLATES } from '../../constants/starterTemplates';
 import { isCamaleonProjectFileName, pickOpenLocalProjectOrPsd, type LocalFileHandle } from '../../utils/localFileAccess';
 import { getTabRecoverySessionId, makeWorkspaceTabRecoverySessionId } from '../../utils/projectRecovery';
 import { isSafeThumbnailDataUrl } from '../../utils/project/binary';
@@ -21,6 +22,7 @@ interface HomeProps {
   workspace: ReturnType<typeof useWorkspaceDocuments>;
   modalOpen: boolean;
   onNew: (preset?: DocumentPreset, image?: File) => void;
+  onOpenTemplate?: (templateId: string) => void;
   onReturn: (id: string) => void;
   onSettings: () => void;
   onError: (message: string) => void;
@@ -83,7 +85,42 @@ function QuickStart({ onNew }: Pick<HomeProps, 'onNew'>) {
   );
 }
 
-export function HomeScreen({ projects, workspace, modalOpen, onNew, onReturn, onSettings, onError }: HomeProps) {
+function StarterTemplates({ onOpenTemplate }: { onOpenTemplate: (id: string) => void }) {
+  return (
+    <section className="home-templates" data-testid="home-templates">
+      <div className="home-heading">
+        <h2>Plantillas de proyecto</h2>
+      </div>
+      <div className="home-templates-grid">
+        {PROJECT_STARTER_TEMPLATES.map(tpl => (
+          <button
+            key={tpl.id}
+            type="button"
+            className="home-template-card"
+            data-testid={`home-template-${tpl.id}`}
+            onClick={() => onOpenTemplate(tpl.id)}
+            title={`${tpl.name} · ${tpl.subtitle}`}
+          >
+            <span
+              className="home-template-swatch"
+              style={{ ['--tpl-accent' as string]: tpl.accentColor }}
+              aria-hidden="true"
+            >
+              <span />
+              <i />
+            </span>
+            <span className="home-meta">
+              <strong>{tpl.name}</strong>
+              <small>{tpl.width} × {tpl.height} · {tpl.colorLabel}</small>
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function HomeScreen({ projects, workspace, modalOpen, onNew, onOpenTemplate, onReturn, onSettings, onError }: HomeProps) {
   const { recentProjects, recoveryDrafts } = projects;
   const { tabs, activeTabId } = workspace;
   const [section, setSection] = useState<typeof sections[number]>(sections[0]);
@@ -215,7 +252,12 @@ export function HomeScreen({ projects, workspace, modalOpen, onNew, onReturn, on
               </div>
             </div>
           </header>
-          {section.id === 'recent' && <QuickStart onNew={onNew} />}
+          {section.id === 'recent' && (
+            <>
+              <QuickStart onNew={onNew} />
+              <StarterTemplates onOpenTemplate={id => (onOpenTemplate ? onOpenTemplate(id) : workspace.openStarterTemplate(id))} />
+            </>
+          )}
           <section className="home-projects">
             <div className="home-heading">
               <h2>{section.title}</h2>

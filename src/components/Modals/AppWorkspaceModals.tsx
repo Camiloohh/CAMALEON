@@ -132,6 +132,9 @@ const PluginPanelModal = React.lazy(() =>
 const MacrosBatchModal = React.lazy(() =>
   import('./MacrosBatchModal').then(m => ({ default: m.MacrosBatchModal }))
 );
+const Pbr3dPreviewModal = React.lazy(() =>
+  import('./Pbr3dPreviewModal').then(m => ({ default: m.Pbr3dPreviewModal }))
+);
 
 interface AppWorkspaceModalsProps {
   activeModal: ActiveModalState;
@@ -721,6 +724,16 @@ export const AppWorkspaceModals: React.FC<AppWorkspaceModalsProps> = ({
         <MacrosBatchModal
           isOpen
           onClose={closeModal}
+        />
+      )}
+
+      {activeModal.type === 'pbr-3d-preview' && (
+        <Pbr3dPreviewModal
+          isOpen
+          onClose={closeModal}
+          document={doc}
+          layers={layers}
+          activeLayerId={activeLayerId}
         />
       )}
 

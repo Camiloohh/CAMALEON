@@ -130,17 +130,16 @@ Preparar el código para crecer sin convertirse en un monolito frágil y habilit
 
 Consolidar lo que hace único a Camaleon frente a ArtCraft y facilitar que otros desarrolladores y artistas contribuyan.
 
-- [ ] **Vista previa 3D PBR en tiempo real (tu diferenciador frente a editores 2D)**
-  - Conectar el grafo `src/pbr/` a un visor interactivo WebGL2/Three.js lazy-loaded (esfera, plano, cubo, cilindro o importación `.obj`/`.glb` simple) con rotación, iluminación HDRI y actualización en vivo al pintar mapas `albedo/normal/roughness/ao/height`.
-- [ ] **Ecosistema de Plugins SDK v2 más fuerte**
-  - Pasar de 2 a **5–6 plugins oficiales de ejemplo** que demuestren cada capacidad (ej. generador de ruido/textura procedural, paleta de armonías cromáticas, exportador de sprite sheets, asistente de recorte/guías de redes sociales, efecto duotono/LUT).
-  - Documentar guías paso a paso y un plantilla `create-camaleon-plugin` sencilla.
-- [ ] **Galería de proyectos de ejemplo y plantillas**
-  - Plantillas listas desde la pantalla de inicio (redes sociales, miniatura, póster CMYK, material PBR 1K/2K, UI kit) con archivos `.cami` de demostración inspeccionables.
-- [ ] **Gobernanza y adopción en GitHub**
-  - Releases con versionado semántico (`CHANGELOG.md`), etiquetas `good first issue` / `help wanted` y plantilla de issues/PRs clara.
-  - Enlazar `docs/ROADMAP.md` desde `README.md` para que la comunidad vea la dirección del proyecto.
-  - Página/README en inglés y español (o sección bilingüe) con GIFs/capturas reales de funciones clave.
+- [x] **Vista previa 3D PBR en tiempo real (tu diferenciador frente a editores 2D)**
+  - Visor interactivo WebGL2/Three.js lazy-loaded (`src/components/Modals/Pbr3dPreviewModal.tsx` + `src/pbr/pbrPreviewConfig.ts`) con esfera, cubo, cilindro, plano, toroide e importación `.obj`/`.glb`/`.gltf`, iluminación de estudio procedural (`RoomEnvironment` con 4 presets; archivos `.hdr` externos quedan pendientes opcionales), rotación orbital, dock inferior contraíble y sincronización automática/manual de mapas `albedo/normal/roughness/ao/height/metallic`.
+- [x] **Ecosistema de Plugins SDK v2 más fuerte**
+  - Ampliado a **6 plugins oficiales de ejemplo** (8 en el catálogo integrado): Duotono y Marco, Kit Studio Pack, Ruido Procedural y Grano, Armonías Cromáticas, Exportador Atlas de Sprites JSON y Guías de Zonas Seguras Sociales, además de Semitono Editorial y Retícula Modular.
+  - Guía paso a paso de creación y empaquetado publicada en `docs/CREATE_PLUGIN_GUIDE.md`.
+- [x] **Galería de proyectos de ejemplo y plantillas**
+  - 5 plantillas multicapa listas desde Inicio (`src/constants/starterTemplates.ts`: Post Redes Sociales, Miniatura YouTube, Póster Editorial A3, Material PBR 1K con mapas procedurales y UI Kit Escritorio).
+- [x] **Gobernanza y adopción en GitHub**
+  - `CHANGELOG.md` con versionado semántico, plantillas de issues/PRs en `.github/` y enlace a `docs/ROADMAP.md`.
+  - Resumen bilingüe español/inglés en `README.md` (capturas/GIFs promocionales externos quedan para publicación en repo).
 
 ---
 

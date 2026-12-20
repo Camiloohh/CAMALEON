@@ -20,6 +20,7 @@ import { technicalMapStore } from '../pbr/technicalMapStore';
 import { surfaceStore } from '../engine/SurfaceStore';
 import { TiledSurface } from '../engine/TiledSurface';
 import { SELECTION_SURFACE_ID } from '../constants/initialProject';
+import { buildStarterTemplateDocument } from '../constants/starterTemplates';
 import { LocalFileHandle } from '../utils/localFileAccess';
 import {
   captureSelectionSurfaceSnapshot,
@@ -153,6 +154,98 @@ export function useWorkspaceDocuments(params: UseWorkspaceDocumentsParams) {
     tabsRef.current = [snapshotCurrentActiveTab()];
     setTabs(tabsRef.current);
   }, [snapshotCurrentActiveTab]);
+
+  const openStarterTemplate = useCallback(
+    (templateId: string): boolean => {
+      const built = buildStarterTemplateDocument(templateId);
+      if (!built) return false;
+
+      // Allocate tiled surfaces for procedural PBR starter maps if present
+      const finalLayers = built.layers.map(layer => {
+        if (!built.pbrBuffers) return layer;
+        const { size, albedo, normal, roughness, height } = built.pbrBuffers;
+        const role = layer.technicalMapMeta?.role;
+        const buffer =
+          role === 'normal'
+            ? normal
+            : role === 'roughness'
+              ? roughness
+              : role === 'height'
+                ? height
+                : albedo;
+        const sid = `surf_${layer.id}`;
+        const surf = surfaceStore.create(sid, size, size, [0, 0, 0, 255]);
+        surf.loadFromFullRgba(buffer);
+        return {
+          ...layer,
+          surfaceId: sid,
+          surfaceWidth: size,
+          surfaceHeight: size,
+          width: built.doc.width,
+          height: built.doc.height,
+        };
+      });
+
+      const currentSaved = tabsRef.current.length ? snapshotCurrentActiveTab() : null;
+      const tabId = createWorkspaceTabId();
+      const historyState = historyReducer(historyStateRef.current, {
+        type: 'RESET',
+        doc: built.doc,
+        layers: finalLayers,
+        entryName: `Plantilla: ${built.doc.name}`,
+        hasUnsavedChanges: false,
+      });
+      const newTab: WorkspaceDocumentTab = {
+        tabId,
+        doc: built.doc,
+        layers: finalLayers,
+        activeLayerId: built.activeLayerId,
+        selectedLayerIds: [built.activeLayerId],
+        selectedVectorObjectId: null,
+        activeEditTarget: 'layer',
+        maskViewMode: 'normal',
+        savedSelections: [],
+        selectionClipboard: null,
+        selectionSnapshot: null,
+        historyState,
+        linkedFileHandle: null,
+        linkedFileName: null,
+        zoom: 1,
+        viewRotation: 0,
+        viewFlipH: false,
+        viewFlipV: false,
+        mirror: { ...params.mirror, enabled: false },
+      };
+
+      const nextTabs = currentSaved
+        ? [...tabsRef.current.map(t => (t.tabId === currentSaved.tabId ? currentSaved : t)), newTab]
+        : [newTab];
+      tabsRef.current = nextTabs;
+      setTabs(nextTabs);
+      activeTabIdRef.current = tabId;
+      setActiveTabId(tabId);
+      params.docRef.current = built.doc;
+      params.layersRef.current = finalLayers;
+      params.setDoc(built.doc);
+      params.setLayers(finalLayers);
+      params.setActiveLayerId(built.activeLayerId);
+      params.setSelectedLayerIds([built.activeLayerId]);
+      params.setSelectedVectorObjectId(null);
+      params.setActiveEditTarget('layer');
+      params.setMaskViewMode('normal');
+      params.setSavedSelections([]);
+      params.setSelectionClipboard(null);
+      params.setLinkedFileHandle(null, null);
+      params.setViewRotation(0);
+      params.setViewFlipH(false);
+      params.setViewFlipV(false);
+      params.setFreeTransform(null);
+      params.resetSoloVisibility();
+      params.dispatchHistory({ type: 'RESTORE_TAB_STATE', state: historyState });
+      return true;
+    },
+    [historyStateRef, params, snapshotCurrentActiveTab]
+  );
 
   // Keep active tab metadata synced in tabs array for instant tab bar indicator rendering
   useEffect(() => {
@@ -394,6 +487,7 @@ export function useWorkspaceDocuments(params: UseWorkspaceDocumentsParams) {
     tabs,
     tabsRef,
     openExample,
+    openStarterTemplate,
     activeTabId,
     activeTabIdRef,
     getWorkspaceTabsState,

@@ -23,6 +23,7 @@ export interface TranslationDictionary {
     donate: string;
     export: string;
     macrosAndBatch: string;
+    pbr3dPreview: string;
   };
   history: {
     title: string;
@@ -62,6 +63,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDictionary> = {
       donate: 'Donar',
       export: 'Exportar',
       macrosAndBatch: 'Macros y lotes...',
+      pbr3dPreview: 'Vista previa 3D PBR...',
     },
     history: {
       title: 'Historial de Operaciones',
@@ -99,6 +101,7 @@ export const TRANSLATIONS: Record<AppLocale, TranslationDictionary> = {
       donate: 'Donate',
       export: 'Export',
       macrosAndBatch: 'Macros & Batch...',
+      pbr3dPreview: '3D PBR Preview...',
     },
     history: {
       title: 'Operation History',

@@ -18,7 +18,7 @@ import { Submenu } from './Submenu';
 import { Divider, Item, Menu } from './Menu';
 import type { NavbarProps } from './types';
 import { useI18n } from '../../i18n/useI18n';
-import { Wand2 } from 'lucide-react';
+import { Wand2, Box } from 'lucide-react';
 
 const ctrl = (key: string) => 'Ctrl+' + key.toUpperCase();
 const ctrlShift = (key: string) => 'Ctrl+Shift+' + key.toUpperCase();
@@ -247,6 +247,9 @@ function Panels({ options: p }: { options: NavbarProps }) {
       ['history','Historial',History]] as const).map(([id,label,Icon]) =>
       <Item key={id} label={label} icon={<Icon/>} onSelect={() => p.onOpenPanel(id)}/>)}
     <Divider/>
+    {p.onOpenPbr3dPreview && (
+      <Item testId="menu-ventana-pbr3d-btn" label={t.nav.pbr3dPreview} icon={<Box/>} onSelect={p.onOpenPbr3dPreview}/>
+    )}
     {p.onOpenMacrosBatch && (
       <Item testId="menu-ventana-macros-btn" label={t.nav.macrosAndBatch} icon={<Wand2/>} onSelect={p.onOpenMacrosBatch}/>
     )}
