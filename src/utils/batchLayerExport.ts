@@ -1,6 +1,6 @@
 import type { Layer } from '../types/editor';
 
-export type ExportFormatId = 'png' | 'jpeg' | 'webp' | 'svg' | 'pdf' | 'psd';
+export type ExportFormatId = 'png' | 'jpeg' | 'webp' | 'svg' | 'pdf' | 'psd' | 'tiff' | 'exr';
 export type BatchSelectionSource = 'selected-layers' | 'folder';
 export type BatchNamingMode = 'layer-name' | 'custom-versioned';
 export type BatchVersionStyle = 'numeric-2' | 'numeric-3' | 'v-1' | 'v-01';

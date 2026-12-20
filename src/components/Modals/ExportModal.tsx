@@ -120,6 +120,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [pdfCmykMode, setPdfCmykMode] = useState<boolean>(false);
   const [pdfCompression, setPdfCompression] = useState<'lossless' | 'jpeg'>('lossless');
   const [psdColorMode, setPsdColorMode] = useState<'rgb' | 'cmyk'>('rgb');
+  const [tiffBitDepth, setTiffBitDepth] = useState<8 | 16>(16);
+  const [exrPixelType, setExrPixelType] = useState<'half' | 'float'>('half');
   const [quality, setQuality] = useState<number>(92);
   const [includeDocBackground, setIncludeDocBackground] = useState<boolean>(true);
   const [includeIsolatedBackground, setIncludeIsolatedBackground] = useState<boolean>(false);
@@ -469,6 +471,64 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       };
     }
 
+    if (format === 'tiff' || format === 'exr') {
+      const renderedCanvas = await renderDocumentToCanvasSmart(
+        targetDoc,
+        targetLayers,
+        surfaceStore,
+        {
+          includeBackground: effectiveIncludeBg,
+          blendColorPolicy: targetDoc.blendColorPolicy || colorSettings.blendColorPolicy,
+        }
+      );
+      const outW = Math.max(1, Math.round(renderedCanvas.width * exportScale));
+      const outH = Math.max(1, Math.round(renderedCanvas.height * exportScale));
+      const workCanvas = window.document.createElement('canvas');
+      workCanvas.width = outW;
+      workCanvas.height = outH;
+      const ctx = workCanvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) {
+        throw new Error('No se pudo obtener contexto 2D para codificar el archivo.');
+      }
+      ctx.drawImage(renderedCanvas, 0, 0, outW, outH);
+      const rgba = new Uint8ClampedArray(ctx.getImageData(0, 0, outW, outH).data);
+
+      if (format === 'tiff') {
+        const { encodeTiff } = await import('../../utils/codecs/tiffCodec');
+        const workingIccBytes = embedIccProfile
+          ? resolveCustomProfileBytes(
+              docWorkingProfile,
+              colorSettings.customProfiles,
+              targetDoc.workingCustomIccBase64
+            )
+          : null;
+        const tiffBytes = encodeTiff(rgba, outW, outH, {
+          bitDepth: tiffBitDepth,
+          dpi: targetDoc.dpi || 72,
+          iccProfileBytes: workingIccBytes ?? undefined,
+        });
+        const copy = new Uint8Array(tiffBytes);
+        return {
+          blob: new Blob([copy.buffer], { type: 'image/tiff' }),
+          outOfGamutPct: 0,
+          effectiveOutputProfileName: `TIFF ${tiffBitDepth}-bit`,
+        };
+      }
+
+      const { encodeExr } = await import('../../utils/codecs/exrCodec');
+      const exrBytes = encodeExr(rgba, outW, outH, {
+        pixelType: exrPixelType,
+        convertSrgbToLinear: true,
+      });
+      const copy = new Uint8Array(exrBytes);
+      return {
+        blob: new Blob([copy.buffer], { type: 'image/x-exr' }),
+        outOfGamutPct: 0,
+        effectiveOutputProfileName:
+          exrPixelType === 'float' ? 'OpenEXR 32-bit Float (Lineal)' : 'OpenEXR 16-bit Half (Lineal)',
+      };
+    }
+
     const workingIccBytes = resolveCustomProfileBytes(
       docWorkingProfile,
       colorSettings.customProfiles,
@@ -715,7 +775,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           <label className="block text-xs font-medium text-neutral-300 mb-1.5">
             Formato de Salida
           </label>
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+          <div className="grid grid-cols-4 gap-2">
             {[
               { id: 'png', label: 'PNG', sub: 'RGBA' },
               { id: 'jpeg', label: 'JPG', sub: 'Foto' },
@@ -723,6 +783,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               { id: 'svg', label: 'SVG', sub: 'Vector' },
               { id: 'pdf', label: 'PDF', sub: 'Imprimir' },
               { id: 'psd', label: 'PSD', sub: 'Capas' },
+              { id: 'tiff', label: 'TIFF', sub: '8/16b' },
+              { id: 'exr', label: 'EXR', sub: 'HDR' },
             ].map(f => (
               <button
                 key={f.id}
@@ -1011,6 +1073,84 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           </div>
         )}
 
+        {/* TIFF 8/16-bit options */}
+        {!activePluginExporter && format === 'tiff' && (
+          <div
+            data-testid="tiff-export-options"
+            className="bg-neutral-950/40 p-3 rounded-lg border border-neutral-800 space-y-2.5 text-xs text-neutral-300"
+          >
+            <div className="flex items-center justify-between">
+              <span className="font-medium text-neutral-200">Profundidad TIFF</span>
+              <span className="text-[11px] font-mono text-neutral-400">Sin pérdida</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                data-testid="tiff-depth-8"
+                onClick={() => setTiffBitDepth(8)}
+                className={`px-2.5 py-1.5 rounded border text-xs transition cursor-pointer ${
+                  tiffBitDepth === 8
+                    ? 'border-[var(--camaleon-accent)] bg-[var(--camaleon-accent)]/10 text-white font-medium'
+                    : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
+                }`}
+              >
+                TIFF 8-bit (RGBA)
+              </button>
+              <button
+                type="button"
+                data-testid="tiff-depth-16"
+                onClick={() => setTiffBitDepth(16)}
+                className={`px-2.5 py-1.5 rounded border text-xs transition cursor-pointer ${
+                  tiffBitDepth === 16
+                    ? 'border-[var(--camaleon-accent)] bg-[var(--camaleon-accent)]/10 text-white font-medium'
+                    : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
+                }`}
+              >
+                TIFF 16-bit (Alta precisión)
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* OpenEXR HDR HALF / FLOAT options */}
+        {!activePluginExporter && format === 'exr' && (
+          <div
+            data-testid="exr-export-options"
+            className="bg-neutral-950/40 p-3 rounded-lg border border-neutral-800 space-y-2.5 text-xs text-neutral-300"
+          >
+            <div className="flex items-center justify-between">
+              <span className="font-medium text-neutral-200">Precisión OpenEXR (Lineal)</span>
+              <span className="text-[11px] font-mono text-neutral-400">PBR / VFX / HDR</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                data-testid="exr-type-half"
+                onClick={() => setExrPixelType('half')}
+                className={`px-2.5 py-1.5 rounded border text-xs transition cursor-pointer ${
+                  exrPixelType === 'half'
+                    ? 'border-[var(--camaleon-accent)] bg-[var(--camaleon-accent)]/10 text-white font-medium'
+                    : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
+                }`}
+              >
+                HALF 16-bit Float
+              </button>
+              <button
+                type="button"
+                data-testid="exr-type-float"
+                onClick={() => setExrPixelType('float')}
+                className={`px-2.5 py-1.5 rounded border text-xs transition cursor-pointer ${
+                  exrPixelType === 'float'
+                    ? 'border-[var(--camaleon-accent)] bg-[var(--camaleon-accent)]/10 text-white font-medium'
+                    : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
+                }`}
+              >
+                FLOAT 32-bit Float
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* PSD layer preservation & CMYK option */}
         {!activePluginExporter && format === 'psd' && (
           <div className="bg-neutral-950/40 p-3 rounded-lg border border-neutral-800 space-y-2.5 text-xs text-neutral-300">
@@ -1175,7 +1315,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         )}
 
         {/* Color Management Section */}
-        {!activePluginExporter && format !== 'svg' && format !== 'psd' && (
+        {!activePluginExporter && format !== 'svg' && format !== 'psd' && format !== 'exr' && (
           <div className="bg-neutral-950/50 p-3.5 rounded-lg border border-neutral-800 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-semibold text-neutral-200">
@@ -1301,6 +1441,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             <span className="text-neutral-200 font-mono">
               {format === 'svg'
                 ? 'SVG (sRGB CSS)'
+                : format === 'exr'
+                ? exrPixelType === 'float'
+                  ? 'OpenEXR 32-bit Float (Lineal)'
+                  : 'OpenEXR 16-bit Half (Lineal)'
+                : format === 'tiff'
+                ? `TIFF ${tiffBitDepth}-bit (${getProfileDisplayName(effectiveTargetProfile)})`
                 : format === 'psd'
                 ? psdColorMode === 'cmyk'
                   ? 'CMYK (4 canales + Alfa)'

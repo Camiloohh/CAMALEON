@@ -1,5 +1,6 @@
 import { createTex2D, createTex3D } from './glPrimitives';
 import { linkCoreCompositorPrograms, linkFilterPrograms } from './shaderRegistry';
+import { probeWebGL2PrecisionSupport } from './precisionPipeline';
 
 // Programs, buffers and lookup textures are specific to a single WebGL context.
 export function createCompositorContext(canvas: HTMLCanvasElement) {
@@ -73,6 +74,7 @@ export function createCompositorContext(canvas: HTMLCanvasElement) {
   );
   const colorLut3DTex = null;
   const colorLut3DSig = '';
+  const precisionSupport = probeWebGL2PrecisionSupport(gl);
   return {
     gl,
     maxTextureSize,
@@ -90,5 +92,6 @@ export function createCompositorContext(canvas: HTMLCanvasElement) {
     dummyLut3DTex,
     colorLut3DTex,
     colorLut3DSig,
+    precisionSupport,
   };
 }

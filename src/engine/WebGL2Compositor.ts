@@ -89,6 +89,13 @@ import {
 
 import { ContextLifecycle } from './webgl/contextLifecycle';
 import { createCompositorContext } from './webgl/createContext';
+import {
+  FboPrecision,
+  GpuPrecisionSupport,
+  computeFboByteSize,
+  resolveActiveFboPrecision,
+} from './webgl/precisionPipeline';
+import { loadPerformanceConfig } from './opfsSwapConfig';
 export type {
   ActiveStrokeRenderInfo,
   CompositorRenderState,
@@ -101,6 +108,14 @@ export class WebGL2Compositor {
   private gl: WebGL2RenderingContext | null = null;
   private maxTextureSize = 4096;
   private maxArrayTextureLayers = 256;
+  private precisionSupport: GpuPrecisionSupport = {
+    supportsRGBA16F: false,
+    supportsRGBA32F: false,
+    supportsHalfFloatLinear: false,
+    preferredPrecision: '8u',
+  };
+  private preferLinear16f = loadPerformanceConfig().gpuPrecision === 'auto-16f';
+  private activeFboPrecision: FboPrecision = '8u';
   private quadVao: WebGLVertexArrayObject | null = null;
   private quadVbo: WebGLBuffer | null = null;
   private tileArrayVao: WebGLVertexArrayObject | null = null;
@@ -366,9 +381,23 @@ export class WebGL2Compositor {
       this.dummyLut3DTex = resources.dummyLut3DTex;
       this.colorLut3DTex = resources.colorLut3DTex;
       this.colorLut3DSig = resources.colorLut3DSig;
+      this.precisionSupport = resources.precisionSupport;
+      this.activeFboPrecision = resolveActiveFboPrecision(
+        this.precisionSupport,
+        this.preferLinear16f
+      );
     } catch {
       this.gl = null;
     }
+  }
+
+  public setPreferLinear16f(prefer: boolean): FboPrecision {
+    this.preferLinear16f = Boolean(prefer);
+    this.activeFboPrecision = resolveActiveFboPrecision(
+      this.precisionSupport,
+      this.preferLinear16f
+    );
+    return this.activeFboPrecision;
   }
 
   private ensureColorLut3DTexture(
@@ -437,7 +466,7 @@ export class WebGL2Compositor {
       this.maskPass.getScratchVramBytes() +
       this.histogramPass.getVramBytes();
     const addFbo = (f: FboTarget | null) => {
-      if (f) bytes += f.w * f.h * (f.channels ?? 4);
+      if (f) bytes += computeFboByteSize(f.w, f.h, f.channels ?? 4, f.precision ?? '8u');
     };
     addFbo(this.pingA);
     addFbo(this.pingB);
@@ -456,9 +485,10 @@ export class WebGL2Compositor {
     w: number,
     h: number,
     channels: 1 | 4 = 4,
-    filter?: number
+    filter?: number,
+    precision: FboPrecision = '8u'
   ): FboTarget {
-    return ensureFboTarget(this.gl!, existing, w, h, channels, filter);
+    return ensureFboTarget(this.gl!, existing, w, h, channels, filter, precision);
   }
 
   private deleteFbo(target: FboTarget | null): void {
@@ -2349,7 +2379,7 @@ export class WebGL2Compositor {
     const addFbo = (f: FboTarget | null) => {
       if (f) {
         fboCount++;
-        vramBytes += f.w * f.h * (f.channels ?? 4);
+        vramBytes += computeFboByteSize(f.w, f.h, f.channels ?? 4, f.precision ?? '8u');
       }
     };
     addFbo(this.pingA);
@@ -2377,6 +2407,8 @@ export class WebGL2Compositor {
       fboHeight: this.lastFboH,
       qualityMode: this.lastQualityMode,
       lastMaskMaxCap: this.maskPass.getLastMaskMaxCap(),
+      fboPrecision: this.activeFboPrecision,
+      supportsRGBA16F: this.precisionSupport.supportsRGBA16F,
       ...this.statsCounters,
     };
   }

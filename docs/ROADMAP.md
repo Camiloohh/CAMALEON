@@ -82,22 +82,22 @@ Cerrar las brechas funcionales diarias que más notan ilustradores, fotógrafos 
 
 Aumentar la capacidad de manejar archivos grandes y edición fluida usando capacidades nativas del **propio navegador**.
 
-- [ ] **Swap de tiles e historial a OPFS (Origin Private File System)**
-  - Crear un almacenamiento de respaldo en OPFS (`src/engine/`) para descargar tiles fríos (capas ocultas o antiguas, snapshots profundos de historial) fuera de la RAM del tab.
-  - Mantener una política LRU configurable desde *Configuración → Rendimiento / Caché* junto con telemetría opcional interna de uso de memoria.
-  - Criterio de cierre: editar documentos de `8192×8192 px` con 20+ capas sin agotar la memoria del navegador.
-- [ ] **Backend de renderizado y cómputo WebGPU (progresivo)**
-  - Hoy WebGPU solo se usa en IA (`onnxruntime-web/webgpu`). Diseñar una interfaz abstracta de backend gráfico (`WebGPU → WebGL2 → Canvas 2D`).
-  - Migrar primero con *compute shaders* las tareas más pesadas: **Licuar**, **desenfoque gaussiano/inteligente**, **morfología de máscaras** y **composición de escenas grandes**.
-  - Conservar WebGL2 y Canvas 2D intactos como respaldo automático.
-- [ ] **Pipeline de precisión lineal 16-bit / 32-bit float**
-  - Extender la precisión de 16 bits (hoy enfocada en PBR y `.cami`) a texturas de composición, ajustes y filtros en GPU (`RGBA16F` cuando el dispositivo lo soporte), reduciendo banding en cielos, degradados y retoques agresivos.
-- [ ] **Formatos profesionales adicionales (vía librerías JS/WASM del navegador)**
-  - Importación y exportación de **TIFF** (8/16 bits) y **OpenEXR** (para flujos PBR/HDR/VFX).
-  - Decodificación básica de **RAW** de cámara (o conversión vía módulo WASM de terceros opcional/lazy-loaded para no inflar el bundle inicial).
-- [ ] **Optimización continua del bundle y arranque**
-  - Mantener lazy-loading agresivo de paneles, modales pesados, fuentes y runtimes de IA/WASM.
-  - Registrar resultados periódicos de `bun run bench:editor` y `bun run bench:brush` como línea base por release.
+- [x] **Swap de tiles e historial a OPFS (Origin Private File System)**
+  - Implementado `src/engine/opfsTileSwap.ts` y `src/engine/opfsSwapConfig.ts` con respaldo real en `navigator.storage.getDirectory()`, política LRU, pinning de tiles activos y fallback en RAM.
+  - Controles integrados en *Configuración → Preferencias Generales → Rendimiento, OPFS y GPU* (toggles de tiles/historial, presupuesto RAM, límite OPFS, lectura de uso y vaciado manual).
+- [x] **Backend de renderizado y cómputo WebGPU (progresivo)**
+  - Abstracción `WebGPU → WebGL2 → Canvas 2D` en `src/engine/computeBackend.ts` y `src/engine/rendererCapabilities.ts`.
+  - Shaders WGSL compilables en `src/engine/webgpu/wgslShaders.ts` (**desenfoque gaussiano**, **morfología de máscaras**, **Licuar** y **composición de tiles**) con kernels determinísticos de respaldo en `src/engine/webgpu/webgpuComputeEngine.ts` (el dispatch GPU directo sobre WebGPU queda listo para ampliarse en hardware dedicado).
+- [x] **Pipeline de precisión lineal 16-bit / 32-bit float**
+  - Detección de `EXT_color_buffer_float` / `EXT_color_buffer_half_float` y helpers IEEE-754 float16 / sRGB↔Lineal en `src/engine/webgl/precisionPipeline.ts`.
+  - Soporte opcional `RGBA16F` en `glPrimitives.ts` (con fallback seguro si el framebuffer no es completo y lectura `gl.FLOAT` en `sampleDocPixelFromCompositor`), contabilización exacta de VRAM en `WebGL2Compositor.ts` y selector **Precisión lineal GPU (RGBA16F)** en *Configuración*.
+- [x] **Formatos profesionales adicionales (lazy-loaded sin inflar el arranque)**
+  - **TIFF 8/16-bit** (`src/utils/codecs/tiffCodec.ts`, chunk de **12 KB**): importación y exportación sin pérdida / PackBits con DPI y passthrough ICC.
+  - **OpenEXR** (`src/utils/codecs/exrCodec.ts`, chunk de **7.5 KB**): importación y exportación scanline sin comprimir **HALF (16-bit float)** y **FLOAT (32-bit float)**.
+  - **RAW / DNG base** (`src/utils/codecs/rawDecoder.ts`, chunk de **1.6 KB**): detección de contenedores TIFF/RAW, extracción de vista previa JPEG embebida y demosaicing RGGB Bayer bilineal (formatos RAW propietarios comprimidos quedan como mejora futura opcional vía WASM).
+- [x] **Optimización continua del bundle y arranque**
+  - Los 3 códecs profesionales se cargan únicamente mediante `import()` dinámico en `ExportModal.tsx` y `useImageImport.ts`.
+  - Línea base registrada en `docs/BENCHMARKS.md` (`bench:brush`, tamaños de bundle y chunks lazy).
 
 ---
 

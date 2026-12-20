@@ -50,6 +50,7 @@ import {
   Puzzle,
   WifiOff,
   CheckCircle2,
+  Cpu,
 } from 'lucide-react';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 import {
@@ -67,6 +68,17 @@ import {
   clearStudioCacheCategory,
   getStudioCacheInventory,
 } from '../../utils/storageCacheManager';
+import {
+  PerformanceConfig,
+  loadPerformanceConfig,
+  savePerformanceConfig,
+} from '../../engine/opfsSwapConfig';
+import {
+  OpfsSwapStats,
+  isOpfsSupported,
+  opfsTileSwapManager,
+} from '../../engine/opfsTileSwap';
+import { probeComputeBackendsSync } from '../../engine/computeBackend';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -222,8 +234,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [clearingCacheTarget, setClearingCacheTarget] = useState<StudioCacheCategory | 'all' | null>(null);
   const [confirmClearAllCache, setConfirmClearAllCache] = useState(false);
   const [cacheFeedback, setCacheFeedback] = useState<string | null>(null);
+  const [perfConfig, setPerfConfig] = useState<PerformanceConfig>(() => loadPerformanceConfig());
+  const [swapStats, setSwapStats] = useState<OpfsSwapStats>(() => opfsTileSwapManager.getStats());
+  const [clearingOpfsSwap, setClearingOpfsSwap] = useState(false);
+  const backendProbe = useMemo(
+    () => probeComputeBackendsSync(perfConfig.computeBackend),
+    [perfConfig.computeBackend]
+  );
+  const opfsAvailable = useMemo(() => isOpfsSupported(), []);
   const prevIsOpenRef = useRef(false);
   const saveTimerRef = useRef<number | null>(null);
+
+  const updatePerfConfig = (patch: Partial<PerformanceConfig>) => {
+    setPerfConfig(prev => {
+      const next = savePerformanceConfig({ ...prev, ...patch });
+      opfsTileSwapManager.updateConfig(next);
+      setSwapStats(opfsTileSwapManager.getStats());
+      return next;
+    });
+  };
 
   const refreshCacheInventory = async () => {
     try {
@@ -251,6 +280,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setModelDownloadError(null);
       setConfirmClearAllCache(false);
       setCacheFeedback(null);
+      setPerfConfig(loadPerformanceConfig());
+      setSwapStats(opfsTileSwapManager.getStats());
       getAllModelsCacheStatus().then(setAiCacheStatus).catch(() => {});
       void refreshCacheInventory();
     } else if (!isOpen && wasOpen && saveTimerRef.current !== null) {
@@ -878,6 +909,160 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <span>Gestor de Fuentes</span>
                   </button>
                 )}
+              </div>
+
+              {/* Rendimiento, OPFS y GPU */}
+              <div
+                data-testid="performance-opfs-section"
+                className="p-4 bg-neutral-950/60 rounded-xl border border-neutral-800 space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-2">
+                  <div className="flex items-center gap-2">
+                    <Cpu className="w-4 h-4" style={{ color: localTheme.accentColor }} />
+                    <div>
+                      <h3 className="font-semibold text-white text-xs uppercase tracking-wider">
+                        Rendimiento, OPFS y GPU
+                      </h3>
+                      <p className="text-[11px] text-neutral-500">
+                        Descarga de tiles fríos a disco del navegador, backend gráfico y precisión lineal.
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    data-testid="active-backend-badge"
+                    className="px-2 py-0.5 rounded bg-neutral-800 border border-neutral-700 text-[11px] font-mono text-neutral-200"
+                  >
+                    {backendProbe.selectedBackend === 'webgpu'
+                      ? 'WebGPU'
+                      : backendProbe.selectedBackend === 'webgl2'
+                      ? 'WebGL 2'
+                      : 'Canvas 2D'}
+                    {' · '}
+                    {opfsAvailable ? 'OPFS listo' : 'Fallback RAM'}
+                  </span>
+                </div>
+
+                <div className="space-y-2.5 text-xs">
+                  <label className="flex items-center justify-between p-2 rounded-lg hover:bg-neutral-800/40 cursor-pointer transition">
+                    <div>
+                      <div className="font-medium text-white">Swap de tiles fríos en OPFS</div>
+                      <div className="text-[11px] text-neutral-400">
+                        Mueve capas ocultas o antiguas fuera de la RAM para editar lienzos 8K con fluidez.
+                      </div>
+                    </div>
+                    <input
+                      type="checkbox"
+                      data-testid="opfs-swap-toggle"
+                      checked={perfConfig.opfsSwapEnabled}
+                      onChange={e => updatePerfConfig({ opfsSwapEnabled: e.target.checked })}
+                      className="w-4 h-4 rounded cursor-pointer"
+                      style={{ accentColor: localTheme.accentColor }}
+                    />
+                  </label>
+
+                  <label className="flex items-center justify-between p-2 rounded-lg hover:bg-neutral-800/40 cursor-pointer transition">
+                    <div>
+                      <div className="font-medium text-white">Enviar historial profundo a OPFS</div>
+                      <div className="text-[11px] text-neutral-400">
+                        Descarga snapshots antiguos de Deshacer/Rehacer al almacenamiento privado del navegador.
+                      </div>
+                    </div>
+                    <input
+                      type="checkbox"
+                      data-testid="opfs-history-swap-toggle"
+                      checked={perfConfig.swapHistorySnapshots}
+                      onChange={e => updatePerfConfig({ swapHistorySnapshots: e.target.checked })}
+                      className="w-4 h-4 rounded cursor-pointer"
+                      style={{ accentColor: localTheme.accentColor }}
+                    />
+                  </label>
+
+                  <label className="flex items-center justify-between p-2 rounded-lg hover:bg-neutral-800/40 cursor-pointer transition">
+                    <div>
+                      <div className="font-medium text-white">Precisión lineal GPU (RGBA16F)</div>
+                      <div className="text-[11px] text-neutral-400">
+                        Usa búferes de 16 bits por canal cuando la GPU lo soporta para reducir banding en degradados.
+                      </div>
+                    </div>
+                    <input
+                      type="checkbox"
+                      data-testid="gpu-precision-16f-toggle"
+                      checked={perfConfig.gpuPrecision === 'auto-16f'}
+                      onChange={e =>
+                        updatePerfConfig({
+                          gpuPrecision: e.target.checked ? 'auto-16f' : 'force-8u',
+                        })
+                      }
+                      className="w-4 h-4 rounded cursor-pointer"
+                      style={{ accentColor: localTheme.accentColor }}
+                    />
+                  </label>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div className="p-2.5 rounded-lg bg-neutral-900/70 border border-neutral-800/80 space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="text-neutral-300">Presupuesto RAM de tiles</span>
+                        <span className="font-mono font-semibold" style={{ color: localTheme.accentColor }}>
+                          {perfConfig.maxRamTilesMB} MB
+                        </span>
+                      </div>
+                      <RangeSlider
+                        min={64}
+                        max={2048}
+                        step={64}
+                        value={perfConfig.maxRamTilesMB}
+                        onChange={e => updatePerfConfig({ maxRamTilesMB: Number(e.target.value) })}
+                        unit=" MB"
+                        accentColor={localTheme.accentColor}
+                        size="sm"
+                        aria-label="Presupuesto RAM de tiles"
+                      />
+                    </div>
+
+                    <div className="p-2.5 rounded-lg bg-neutral-900/70 border border-neutral-800/80 space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="text-neutral-300">Límite swap en OPFS</span>
+                        <span className="font-mono font-semibold" style={{ color: localTheme.accentColor }}>
+                          {perfConfig.maxOpfsSwapMB} MB
+                        </span>
+                      </div>
+                      <RangeSlider
+                        min={128}
+                        max={4096}
+                        step={128}
+                        value={perfConfig.maxOpfsSwapMB}
+                        onChange={e => updatePerfConfig({ maxOpfsSwapMB: Number(e.target.value) })}
+                        unit=" MB"
+                        accentColor={localTheme.accentColor}
+                        size="sm"
+                        aria-label="Límite swap en OPFS"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-neutral-400">
+                    <span className="font-mono">
+                      RAM caliente: {swapStats.hotTileCount} ({(swapStats.hotBytes / (1024 * 1024)).toFixed(1)} MB) · Swap: {swapStats.swappedCount} ({(swapStats.swappedBytes / (1024 * 1024)).toFixed(1)} MB)
+                    </span>
+                    <button
+                      type="button"
+                      data-testid="clear-opfs-swap-btn"
+                      disabled={clearingOpfsSwap}
+                      onClick={async () => {
+                        setClearingOpfsSwap(true);
+                        try {
+                          await opfsTileSwapManager.clearAll();
+                          setSwapStats(opfsTileSwapManager.getStats());
+                        } finally {
+                          setClearingOpfsSwap(false);
+                        }
+                      }}
+                      className="px-2.5 py-1 bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 rounded-lg text-[11px] text-neutral-200 transition cursor-pointer disabled:opacity-40"
+                    >
+                      {clearingOpfsSwap ? 'Vaciando...' : 'Vaciar swap OPFS'}
+                    </button>
+                  </div>
+                </div>
               </div>
 
               {/* Almacenamiento y Caché del Estudio */}

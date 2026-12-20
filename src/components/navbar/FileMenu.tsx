@@ -71,7 +71,7 @@ export function FileMenu({
         ref={imageInputRef}
         type="file"
         multiple
-        accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.svg"
+        accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/tiff,.svg,.tif,.tiff,.exr,.dng,.raw,.cr2,.nef,.arw,.orf,.rw2"
         onChange={handleImageFileChange}
         className="hidden"
       />

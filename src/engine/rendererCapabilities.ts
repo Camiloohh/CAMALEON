@@ -1,4 +1,4 @@
-export type RendererBackend = 'webgl2' | 'canvas2d-fallback';
+export type RendererBackend = 'webgpu' | 'webgl2' | 'canvas2d-fallback';
 
 export type EditorOperationKind =
   | 'paint'
@@ -18,11 +18,25 @@ export interface RendererCapabilities {
   supportsAdjustmentLayers: boolean;
   supportsAdvancedBlendModes: boolean;
   supportsGpuMaskFeather: boolean;
+  supportsComputeShaders?: boolean;
   limitationSummary: string;
   supportedSummary: string;
 }
 
 export function getRendererCapabilities(backend: RendererBackend): RendererCapabilities {
+  if (backend === 'webgpu') {
+    return {
+      backend: 'webgpu',
+      isFallback: false,
+      supportsLayerMasks: true,
+      supportsAdjustmentLayers: true,
+      supportsAdvancedBlendModes: true,
+      supportsGpuMaskFeather: true,
+      supportsComputeShaders: true,
+      limitationSummary: '',
+      supportedSummary: 'Cómputo WebGPU y composición GPU completa activos.',
+    };
+  }
   if (backend === 'webgl2') {
     return {
       backend: 'webgl2',
@@ -31,6 +45,7 @@ export function getRendererCapabilities(backend: RendererBackend): RendererCapab
       supportsAdjustmentLayers: true,
       supportsAdvancedBlendModes: true,
       supportsGpuMaskFeather: true,
+      supportsComputeShaders: false,
       limitationSummary: '',
       supportedSummary: 'Composición GPU WebGL 2 completa activa.',
     };

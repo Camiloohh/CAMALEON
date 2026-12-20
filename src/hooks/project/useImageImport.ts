@@ -262,6 +262,113 @@ export function useImageImport(
         return;
       }
 
+      const lowerName = (file.name || '').trim().toLowerCase();
+      const isTiffFile = lowerName.endsWith('.tif') || lowerName.endsWith('.tiff') || file.type === 'image/tiff';
+      const isExrFile = lowerName.endsWith('.exr');
+      const isRawFile = /\.(dng|raw|cr2|nef|arw|orf|rw2)$/i.test(lowerName);
+
+      if (isTiffFile || isExrFile || isRawFile) {
+        try {
+          setProjectStatusError(null);
+          const buf = await file.arrayBuffer();
+          let decodedW = 0;
+          let decodedH = 0;
+          let rgba8: Uint8ClampedArray | null = null;
+          let profileLabel = 'sRGB IEC61966-2.1';
+          let decodedBitDepth: number | null = 8;
+          let embeddedIccBytes: Uint8Array | null = null;
+
+          if (isExrFile) {
+            const { decodeExr } = await import('../../utils/codecs/exrCodec');
+            const exr = decodeExr(buf);
+            decodedW = exr.width;
+            decodedH = exr.height;
+            rgba8 = exr.rgba8;
+            decodedBitDepth = exr.pixelType === 'float' ? 32 : 16;
+            profileLabel = exr.pixelType === 'float' ? 'OpenEXR Lineal 32-bit Float' : 'OpenEXR Lineal 16-bit Half';
+          } else if (isTiffFile) {
+            const { decodeTiff } = await import('../../utils/codecs/tiffCodec');
+            const tiff = decodeTiff(buf);
+            decodedW = tiff.width;
+            decodedH = tiff.height;
+            rgba8 = tiff.rgba8;
+            decodedBitDepth = tiff.bitDepth;
+            embeddedIccBytes = tiff.iccProfileBytes ?? null;
+            profileLabel = tiff.bitDepth === 16 ? 'TIFF 16-bit' : 'TIFF 8-bit';
+          } else {
+            const { decodeRawBaseline } = await import('../../utils/codecs/rawDecoder');
+            const raw = decodeRawBaseline(buf);
+            if (raw.source === 'embedded-jpeg' && raw.embeddedJpegBytes) {
+              const previewBuf = new Uint8Array(raw.embeddedJpegBytes).buffer;
+              const previewBlob = new Blob([previewBuf], { type: 'image/jpeg' });
+              const previewFile = new File([previewBlob], `${file.name}.jpg`, { type: 'image/jpeg' });
+              await handleImportImage(previewFile, options);
+              return;
+            }
+            if (raw.rgba8) {
+              decodedW = raw.width;
+              decodedH = raw.height;
+              rgba8 = raw.rgba8;
+              profileLabel = 'RAW / DNG (Decodificación base)';
+            }
+          }
+
+          if (!rgba8 || decodedW <= 0 || decodedH <= 0) {
+            throw new Error('No se pudieron decodificar los píxeles del archivo profesional.');
+          }
+          if (
+            decodedW > PROJECT_IMPORT_LIMITS.maxImageDimension ||
+            decodedH > PROJECT_IMPORT_LIMITS.maxImageDimension ||
+            decodedW * decodedH > PROJECT_IMPORT_LIMITS.maxPixelsPerSurface
+          ) {
+            setProjectStatusError(
+              `La imagen (${decodedW}×${decodedH}px) excede el límite máximo permitido (${PROJECT_IMPORT_LIMITS.maxImageDimension}px).`
+            );
+            return;
+          }
+
+          const { encodeRgbaToUncompressedPngDataUrl } = await import('../../engine/SurfaceStore');
+          const dataUrl = encodeRgbaToUncompressedPngDataUrl(rgba8, decodedW, decodedH);
+          const colorDecoded: DecodedColorManagedResult = {
+            width: decodedW,
+            height: decodedH,
+            rgba: rgba8,
+            detectedSourceProfileId: 'srgb',
+            isProfileMismatch: false,
+            isMissingProfile: false,
+            metadata: {
+              format: 'unknown',
+              bitDepth: decodedBitDepth,
+              numComponents: 4,
+              isCmyk: false,
+              adobeColorTransform: null,
+              hasEmbeddedIcc: Boolean(embeddedIccBytes),
+              embeddedIccBytes,
+              profileName: profileLabel,
+              detectedSpace: 'srgb',
+              isWideGamut: false,
+              hasLegacyGamma: false,
+              gammaValue: null,
+              cicp: null,
+            },
+            layerColorInfo: {
+              assignedProfileId: 'srgb',
+              profileName: profileLabel,
+              detectedSpace: 'srgb',
+              status: 'matched',
+              sourceColorModel: 'RGB',
+            },
+          };
+          commitDecodedImageLayer(file.name, dataUrl, colorDecoded, options);
+        } catch (err: any) {
+          console.error('Error al importar formato profesional:', err);
+          setProjectStatusError(
+            err?.message || 'Error al decodificar el archivo TIFF / OpenEXR / RAW.'
+          );
+        }
+        return;
+      }
+
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {

@@ -5,6 +5,8 @@ import { ScissorBox, VisDocRect } from '../compositorCache';
 import { getUniformLoc } from './shaders';
 import { CompositorRenderState, FboTarget, PreparedMaskShaderInfo } from './types';
 
+import type { FboPrecision } from './precisionPipeline';
+
 export function createTex2D(
   gl: WebGL2RenderingContext,
   w: number,
@@ -12,7 +14,8 @@ export function createTex2D(
   data: ArrayBufferView | null,
   filter: number,
   premultiply = false,
-  channels: 1 | 4 = 4
+  channels: 1 | 4 = 4,
+  precision: FboPrecision = '8u'
 ): WebGLTexture {
   const tex = gl.createTexture()!;
   gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -26,6 +29,8 @@ export function createTex2D(
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, data);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  } else if (precision === '16f' && data === null) {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
   } else {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
   }
@@ -60,14 +65,17 @@ export function ensureFboTarget(
   w: number,
   h: number,
   channels: 1 | 4 = 4,
-  filter?: number
+  filter?: number,
+  precision: FboPrecision = '8u'
 ): FboTarget {
   const effFilter = filter ?? gl.LINEAR;
+  const effPrecision: FboPrecision = channels === 4 ? precision : '8u';
   if (
     existing &&
     existing.w === w &&
     existing.h === h &&
-    (existing.channels ?? 4) === channels
+    (existing.channels ?? 4) === channels &&
+    (existing.precision ?? '8u') === effPrecision
   ) {
     return existing;
   }
@@ -75,12 +83,23 @@ export function ensureFboTarget(
     gl.deleteFramebuffer(existing.fbo);
     gl.deleteTexture(existing.tex);
   }
-  const tex = createTex2D(gl, w, h, null, effFilter, false, channels);
+  let tex = createTex2D(gl, w, h, null, effFilter, false, channels, effPrecision);
   const fbo = gl.createFramebuffer()!;
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  let actualPrecision: FboPrecision = effPrecision;
+  if (
+    effPrecision === '16f' &&
+    gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE
+  ) {
+    // Graceful fallback to RGBA8 if driver reports incomplete RGBA16F framebuffer
+    gl.deleteTexture(tex);
+    tex = createTex2D(gl, w, h, null, effFilter, false, channels, '8u');
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    actualPrecision = '8u';
+  }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  return { fbo, tex, w, h, channels };
+  return { fbo, tex, w, h, channels, precision: actualPrecision };
 }
 
 export function deleteFboTarget(
@@ -155,20 +174,36 @@ export function sampleDocPixelFromCompositor(
       );
       if (fx >= 0 && fx < readTarget.w && fy >= 0 && fy < readTarget.h) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, readTarget.fbo);
-        const px = new Uint8Array(4);
-        gl.readPixels(fx, fy, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        let a = 0;
+        if (readTarget.precision === '16f') {
+          const fpx = new Float32Array(4);
+          gl.readPixels(fx, fy, 1, 1, gl.RGBA, gl.FLOAT, fpx);
+          r = Math.max(0, Math.min(255, Math.round(fpx[0] * 255)));
+          g = Math.max(0, Math.min(255, Math.round(fpx[1] * 255)));
+          b = Math.max(0, Math.min(255, Math.round(fpx[2] * 255)));
+          a = Math.max(0, Math.min(255, Math.round(fpx[3] * 255)));
+        } else {
+          const px = new Uint8Array(4);
+          gl.readPixels(fx, fy, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          r = px[0];
+          g = px[1];
+          b = px[2];
+          a = px[3];
+        }
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-        const a = px[3];
         if (a === 0) return [0, 0, 0, 0];
         if (a < 255) {
           return [
-            Math.min(255, Math.round((px[0] * 255) / a)),
-            Math.min(255, Math.round((px[1] * 255) / a)),
-            Math.min(255, Math.round((px[2] * 255) / a)),
+            Math.min(255, Math.round((r * 255) / a)),
+            Math.min(255, Math.round((g * 255) / a)),
+            Math.min(255, Math.round((b * 255) / a)),
             a,
           ];
         }
-        return [px[0], px[1], px[2], a];
+        return [r, g, b, a];
       }
     }
   }

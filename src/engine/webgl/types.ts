@@ -109,6 +109,8 @@ export interface CompositorStats {
   strokeOverlayPasses: number;
   fullRebuilds: number;
   maskHighResUpgrades: number;
+  fboPrecision?: '8u' | '16f';
+  supportsRGBA16F?: boolean;
 }
 
 export interface FboTarget {
@@ -117,6 +119,7 @@ export interface FboTarget {
   w: number;
   h: number;
   channels?: 1 | 4;
+  precision?: '8u' | '16f';
 }
 
 export interface TileGpuEntry {

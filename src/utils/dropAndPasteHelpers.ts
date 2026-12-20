@@ -6,7 +6,7 @@ import { computeFittedLayerPlacement, hasSameAspectRatio } from './rasterBounds'
 
 export type DroppedFileKind = 'project' | 'psd' | 'svg' | 'image' | 'unsupported';
 
-const RASTER_EXT_RE = /\.(png|jpe?g|webp|gif|avif|bmp|ico|tiff?)$/i;
+const RASTER_EXT_RE = /\.(png|jpe?g|webp|gif|avif|bmp|ico|tiff?|exr|dng|raw|cr2|nef|arw|orf|rw2)$/i;
 
 export function classifyDroppedFile(file: Pick<File, 'name' | 'type'>): DroppedFileKind {
   const name = (file.name || '').trim().toLowerCase();
