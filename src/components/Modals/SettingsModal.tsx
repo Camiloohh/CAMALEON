@@ -215,7 +215,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [localHistorySteps, setLocalHistorySteps] = useState<number>(maxHistorySteps);
   const [localPreferences, setLocalPreferences] = useState<GeneralPreferences>({ ...generalPreferences });
   const [localTheme, setLocalTheme] = useState<ThemeConfig>(() => normalizeThemeConfig(themeConfig));
-  const [savedSuccess, setSavedSuccess] = useState(false);
   const [aiCacheStatus, setAiCacheStatus] = useState<Record<AIModelId, boolean>>({
     'object-selection': false,
     'object-detection': false,
@@ -246,7 +245,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   );
   const opfsAvailable = useMemo(() => isOpfsSupported(), []);
   const prevIsOpenRef = useRef(false);
-  const saveTimerRef = useRef<number | null>(null);
 
   const updatePerfConfig = (patch: Partial<PerformanceConfig>) => {
     setPerfConfig(prev => {
@@ -271,15 +269,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     const wasOpen = prevIsOpenRef.current;
     prevIsOpenRef.current = isOpen;
     if (isOpen && !wasOpen) {
-      if (saveTimerRef.current !== null) {
-        window.clearTimeout(saveTimerRef.current);
-        saveTimerRef.current = null;
-      }
       setLocalShortcuts({ ...shortcuts });
       setLocalHistorySteps(maxHistorySteps);
       setLocalPreferences({ ...generalPreferences });
       setLocalTheme(normalizeThemeConfig(themeConfig));
-      setSavedSuccess(false);
       setModelDownloadError(null);
       setConfirmClearAllCache(false);
       setCacheFeedback(null);
@@ -287,9 +280,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setSwapStats(opfsTileSwapManager.getStats());
       getAllModelsCacheStatus().then(setAiCacheStatus).catch(() => {});
       void refreshCacheInventory();
-    } else if (!isOpen && wasOpen && saveTimerRef.current !== null) {
-      window.clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = null;
     }
   }, [isOpen, shortcuts, maxHistorySteps, generalPreferences, themeConfig]);
 
@@ -471,15 +461,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     onSaveTheme(normalized);
     onPreviewTheme?.(null);
 
-    setSavedSuccess(true);
-    if (saveTimerRef.current !== null) {
-      window.clearTimeout(saveTimerRef.current);
-    }
-    saveTimerRef.current = window.setTimeout(() => {
-      saveTimerRef.current = null;
-      setSavedSuccess(false);
-      onClose();
-    }, 280);
+    // Saving is synchronous. A delayed close could dismiss the next workspace.
+    onClose();
   };
 
   if (!isOpen) return null;
@@ -2088,7 +2071,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               }}
             >
               <Check className="w-4 h-4" />
-              <span>{savedSuccess ? '¡Guardado!' : 'Guardar Cambios'}</span>
+              <span>Guardar Cambios</span>
             </button>
           </div>
         </div>
