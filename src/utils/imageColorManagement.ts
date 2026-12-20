@@ -30,6 +30,7 @@ export interface IccProfileSummary {
 }
 
 export interface EncodedImageColorMetadata {
+  cameraExif?: import('./cameraExif').CameraExif;
   format: 'png' | 'jpeg' | 'webp' | 'unknown';
   bitDepth: number | null;
   numComponents: number | null;

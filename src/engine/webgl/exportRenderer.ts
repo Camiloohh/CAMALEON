@@ -1,3 +1,4 @@
+import { lensPadding } from '../../filters/rawLens';
 import { filterView } from '../../filters/rawFrame';
 import { BlendMode, DocumentSettings, Layer, LayerMask } from '../../types/editor';
 import { AdjustmentLayerData, isProfessionalFilterType } from '../../types/adjustments';
@@ -654,7 +655,9 @@ export class WebGL2ExportRenderer {
         normalizedDoc.backgroundColor &&
         normalizedDoc.backgroundColor !== 'transparent'
     );
-    const maxStyleHalo = Math.min(
+    const opticalPadding = layers.reduce((n, l) => l.visible && hasActiveSmartFilters(l)
+      ? Math.max(n, lensPadding(l.smartFilters, l.width || docW, l.height || docH)) : n, 0);
+    const maxStyleHalo = opticalPadding + Math.min(
       256,
       layers.reduce(
         (acc, l) =>
@@ -668,6 +671,7 @@ export class WebGL2ExportRenderer {
         0
       )
     );
+    if (maxStyleHalo * 2 + 128 > maxTex) return null;
     const baseBandHeight = Math.max(
       128,
       Math.min(options.bandHeight ?? 512, Math.max(128, maxTex - maxStyleHalo * 2))

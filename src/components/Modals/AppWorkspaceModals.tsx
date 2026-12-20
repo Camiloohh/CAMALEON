@@ -523,7 +523,8 @@ export const AppWorkspaceModals: React.FC<AppWorkspaceModalsProps> = ({
       )}
 
       {activeModal.type === 'camera-raw' && (
-        <CameraRawModal doc={doc} layers={layers} layerId={activeModal.layerId} filterId={activeModal.filterId}
+        <CameraRawModal consent={selectionAi.ensureModelReadyWithConsent} colorSettings={colorSettings}
+          doc={doc} layers={layers} layerId={activeModal.layerId} filterId={activeModal.filterId}
           onCancel={closeModal} onApply={data => {
             if (activeModal.filterId) {
               layerOps.handleUpdateSmartFilter(activeModal.layerId, activeModal.filterId, { data }, 'Editar Camera Raw');

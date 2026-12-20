@@ -1,3 +1,4 @@
+import { cameraTransform, subjectSampler } from './rawAssets';
 import { buildBrightnessContrastLut, buildCurveLut, hslToRgb, rgbToHsl, pixelLuma } from '../utils/adjustmentEngine';
 import { linearChannelToSrgbByte, srgbChannelToLinear } from '../utils/imageColorManagement';
 import { bands, type CameraRawData, type RawMask } from './cameraRaw';
@@ -10,6 +11,7 @@ const smooth = (n: number) => { const t = sat(n); return t * t * (3 - 2 * t); };
 // The same color transform drives CPU rendering and the GPU's trilinear RGB cube.
 // Exposure is in stops on linear light. Temperature/tint are relative on rendered RGB.
 export function rawColor(d: CameraRawData) {
+  const profile = d.cameraProfile?.amount ? cameraTransform(d.cameraProfile) : null;
   const contrast = buildBrightnessContrastLut({ type: 'brightness-contrast', brightness: 0, contrast: d.contrast });
   const rgb = buildCurveLut(d.curves.rgb);
   const gains = [d.temperature / 100 + d.tint / 300, -d.tint / 150, -d.temperature / 100 + d.tint / 300];
@@ -40,6 +42,7 @@ export function rawColor(d: CameraRawData) {
   const mix = d.mixer.some(m => m.hue || m.lightness || m.saturation);
   const calibrate = d.redHue || d.greenHue || d.blueHue || d.redSat || d.greenSat || d.blueSat;
   return (r: number, g: number, b: number): [number, number, number] => {
+    if (profile) [r, g, b] = profile(r, g, b);
     r = channels[0][r]; g = channels[1][g]; b = channels[2][b];
     const l = pixelLuma(r, g, b);
     const off = offsets[byte(l)];
@@ -85,15 +88,15 @@ export function rawCubeKey(d: CameraRawData) {
   ];
   const { rgb, red, green, blue } = d.curves;
   const curves = [rgb, red, green, blue];
-  if (!values.some(Boolean) && curves.every(points =>
+  if (!d.cameraProfile?.amount && !values.some(Boolean) && curves.every(points =>
     points[0].x === 0 && points.at(-1)?.x === 255 && points.every(p => p.x === p.y))) return '';
-  return JSON.stringify([values, curves, d.shadowHue, d.midHue, d.highHue, d.balance, d.blending]);
+  return JSON.stringify([values, curves, d.shadowHue, d.midHue, d.highHue, d.balance, d.blending, d.cameraProfile]);
 }
 
 // Exposure, white balance, contrast and curves are separable. A 256-entry
 // strip is both cheaper and more precise than interpolating a cube for those.
 export function needsRawCube(d: CameraRawData) {
-  return !!(d.highlights || d.shadows || d.whites || d.blacks || d.dehaze ||
+  return !!(d.cameraProfile?.amount || d.highlights || d.shadows || d.whites || d.blacks || d.dehaze ||
     d.vibrance || d.saturation || d.mono || d.shadowSat || d.shadowLight ||
     d.midSat || d.midLight || d.highSat || d.highLight ||
     d.redHue || d.greenHue || d.blueHue || d.redSat || d.greenSat || d.blueSat ||
@@ -119,7 +122,13 @@ export function buildRawCube(d: CameraRawData) {
   return data;
 }
 
-export function maskWeight(m: RawMask, x: number, y: number, luma: number) {
+export function maskSampler(m: RawMask) {
+  if (!m.subject) return (x: number, y: number, l: number) => maskWeight(m, x, y, l);
+  const sample = subjectSampler(m.subject);
+  return (x: number, y: number) => m.invert ? 1 - sample(x, y) : sample(x, y);
+}
+export function maskWeight(m: RawMask, x: number, y: number, luma: number): number {
+  if (m.subject) return maskSampler(m)(x, y, luma);
   const dx = x - m.x / 100, dy = y - m.y / 100, angle = m.angle * Math.PI / 180, size = m.size / 100;
   const dist = m.kind === 'linear' ? dx * Math.cos(angle) + dy * Math.sin(angle) :
     m.kind === 'luminance' ? Math.abs(luma - m.x / 100) : Math.hypot(dx, dy);
@@ -130,7 +139,7 @@ export function maskWeight(m: RawMask, x: number, y: number, luma: number) {
 export function renderRawColor(src: Uint8ClampedArray, w: number, h: number, d: CameraRawData,
   fine: Uint8ClampedArray, wide: Uint8ClampedArray, coord?: FilterCoordContext) {
   const map = rawCubeKey(d) ? rawColor(d) : null, out = new Uint8ClampedArray(src);
-  const masks = d.masks.filter(m => m.enabled);
+  const masks = d.masks.filter(m => m.enabled).map(m => ({ m, weight: maskSampler(m) }));
   if (!map && !d.texture && !d.clarity && !masks.length) return out;
   for (let i = 0; i < src.length; i += 4) {
     if (!src[i + 3]) continue;
@@ -139,10 +148,10 @@ export function renderRawColor(src: Uint8ClampedArray, w: number, h: number, d: 
     const delta = (l - lum(fine)) * d.texture / 100 + (l - lum(wide)) * d.clarity / 100 * (1 - Math.abs(l / 127.5 - 1));
     let r = byte(src[i] + delta), g = byte(src[i + 1] + delta), b = byte(src[i + 2] + delta);
     if (map) [r, g, b] = map(r, g, b);
-    for (const m of masks) {
+    for (const { m, weight } of masks) {
       const x = ((coord?.offsetX ?? 0) + (i / 4 % w + .5) * (coord?.scaleX ?? 1)) / (coord?.docWidth ?? w);
       const y = ((coord?.offsetY ?? 0) + (Math.floor(i / 4 / w) + .5) * (coord?.scaleY ?? 1)) / (coord?.docHeight ?? h);
-      const t = maskWeight(m, x, y, l / 255), gray = pixelLuma(r, g, b);
+      const t = weight(x, y, l / 255), gray = pixelLuma(r, g, b);
       if (!t) continue;
       const adjust = (c: number, k: number) => {
         const tonality = (c + (c - gray) * m.saturation / 100 - 127.5) * (1 + m.contrast / 100) + 127.5;

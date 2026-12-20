@@ -1,3 +1,4 @@
+import { lensMapping } from './rawLens';
 import { rawSteps } from './cameraRaw';
 import { renderRawColor } from './rawColor';
 import { hexToRgb } from '../utils/adjustmentEngine';
@@ -1077,6 +1078,21 @@ export function applyProfessionalFilterCpu(
       const src = before.reduce(run, srcRgba);
       const blur = (radius: number) => run(src, { type: 'gaussian-blur', radius, intensity: 100, edgeMode: 'clamp', quality: 'balanced' });
       const color = renderRawColor(src, width, height, filter, filter.texture ? blur(2) : src, filter.clarity ? blur(12) : src, coord);
+      if (filter.lensProfile?.amount) {
+        const w = coord?.docWidth ?? width, h = coord?.docHeight ?? height;
+        const sx = coord?.scaleX ?? 1, sy = coord?.scaleY ?? 1;
+        const lens = lensMapping(filter.lensProfile, w, h);
+        const premul = toPremulFloat(color);
+        const result = new Float32Array(premul.length);
+        for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+          const u = ((x + .5) * sx + (coord?.offsetX ?? 0)) / w;
+          const v = ((y + .5) * sy + (coord?.offsetY ?? 0)) / h;
+          const shift = lens.sample(u, v) - 1;
+          result.set(samplePremulBilinear(premul, width, height,
+            x + (u - .5) * shift * w / sx, y + (v - .5) * shift * h / sy, 'clamp'), (y * width + x) * 4);
+        }
+        premulFloatToRgba(result, color);
+      }
       return after.reduce(run, color);
     }
     case 'gaussian-blur':

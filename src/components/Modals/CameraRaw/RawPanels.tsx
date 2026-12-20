@@ -36,7 +36,7 @@ const groups: [string, string, typeof Sun, RawKey[]][] = [
   ['calibration', 'Calibración', SlidersHorizontal, ['redHue', 'redSat', 'greenHue', 'greenSat', 'blueHue', 'blueSat']],
 ];
 
-function Slider({ id, label, value, spec, change, track }: {  
+export function Slider({ id, label, value, spec, change, track }: {
 id: string; label: string; value: number; spec: readonly number[];
   change: (v: number) => void; track?: string
 }) {
@@ -55,7 +55,7 @@ id: string; label: string; value: number; spec: readonly number[];
   </div>;
 }
 
-interface PanelProps { d: CameraRawData; patch: (values: Partial<CameraRawData>) => void }
+export interface PanelProps { d: CameraRawData; patch: (values: Partial<CameraRawData>) => void }
 export function RawPanels({ d, patch }: PanelProps) {
   const [open, setOpen] = useState(['light', 'color']);
   const [band, setBand] = useState(0);
@@ -122,22 +122,37 @@ function Wheel({ hue, sat, change }: { hue: number; sat: number; change: (h: num
   </div>;
 }
 
-export function MaskPanel({ d, patch, index, select, overlay, toggle }: PanelProps & {
+export function MaskPanel({ d, patch, index, select, overlay, toggle, ai }: PanelProps & {
+  ai: ReturnType<typeof import('./useSubject').useSubject>;
   index: number; select: (i: number) => void; overlay: boolean; toggle: () => void;
 }) {
   const m = d.masks[index];
-  const update = (p: Partial<RawMask>) => patch({ masks: d.masks.map((v, i) => i === index ? { ...v, ...p } : v) });
+  const update = (p: Partial<RawMask>) => {
+    if (m.subject && overlay && Object.keys(p).some(k => k in maskLimits)) toggle();
+    patch({ masks: d.masks.map((v, i) => i === index ? { ...v, ...p } : v) });
+  };
   const names = { ...labels, x: m?.kind === 'luminance' ? 'Luminancia' : 'Centro X', y: 'Centro Y', size: 'Tamaño', angle: 'Ángulo' };
   return <div className="p-4">
-    <div className="flex gap-2 mb-3 flex-wrap">
+    <div className="flex items-center gap-2 mb-2 font-medium"><Sparkles size={14} className="raw-accent" />Selección con IA</div>
+    <div className="raw-segments mb-2">
+      <button disabled={d.masks.length >= 4} data-testid="raw-subject" onClick={() => ai.create('subject')}>Sujeto</button>
+      <button disabled={d.masks.length >= 4} data-testid="raw-background" onClick={() => ai.create('background')}>Fondo</button>
+      {!ai.objects.length && <button disabled={d.masks.length >= 4} data-testid="raw-detect" onClick={() => ai.create('objects')}>Detectar</button>}
+    </div>
+    {ai.objects.length > 0 && <StyledSelect className="w-full" ariaLabel="Objeto detectado" value={String(ai.index)}
+      options={ai.objects.map((o, i) => ({ value: String(i), label: (i + 1) + '. ' + o.label, hint: Math.round(o.score * 100) + '%' }))}
+      onChange={v => ai.select(Number(v))} />}
+    {ai.error && <div role="alert" className="raw-muted mt-2">{ai.error}</div>}
+    <div className="flex gap-2 my-3 flex-wrap">
       {d.masks.map((mask, i) => <button key={i} className="raw-btn" aria-pressed={index === i} onClick={() => select(i)}>#{i + 1} {!mask.enabled && <EyeOff size={12} />}</button>)}
       <button className="raw-btn" data-testid="raw-add-mask" disabled={d.masks.length >= 4}
         onClick={() => { patch({ masks: [...d.masks, rawMask({ exposure: .5 })] }); select(d.masks.length); }}><Plus size={15} />Máscara</button>
     </div>
     {m && <>
       <div className="flex gap-1 mb-3">
+        {m.subject ? <span className="flex-1 truncate self-center" data-testid="raw-subject-label">{m.invert ? 'Fondo' : 'Sujeto'} · {m.subject.label}</span> :
         <StyledSelect<RawMask['kind']> value={m.kind} className="flex-1" ariaLabel="Tipo de máscara" onChange={kind => update({ kind })}
-          options={[{ value: 'radial', label: 'Radial' }, { value: 'linear', label: 'Lineal' }, { value: 'luminance', label: 'Rango de luminancia' }]} />
+            options={[{ value: 'radial', label: 'Radial' }, { value: 'linear', label: 'Lineal' }, { value: 'luminance', label: 'Rango de luminancia' }]} />}
         <button className="raw-btn" title="Activar máscara" aria-label="Activar máscara" aria-pressed={m.enabled} onClick={() => update({ enabled: !m.enabled })}>{m.enabled ? <Eye size={15} /> : <EyeOff size={15} />}</button>
         <button className="raw-btn" title="Eliminar máscara" aria-label="Eliminar máscara" onClick={() => { patch({ masks: d.masks.filter((_, i) => index !== i) }); select(Math.max(0, index - 1)); }}><Trash2 size={15} /></button>
       </div>
@@ -146,7 +161,7 @@ export function MaskPanel({ d, patch, index, select, overlay, toggle }: PanelPro
         <button className="raw-btn" aria-pressed={overlay} onClick={toggle}>Superposición</button>
       </div>
       {(Object.keys(maskLimits) as (keyof typeof maskLimits)[]).map(k =>
-        (k === 'angle' && m.kind !== 'linear') || (k === 'y' && m.kind === 'luminance') ? null :
+        (m.subject && ['angle', 'x', 'y', 'size', 'feather'].includes(k)) || (k === 'angle' && m.kind !== 'linear') || (k === 'y' && m.kind === 'luminance') ? null :
           <Slider key={index + k} id={'mask-' + k} label={names[k]} spec={maskLimits[k]} value={m[k]} change={v => update({ [k]: v })} />)}
     </>}
   </div>;

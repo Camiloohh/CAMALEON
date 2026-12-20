@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { readCameraExif, type CameraExif } from '../../utils/cameraExif';
 import { useCallback } from 'react';
 import { DocumentSettings, Layer, Point } from '../../types/editor';
 import { surfaceStore } from '../../engine/SurfaceStore';
@@ -245,7 +246,7 @@ export function useImageImport(
   const handleImportImage = useCallback(
     async (
       file: File,
-      options?: { dropDocPos?: Point | null; staggerIndex?: number }
+      options?: { dropDocPos?: Point | null; staggerIndex?: number; cameraExif?: CameraExif }
     ): Promise<void> => {
       if (classifyDroppedFile(file) === 'svg') {
         try {
@@ -302,7 +303,7 @@ export function useImageImport(
               const previewBuf = new Uint8Array(raw.embeddedJpegBytes).buffer;
               const previewBlob = new Blob([previewBuf], { type: 'image/jpeg' });
               const previewFile = new File([previewBlob], `${file.name}.jpg`, { type: 'image/jpeg' });
-              await handleImportImage(previewFile, options);
+              await handleImportImage(previewFile, { ...options, cameraExif: readCameraExif(new Uint8Array(buf)) });
               return;
             }
             if (raw.rgba8) {
@@ -352,6 +353,7 @@ export function useImageImport(
               cicp: null,
             },
             layerColorInfo: {
+              cameraExif: readCameraExif(new Uint8Array(buf)),
               assignedProfileId: 'srgb',
               profileName: profileLabel,
               detectedSpace: 'srgb',
@@ -410,6 +412,10 @@ export function useImageImport(
           return;
         }
 
+        if (options?.cameraExif) {
+          decoded.metadata.cameraExif = { ...decoded.metadata.cameraExif, ...options.cameraExif };
+          decoded.layerColorInfo.cameraExif = decoded.metadata.cameraExif;
+        }
         const shouldPromptMismatch =
           (settings.askOnProfileMismatch && decoded.isProfileMismatch) ||
           (settings.warnOnMissingProfile &&

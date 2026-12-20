@@ -21,6 +21,7 @@ import { renderVectorObjectToContext } from '../utils/vector';
 import { renderGradientBandToRgba } from '../utils/gradientEngine';
 import { isRasterBackedLayer } from '../utils/rasterBounds';
 import { applySmartFilterStackToRgba, hasActiveSmartFilters } from '../utils/smartFilterEngine';
+import { lensPadding } from '../filters/rawLens';
 import { computeSmartFiltersMaxExtentPx } from '../filters/registry';
 import { createLayerPbrResolver, PbrSourceImage } from '../pbr';
 import { SurfaceStore } from './SurfaceStore';
@@ -697,7 +698,8 @@ async function renderLeafLayerBand(
   const filterHalo = hasActiveSmartFilters(layer)
     ? computeSmartFiltersMaxExtentPx(layer.smartFilters)
     : 0;
-  const totalHalo = Math.min(320, styleHalo + filterHalo);
+  const totalHalo = Math.min(320, styleHalo + filterHalo) + (hasActiveSmartFilters(layer)
+    ? lensPadding(layer.smartFilters, layer.width || doc.width, layer.height || doc.height) : 0);
 
   if (totalHalo > 0) {
     if (!doesLayerRectIntersectBand(layer, doc.width, doc.height, bandY, bandH)) {

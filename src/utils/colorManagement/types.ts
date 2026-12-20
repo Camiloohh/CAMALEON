@@ -90,6 +90,7 @@ export type LayerColorProfileStatus =
   | 'incompatible';
 
 export interface LayerColorProfileInfo {
+  cameraExif?: import('../cameraExif').CameraExif;
   assignedProfileId: ColorProfileId;
   profileName: string;
   embeddedProfileName?: string;

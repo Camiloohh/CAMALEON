@@ -1549,6 +1549,7 @@ export function useSelectionAndAiController({
     aiNotice,
     setAiNotice,
     aiDownloadPrompt,
+    ensureModelReadyWithConsent,
     getSelectionSurface,
     syncSelectionFromSurface,
     createSelectionSnapshot,

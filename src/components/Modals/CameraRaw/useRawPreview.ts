@@ -21,18 +21,18 @@ export function useRawPreview({ doc, layers, layerId, filterId }: Source, d: Cam
   const render = useMemo(() => {
     const target = layers.find(l => l.id === layerId);
     const smart = target && asSmartFilterLayer(target);
-    return async (settings?: CameraRawData): Promise<Preview> => {
+    return async (settings?: CameraRawData, composite = all): Promise<Preview> => {
       if (!smart) throw new Error('Capa no disponible');
       const next = filterId ? updateSmartFilterInLayer(smart, filterId, settings ? { data: settings, enabled: true } : { enabled: false }) :
         settings ? addSmartFilterToLayer(smart, createSmartFilterItem('camera-raw', 'raw_preview', settings)) : smart;
-      const stack = all ? layers.map(l => l === target ? next : l) :
+      const stack = composite ? layers.map(l => l === target ? next : l) :
         [{ ...next, parentId: null, visible: true, blendMode: 'normal' as const, opacity: 1, clippingMask: false }];
-      const rendered = await renderDocumentThumbnailCanvasSmart(doc, stack, surfaceStore, { includeBackground: all, maxSize: 1440 });
+      const rendered = await renderDocumentThumbnailCanvasSmart(doc, stack, surfaceStore, { includeBackground: composite, maxSize: 1440 });
       const rect = rawFrame(next, doc);
       const sx = rendered.width / doc.width, sy = rendered.height / doc.height;
-      const x = all ? 0 : Math.max(0, Math.floor(rect.x * sx)), y = all ? 0 : Math.max(0, Math.floor(rect.y * sy));
-      const w = all ? rendered.width : Math.min(rendered.width, Math.ceil((rect.x + rect.width) * sx)) - x;
-      const h = all ? rendered.height : Math.min(rendered.height, Math.ceil((rect.y + rect.height) * sy)) - y;
+      const x = composite ? 0 : Math.max(0, Math.floor(rect.x * sx)), y = composite ? 0 : Math.max(0, Math.floor(rect.y * sy));
+      const w = composite ? rendered.width : Math.min(rendered.width, Math.ceil((rect.x + rect.width) * sx)) - x;
+      const h = composite ? rendered.height : Math.min(rendered.height, Math.ceil((rect.y + rect.height) * sy)) - y;
       if (w <= 0 || h <= 0) throw new Error('Capa fuera del lienzo');
       const canvas = document.createElement('canvas');
       canvas.width = w; canvas.height = h;
@@ -60,7 +60,7 @@ export function useRawPreview({ doc, layers, layerId, filterId }: Source, d: Cam
     }, Math.max(0, 60 - (performance.now() - lastRender.current)));
     return () => { stale = true; window.clearTimeout(timer); };
   }, [render, d, base]);
-  return { base, result, error, busy };
+  return { base, result, error, busy, isolated: () => !all && base ? Promise.resolve(base) : render(undefined, false) };
 }
 
 // Percentile metering ignores the transparent canvas and isolated hot pixels.

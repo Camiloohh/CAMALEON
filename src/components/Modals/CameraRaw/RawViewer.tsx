@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Columns2, Eye, Maximize2, Minus, Plus, Triangle } from 'lucide-react';
-import { maskWeight } from '../../../filters/rawColor';
+import { lensMapping, type LensProfile } from '../../../filters/rawLens';
+import { maskSampler } from '../../../filters/rawColor';
 import type { RawMask } from '../../../filters/cameraRaw';
 import type { Preview } from './useRawPreview';
 import { pixelLuma } from '../../../utils/adjustmentEngine';
@@ -25,10 +26,16 @@ export function Histogram({ frame, clip, toggle }: { frame?: Preview; clip: numb
 }
 
 type Props = {  
-base?: Preview; result?: Preview; clip: number; mask?: RawMask; overlay: boolean; pick: boolean;
+  lens?: LensProfile; base?: Preview; result?: Preview; clip: number; mask?: RawMask; overlay: boolean; pick: boolean;
   setWhite: (temperature: number, tint: number) => void; moveMask: (x: number, y: number) => void; error: boolean; busy: boolean;
 };
-export function RawViewer({ base, result, clip, mask, overlay, pick, setWhite, moveMask, error, busy }: Props) {
+function pixelIndex(x: number, y: number, width: number, height: number) {
+  const col = Math.max(0, Math.min(width - 1, Math.floor(x * width)));
+  const row = Math.max(0, Math.min(height - 1, Math.floor(y * height)));
+  return (row * width + col) * 4;
+}
+
+export function RawViewer({ lens, base, result, clip, mask, overlay, pick, setWhite, moveMask, error, busy }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLDivElement>(null);
   const [size, resize] = useState([1, 1]);
   const [zoom, setZoom] = useState(1);
@@ -39,6 +46,10 @@ export function RawViewer({ base, result, clip, mask, overlay, pick, setWhite, m
   const view = result ?? base;
   const width = view?.canvas.width ?? 1, height = view?.canvas.height ?? 1;
   const bounds = view?.bounds ?? { x: 0, y: 0, width: 1, height: 1 };
+  const map = React.useMemo(() => lens?.amount ? lensMapping(lens, bounds.width * width, bounds.height * height) : null,
+    [lens, bounds.width, bounds.height, width, height]);
+  const pin = mask && !mask.subject && mask.kind !== 'luminance'
+    ? map?.project(mask.x / 100, mask.y / 100) ?? { x: mask.x / 100, y: mask.y / 100 } : null;
   const fit = Math.min((size[0] - 36) / width, (size[1] - 36) / height, 1);
   const scale = Math.max(.001, fit * zoom);
   function zoomTo(n: number) {
@@ -57,6 +68,8 @@ export function RawViewer({ base, result, clip, mask, overlay, pick, setWhite, m
     ctx.drawImage(mode === 'before' ? base.canvas : view.canvas, 0, 0);
     if (mode === 'before') return;
     if (clip || (overlay && mask)) {
+      const sample = mask && maskSampler(mask);
+      const rect = view.bounds;
       const pixels = ctx.getImageData(0, 0, width, height);
       const data = pixels.data;
       for (let i = 0; i < data.length; i += 4) {
@@ -66,10 +79,14 @@ export function RawViewer({ base, result, clip, mask, overlay, pick, setWhite, m
         else if ((clip & 2) && Math.max(r, g, b) === 255) data.set([255, 30, 30], i);
         else if (overlay && mask) {
           const original = base.pixels.data;
-          const l = pixelLuma(original[i], original[i + 1], original[i + 2]) / 255;
-          const rect = view.bounds;
-          const weight = .55 * maskWeight(mask, ((i / 4 % width + .5) / width - rect.x) / rect.width,
-            ((Math.floor(i / 4 / width) + .5) / height - rect.y) / rect.height, l);
+          const x = ((i / 4 % width + .5) / width - rect.x) / rect.width;
+          const y = ((Math.floor(i / 4 / width) + .5) / height - rect.y) / rect.height;
+          if (x < 0 || x > 1 || y < 0 || y > 1) continue;
+          const f = map?.sample(x, y) ?? 1;
+          const u = .5 + (x - .5) * f, v = .5 + (y - .5) * f;
+          const j = map ? pixelIndex(rect.x + u * rect.width, rect.y + v * rect.height, width, height) : i;
+          const l = pixelLuma(original[j], original[j + 1], original[j + 2]) / 255;
+          const weight = .55 * sample!(u, v, l);
           data[i] = r + (255 - r) * weight; data[i + 1] = g * (1 - weight); data[i + 2] = b * (1 - weight);
         }
       }
@@ -80,8 +97,16 @@ export function RawViewer({ base, result, clip, mask, overlay, pick, setWhite, m
       ctx.clearRect(0, 0, cut, height);
       if (cut) ctx.drawImage(base.canvas, 0, 0, cut, height, 0, 0, cut, height);
     }
-  }, [view, base, mode, split, width, height, clip, mask, overlay]);
-  const place = (x: number, y: number) => moveMask(Math.min(1, Math.max(0, (x - bounds.x) / bounds.width)), Math.min(1, Math.max(0, (y - bounds.y) / bounds.height)));
+  }, [view, base, mode, split, width, height, clip, mask, overlay, map]);
+  const sourcePosition = (x: number, y: number) => {
+    const u = (x - bounds.x) / bounds.width, v = (y - bounds.y) / bounds.height;
+    const f = mode === 'before' || (mode === 'split' && x <= split) ? 1 : map?.sample(u, v) ?? 1;
+    return { u: .5 + (u - .5) * f, v: .5 + (v - .5) * f };
+  };
+  const place = (x: number, y: number) => {
+    const { u, v } = sourcePosition(x, y);
+    moveMask(Math.min(1, Math.max(0, u)), Math.min(1, Math.max(0, v)));
+  };
   const pos = (e: React.PointerEvent) => {
     const r = canvas.current!.getBoundingClientRect();
     const unit = (n: number) => Math.min(.999999, Math.max(0, n));
@@ -96,7 +121,8 @@ width: width * scale, height: height * scale, transform: 'translate(' + pan.x + 
         onPointerDown={e => {
           const { x, y } = pos(e);
           if (pick && base) {
-            const i = (Math.min(height - 1, Math.floor(y * height)) * width + Math.min(width - 1, Math.floor(x * width))) * 4;
+            const { u, v } = sourcePosition(x, y);
+            const i = pixelIndex(bounds.x + u * bounds.width, bounds.y + v * bounds.height, width, height);
             if (!base.pixels.data[i + 3]) return;
             const stops = (p: number) => Math.log2(Math.max(.001, srgbChannelToLinear(base.pixels.data[i + p] / 255)));
             const r = stops(0), g = stops(1), b = stops(2);
@@ -104,7 +130,7 @@ width: width * scale, height: height * scale, transform: 'translate(' + pan.x + 
             return;
           }
           e.currentTarget.setPointerCapture(e.pointerId);
-          const action = mode === 'split' && !e.altKey ? 'split' : mask && mask.kind !== 'luminance' && !e.altKey ? 'mask' : 'pan';
+          const action = mode === 'split' && !e.altKey ? 'split' : mask && !mask.subject && mask.kind !== 'luminance' && !e.altKey ? 'mask' : 'pan';
           dragging.current = { x: e.clientX - pan.x, y: e.clientY - pan.y, mode: action };
           if (action === 'split') setSplit(x);
           if (action === 'mask') place(x, y);
@@ -123,7 +149,7 @@ width: width * scale, height: height * scale, transform: 'translate(' + pan.x + 
         }}>
         <canvas data-testid="raw-preview" ref={canvas} width={width} height={height} className="block w-full h-full" />
         {mode === 'split' && <div className="raw-divider" style={{ left: split * 100 + '%' }} />}
-        {mask && mask.kind !== 'luminance' && mode === 'after' && <span className="raw-pin" style={{ left: bounds.x * 100 + mask.x * bounds.width + '%', top: bounds.y * 100 + mask.y * bounds.height + '%' }} />}
+        {pin && mode === 'after' && <span className="raw-pin" style={{ left: (bounds.x + pin.x * bounds.width) * 100 + '%', top: (bounds.y + pin.y * bounds.height) * 100 + '%' }} />}
       </div>}
       {error ? <div role="alert" className="raw-status">No se pudo generar la vista previa.</div> :
         !view ? <span className="raw-muted">Preparando imagen…</span> :

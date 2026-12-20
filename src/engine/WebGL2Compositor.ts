@@ -6,6 +6,7 @@
  * under `src/engine/webgl/`.
  */
 
+import { lensPadding } from '../filters/rawLens';
 import { filterView } from '../filters/rawFrame';
 import { BlendMode, DocumentSettings, Layer, LayerMask } from '../types/editor';
 import { AdjustmentLayerData, isProfessionalFilterType } from '../types/adjustments';
@@ -1379,6 +1380,15 @@ export class WebGL2Compositor {
       return;
     }
 
+    const pad = layers.reduce((n,l) => l.visible && l.smartFiltersEnabled !== false
+      ? Math.max(n,lensPadding(l.smartFilters,l.width || doc.width,l.height || doc.height)) : n,0);
+    if (pad) {
+      const left = Math.max(0,visDoc.x-pad), top = Math.max(0,visDoc.y-pad);
+      visDoc.w = Math.min(doc.width,visDoc.x+visDoc.w+pad)-left;
+      visDoc.h = Math.min(doc.height,visDoc.y+visDoc.h+pad)-top;
+      visDoc.x=left;
+      visDoc.y=top;
+    }
     this.lastVisDoc = visDoc;
 
     const fboW = Math.max(

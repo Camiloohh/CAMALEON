@@ -12,6 +12,7 @@
  * and apply Camaleon's deterministic LittleCMS / colorimetric transform into the target
  * working profile.
  */
+import { readCameraExif } from './cameraExif';
 import {
   EncodedImageColorMetadata,
   WorkingColorSpace,
@@ -339,6 +340,7 @@ export async function applyColorManagementPolicyToRawRgba(
   }
 
   const layerColorInfo: LayerColorProfileInfo = {
+    cameraExif: meta.cameraExif,
     assignedProfileId,
     profileName: assignedProfileName,
     embeddedProfileName: meta.profileName || (meta.hasEmbeddedIcc ? formatDetectedColorProfileLabel(meta) : undefined),
@@ -386,6 +388,7 @@ export async function decodeImageBlobWithColorAudit(
 ): Promise<DecodedColorManagedResult> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   const meta = await inspectEncodedImageColorMetadataAsync(bytes);
+  meta.cameraExif = readCameraExif(bytes);
 
   let bitmap: ImageBitmap;
   try {

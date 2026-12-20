@@ -1,0 +1,292 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Camera, Aperture, Upload, X } from 'lucide-react';
+import { StyledSelect } from '../../Common/StyledSelect';
+import { Slider, type PanelProps } from './RawPanels';
+import { calibrateLens, type LensEntry } from '../../../filters/rawLens';
+import { packRawAsset, PROFILE_SIZE } from '../../../filters/rawAssets';
+import { buildDisplayProof3DLut, inspectIccBytesWithLcms } from '../../../utils/colorManagement/lcmsService';
+import {
+  base64ToUint8Array,
+  resolveCustomProfileBytes,
+} from '../../../utils/colorManagement/colorSettingsStore';
+import type { ColorManagementSettings, LayerColorProfileInfo } from '../../../utils/colorManagement/types';
+import cameras from './catalog/cameras.json';
+import first from './catalog/lenses-a.json';
+import second from './catalog/lenses-n.json';
+
+const bodies = new Map(cameras as [string, number][]);
+const lenses = [...first, ...second] as LensEntry[];
+const normalize = (text: string) => text.toLowerCase().replace(/[^a-z0-9.]/g, '');
+const optics = (text: string) => normalize(text).replace(/^(canon|nikon|sony|fujifilm|olympus|panasonic)/, '');
+const strength = [0, 100, 100, 1];
+
+function Search({
+  label,
+  value,
+  options,
+  choose,
+}: {
+  label: string;
+  value: string;
+  options: string[];
+  choose: (name: string) => void;
+}) {
+  const [q, setQuery] = useState('');
+  const filtered = q ? options.filter((name) => normalize(name).includes(normalize(q))) : [];
+  return (
+    <div className="relative">
+      <div className="raw-muted mb-1">{label}</div>
+      <div className="flex gap-1">
+        <input
+          type="text"
+          className="min-w-0 flex-1"
+          aria-label={label}
+          value={q}
+          placeholder={value || 'Buscar…'}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && filtered.length === 1) {
+              choose(filtered[0]);
+              setQuery('');
+            }
+          }}
+        />
+        {(value || q) && (
+          <button
+            className="raw-btn"
+            aria-label={'Quitar ' + label}
+            onClick={() => {
+              if (!q) choose('');
+              setQuery('');
+            }}
+          >
+            <X size={14} />
+          </button>
+        )}
+      </div>
+      {q && (
+        <div className="raw-results">
+          {filtered.slice(0, 60).map((name) => (
+            <button
+              key={name}
+              onClick={() => {
+                choose(name);
+                setQuery('');
+              }}
+            >
+              {name}
+            </button>
+          ))}
+          {!filtered.length && <span className="raw-muted">Sin coincidencias</span>}
+          {filtered.length > 60 && <span className="raw-muted">Refina la búsqueda</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+type Props = PanelProps & { info?: LayerColorProfileInfo; settings: ColorManagementSettings; working: string };
+export default function Profiles({ d, patch, info, settings, working }: Props) {
+  const exif = info?.cameraExif;
+  const camera = typeof exif?.camera === 'string' ? exif.camera : '';
+  const lens = typeof exif?.lens === 'string' ? exif.lens : '';
+  const mm = typeof exif?.focal === 'number' && Number.isFinite(exif.focal) ? exif.focal : 0;
+  const known = (camera && [...bodies.keys()].find((name) => normalize(name) === normalize(camera))) || '';
+  const [manual, setManual] = useState(known);
+  const p = d.lensProfile,
+    color = d.cameraProfile;
+  const body = p?.camera ?? manual;
+  const file = useRef<HTMLInputElement>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const alive = useRef(true);
+  const current = useRef(d);
+  current.current = d;
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  const profiles = (settings.customProfiles ?? []).filter((profile) => profile.colorSpace === 'RGB');
+  async function loadProfile(input: File | string, name: string) {
+    setError('');
+    setPending(true);
+    const initial = current.current;
+    try {
+      if (typeof input !== 'string' && input.size > 8 * 1024 * 1024) throw new Error('El perfil supera 8 MB.');
+      const bytes =
+        typeof input === 'string' ? base64ToUint8Array(input) : new Uint8Array(await input.arrayBuffer());
+      if (!bytes || bytes.length < 128 || String.fromCharCode(...bytes.subarray(36, 40)) !== 'acsp')
+        throw new Error('Archivo ICC no válido.');
+      const profile = await inspectIccBytesWithLcms(bytes);
+      if (profile?.colorSpace !== 'RGB') throw new Error('Elige un perfil ICC de entrada RGB.');
+      const lut = await buildDisplayProof3DLut({
+        size: PROFILE_SIZE,
+        workingSpec: { id: 'camera', iccBytes: bytes },
+        displaySpec: { id: working, iccBytes: resolveCustomProfileBytes(working, settings.customProfiles) },
+        intent: settings.renderingIntent,
+        blackPointCompensation: settings.blackPointCompensation,
+      });
+      if (!lut.usedLittleCms) throw new Error('No se pudo convertir el perfil.');
+      if (alive.current && current.current === initial)
+        patch({ cameraProfile: { name: name.slice(0, 100), amount: 100, data: packRawAsset(lut.data) } });
+    } catch (err) {
+      if (alive.current) setError(err instanceof Error ? err.message : 'No se pudo leer el perfil.');
+    } finally {
+      if (alive.current) setPending(false);
+    }
+  }
+  function lookup(name: string, cameraName: string) {
+    const crop = bodies.get(cameraName);
+    return lenses
+      .filter(([model]) => model === name)
+      .sort((a, b) => (crop ? Math.abs(a[1] - crop) - Math.abs(b[1] - crop) : a[1] - b[1]))[0];
+  }
+  function apply(name: string, cameraName = body, focal = mm) {
+    setManual(cameraName);
+    const entry = lookup(name, cameraName);
+    if (!entry) {
+      if (p) patch({ lensProfile: undefined });
+      return;
+    }
+    const next = calibrateLens(entry, focal, cameraName, bodies.get(cameraName));
+    patch({ lensProfile: { ...next, amount: p?.amount ?? 100 } });
+  }
+  const names = [...new Set(lenses.map((row) => row[0]))];
+  const matches = lens ? names.filter((name) => optics(name) === optics(lens)) : [];
+  const automatic = matches.length === 1 ? lookup(matches[0], known) : null;
+  const range = automatic?.[3];
+  const canMatch =
+    automatic &&
+    (!known || bodies.get(known)! >= automatic[1] * 0.95) &&
+    range &&
+    (range.length === 1 ? !mm || Math.abs(range[0][0] - mm) < 1 : mm >= range[0][0] && mm <= range.at(-1)![0]);
+  const rows = p && lookup(p.name, p.camera)?.[3];
+  return (
+    <div className="raw-profiles p-4">
+      <div className="flex items-center gap-2 font-semibold">
+        <Camera size={15} />
+        Color de cámara
+      </div>
+      <div className="raw-muted">
+        {camera || 'Cámara sin identificar'}
+        {info?.profileName ? ' · ' + info.profileName : ''}
+      </div>
+      <input
+        type="file"
+        ref={file}
+        className="hidden"
+        data-testid="raw-icc-file"
+        accept=".icc,.icm"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) void loadProfile(f, f.name);
+        }}
+      />
+      <button className="raw-btn" disabled={pending} onClick={() => file.current?.click()}>
+        <Upload size={14} />
+        {pending ? 'Leyendo…' : 'Cargar ICC / ICM'}
+      </button>
+      {profiles.length > 0 && (
+        <StyledSelect
+          ariaLabel="Perfiles RGB guardados"
+          value=""
+          disabled={pending}
+          placeholder="Perfiles RGB guardados"
+          options={profiles.map((item) => ({ label: item.name, value: item.id }))}
+          onChange={(id) => {
+            const item = profiles.find((option) => option.id === id);
+            if (item) void loadProfile(item.base64, item.name);
+          }}
+        />
+      )}
+      {error && (
+        <span role="alert" className="text-red-400">
+          {error}
+        </span>
+      )}
+      {color && (
+        <>
+          <div className="flex items-center justify-between">
+            <span className="truncate">{color.name}</span>
+            <button
+              className="raw-btn"
+              aria-label="Quitar perfil ICC"
+              onClick={() => patch({ cameraProfile: undefined })}
+            >
+              <X size={14} />
+            </button>
+          </div>
+          <Slider
+            id="profile-amount"
+            label="Intensidad"
+            value={color.amount}
+            spec={strength}
+            change={(amount) => patch({ cameraProfile: { ...color, amount } })}
+          />
+        </>
+      )}
+      <div className="flex items-center gap-2 font-semibold pt-3 border-t border-[var(--line)]">
+        <Aperture size={15} />
+        Corrección de lente
+      </div>
+      {!!lens && (
+        <span className="raw-muted">
+          {lens}
+          {mm ? ' · ' + mm + ' mm' : ''}
+        </span>
+      )}
+      <button
+        className="raw-btn"
+        data-testid="raw-match"
+        disabled={!canMatch}
+        onClick={() => apply(matches[0], known, mm)}
+      >
+        {canMatch ? 'Usar perfil EXIF' : lens ? 'Sin perfil EXIF compatible' : 'Sin lente en EXIF'}
+      </button>
+      <Search
+        label="Cámara"
+        value={body}
+        options={[...bodies.keys()]}
+        choose={(v) => apply(p?.name ?? '', v, p?.focal)}
+      />
+      <Search label="Lente" value={p?.name ?? ''} options={names} choose={(v) => apply(v)} />
+      {p && (
+        <>
+          <div className="raw-muted">
+            {p.name} · {p.focal} mm · ×{p.cameraCrop.toFixed(2)}
+          </div>
+          {p.cameraCrop < p.crop * 0.95 && (
+            <span className="raw-muted">Calibración para un sensor más pequeño.</span>
+          )}
+          {rows && rows.length > 1 && (
+            <Slider
+              id="lens-focal"
+              label="Distancia focal (mm)"
+              value={p.focal}
+              spec={[rows[0][0], rows.at(-1)![0], rows[0][0], 0.1]}
+              change={(v) => apply(p.name, body, v)}
+            />
+          )}
+          <Slider
+            id="lens-amount"
+            label="Distorsión"
+            value={p.amount}
+            spec={strength}
+            change={(amount) => patch({ lensProfile: { ...p, amount } })}
+          />
+        </>
+      )}
+      <a
+        className="raw-muted"
+        href="https://github.com/lensfun/lensfun/tree/f6becae1fff2016dd4efeaef9373b4d43b995a4c/data/db"
+        target="_blank"
+        rel="noreferrer"
+      >
+        Datos adaptados de Lensfun · CC BY-SA 3.0
+      </a>
+    </div>
+  );
+}

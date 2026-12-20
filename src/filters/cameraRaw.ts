@@ -1,3 +1,5 @@
+import { readCameraProfile, readSubject, type CameraProfile, type SubjectMap } from './rawAssets';
+import { readLensProfile, type LensProfile } from './rawLens';
 import type { CurvesData } from '../types/adjustments';
 import type { ProfessionalFilterData } from './types';
 import { DEFAULT_ADD_NOISE, DEFAULT_CHROMATIC_ABERRATION, DEFAULT_TILT_SHIFT, DEFAULT_VIGNETTE } from './creativeRegistry';
@@ -29,7 +31,7 @@ export const maskLimits = {
   exposure: limits.exposure, temperature: signed, saturation: signed, contrast: signed,
 } as const;
 export type RawMask = Record<keyof typeof maskLimits, number> & {
-  kind: 'radial' | 'linear' | 'luminance'; invert: boolean; enabled: boolean;
+  kind: 'radial' | 'linear' | 'luminance' | 'ai'; subject?: SubjectMap; invert: boolean; enabled: boolean;
 };
 export const bands = [
   ['Rojo', 0], ['Naranja', 30], ['Amarillo', 60], ['Verde', 120], ['Aguamarina', 180],
@@ -39,6 +41,8 @@ export type CameraRawData = Record<RawKey, number> & {
   type: 'camera-raw'; version: 1; mono: boolean; curves: CurvesData;
   mixer: { hue: number; saturation: number; lightness: number }[];
   masks: RawMask[];
+  cameraProfile?: CameraProfile;
+  lensProfile?: LensProfile;
 };
 const obj = (v: unknown) => (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
 function bounded(v: unknown, min: number, max: number, fallback = 0) {
@@ -54,8 +58,9 @@ function fields<K extends string>(spec: Record<K, readonly number[]>, input: Rec
 }
 export function rawMask(value: unknown): RawMask {
   const m = obj(value);
+  const subject = m.kind === 'ai' ? readSubject(m.subject) : undefined;
   return {
-    ...fields(maskLimits, m), kind: m.kind === 'linear' || m.kind === 'luminance' ? m.kind : 'radial',
+    ...fields(maskLimits, m), subject, kind: subject ? 'ai' : m.kind === 'linear' || m.kind === 'luminance' ? m.kind : 'radial',
     invert: m.invert === true, enabled: m.enabled !== false
   };
 }
@@ -77,7 +82,10 @@ export function rawSettings(value: unknown = {}): CameraRawData {
       const b = obj(Array.isArray(d.mixer) ? d.mixer[i] : null);
       return { hue: bounded(b.hue, -100, 100), saturation: bounded(b.saturation, -100, 100), lightness: bounded(b.lightness, -100, 100) };
     }),
-    masks: Array.isArray(d.masks) ? d.masks.slice(0, 4).map(rawMask) : [],
+    masks: Array.isArray(d.masks) ? d.masks.slice(0, 4).map(rawMask)
+      .filter((m, i) => obj((d.masks as unknown[])[i]).kind !== 'ai' || m.subject) : [],
+    cameraProfile: readCameraProfile(d.cameraProfile),
+    lensProfile: readLensProfile(d.lensProfile),
   };
 }
 

@@ -73,3 +73,14 @@
   .raw-viewbar,.raw-quick,.raw-dialog header,.raw-dialog footer{padding:4px 7px}
   .raw-btn,.raw-tabs button{padding:5px;font-size:11px}
 }
+.raw-dialog {position:relative}
+.raw-task {position:absolute;inset:0;z-index:4;background:#0009;display:flex;align-items:center;justify-content:center;gap:10px;color:white}
+.raw-task button {background:#333}
+.raw-tabs button {font-size:11px;gap:4px}
+.raw-profiles {display:flex;flex-direction:column;gap:10px}
+.raw-profiles input::placeholder {color:var(--camaleon-text);opacity:.85}
+.raw-profiles > .raw-btn {background:var(--hover);border:1px solid var(--line)}
+.raw-results {max-height:155px;overflow:auto;background:var(--camaleon-surface);border:1px solid var(--line);padding:4px;border-radius:6px;margin-top:5px}
+.raw-results button {display:block;width:100%;text-align:left;padding:6px;border-radius:4px}
+.raw-results button:hover {background:var(--hover);color:var(--highlight)}
+@media(max-width:1230px){.raw-tabs button {flex-direction:column;padding-block:6px}}
