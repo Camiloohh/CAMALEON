@@ -272,6 +272,7 @@ export function useImageImport(
         try {
           setProjectStatusError(null);
           const buf = await file.arrayBuffer();
+          let cameraInput: import('../../utils/codecs/rawDecoder').CameraInput | undefined;
           let decodedW = 0;
           let decodedH = 0;
           let rgba8: Uint8ClampedArray | null = null;
@@ -310,7 +311,8 @@ export function useImageImport(
               decodedW = raw.width;
               decodedH = raw.height;
               rgba8 = raw.rgba8;
-              profileLabel = 'RAW / DNG (Decodificación base)';
+              cameraInput = raw.cameraInput;
+              profileLabel = cameraInput ? 'DNG · RGB de cámara' : 'RAW / DNG (Decodificación base)';
             }
           }
 
@@ -353,6 +355,7 @@ export function useImageImport(
               cicp: null,
             },
             layerColorInfo: {
+              cameraInput,
               cameraExif: readCameraExif(new Uint8Array(buf)),
               assignedProfileId: 'srgb',
               profileName: profileLabel,

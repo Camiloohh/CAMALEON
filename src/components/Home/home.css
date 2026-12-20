@@ -34,7 +34,7 @@
 }
 .home-brand span {
   width: 52px; height: 40px; background: var(--accent); flex-shrink: 0;
-  mask: url(/assets/aistudio/CAMALEON_LOGO_4f905c44.svg) -5.8px -16.7px / 66px 66px no-repeat;
+  mask: url(/icon.svg) center / contain no-repeat;
 }
 .home-screen aside button, .home-screen summary {
   display: flex; align-items: center; width: 100%; gap: .85em; border-radius: .67em;

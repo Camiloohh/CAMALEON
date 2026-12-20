@@ -4,6 +4,8 @@ export interface CameraExif {
   camera?: string;
   lens?: string;
   focal?: number;
+  aperture?: number;
+  distance?: number;
 }
 
 export function readCameraExif(bytes: Uint8Array): CameraExif | undefined {
@@ -44,9 +46,16 @@ export function readCameraExif(bytes: Uint8Array): CameraExif | undefined {
         n = u32(p + 4),
         value = u32(p + 8);
       if (root && tag === 0x8769 && type === 4 && n === 1) directory(value, false);
-      if (tag === 0x920a && type === 5 && n === 1 && start + value + 8 <= end) {
+      if (
+        (tag === 0x920a || tag === 0x9202 || tag === 0x9206) &&
+        type === 5 &&
+        n === 1 &&
+        start + value + 8 <= end
+      ) {
         const f = u32(start + value) / u32(start + value + 4);
-        if (f > 0 && f <= 5000) result.focal = Math.round(f * 100) / 100;
+        if (f > 0 && f <= 5000)
+          result[tag === 0x920a ? 'focal' : tag === 0x9202 ? 'aperture' : 'distance'] =
+            Math.round(f * 100) / 100;
       }
       const key = tag === 0x10f ? 'make' : tag === 0x110 ? 'camera' : tag === 0xa434 ? 'lens' : null;
       if (!key || type !== 2 || !n || n > 256) continue;

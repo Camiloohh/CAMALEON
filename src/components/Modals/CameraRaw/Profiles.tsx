@@ -1,3 +1,5 @@
+import { buildDcpProfile } from '../../../filters/dcp';
+import { loadLcp } from '../../../filters/lcp';
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera, Aperture, Upload, X } from 'lucide-react';
 import { StyledSelect } from '../../Common/StyledSelect';
@@ -96,6 +98,8 @@ export default function Profiles({ d, patch, info, settings, working }: Props) {
   const p = d.lensProfile,
     color = d.cameraProfile;
   const body = p?.camera ?? manual;
+  const lensFile = useRef<HTMLInputElement>(null);
+  const [lensError, setLensError] = useState('');
   const file = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -117,6 +121,13 @@ export default function Profiles({ d, patch, info, settings, working }: Props) {
       if (typeof input !== 'string' && input.size > 8 * 1024 * 1024) throw new Error('El perfil supera 8 MB.');
       const bytes =
         typeof input === 'string' ? base64ToUint8Array(input) : new Uint8Array(await input.arrayBuffer());
+      if (bytes && typeof input !== 'string' && /\.dcp$/i.test(name)) {
+        if (resolveCustomProfileBytes(working, settings.customProfiles))
+          throw new Error('El DCP requiere un espacio RGB integrado.');
+        const cameraProfile = buildDcpProfile(bytes, name, working, info?.cameraInput);
+        if (alive.current && current.current === initial) patch({ cameraProfile });
+        return;
+      }
       if (!bytes || bytes.length < 128 || String.fromCharCode(...bytes.subarray(36, 40)) !== 'acsp')
         throw new Error('Archivo ICC no válido.');
       const profile = await inspectIccBytesWithLcms(bytes);
@@ -133,6 +144,20 @@ export default function Profiles({ d, patch, info, settings, working }: Props) {
         patch({ cameraProfile: { name: name.slice(0, 100), amount: 100, data: packRawAsset(lut.data) } });
     } catch (err) {
       if (alive.current) setError(err instanceof Error ? err.message : 'No se pudo leer el perfil.');
+    } finally {
+      if (alive.current) setPending(false);
+    }
+  }
+  async function openLens(input: File) {
+    setLensError('');
+    setPending(true);
+    const initial = current.current;
+    try {
+      if (input.size > 4 * 1024 * 1024) throw new Error('El LCP supera 4 MB.');
+      const lensProfile = loadLcp(await input.text(), input.name, exif);
+      if (alive.current && current.current === initial) patch({ lensProfile });
+    } catch (err) {
+      if (alive.current) setLensError(err instanceof Error ? err.message : 'No se pudo leer el LCP.');
     } finally {
       if (alive.current) setPending(false);
     }
@@ -162,7 +187,7 @@ export default function Profiles({ d, patch, info, settings, working }: Props) {
     (!known || bodies.get(known)! >= automatic[1] * 0.95) &&
     range &&
     (range.length === 1 ? !mm || Math.abs(range[0][0] - mm) < 1 : mm >= range[0][0] && mm <= range.at(-1)![0]);
-  const rows = p && lookup(p.name, p.camera)?.[3];
+  const rows = p?.lcp?.rows ?? (p && lookup(p.name, p.camera)?.[3]);
   return (
     <div className="raw-profiles p-4">
       <div className="flex items-center gap-2 font-semibold">
@@ -178,7 +203,7 @@ export default function Profiles({ d, patch, info, settings, working }: Props) {
         ref={file}
         className="hidden"
         data-testid="raw-icc-file"
-        accept=".icc,.icm"
+        accept=".icc,.icm,.dcp"
         onChange={(e) => {
           const f = e.target.files?.[0];
           e.target.value = '';
@@ -187,7 +212,7 @@ export default function Profiles({ d, patch, info, settings, working }: Props) {
       />
       <button className="raw-btn" disabled={pending} onClick={() => file.current?.click()}>
         <Upload size={14} />
-        {pending ? 'Leyendo…' : 'Cargar ICC / ICM'}
+        {pending ? 'Leyendo…' : 'Cargar ICC / ICM / DCP'}
       </button>
       {profiles.length > 0 && (
         <StyledSelect
@@ -213,12 +238,17 @@ export default function Profiles({ d, patch, info, settings, working }: Props) {
             <span className="truncate">{color.name}</span>
             <button
               className="raw-btn"
-              aria-label="Quitar perfil ICC"
+              aria-label="Quitar perfil de color"
               onClick={() => patch({ cameraProfile: undefined })}
             >
               <X size={14} />
             </button>
           </div>
+          {color.dcp && (
+            <span className="raw-muted" data-testid="raw-dcp-mode">
+              {color.dcp === 'sensor' ? 'DCP · Calibración de sensor' : 'DCP · Color RGB sin matriz de sensor'}
+            </span>
+          )}
           <Slider
             id="profile-amount"
             label="Intensidad"
@@ -232,6 +262,27 @@ export default function Profiles({ d, patch, info, settings, working }: Props) {
         <Aperture size={15} />
         Corrección de lente
       </div>
+      <input
+        type="file"
+        ref={lensFile}
+        className="hidden"
+        data-testid="raw-lcp-file"
+        accept=".lcp"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) void openLens(f);
+        }}
+      />
+      <button className="raw-btn" disabled={pending} onClick={() => lensFile.current?.click()}>
+        <Upload size={14} />
+        Cargar LCP
+      </button>
+      {lensError && (
+        <span role="alert" className="text-red-400">
+          {lensError}
+        </span>
+      )}
       {!!lens && (
         <span className="raw-muted">
           {lens}
@@ -246,13 +297,28 @@ export default function Profiles({ d, patch, info, settings, working }: Props) {
       >
         {canMatch ? 'Usar perfil EXIF' : lens ? 'Sin perfil EXIF compatible' : 'Sin lente en EXIF'}
       </button>
-      <Search
-        label="Cámara"
-        value={body}
-        options={[...bodies.keys()]}
-        choose={(v) => apply(p?.name ?? '', v, p?.focal)}
-      />
-      <Search label="Lente" value={p?.name ?? ''} options={names} choose={(v) => apply(v)} />
+      {p?.lcp ? (
+        <div className="flex items-center justify-between">
+          <span className="truncate">LCP · {p.camera || p.name}</span>
+          <button
+            className="raw-btn"
+            aria-label="Quitar perfil LCP"
+            onClick={() => patch({ lensProfile: undefined })}
+          >
+            <X size={14} />
+          </button>
+        </div>
+      ) : (
+        <>
+          <Search
+            label="Cámara"
+            value={body}
+            options={[...bodies.keys()]}
+            choose={(v) => apply(p?.name ?? '', v, p?.focal)}
+          />
+          <Search label="Lente" value={p?.name ?? ''} options={names} choose={(v) => apply(v)} />
+        </>
+      )}
       {p && (
         <>
           <div className="raw-muted">
@@ -267,26 +333,48 @@ export default function Profiles({ d, patch, info, settings, working }: Props) {
               label="Distancia focal (mm)"
               value={p.focal}
               spec={[rows[0][0], rows.at(-1)![0], rows[0][0], 0.1]}
-              change={(v) => apply(p.name, body, v)}
+              change={(v) => (p.lcp ? patch({ lensProfile: { ...p, focal: v } }) : apply(p.name, body, v))}
             />
           )}
-          <Slider
-            id="lens-amount"
-            label="Distorsión"
-            value={p.amount}
-            spec={strength}
-            change={(amount) => patch({ lensProfile: { ...p, amount } })}
-          />
+          {p.lcp && p.lcp.rows.some((r) => r[41]) && (
+            <Slider
+              id="lens-ca"
+              label="Aberración cromática"
+              value={p.lcp.chromatic}
+              spec={strength}
+              change={(chromatic) => patch({ lensProfile: { ...p, lcp: { ...p.lcp!, chromatic } } })}
+            />
+          )}
+          {p.lcp && p.lcp.rows.some((r) => r.slice(14, 17).some(Boolean)) && (
+            <Slider
+              id="lens-vignette"
+              label="Viñeteado"
+              value={p.lcp.vignette}
+              spec={strength}
+              change={(vignette) => patch({ lensProfile: { ...p, lcp: { ...p.lcp!, vignette } } })}
+            />
+          )}
+          {(!p.lcp || p.lcp.fisheye || p.lcp.rows.some((r) => r.slice(5, 10).some(Boolean))) && (
+            <Slider
+              id="lens-amount"
+              label="Distorsión"
+              value={p.amount}
+              spec={strength}
+              change={(amount) => patch({ lensProfile: { ...p, amount } })}
+            />
+          )}
         </>
       )}
-      <a
-        className="raw-muted"
-        href="https://github.com/lensfun/lensfun/tree/f6becae1fff2016dd4efeaef9373b4d43b995a4c/data/db"
-        target="_blank"
-        rel="noreferrer"
-      >
-        Datos adaptados de Lensfun · CC BY-SA 3.0
-      </a>
+      {!p?.lcp && (
+        <a
+          className="raw-muted"
+          href="https://github.com/lensfun/lensfun/tree/f6becae1fff2016dd4efeaef9373b4d43b995a4c/data/db"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Datos adaptados de Lensfun · CC BY-SA 3.0
+        </a>
+      )}
     </div>
   );
 }

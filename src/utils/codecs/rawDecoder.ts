@@ -6,9 +6,16 @@
  */
 
 import { linearToSrgb } from '../../engine/webgl/precisionPipeline';
-import { decodeTiff, isTiffBuffer } from './tiffCodec';
+import { profileIfd } from './profileIfd';
+import { decodeTiff, isTiffBuffer, type TiffDecodeResult } from './tiffCodec';
+
+export interface CameraInput {
+  neutral: [number, number, number];
+  model: string;
+}
 
 export interface RawDecodeResult {
+  cameraInput?: CameraInput;
   width: number;
   height: number;
   source: 'embedded-jpeg' | 'bayer-demosaic' | 'tiff-raster';
@@ -112,6 +119,53 @@ export function demosaicRggbBayer(
   return out;
 }
 
+// Only flag explicitly identified, linear camera pixels. Rendered previews never use a sensor matrix.
+function decodeSensor(bytes: Uint8Array, tiff: TiffDecodeResult): RawDecodeResult | undefined {
+  const dir = profileIfd(bytes, 42);
+  if (!dir.has(50706)) return;
+  const one = (tag: number) => dir.numbers(tag, 1)[0];
+  const photo = one(262);
+  if (photo !== 32803 && photo !== 34892) return;
+  const mosaic = photo === 32803;
+  const { width, height, bitDepth } = tiff;
+  const neutral = dir.numbers(50728, 3);
+  const black = dir.numbers(50714, 4),
+    white = dir.numbers(50717, 3);
+  if (
+    width < 2 ||
+    height < 2 ||
+    neutral.length !== 3 ||
+    neutral.some((x) => x < 0.001 || x > 16) ||
+    !dir.has(273) ||
+    dir.has(324) ||
+    (one(284) ?? 1) !== 1 ||
+    one(277) !== (mosaic ? 1 : 3) ||
+    dir.numbers(258, 3).some((v) => v !== bitDepth) ||
+    [50712, 50715, 50716].some(dir.has) ||
+    dir.numbers(50727, 3).some((x) => x !== 1) ||
+    (mosaic && (dir.numbers(33422, 4).join() !== '0,1,1,2' || dir.numbers(33421, 2).join() !== '2,2'))
+  )
+    throw new Error('Sensor DNG no compatible.');
+  const cameraInput: CameraInput = { neutral: neutral as CameraInput['neutral'], model: dir.text(50708) };
+  const pixels = tiff.rgba16 ?? tiff.rgba8;
+  const bayer = mosaic ? new Uint16Array(width * height) : null;
+  for (let i = 0; i < width * height; i++) {
+    const position = 2 * (Math.floor(i / width) % 2) + (i % 2);
+    for (let c = 0; c < (mosaic ? 1 : 3); c++) {
+      const lo = black[mosaic ? position : c] ?? black[0] ?? 0,
+        hi = white[c] ?? white[0] ?? 2 ** bitDepth - 1;
+      if (hi <= lo) throw new Error('Niveles DNG no válidos.');
+      const x = Math.min(1, Math.max(0, (pixels[i * 4 + c] - lo) / (hi - lo)));
+      if (bayer) bayer[i] = Math.round(x * 65535);
+      else tiff.rgba8[i * 4 + c] = Math.round(255 * linearToSrgb(Math.min(1, x / neutral[c])));
+    }
+  }
+  const rgba8 = bayer
+    ? demosaicRggbBayer(bayer, width, height, 65535, [1 / neutral[0], 1 / neutral[1], 1 / neutral[2]])
+    : tiff.rgba8;
+  return { width, height, rgba8, source: mosaic ? 'bayer-demosaic' : 'tiff-raster', cameraInput };
+}
+
 /**
  * Decodes baseline TIFF-based DNG/RAW files by attempting direct TIFF raster decode first,
  * then falling back to embedded JPEG preview extraction.
@@ -121,6 +175,8 @@ export function decodeRawBaseline(input: ArrayBuffer | Uint8Array): RawDecodeRes
   if (isTiffBuffer(bytes)) {
     try {
       const tiff = decodeTiff(bytes);
+      const sensor = decodeSensor(bytes, tiff);
+      if (sensor) return sensor;
       return {
         width: tiff.width,
         height: tiff.height,
@@ -142,7 +198,5 @@ export function decodeRawBaseline(input: ArrayBuffer | Uint8Array): RawDecodeRes
     };
   }
 
-  throw new Error(
-    'Formato RAW no decodificable sin vista previa JPEG embebida o raster sin comprimir.'
-  );
+  throw new Error('Formato RAW no decodificable sin vista previa JPEG embebida o raster sin comprimir.');
 }

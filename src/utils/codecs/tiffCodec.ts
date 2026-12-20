@@ -4,6 +4,8 @@
  * RGB/RGBA/Grayscale photometric modes, DPI resolution tags, and ICC profile passthrough.
  */
 
+import { PROJECT_IMPORT_LIMITS as limits } from '../projectLimits';
+
 export type TiffBitDepth = 8 | 16;
 
 export interface TiffDecodeResult {
@@ -185,7 +187,8 @@ export function decodeTiff(input: ArrayBuffer | Uint8Array): TiffDecodeResult {
     }
   }
 
-  if (width <= 0 || height <= 0) {
+  if (width <= 0 || height <= 0 || width > limits.maxImageDimension || height > limits.maxImageDimension ||
+    width * height > limits.maxPixelsPerSurface || samplesPerPixel < 1 || samplesPerPixel > 4) {
     throw new Error('Dimensiones inválidas en archivo TIFF.');
   }
   if (compression !== 1 && compression !== 32773) {

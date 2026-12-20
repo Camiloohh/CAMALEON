@@ -62,12 +62,12 @@ test('lens distortion interpolates between calibration points and preserves the 
   assert.ok(Math.abs(p.b + 0.03) < 1e-8);
   assert.equal(calibrateLens(lens, 90).focal, 36);
   const map = lensMapping(p, 301, 201);
-  assert.equal(map.sample(0.5, 0.5), 1);
-  assert.ok(map.sample(0, 0) < 1);
-  const k = map.sample(0.15, 0.26);
-  const pin = map.project(0.5 - 0.35 * k, 0.5 - 0.24 * k);
+  assert.deepEqual(map.source(0.5, 0.5), { x: 0.5, y: 0.5 });
+  assert.ok(map.source(0, 0).x > 0);
+  const pt = map.source(0.15, 0.26);
+  const pin = map.project(pt.x, pt.y);
   assert.ok(Math.abs(pin.x - 0.15) < 1e-6 && Math.abs(pin.y - 0.26) < 1e-6);
-  assert.ok(lensMapping({ ...p, cameraCrop: 1.6 }, 301, 201).sample(0, 0) > map.sample(0, 0));
+  assert.ok(lensMapping({ ...p, cameraCrop: 1.6 }, 301, 201).source(0, 0).x < map.source(0, 0).x);
   const d = rawSettings({ lensProfile: p });
   const src = Uint8ClampedArray.from({ length: 301 * 201 * 4 }, (_, i) =>
     i % 4 === 3 ? 255 : Math.floor(i / 4 / 301)

@@ -1,3 +1,4 @@
+import { sampleLcp, sampleDcp, sampleDng, sampleDirectory } from '../helpers/adobeProfiles';
 import { sampleExif } from '../helpers/sampleExif';
 import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
@@ -286,4 +287,75 @@ test('EXIF propone la calibración de la toma y espera confirmación', async ({ 
   await page.getByTestId('raw-match').click({ timeout: 5000 });
   await expect(page.getByText(/Canon EF 50mm f\/1.8 STM · 50 mm/)).toBeVisible();
   await expect(page.getByTestId('raw-lens-amount')).toHaveValue('100');
+});
+
+test('DCP y LCP se editan, rechazan archivos dañados y sobreviven al guardado', async ({ page }) => {
+  test.setTimeout(65000);
+  const id = (s: string) => page.getByTestId('raw-' + s);
+  const load = (target: string, name: string, buffer: Buffer) =>
+    id(target).setInputFiles({ name, mimeType: 'application/octet-stream', buffer });
+  await openRaw(page);
+  await id('tab-3').click();
+  await load('icc-file', 'Color.dcp', sampleDcp());
+  await expect(id('dcp-mode')).toContainText('RGB');
+  await expect.poll(async () => (await sample(page))[1]).toBeGreaterThan(75);
+  await id('profile-amount').fill('0');
+  await expect.poll(() => sample(page)).toEqual(red);
+  await load('lcp-file', 'Zoom.lcp', sampleLcp());
+  await expect(id('lens-focal')).toHaveValue('18');
+  await expect.poll(async () => (await sample(page, 0.85, 0.8))[0]).toBeGreaterThan(140);
+  await id('lens-vignette').fill('0');
+  await id('lens-ca').fill('0');
+  await expect.poll(async () => (await sample(page, 98 / 640, 32 / 360))[0]).toBeGreaterThan(100);
+  await id('lens-amount').fill('0');
+  await expect.poll(async () => (await sample(page, 98 / 640, 32 / 360))[0]).toBe(69);
+  await load('lcp-file', 'Mal.lcp', Buffer.from('<!DOCTYPE root><root/>'));
+  await expect(page.locator('.raw-profiles [role=alert]')).toContainText('XML');
+  await expect(id('lens-focal')).toHaveValue('18');
+  await load('lcp-file', 'Gran angular.lcp', sampleLcp(true));
+  await expect(page.locator('.raw-profiles [role=alert]')).toHaveCount(0);
+  await expect(id('lens-amount')).toHaveValue('100');
+  await id('lens-focal').fill('30');
+  await id('lens-ca').fill('70');
+  await id('lens-vignette').fill('65');
+  await id('profile-amount').fill('80');
+  await expect.poll(async () => (await sample(page))[1]).toBeGreaterThan(65);
+  const final = await sample(page, 0.85, 0.8);
+  await id('apply').click();
+  await saveAndReopen(page);
+  await rows(page).first().dblclick();
+  await id('tab-3').click();
+  for (const [key, val] of [
+    ['profile-amount', '80'],
+    ['lens-ca', '70'],
+    ['lens-vignette', '65'],
+    ['lens-focal', '30'],
+  ])
+    await expect(id(key)).toHaveValue(val);
+  await expect.poll(() => sample(page, 0.85, 0.8)).toEqual(final);
+  await page.getByRole('button', { name: 'Quitar perfil LCP' }).click();
+  await page.getByRole('button', { name: 'Quitar perfil de color' }).click();
+  await expect.poll(() => sample(page)).toEqual(red);
+});
+
+test('Camera Raw distingue el sensor DNG de las imágenes RGB', async ({ page }) => {
+  const { BUILTIN_COLOR_PROFILES } = await import('../../src/utils/colorManagement/iccProfiles');
+  const matrix = sampleDirectory([[50964, 10, [...BUILTIN_COLOR_PROFILES.srgb.rgbToXyzD50]]]);
+  const file = { name: 'Studio.dcp', mimeType: 'application/octet-stream', buffer: matrix };
+  const id = (s: string) => page.getByTestId('raw-' + s);
+  await openRaw(page);
+  await id('tab-3').click();
+  await id('icc-file').setInputFiles(file);
+  await expect(page.locator('.raw-profiles [role=alert]')).toContainText('sensor');
+  await id('cancel').click();
+  await page.locator('input[accept^="image/png"]').setInputFiles({
+    name: 'Sensor.dng',
+    mimeType: 'image/x-adobe-dng',
+    buffer: sampleDng(true),
+  });
+  await expect(page.locator('[data-layer-id]').first()).toContainText('Sensor');
+  await openRaw(page);
+  await id('tab-3').click();
+  await id('icc-file').setInputFiles(file);
+  await expect(id('dcp-mode')).toContainText('Calibración de sensor');
 });

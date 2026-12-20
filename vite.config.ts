@@ -1,6 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
@@ -37,6 +38,7 @@ export default defineConfig(() => {
         : undefined;
 
   return {
+    define: { __CAMALEON_ICON__: JSON.stringify(readFileSync('public/icon.svg', 'utf8')) },
     plugins: [
       react(),
       tailwindcss(),

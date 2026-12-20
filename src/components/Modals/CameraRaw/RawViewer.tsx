@@ -82,8 +82,7 @@ export function RawViewer({ lens, base, result, clip, mask, overlay, pick, setWh
           const x = ((i / 4 % width + .5) / width - rect.x) / rect.width;
           const y = ((Math.floor(i / 4 / width) + .5) / height - rect.y) / rect.height;
           if (x < 0 || x > 1 || y < 0 || y > 1) continue;
-          const f = map?.sample(x, y) ?? 1;
-          const u = .5 + (x - .5) * f, v = .5 + (y - .5) * f;
+          const { x: u, y: v } = map?.source(x, y) ?? { x, y };
           const j = map ? pixelIndex(rect.x + u * rect.width, rect.y + v * rect.height, width, height) : i;
           const l = pixelLuma(original[j], original[j + 1], original[j + 2]) / 255;
           const weight = .55 * sample!(u, v, l);
@@ -100,8 +99,9 @@ export function RawViewer({ lens, base, result, clip, mask, overlay, pick, setWh
   }, [view, base, mode, split, width, height, clip, mask, overlay, map]);
   const sourcePosition = (x: number, y: number) => {
     const u = (x - bounds.x) / bounds.width, v = (y - bounds.y) / bounds.height;
-    const f = mode === 'before' || (mode === 'split' && x <= split) ? 1 : map?.sample(u, v) ?? 1;
-    return { u: .5 + (u - .5) * f, v: .5 + (v - .5) * f };
+    if (!map || mode === 'before' || (mode === 'split' && x <= split)) return { u, v };
+    const pt = map.source(u, v);
+    return { u: pt.x, v: pt.y };
   };
   const place = (x: number, y: number) => {
     const { u, v } = sourcePosition(x, y);

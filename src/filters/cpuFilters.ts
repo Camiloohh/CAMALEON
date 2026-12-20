@@ -1,3 +1,4 @@
+import { linearToSrgb, srgbToLinear } from '../engine/webgl/precisionPipeline';
 import { lensMapping } from './rawLens';
 import { rawSteps } from './cameraRaw';
 import { renderRawColor } from './rawColor';
@@ -1078,7 +1079,7 @@ export function applyProfessionalFilterCpu(
       const src = before.reduce(run, srcRgba);
       const blur = (radius: number) => run(src, { type: 'gaussian-blur', radius, intensity: 100, edgeMode: 'clamp', quality: 'balanced' });
       const color = renderRawColor(src, width, height, filter, filter.texture ? blur(2) : src, filter.clarity ? blur(12) : src, coord);
-      if (filter.lensProfile?.amount) {
+      if (filter.lensProfile && (filter.lensProfile.amount || filter.lensProfile.lcp?.vignette || filter.lensProfile.lcp?.chromatic)) {
         const w = coord?.docWidth ?? width, h = coord?.docHeight ?? height;
         const sx = coord?.scaleX ?? 1, sy = coord?.scaleY ?? 1;
         const lens = lensMapping(filter.lensProfile, w, h);
@@ -1087,9 +1088,21 @@ export function applyProfessionalFilterCpu(
         for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
           const u = ((x + .5) * sx + (coord?.offsetX ?? 0)) / w;
           const v = ((y + .5) * sy + (coord?.offsetY ?? 0)) / h;
-          const shift = lens.sample(u, v) - 1;
-          result.set(samplePremulBilinear(premul, width, height,
-            x + (u - .5) * shift * w / sx, y + (v - .5) * shift * h / sy, 'clamp'), (y * width + x) * 4);
+          const pt = lens.source(u, v);
+          const pixel = samplePremulBilinear(premul, width, height,
+            x + (pt.x - u) * w / sx, y + (pt.y - v) * h / sy, 'clamp');
+          if (lens.lcp && pixel[3] > 0 && u >= 0 && u <= 1 && v >= 0 && v <= 1) {
+            if (lens.lcp.strength) for (const band of [0, 2] as const) {
+              const at = lens.lcp.shift(pt.x, pt.y, band);
+              const rgb = samplePremulBilinear(premul, width, height,
+                x + (at.x - u) * w / sx, y + (at.y - v) * h / sy, 'clamp');
+              if (rgb[3] > 0) pixel[band] = rgb[band] * pixel[3] / rgb[3];
+            }
+            const gain = lens.gain(pt.x, pt.y);
+            if (gain !== 1) for (let i = 0; i < 3; i++)
+              pixel[i] = linearToSrgb(srgbToLinear(pixel[i] / pixel[3]) * gain) * pixel[3];
+          }
+          result.set(pixel, (y * width + x) * 4);
         }
         premulFloatToRgba(result, color);
       }

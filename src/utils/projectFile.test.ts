@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { exportCamaleonProject, importCamaleonProject } from './projectFile';
@@ -118,6 +119,8 @@ test('exportCamaleonProject and importCamaleonProject preserve document and laye
   const manifest = JSON.parse(await zip.file('manifest.json')!.async('text'));
   assert.equal(manifest.previewIcon, 'preview-icon.svg');
   const iconSvg = await zip.file('preview-icon.svg')?.async('text');
+  const icon = readFileSync('public/icon.svg', 'utf8');
+  assert.equal(iconSvg?.slice(iconSvg.indexOf('<g ')), icon.slice(icon.indexOf('<g ')));
   assert.ok(iconSvg && iconSvg.includes('#90de4d') && iconSvg.includes('<path'), 'Embedded preview-icon.svg should contain Camaleon green SVG paths');
 });
 

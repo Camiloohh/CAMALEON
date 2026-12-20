@@ -1,3 +1,4 @@
+import { hsvToRgbUnit, rgbToHsvUnit } from '../../utils/colorManagement/hsv';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Pipette, Copy, Check, SlidersHorizontal, ArrowLeftRight, RotateCcw } from 'lucide-react';
 import { hexToRgb } from '../../utils/adjustmentEngine';
@@ -42,8 +43,8 @@ const MASK_GRAYSCALE_SWATCHES = [
 
 // HSV to RGB conversion for accurate 1:1 color gradient interaction
 function hsvToRgb(h: number, s: number, v: number): [number, number, number] {
-  const f = (n: number, k = (n + h / 60) % 6) => v - v * s * Math.max(Math.min(k, 4 - k, 1), 0);
-  return [Math.round(f(5) * 255), Math.round(f(3) * 255), Math.round(f(1) * 255)];
+  const [r, g, b] = hsvToRgbUnit(h, s, v);
+  return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
 }
 
 function rgbToHex(r: number, g: number, b: number): string {
@@ -51,30 +52,7 @@ function rgbToHex(r: number, g: number, b: number): string {
 }
 
 function rgbToHsv(r: number, g: number, b: number): [number, number, number] {
-  r /= 255;
-  g /= 255;
-  b /= 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const d = max - min;
-  let h = 0;
-  const s = max === 0 ? 0 : d / max;
-  const v = max;
-
-  if (max !== min) {
-    switch (max) {
-      case r:
-        h = (g - b) / d + (g < b ? 6 : 0);
-        break;
-      case g:
-        h = (b - r) / d + 2;
-        break;
-      case b:
-        h = (r - g) / d + 4;
-        break;
-    }
-    h *= 60;
-  }
+  const [h, s, v] = rgbToHsvUnit(r / 255, g / 255, b / 255);
   return [Math.round(h), s, v];
 }
 

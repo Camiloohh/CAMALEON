@@ -29,14 +29,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo((props) => {
             <span aria-hidden="true" className="block w-[52px] h-10 shrink-0 transition-colors"
             style={{
               backgroundColor: accentColor,
-              WebkitMaskImage: 'url(/assets/aistudio/CAMALEON_LOGO_4f905c44.svg)',
-              maskImage: 'url(/assets/aistudio/CAMALEON_LOGO_4f905c44.svg)',
-              WebkitMaskRepeat: 'no-repeat',
-              maskRepeat: 'no-repeat',
-              WebkitMaskSize: '66px 66px',
-              maskSize: '66px 66px',
-              WebkitMaskPosition: '-5.8px -16.7px',
-              maskPosition: '-5.8px -16.7px',
+              mask: 'url(/icon.svg) center / contain no-repeat',
             }}
             />
           </button>

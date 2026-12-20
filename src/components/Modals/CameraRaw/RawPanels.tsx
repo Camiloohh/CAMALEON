@@ -41,14 +41,19 @@ id: string; label: string; value: number; spec: readonly number[];
   change: (v: number) => void; track?: string
 }) {
   const [min, max, base, step] = spec;
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<{ text: string; value: number } | null>(null);
   return <div className="raw-slider">
     <div className="flex items-center justify-between">
       <label htmlFor={'raw-' + id} title="Doble clic para restablecer" onDoubleClick={() => change(base)}>{label}</label>
       <input type="number" data-testid={'raw-' + id} id={'raw-' + id} min={min} max={max} step={step}
-        value={draft ?? Number(value.toFixed(2))} onFocus={e => e.currentTarget.select()} onBlur={() => setDraft(null)}
+        value={draft?.value === value ? draft.text : Number(value.toFixed(2))} onFocus={e => e.currentTarget.select()} onBlur={() => setDraft(null)}
         onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
-        onChange={e => { const s = e.currentTarget.value; setDraft(s); if (s && Number.isFinite(+s)) change(Math.max(min, Math.min(max, +s))); }} />
+        onChange={e => {
+          const text = e.currentTarget.value;
+          const next = text && Number.isFinite(+text) ? Math.max(min, Math.min(max, +text)) : value;
+          setDraft({ text, value: next });
+          if (next !== value) change(next);
+        }} />
     </div>
     <RangeSlider aria-label={label} data-testid={'raw-range-' + id} value={value} min={min} max={max} step={step}
       trackBackground={track} hideFill={!!track} onValueChange={change} />

@@ -27,7 +27,7 @@ export interface BuiltinProfileSpec {
 
 // D65 & D50 CIE XYZ white points
 const D65_XYZ: readonly [number, number, number] = [0.95047, 1.0, 1.08883];
-const D50_XYZ: readonly [number, number, number] = [0.9642, 1.0, 0.8249];
+export const D50_XYZ: readonly [number, number, number] = [0.9642, 1.0, 0.8249];
 
 // Bradford chromatic adaptation matrices D65 -> D50 and D50 -> D65
 const M_BRADFORD_D65_TO_D50 = [
@@ -42,7 +42,7 @@ const M_BRADFORD_D50_TO_D65 = [
   0.0122982, -0.020483, 1.3299098,
 ] as const;
 
-function mulMat3(a: readonly number[], b: readonly number[]): number[] {
+export function mulMat3(a: readonly number[], b: readonly number[]): number[] {
   const out = new Array<number>(9).fill(0);
   for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 3; c++) {
@@ -55,7 +55,7 @@ function mulMat3(a: readonly number[], b: readonly number[]): number[] {
   return out;
 }
 
-function mulMat3Vec(m: readonly number[], v: readonly [number, number, number]): [number, number, number] {
+export function mulMat3Vec(m: readonly number[], v: readonly [number, number, number]): [number, number, number] {
   return [
     m[0] * v[0] + m[1] * v[1] + m[2] * v[2],
     m[3] * v[0] + m[4] * v[1] + m[5] * v[2],
@@ -63,7 +63,7 @@ function mulMat3Vec(m: readonly number[], v: readonly [number, number, number]):
   ];
 }
 
-function invertMat3(m: readonly number[]): number[] {
+export function invertMat3(m: readonly number[]): number[] {
   const a = m[0], b = m[1], c = m[2];
   const d = m[3], e = m[4], f = m[5];
   const g = m[6], h = m[7], i = m[8];

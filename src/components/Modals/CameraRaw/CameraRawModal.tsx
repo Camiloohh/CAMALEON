@@ -107,7 +107,12 @@ export default function CameraRawModal(props: Props) {
           {tab === 2 && <div className="p-3">
             <form className="flex gap-2 pb-3" onSubmit={e => {
               e.preventDefault(); if (!name.trim()) return;
-              saveUserFilterPreset('camera-raw', name, { ...d, masks: d.masks.filter(m => !m.subject) }); setPresets(getPresetsForFilter('camera-raw')); setName('');
+              // Native camera matrices depend on the capture white point, just as subject maps depend on the layer.
+              saveUserFilterPreset('camera-raw', name, {
+                ...d, masks: d.masks.filter(m => !m.subject),
+                cameraProfile: d.cameraProfile?.dcp === 'sensor' ? undefined : d.cameraProfile,
+              });
+              setPresets(getPresetsForFilter('camera-raw')); setName('');
             }}>
               <input className="min-w-0 flex-1" type="text" aria-label="Nombre del ajuste" value={name}
                 onChange={e => setName(e.target.value)} maxLength={50} placeholder="Nuevo ajuste" />
@@ -116,6 +121,7 @@ export default function CameraRawModal(props: Props) {
             {presets.map(p => <div className="flex items-center gap-1 mb-1" key={p.id}>
               <button className="raw-preset" data-testid={'preset-' + p.id} onClick={() => {
                 const preset = rawSettings(p.data);
+                if (d.cameraProfile?.dcp === 'sensor' && !preset.cameraProfile) preset.cameraProfile = d.cameraProfile;
                 const subjects = d.masks.filter(m => m.subject);
                 patch({ ...preset, masks: [...subjects, ...preset.masks].slice(0, 4) });
               }}

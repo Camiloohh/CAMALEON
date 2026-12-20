@@ -12,6 +12,7 @@ export interface SubjectMap {
 
 export const PROFILE_SIZE = 17;
 export interface CameraProfile {
+  dcp?: 'sensor' | 'rgb';
   name: string;
   data: string;
   amount: number;
@@ -85,6 +86,7 @@ export function readCameraProfile(value: unknown): CameraProfile | undefined {
   if (typeof p?.name !== 'string' || !unpackRawAsset(p.data, PROFILE_SIZE ** 3 * 4)) return;
   return {
     name: p.name.slice(0, 100),
+    ...(p.dcp === 'sensor' || p.dcp === 'rgb' ? { dcp: p.dcp } : {}),
     data: p.data,
     amount: Number.isFinite(p.amount) ? Math.max(0, Math.min(100, p.amount)) : 100,
   };

@@ -10,7 +10,12 @@ export const CAMERA_RAW_FRAG = `#version 300 es
 precision highp float;
 uniform sampler2D uTex, uFine, uWide;
 uniform sampler2D uMask0, uMask1, uMask2, uMask3;
-uniform vec4 uLens;
+uniform vec4 uLens, uLcpFrame, uVignetteFrame, uFalloff;
+uniform vec2 uTangent;
+uniform bool uLcp;
+uniform float uFish,uCa;
+uniform vec4 uRef,uRedFrame,uBlueFrame,uRedRadial,uBlueRadial;
+uniform vec2 uRedTangent,uBlueTangent;
 uniform float uScale;
 uniform highp sampler3D uCube;
 uniform vec4 uVisDocRect;
@@ -28,20 +33,56 @@ vec3 expose(vec3 c, float gain) {
   lin=min(lin*gain,vec3(1.));
   return mix(1.055*pow(lin,vec3(1./2.4))-.055,lin*12.92,lessThanEqual(lin,vec3(.0031308)));
 }
+vec4 channelSample(vec2 pos,vec4 frame,vec4 k,vec2 o) {
+  vec2 q=(pos-uRef.xy)/uRef.zw;
+  float s=dot(q,q);
+  float f=1.+s*(k.x+s*(k.y+s*k.z))+2.*dot(q,o);
+  vec2 p=mix(pos,frame.xy+frame.zw*k.w*(q*f+s*o),uCa);
+  vec2 uv=(p*uDocSize-uVisDocRect.xy)/uVisDocRect.zw;
+  return texture(uTex,vec2(uv.x,1.-uv.y));
+}
 void main() {
   vec2 pos=(uVisDocRect.xy+vUv*uVisDocRect.zw)/uDocSize;
   vec2 uv=vec2(vUv.x,1.-vUv.y);
+  float gain=1.;
+  bool correctChannels=false;
   if(uScale>0. && all(greaterThanEqual(pos,vec2(0.))) && all(lessThanEqual(pos,vec2(1.)))) {
-    float r=length((pos-.5)*uDocSize)*uScale;
     vec3 abc=uLens.xyz;
-    float f=((abc.x*r+abc.y)*r+abc.z)*r+1.-abc.x-abc.y-abc.z;
-    pos=.5+(pos-.5)*clamp(f/uLens.w,.5,1.);
+    if (uLcp) {
+      vec2 q=(pos-uLcpFrame.xy)/(uLens.w*uLcpFrame.zw);
+      float r=dot(q,q);
+      float f=1.+r*(abc.x+r*(abc.y+r*abc.z))+2.*dot(q,uTangent);
+      correctChannels=uCa>0.;
+      if (uFish>0.) {
+        vec2 delta=(pos-uLcpFrame.xy)*uDocSize/uLens.w;
+        float radius=length(delta);
+        vec2 focal=uLcpFrame.zw*uDocSize;
+        float theta=atan(radius,sqrt(focal.x*focal.y));
+        float s=theta*theta;
+        float factor=theta*(uFish+s*(abc.x+s*abc.y))/max(radius,.000001);
+        pos=uLcpFrame.xy+delta*((1.-uFish)/uDocSize+uLcpFrame.zw*factor);
+      } else pos=uLcpFrame.xy+uLcpFrame.zw*(q*f+uTangent*r);
+      vec2 v=(pos-uVignetteFrame.xy)/uVignetteFrame.zw;
+      float s=dot(v,v);
+      float light=1.+s*(uFalloff.x+s*(uFalloff.y+s*uFalloff.z));
+      gain=mix(1.,1./max(.125,light),uFalloff.w);
+    } else {
+      float r=length((pos-.5)*uDocSize)*uScale;
+      float f=((abc.x*r+abc.y)*r+abc.z)*r+1.-abc.x-abc.y-abc.z;
+      pos=.5+(pos-.5)*clamp(f/uLens.w,.5,1.);
+    }
     uv=(pos*uDocSize-uVisDocRect.xy)/uVisDocRect.zw;
     uv.y=1.-uv.y;
   }
   vec4 px=texture(uTex,uv);
   if(px.a<.00001){outColor=px;return;}
   vec3 c=straight(px);
+  if(correctChannels){
+    vec4 red=channelSample(pos,uRedFrame,uRedRadial,uRedTangent);
+    vec4 blue=channelSample(pos,uBlueFrame,uBlueRadial,uBlueTangent);
+    if(red.a>0.)c.r=straight(red).r;
+    if(blue.a>0.)c.b=straight(blue).b;
+  }
   float l=lum(c);
   c+=(l-lum(straight(texture(uFine,uv))))*uDetail.x+
     (l-lum(straight(texture(uWide,uv))))*uDetail.y*(1.-abs(l*2.-1.));
@@ -70,7 +111,7 @@ void main() {
     vec3 next=expose((c+(c-lum(c))*a.z-.5)*(1.+a.w)+.5,a.x)+vec3(a.y,0.,-a.y);
     c=mix(c,next,t);
   }
-  outColor=vec4(clamp(c,0.,1.)*px.a,px.a);
+  outColor=vec4(clamp(expose(c,gain),0.,1.)*px.a,px.a);
 }`;
 
 // One cube per compositor. Spatial controls and repeat draws reuse the same texture.
@@ -123,7 +164,28 @@ export function renderRawPass(
     pool.auxTexCache.set('camera-raw-cube', { sig: key, tex, w, h: n * n });
   }
   gl.uniform1i(loc('uCube'), 3);
-  const lens = d.lensProfile?.amount ? lensMapping(d.lensProfile, width, height) : null;
+  const lens =
+    d.lensProfile && (d.lensProfile.amount || d.lensProfile.lcp?.vignette || d.lensProfile.lcp?.chromatic)
+      ? lensMapping(d.lensProfile, width, height)
+      : null;
+  gl.uniform1i(loc('uLcp'), lens?.lcp ? 1 : 0);
+  if (lens?.lcp) {
+    gl.uniform1f(loc('uFish'), lens.lcp.fish);
+    gl.uniform1f(loc('uCa'), lens.lcp.strength);
+    if (lens.lcp.strength) {
+      gl.uniform4f(loc('uRef'), ...lens.lcp.ref);
+      for (const band of ['Red', 'Blue'] as const) {
+        const channel = band === 'Red' ? lens.lcp.red : lens.lcp.blue;
+        gl.uniform4f(loc('u' + band + 'Frame'), ...channel.target);
+        gl.uniform4f(loc('u' + band + 'Radial'), ...channel.coefficients);
+        gl.uniform2f(loc('u' + band + 'Tangent'), ...channel.offset);
+      }
+    }
+    gl.uniform4f(loc('uLcpFrame'), ...lens.lcp.base);
+    gl.uniform4f(loc('uVignetteFrame'), ...lens.lcp.vig);
+    gl.uniform4f(loc('uFalloff'), ...lens.lcp.falloff);
+    gl.uniform2f(loc('uTangent'), ...lens.lcp.tangent);
+  }
   gl.uniform1f(loc('uScale'), lens?.k ?? 0);
   if (lens) gl.uniform4f(loc('uLens'), lens.a, lens.b, lens.c, lens.zoom);
   for (let i = 0; i < 4; i++) gl.uniform1i(loc('uMask' + i), 0);
