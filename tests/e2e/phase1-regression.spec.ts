@@ -69,6 +69,27 @@ test('máscara de capa: añadir, invertir y desactivar/reactivar sin perder píx
 
   await page.getByTestId('toggle-mask-enabled-btn').click();
   await expect.poll(() => sampleCanvasSum(page)).toBe(invertedSum);
+
+  // Selecting the mask and pressing Delete must remove ONLY the mask, keeping the layer intact
+  await maskThumb.click();
+  await expect(page.locator('[data-edit-target="mask"]')).toBeAttached();
+  await page.keyboard.press('Delete');
+  await expect(maskThumb).not.toBeVisible();
+  await expect(page.locator(`[data-layer-id="${layerId}"]`)).toBeVisible();
+  await expect(page.locator('[data-edit-target="layer"]')).toBeAttached();
+
+  // Undo restores the mask; Backspace also removes ONLY the mask
+  await page.keyboard.press('Control+z');
+  await expect(maskThumb).toBeVisible();
+  await maskThumb.click();
+  await expect(page.locator('[data-edit-target="mask"]')).toBeAttached();
+  await page.keyboard.press('Backspace');
+  await expect(maskThumb).not.toBeVisible();
+  await expect(page.locator(`[data-layer-id="${layerId}"]`)).toBeVisible();
+
+  // Pressing Delete again now that the layer itself is targeted deletes the layer
+  await page.keyboard.press('Delete');
+  await expect(page.locator(`[data-layer-id="${layerId}"]`)).not.toBeVisible();
   expect(errors).toEqual([]);
 });
 

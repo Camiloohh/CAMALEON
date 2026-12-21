@@ -12,6 +12,7 @@ import {
   INITIAL_MODAL_STATE,
   isModalOpen,
   modalReducer,
+  resolveDeleteShortcutAction,
   resolveEffectiveEditTarget,
   sanitizeFreeTransformForLayers,
   shouldFreeTransformCancelOnToolChange,
@@ -1024,4 +1025,111 @@ test('computeLayerDeletion deletes multiple selected layers, expands folders, an
   });
   assert.equal(sole, null);
 });
+
+test('resolveDeleteShortcutAction deletes only the active mask or filter mask before layer/object/pixel deletion', () => {
+  const maskData = {
+    id: 'm1',
+    imageDataUrl: '',
+    enabled: true,
+    linked: true,
+    density: 100,
+    feather: 0,
+    backgroundValue: 255 as const,
+    x: 0,
+    y: 0,
+    width: 800,
+    height: 600,
+  };
+  const maskedRaster: Layer = {
+    id: 'r1',
+    name: 'Raster con Máscara',
+    type: 'raster',
+    visible: true,
+    locked: false,
+    opacity: 1,
+    blendMode: 'normal',
+    x: 0,
+    y: 0,
+    mask: maskData,
+  };
+  const smartWithFilterMask: Layer = {
+    id: 's1',
+    name: 'Smart Object',
+    type: 'smart_object',
+    visible: true,
+    locked: false,
+    opacity: 1,
+    blendMode: 'normal',
+    x: 0,
+    y: 0,
+    smartFiltersMask: { ...maskData, id: 'fm1' },
+  };
+
+  // Layer mask selected: deletes ONLY the layer mask even when selection, vector obj, and selectedLayerIds are set
+  assert.equal(
+    resolveDeleteShortcutAction({
+      hasSelection: true,
+      activeLayer: maskedRaster,
+      activeEditTarget: 'mask',
+      selectedVectorObjectId: 'obj_1',
+      selectedLayerIds: ['r1'],
+    }),
+    'delete-layer-mask'
+  );
+
+  // Filter mask selected on smart object: deletes ONLY the filter mask
+  assert.equal(
+    resolveDeleteShortcutAction({
+      hasSelection: false,
+      activeLayer: smartWithFilterMask,
+      activeEditTarget: 'filter-mask',
+      selectedVectorObjectId: null,
+      selectedLayerIds: ['s1'],
+    }),
+    'delete-filter-mask'
+  );
+
+  // After mask is removed (or when editing 'layer'), Delete resumes normal priority
+  assert.equal(
+    resolveDeleteShortcutAction({
+      hasSelection: false,
+      activeLayer: maskedRaster,
+      activeEditTarget: 'layer',
+      selectedVectorObjectId: null,
+      selectedLayerIds: ['r1'],
+    }),
+    'delete-layers'
+  );
+  assert.equal(
+    resolveDeleteShortcutAction({
+      hasSelection: true,
+      activeLayer: maskedRaster,
+      activeEditTarget: 'layer',
+      selectedVectorObjectId: null,
+      selectedLayerIds: ['r1'],
+    }),
+    'delete-selection-pixels'
+  );
+  assert.equal(
+    resolveDeleteShortcutAction({
+      hasSelection: false,
+      activeLayer: { ...maskedRaster, mask: undefined },
+      activeEditTarget: 'mask',
+      selectedVectorObjectId: 'obj_1',
+      selectedLayerIds: ['r1'],
+    }),
+    'delete-vector-object'
+  );
+  assert.equal(
+    resolveDeleteShortcutAction({
+      hasSelection: false,
+      activeLayer: null,
+      activeEditTarget: 'layer',
+      selectedVectorObjectId: null,
+      selectedLayerIds: [],
+    }),
+    'none'
+  );
+});
+
 

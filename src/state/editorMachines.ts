@@ -97,6 +97,40 @@ export function resolveEffectiveEditTarget(
   return 'layer';
 }
 
+export type DeleteShortcutAction =
+  | 'none'
+  | 'delete-selection-pixels'
+  | 'delete-layer-mask'
+  | 'delete-filter-mask'
+  | 'delete-vector-object'
+  | 'delete-layers';
+
+export function resolveDeleteShortcutAction(params: {
+  hasSelection: boolean;
+  activeLayer: Layer | undefined | null;
+  activeEditTarget: LayerEditTarget;
+  selectedVectorObjectId: string | null;
+  selectedLayerIds: string[];
+}): DeleteShortcutAction {
+  const effectiveTarget = resolveEffectiveEditTarget(params.activeEditTarget, params.activeLayer);
+  if (effectiveTarget === 'mask' && params.activeLayer?.mask) {
+    return 'delete-layer-mask';
+  }
+  if (effectiveTarget === 'filter-mask' && params.activeLayer?.smartFiltersMask) {
+    return 'delete-filter-mask';
+  }
+  if (params.hasSelection && params.activeLayer?.type === 'raster') {
+    return 'delete-selection-pixels';
+  }
+  if (params.selectedVectorObjectId) {
+    return 'delete-vector-object';
+  }
+  if (params.selectedLayerIds.length > 0) {
+    return 'delete-layers';
+  }
+  return 'none';
+}
+
 export function canLayerHaveMask(layer: Layer | undefined | null): boolean {
   if (!layer) return false;
   return [

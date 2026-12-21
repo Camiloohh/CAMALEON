@@ -28,6 +28,7 @@ import {
   MaskViewMode,
   isModalOpen,
   isEditorMenuKey,
+  resolveDeleteShortcutAction,
   shouldHandleCanvasShortcut,
   shouldHandleUndoRedoShortcut,
 } from '../state/editorMachines';
@@ -99,6 +100,8 @@ export interface UseGlobalWorkspaceShortcutsParams {
   handleResetMaskColors: () => void;
   handleDeleteVectorObject: (layerId: string, objId: string) => void;
   handleDeleteSelectedLayers: () => void;
+  handleDeleteLayerMask?: (layerId: string) => void;
+  handleDeleteFilterMask?: (layerId: string) => void;
   handleSelectTool: (nextTool: ToolType) => void;
   handleToggleFlipView: () => void;
   handleToggleFlipViewVertical: () => void;
@@ -432,17 +435,34 @@ export function useGlobalWorkspaceShortcuts(params: UseGlobalWorkspaceShortcutsP
         if (window.__CAMALEON_PEN_DRAFT_ACTIVE__) {
           return;
         }
-        if (p.selectionStateRef.current.hasSelection && currentActiveL?.type === 'raster') {
+        const deleteAction = resolveDeleteShortcutAction({
+          hasSelection: p.selectionStateRef.current.hasSelection,
+          activeLayer: currentActiveL,
+          activeEditTarget: p.activeEditTarget,
+          selectedVectorObjectId: p.selectedVectorObjectId,
+          selectedLayerIds: p.selectedLayerIds,
+        });
+        if (deleteAction === 'delete-layer-mask' && currentActiveL) {
+          e.preventDefault();
+          p.handleDeleteLayerMask?.(currentActiveL.id);
+          return;
+        }
+        if (deleteAction === 'delete-filter-mask' && currentActiveL) {
+          e.preventDefault();
+          p.handleDeleteFilterMask?.(currentActiveL.id);
+          return;
+        }
+        if (deleteAction === 'delete-selection-pixels') {
           e.preventDefault();
           void p.handleDeleteSelectionPixels();
           return;
         }
-        if (p.selectedVectorObjectId) {
+        if (deleteAction === 'delete-vector-object' && p.selectedVectorObjectId) {
           e.preventDefault();
           p.handleDeleteVectorObject(p.activeLayerId, p.selectedVectorObjectId);
           return;
         }
-        if (p.selectedLayerIds.length > 0) {
+        if (deleteAction === 'delete-layers') {
           e.preventDefault();
           p.handleDeleteSelectedLayers();
           return;

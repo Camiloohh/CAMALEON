@@ -19,9 +19,6 @@ export function BrushOptions({
   onUpdateSettings,
   activeBrushPreset,
   onOpenBrushesPanel,
-  isEditingMask = false,
-  maskForegroundColor = '#000000',
-  onMaskForegroundColorChange,
   cloneSourceAnchor,
   onClearCloneSource,
 }: Props) {
@@ -345,40 +342,6 @@ export function BrushOptions({
             </div>
           )}
         </>
-      )}
-
-      {activeTool === 'brush' && !isEditingMask && (
-        <div className="flex items-center gap-1.5 pl-2 border-l border-neutral-800 shrink-0">
-          <span className="text-[11px] text-neutral-400">Color:</span>
-          <input
-            type="color"
-            value={settings.brushColor}
-            onChange={e => onUpdateSettings({ brushColor: e.target.value })}
-            className="w-5 h-5 rounded cursor-pointer border border-neutral-700 bg-transparent p-0"
-          />
-          <span className="font-mono text-[11px] text-neutral-300 uppercase">{settings.brushColor}</span>
-        </div>
-      )}
-
-      {isEditingMask && (
-        <div className="flex items-center gap-1.5 pl-2 border-l border-neutral-800 shrink-0">
-          <span className="text-[11px] text-neutral-400 font-medium">Máscara:</span>
-          <button
-            type="button"
-            onClick={() =>
-              onMaskForegroundColorChange?.(
-                maskForegroundColor.toLowerCase() === '#000000' ? '#ffffff' : '#000000'
-              )
-            }
-            style={{ backgroundColor: activeTool === 'eraser' ? '#ffffff' : maskForegroundColor }}
-            className="w-4 h-4 rounded border border-neutral-500 shrink-0"
-            title="Alternar negro (ocultar) / blanco (revelar)"
-            aria-label="Color activo de máscara"
-          />
-          <span className="font-mono text-[11px] text-neutral-300 uppercase">
-            {activeTool === 'eraser' ? 'REVELAR' : maskForegroundColor.toLowerCase() === '#000000' ? 'OCULTAR' : maskForegroundColor}
-          </span>
-        </div>
       )}
     </div>
   );

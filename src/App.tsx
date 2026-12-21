@@ -767,6 +767,8 @@ export default function App() {
     handleResetMaskColors: layerOps.handleResetMaskColors,
     handleDeleteVectorObject: layerOps.handleDeleteVectorObject,
     handleDeleteSelectedLayers: layerOps.handleDeleteSelectedLayers,
+    handleDeleteLayerMask: layerOps.handleDeleteLayerMask,
+    handleDeleteFilterMask: layerOps.handleDeleteFilterMask,
     handleSelectTool: prefs.handleSelectTool,
     handleToggleFlipView: prefs.handleToggleFlipView,
     handleToggleFlipViewVertical: prefs.handleToggleFlipViewVertical,
