@@ -47,6 +47,7 @@ import type {
   PluginRuntimeEntry,
 } from '../../plugins/types';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
+import { useI18n } from '../../i18n/useI18n';
 
 interface PluginsModalProps {
   isOpen: boolean;
@@ -73,17 +74,17 @@ interface PluginsModalProps {
 
 type ModalTab = 'installed' | 'directory' | 'contribute';
 
-const RISK_LABEL: Record<'low' | 'medium' | 'high', { text: string; className: string }> = {
-  low: { text: 'Acceso básico', className: 'text-emerald-400' },
-  medium: { text: 'Edición de documento', className: 'text-amber-400' },
-  high: { text: 'Red externa', className: 'text-red-400' },
+const RISK_LABEL: Record<'low' | 'medium' | 'high', { es: string; en: string; className: string }> = {
+  low: { es: 'Acceso básico', en: 'Basic access', className: 'text-emerald-400' },
+  medium: { es: 'Edición de documento', en: 'Document editing', className: 'text-amber-400' },
+  high: { es: 'Red externa', en: 'External network', className: 'text-red-400' },
 };
 
-const DIRECTORY_CATEGORIES: Array<{ id: CommunityPluginCategory; label: string }> = [
-  { id: 'all', label: 'Todos' },
-  { id: 'filters', label: 'Filtros' },
-  { id: 'panels', label: 'Paneles' },
-  { id: 'exporters', label: 'Exportadores' },
+const DIRECTORY_CATEGORIES: Array<{ id: CommunityPluginCategory; es: string; en: string }> = [
+  { id: 'all', es: 'Todos', en: 'All' },
+  { id: 'filters', es: 'Filtros', en: 'Filters' },
+  { id: 'panels', es: 'Paneles', en: 'Panels' },
+  { id: 'exporters', es: 'Exportadores', en: 'Exporters' },
 ];
 
 const CLI_VALIDATE_CMD = 'npm run plugin:validate -- examples/plugins/halftone-raster';
@@ -122,6 +123,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
   onRunCommand,
   onOpenPanel,
 }) => {
+  const { tr } = useI18n();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [activeTab, setActiveTab] = useState<ModalTab>('installed');
   const [searchQuery, setSearchQuery] = useState('');
@@ -283,11 +285,11 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
             <div className="flex items-center gap-2">
               <GripHorizontal className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
               <h2 className="text-sm font-semibold text-white truncate">
-                Gestor de Plugins (SDK v2)
+                {tr('Gestor de Plugins (SDK v2)', 'Plugin Manager (SDK v2)')}
               </h2>
             </div>
             <p className="text-[11px] text-neutral-400 truncate">
-              Ecosistema open-source en Web Worker aislado · almacenamiento local
+              {tr('Ecosistema open-source en Web Worker aislado · almacenamiento local', 'Open-source ecosystem in isolated Web Worker · local storage')}
             </p>
           </div>
         </div>
@@ -295,7 +297,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
           type="button"
           onClick={onClose}
           data-testid="plugins-modal-close-btn"
-          aria-label="Cerrar Gestor de Plugins"
+          aria-label={tr('Cerrar Gestor de Plugins', 'Close Plugin Manager')}
           className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition cursor-pointer"
         >
           <X className="w-4 h-4" />
@@ -308,7 +310,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
           {/* Segmented Workspace Tabs */}
           <div
             role="tablist"
-            aria-label="Secciones de plugins"
+            aria-label={tr('Secciones de plugins', 'Plugin sections')}
             className="inline-flex items-center gap-1 p-1 rounded-lg bg-neutral-950 border border-neutral-800"
           >
             <button
@@ -323,7 +325,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
                   : 'text-neutral-400 hover:text-neutral-200'
               }`}
             >
-              Instalados ({installedPlugins.length})
+              {tr(`Instalados (${installedPlugins.length})`, `Installed (${installedPlugins.length})`)}
             </button>
             <button
               type="button"
@@ -338,7 +340,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
               }`}
             >
               <FolderGit2 className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-              <span>Directorio Open Source</span>
+              <span>{tr('Directorio Open Source', 'Open Source Directory')}</span>
             </button>
             <button
               type="button"
@@ -353,7 +355,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
               }`}
             >
               <BookOpen className="w-3.5 h-3.5 text-sky-400" />
-              <span>Contribuir</span>
+              <span>{tr('Contribuir', 'Contribute')}</span>
             </button>
           </div>
 
@@ -362,10 +364,10 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
             data-testid="plugin-download-template-btn"
             onClick={() => void handleDownloadTemplateZip()}
             className="px-2.5 py-1.5 rounded-md bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-300 hover:text-white text-[11px] font-medium flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
-            title="Descargar plantilla SDK v2 (.zip) con definiciones TypeScript .d.ts"
+            title={tr('Descargar plantilla SDK v2 (.zip) con definiciones TypeScript .d.ts', 'Download SDK v2 template (.zip) with TypeScript .d.ts definitions')}
           >
             <Download className="w-3.5 h-3.5 text-neutral-400" />
-            <span>Plantilla SDK (.zip)</span>
+            <span>{tr('Plantilla SDK (.zip)', 'SDK Template (.zip)')}</span>
           </button>
         </div>
 
@@ -386,7 +388,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
             className="px-3 py-1.5 rounded-md bg-[var(--camaleon-accent)] hover:brightness-110 text-[var(--camaleon-accent-contrast)] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap disabled:opacity-50"
           >
             <Upload className="w-3.5 h-3.5" />
-            <span>Archivo (.zip / .cplug / .js)</span>
+            <span>{tr('Archivo (.zip / .cplug / .js)', 'File (.zip / .cplug / .js)')}</span>
           </button>
 
           <button
@@ -404,7 +406,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
             }`}
           >
             <Globe className="w-3.5 h-3.5 text-sky-400" />
-            <span>URL HTTPS</span>
+            <span>HTTPS URL</span>
           </button>
 
           <button
@@ -418,7 +420,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
             className="px-2.5 py-1.5 rounded-md bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-100 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap disabled:opacity-50"
           >
             <Sparkles className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-            <span>Kit Duotono</span>
+            <span>{tr('Kit Duotono', 'Duotone Kit')}</span>
           </button>
 
           <button
@@ -432,7 +434,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
             className="px-2.5 py-1.5 rounded-md bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-100 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap disabled:opacity-50"
           >
             <LayoutPanelLeft className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-            <span>Kit Paleta y Exportador</span>
+            <span>{tr('Kit Paleta y Exportador', 'Palette & Exporter Kit')}</span>
           </button>
         </div>
 
@@ -446,8 +448,8 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
               type="url"
               value={remoteUrl}
               onChange={e => setRemoteUrl(e.target.value)}
-              placeholder="https://ejemplo.org/mi-plugin.cplug (HTTPS directo a .zip, .cplug o .js)"
-              aria-label="URL HTTPS del plugin"
+              placeholder={tr('https://ejemplo.org/mi-plugin.cplug (HTTPS directo a .zip, .cplug o .js)', 'https://example.org/my-plugin.cplug (direct HTTPS to .zip, .cplug or .js)')}
+              aria-label={tr('URL HTTPS del plugin', 'Plugin HTTPS URL')}
               data-testid="plugin-url-input"
               className="flex-1 h-8 px-3 rounded-md bg-neutral-950 border border-neutral-700 text-xs text-neutral-100 placeholder:text-neutral-500 focus:outline-none focus:border-[var(--camaleon-accent)]"
             />
@@ -457,7 +459,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
               data-testid="plugin-url-submit-btn"
               className="px-3 h-8 rounded-md bg-neutral-800 hover:bg-neutral-700 border border-neutral-600 text-xs font-medium text-white transition cursor-pointer disabled:opacity-50 whitespace-nowrap"
             >
-              {isBusy ? 'Descargando...' : 'Cargar URL'}
+              {isBusy ? tr('Descargando...', 'Downloading...') : tr('Cargar URL', 'Load URL')}
             </button>
           </form>
         )}
@@ -473,13 +475,13 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
           >
             <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
             <div className="flex-1 space-y-0.5">
-              <p className="font-semibold text-red-200">No se pudo cargar el plugin</p>
+              <p className="font-semibold text-red-200">{tr('No se pudo cargar el plugin', 'Could not load plugin')}</p>
               <p className="text-[11px] text-red-200/90">{parseError}</p>
             </div>
             <button
               type="button"
               onClick={() => setParseError(null)}
-              aria-label="Ocultar error"
+              aria-label={tr('Ocultar error', 'Dismiss error')}
               className="text-red-300 hover:text-white p-0.5"
             >
               <X className="w-3.5 h-3.5" />
@@ -498,7 +500,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
                 <ShieldCheck className="w-4 h-4 text-[var(--camaleon-accent)] shrink-0 mt-0.5" />
                 <div className="min-w-0">
                   <h3 className="text-xs font-semibold text-white">
-                    Revisar permisos antes de instalar: {pendingPackage.manifest.name}
+                    {tr('Revisar permisos antes de instalar:', 'Review permissions before installing:')} {pendingPackage.manifest.name}
                   </h3>
                   <p className="text-[11px] text-neutral-400 mt-0.5 font-mono tabular-nums">
                     {pendingPackage.manifest.id} · v{pendingPackage.manifest.version} · API v
@@ -506,7 +508,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
                   </p>
                   {pendingPackage.sourceUrl && (
                     <p className="text-[10px] text-sky-400/90 font-mono truncate mt-0.5">
-                      Origen: {pendingPackage.sourceUrl}
+                      {tr('Origen:', 'Source:')} {pendingPackage.sourceUrl}
                     </p>
                   )}
                 </div>
@@ -514,7 +516,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
               <button
                 type="button"
                 onClick={onCancelPendingPackage}
-                aria-label="Cancelar instalación pendiente"
+                aria-label={tr('Cancelar instalación pendiente', 'Cancel pending installation')}
                 className="p-1 rounded text-neutral-400 hover:text-white hover:bg-neutral-800"
               >
                 <X className="w-3.5 h-3.5" />
@@ -528,7 +530,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
             <div className="border border-neutral-800 rounded-md divide-y divide-neutral-800/80 bg-neutral-900/50">
               {pendingPackage.manifest.permissions.length === 0 ? (
                 <div className="px-3 py-2 text-[11px] text-neutral-400">
-                  Este plugin no solicita permisos especiales del lienzo ni de red.
+                  {tr('Este plugin no solicita permisos especiales del lienzo ni de red.', 'This plugin does not request special canvas or network permissions.')}
                 </div>
               ) : (
                 pendingPackage.manifest.permissions.map(perm => {
@@ -551,7 +553,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-medium text-neutral-100">{info.label}</span>
                           <span className={`text-[11px] font-medium shrink-0 ${risk.className}`}>
-                            {risk.text}
+                            {tr(risk.es, risk.en)}
                           </span>
                         </div>
                         <p className="text-[11px] text-neutral-400 mt-0.5">{info.description}</p>
@@ -564,10 +566,10 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
 
             <div className="flex items-center justify-between gap-3 pt-1">
               <span className="text-[11px] text-neutral-400 tabular-nums font-mono">
-                {pendingPackage.manifest.contributes.filters?.length ?? 0} filtros ·{' '}
-                {pendingPackage.manifest.contributes.commands?.length ?? 0} comandos ·{' '}
-                {pendingPackage.manifest.contributes.panels?.length ?? 0} paneles ·{' '}
-                {pendingPackage.manifest.contributes.exporters?.length ?? 0} exportadores
+                {pendingPackage.manifest.contributes.filters?.length ?? 0} {tr('filtros', 'filters')} ·{' '}
+                {pendingPackage.manifest.contributes.commands?.length ?? 0} {tr('comandos', 'commands')} ·{' '}
+                {pendingPackage.manifest.contributes.panels?.length ?? 0} {tr('paneles', 'panels')} ·{' '}
+                {pendingPackage.manifest.contributes.exporters?.length ?? 0} {tr('exportadores', 'exporters')}
               </span>
               <div className="flex items-center gap-2">
                 <button
@@ -576,7 +578,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
                   onClick={onCancelPendingPackage}
                   className="px-3 py-1.5 rounded-md bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-xs transition cursor-pointer"
                 >
-                  Cancelar
+                  {tr('Cancelar', 'Cancel')}
                 </button>
                 <button
                   type="button"
@@ -588,7 +590,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
                   }}
                   className="px-3.5 py-1.5 rounded-md bg-[var(--camaleon-accent)] hover:brightness-110 text-[var(--camaleon-accent-contrast)] text-xs font-semibold transition cursor-pointer disabled:opacity-50"
                 >
-                  Aprobar e instalar
+                  {tr('Aprobar e instalar', 'Approve & install')}
                 </button>
               </div>
             </div>
@@ -605,8 +607,8 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
                   type="search"
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  placeholder="Buscar plugins por nombre, autor o ID..."
-                  aria-label="Buscar plugins instalados"
+                  placeholder={tr('Buscar plugins por nombre, autor o ID...', 'Search plugins by name, author, or ID...')}
+                  aria-label={tr('Buscar plugins instalados', 'Search installed plugins')}
                   className="w-full h-8 pl-8 pr-3 rounded-md bg-neutral-950 border border-neutral-800 text-xs text-neutral-100 placeholder:text-neutral-500 focus:outline-none focus:border-[var(--camaleon-accent)]"
                 />
               </div>
@@ -622,13 +624,14 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
                 </div>
                 <div className="space-y-1 max-w-md mx-auto">
                   <p className="text-xs font-semibold text-white">
-                    Todavía no hay plugins instalados
+                    {tr('Todavía no hay plugins instalados', 'No plugins installed yet')}
                   </p>
                   <p className="text-[11px] text-neutral-400 leading-relaxed">
-                    Explora el Directorio Open Source integrado, importa paquetes{' '}
+                    {tr('Explora el Directorio Open Source integrado, importa paquetes ', 'Browse the built-in Open Source Directory, import ')}
                     <span className="font-mono text-neutral-300">.cplug</span>,{' '}
-                    <span className="font-mono text-neutral-300">.zip</span> o{' '}
-                    <span className="font-mono text-neutral-300">.js</span>, o instala desde URL HTTPS.
+                    <span className="font-mono text-neutral-300">.zip</span> {tr('o', 'or')}{' '}
+                    <span className="font-mono text-neutral-300">.js</span>
+                    {tr(', o instala desde URL HTTPS.', ' packages, or install from an HTTPS URL.')}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -638,7 +641,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
                     className="px-3 py-1.5 rounded-md bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-100 text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer"
                   >
                     <FolderGit2 className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-                    <span>Explorar Directorio Open Source</span>
+                    <span>{tr('Explorar Directorio Open Source', 'Browse Open Source Directory')}</span>
                   </button>
                   <button
                     type="button"
@@ -646,7 +649,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
                     className="px-3 py-1.5 rounded-md bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-100 text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Cargar archivo</span>
+                    <span>{tr('Cargar archivo', 'Load file')}</span>
                   </button>
                 </div>
               </div>
@@ -682,9 +685,9 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
                             {plugin.manifest.description}
                           </p>
                           <p className="text-[11px] text-neutral-500 font-mono tabular-nums">
-                            {filters.length} filtros · {commands.length} comandos · {panels.length}{' '}
-                            paneles · {exporters.length} exportadores ·{' '}
-                            {plugin.approvedPermissions.length} permisos
+                            {filters.length} {tr('filtros', 'filters')} · {commands.length} {tr('comandos', 'commands')} · {panels.length}{' '}
+                            {tr('paneles', 'panels')} · {exporters.length} {tr('exportadores', 'exporters')} ·{' '}
+                            {plugin.approvedPermissions.length} {tr('permisos', 'permissions')}
                           </p>
                         </div>
 
@@ -693,12 +696,12 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
                             type="button"
                             disabled={isBusy}
                             data-testid={`plugin-export-cplug-${plugin.id}`}
-                            aria-label={`Exportar ${plugin.manifest.name} como .cplug`}
+                            aria-label={tr(`Exportar ${plugin.manifest.name} como .cplug`, `Export ${plugin.manifest.name} as .cplug`)}
                             onClick={() =>
                               void handleExportPluginCplug(plugin.manifest, plugin.sourceCode)
                             }
                             className="p-1.5 rounded-md bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-400 hover:text-white transition cursor-pointer"
-                            title="Empaquetar y descargar .cplug"
+                            title={tr('Empaquetar y descargar .cplug', 'Package and download .cplug')}
                           >
                             <Package className="w-3.5 h-3.5" />
                           </button>
@@ -715,17 +718,17 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
                                 : 'bg-neutral-900 border-neutral-700 text-neutral-400 hover:text-neutral-200'
                             }`}
                           >
-                            {plugin.enabled ? 'Activo' : 'Desactivado'}
+                            {plugin.enabled ? tr('Activo', 'Enabled') : tr('Desactivado', 'Disabled')}
                           </button>
 
                           <button
                             type="button"
                             disabled={isBusy}
                             data-testid={`plugin-uninstall-${plugin.id}`}
-                            aria-label={`Desinstalar ${plugin.manifest.name}`}
+                            aria-label={tr(`Desinstalar ${plugin.manifest.name}`, `Uninstall ${plugin.manifest.name}`)}
                             onClick={() => void onUninstallPlugin(plugin.id)}
                             className="p-1.5 rounded-md bg-neutral-900 hover:bg-red-950/60 border border-neutral-800 hover:border-red-700/60 text-neutral-400 hover:text-red-300 transition cursor-pointer"
-                            title="Desinstalar plugin"
+                            title={tr('Desinstalar plugin', 'Uninstall plugin')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -734,7 +737,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
 
                       {hasRuntimeError && (
                         <div className="p-2 rounded bg-red-950/40 border border-red-700/40 text-[11px] text-red-200">
-                          Error en sandbox: {rt.errorMessage || 'Fallo al iniciar Worker.'}
+                          {tr('Error en sandbox:', 'Sandbox error:')} {rt.errorMessage || tr('Fallo al iniciar Worker.', 'Failed to start Worker.')}
                         </div>
                       )}
 
@@ -792,7 +795,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
 
                       {plugin.enabled && !hasRuntimeError && exporters.length > 0 && (
                         <p className="text-[11px] text-neutral-400">
-                          Formatos en Exportar:{' '}
+                          {tr('Formatos en Exportar:', 'Export formats:')}{' '}
                           <span className="font-mono text-neutral-300">
                             {exporters.map(ex => `${ex.shortLabel} (.${ex.extension})`).join(' · ')}
                           </span>
@@ -814,7 +817,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
                               <ChevronRight className="w-3.5 h-3.5" />
                             )}
                             <Terminal className="w-3 h-3" />
-                            <span className="tabular-nums">Registro SDK ({logs.length})</span>
+                            <span className="tabular-nums">{tr(`Registro SDK (${logs.length})`, `SDK Log (${logs.length})`)}</span>
                           </button>
 
                           {isLogsExpanded && logs.length > 0 && (
@@ -824,7 +827,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
                               onClick={() => onClearPluginLogs(plugin.id)}
                               className="text-[11px] text-neutral-500 hover:text-neutral-200 transition cursor-pointer"
                             >
-                              Limpiar
+                              {tr('Limpiar', 'Clear')}
                             </button>
                           )}
                         </div>
@@ -836,7 +839,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
                           >
                             {logs.length === 0 ? (
                               <p className="text-neutral-500">
-                                Sin mensajes registrados. Usa camaleon.log(...) dentro del plugin.
+                                {tr('Sin mensajes registrados. Usa camaleon.log(...) dentro del plugin.', 'No messages logged. Use camaleon.log(...) inside the plugin.')}
                               </p>
                             ) : (
                               logs.map(entry => (
@@ -874,8 +877,8 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
                   type="search"
                   value={directorySearch}
                   onChange={e => setDirectorySearch(e.target.value)}
-                  placeholder="Filtrar directorio por nombre, función o autor..."
-                  aria-label="Buscar en el directorio open source"
+                  placeholder={tr('Filtrar directorio por nombre, función o autor...', 'Filter directory by name, feature, or author...')}
+                  aria-label={tr('Buscar en el directorio open source', 'Search the open source directory')}
                   data-testid="directory-search-input"
                   className="w-full h-8 pl-8 pr-3 rounded-md bg-neutral-950 border border-neutral-800 text-xs text-neutral-100 placeholder:text-neutral-500 focus:outline-none focus:border-[var(--camaleon-accent)]"
                 />
@@ -894,7 +897,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
                         : 'text-neutral-400 hover:text-neutral-200'
                     }`}
                   >
-                    {cat.label}
+                    {tr(cat.es, cat.en)}
                   </button>
                 ))}
               </div>
@@ -902,7 +905,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
 
             {filteredDirectory.length === 0 ? (
               <div className="rounded-lg border border-neutral-800 bg-neutral-950/60 p-5 text-center text-[11px] text-neutral-400">
-                Ningún plugin coincide con el filtro actual.
+                {tr('Ningún plugin coincide con el filtro actual.', 'No plugins match the current filter.')}
               </div>
             ) : (
               <div className="divide-y divide-neutral-800 border border-neutral-800 rounded-lg bg-neutral-950/75">
@@ -933,9 +936,9 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
                           {entry.manifest.description}
                         </p>
                         <p className="text-[11px] font-mono tabular-nums text-neutral-500">
-                          {entry.categoryTag} · {filtersCount} filtros · {commandsCount} comandos ·{' '}
-                          {panelsCount} paneles · {exportersCount} exportadores · Permisos:{' '}
-                          {entry.manifest.permissions.join(', ') || 'ninguno'}
+                          {entry.categoryTag} · {filtersCount} {tr('filtros', 'filters')} · {commandsCount} {tr('comandos', 'commands')} ·{' '}
+                          {panelsCount} {tr('paneles', 'panels')} · {exportersCount} {tr('exportadores', 'exporters')} · {tr('Permisos:', 'Permissions:')}{' '}
+                          {entry.manifest.permissions.join(', ') || tr('ninguno', 'none')}
                         </p>
                       </div>
 
@@ -947,7 +950,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
                             void handleExportPluginCplug(entry.manifest, entry.sourceCode)
                           }
                           className="px-2.5 py-1.5 rounded-md bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-300 hover:text-white text-[11px] font-medium inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
-                          title="Descargar paquete .cplug listo para compartir"
+                          title={tr('Descargar paquete .cplug listo para compartir', 'Download shareable .cplug package')}
                         >
                           <Download className="w-3 h-3" />
                           <span>.cplug</span>
@@ -967,7 +970,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
                               : 'bg-[var(--camaleon-accent)] hover:brightness-110 text-[var(--camaleon-accent-contrast)]'
                           }`}
                         >
-                          {installed ? 'Reinstalar' : 'Instalar...'}
+                          {installed ? tr('Reinstalar', 'Reinstall') : tr('Instalar...', 'Install...')}
                         </button>
                       </div>
                     </div>
@@ -983,12 +986,13 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
           <div className="space-y-4 text-[11px]" data-testid="plugins-contribute-view">
             <div className="space-y-1">
               <h3 className="text-xs font-semibold text-white">
-                Flujo para Desarrolladores y Contribuciones Open Source
+                {tr('Flujo para Desarrolladores y Contribuciones Open Source', 'Developer Workflow & Open Source Contributions')}
               </h3>
               <p className="text-neutral-400 leading-relaxed">
-                Todo plugin se ejecuta en un Web Worker aislado y pasa por validación de manifiesto,
-                límites de tamaño (1 MB JS / 5 MB paquete) y aprobación explícita de permisos antes de
-                acceder al documento.
+                {tr(
+                  'Todo plugin se ejecuta en un Web Worker aislado y pasa por validación de manifiesto, límites de tamaño (1 MB JS / 5 MB paquete) y aprobación explícita de permisos antes de acceder al documento.',
+                  'Every plugin runs in an isolated Web Worker and goes through manifest validation, size limits (1 MB JS / 5 MB package), and explicit permission approval before accessing the document.'
+                )}
               </p>
             </div>
 
@@ -996,7 +1000,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
               <div className="p-3 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-neutral-200">
-                    01. Validar manifiesto y sintaxis sin ejecutar código
+                    {tr('01. Validar manifiesto y sintaxis sin ejecutar código', '01. Validate manifest and syntax without executing code')}
                   </span>
                   <button
                     type="button"
@@ -1009,7 +1013,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
                     ) : (
                       <Copy className="w-3 h-3" />
                     )}
-                    <span>{copiedKey === 'validate' ? 'Copiado' : 'Copiar'}</span>
+                    <span>{copiedKey === 'validate' ? tr('Copiado', 'Copied') : tr('Copiar', 'Copy')}</span>
                   </button>
                 </div>
                 <pre className="p-2 rounded bg-neutral-900/80 border border-neutral-800/80 font-mono text-[11px] text-neutral-200 overflow-x-auto">
@@ -1020,7 +1024,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
               <div className="p-3 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-neutral-200">
-                    02. Empaquetar a archivo .cplug con checksum SHA-256
+                    {tr('02. Empaquetar a archivo .cplug con checksum SHA-256', '02. Package into .cplug with SHA-256 checksum')}
                   </span>
                   <button
                     type="button"
@@ -1033,7 +1037,7 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
                     ) : (
                       <Copy className="w-3 h-3" />
                     )}
-                    <span>{copiedKey === 'pack' ? 'Copiado' : 'Copiar'}</span>
+                    <span>{copiedKey === 'pack' ? tr('Copiado', 'Copied') : tr('Copiar', 'Copy')}</span>
                   </button>
                 </div>
                 <pre className="p-2 rounded bg-neutral-900/80 border border-neutral-800/80 font-mono text-[11px] text-neutral-200 overflow-x-auto">
@@ -1043,15 +1047,17 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
 
               <div className="p-3 space-y-1">
                 <p className="font-semibold text-neutral-200">
-                  03. Documentación, plantillas y publicación comunitaria
+                  {tr('03. Documentación, plantillas y publicación comunitaria', '03. Documentation, templates & community publishing')}
                 </p>
                 <p className="text-neutral-400 leading-relaxed">
-                  Consulta <span className="font-mono text-neutral-300">docs/PLUGIN_SDK.md</span> y{' '}
-                  <span className="font-mono text-neutral-300">CONTRIBUTING.md</span> en el
-                  repositorio. Puedes usar el botón{' '}
-                  <span className="text-neutral-200 font-medium">Plantilla SDK (.zip)</span> para
-                  iniciar con definiciones <span className="font-mono text-neutral-300">.d.ts</span>{' '}
-                  completas y ejemplos reales listos para modificar.
+                  {tr('Consulta ', 'Check ')}
+                  <span className="font-mono text-neutral-300">docs/PLUGIN_SDK.md</span> {tr('y', 'and')}{' '}
+                  <span className="font-mono text-neutral-300">CONTRIBUTING.md</span>{' '}
+                  {tr('en el repositorio. Puedes usar el botón ', 'in the repository. You can use the ')}
+                  <span className="text-neutral-200 font-medium">{tr('Plantilla SDK (.zip)', 'SDK Template (.zip)')}</span>{' '}
+                  {tr('para iniciar con definiciones ', 'button to start with full ')}
+                  <span className="font-mono text-neutral-300">.d.ts</span>{' '}
+                  {tr('completas y ejemplos reales listos para modificar.', 'definitions and real examples ready to modify.')}
                 </p>
               </div>
             </div>
@@ -1062,15 +1068,17 @@ export const PluginsModal: React.FC<PluginsModalProps> = ({
       {/* Footer */}
       <div className="flex items-center justify-between px-5 py-3 border-t border-neutral-800 bg-neutral-950/80 text-[11px] text-neutral-400">
         <span className="tabular-nums">
-          {installedPlugins.filter(p => p.enabled).length} de {installedPlugins.length} plugins activos ·{' '}
-          {COMMUNITY_PLUGIN_CATALOG.length} disponibles en directorio
+          {tr(
+            `${installedPlugins.filter(p => p.enabled).length} de ${installedPlugins.length} plugins activos · ${COMMUNITY_PLUGIN_CATALOG.length} disponibles en directorio`,
+            `${installedPlugins.filter(p => p.enabled).length} of ${installedPlugins.length} plugins enabled · ${COMMUNITY_PLUGIN_CATALOG.length} available in directory`
+          )}
         </span>
         <button
           type="button"
           onClick={onClose}
           className="px-3 py-1.5 rounded-md bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-xs font-medium transition cursor-pointer"
         >
-          Cerrar
+          {tr('Cerrar', 'Close')}
         </button>
       </div>
     </DraggableFloatingWindow>

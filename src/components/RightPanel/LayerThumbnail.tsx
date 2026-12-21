@@ -5,6 +5,7 @@ import { AdjustmentIcon } from './AdjustmentIcon';
 import { AdjustmentLayerIcon } from './LayerActionIcons';
 import { buildGradientCssPreview } from '../../utils/gradientEngine';
 import { DEFAULT_FOLDER_COLOR, normalizeFolderColor } from '../../constants/folderColors';
+import { useI18n } from '../../i18n/useI18n';
 import {
   Component,
   Folder,
@@ -31,6 +32,7 @@ export function resolveThumbnailSelectionMode(e: {
 }
 
 export const LayerTypeIcon: React.FC<{ layer: Layer }> = ({ layer }) => {
+  const { tr } = useI18n();
   if (layer.type === 'smart_object') {
     return (
       <div className="relative flex items-center justify-center">
@@ -54,7 +56,7 @@ export const LayerTypeIcon: React.FC<{ layer: Layer }> = ({ layer }) => {
           backgroundSize: '100% 100%, 6px 6px, 6px 6px, 6px 6px, 6px 6px',
           backgroundPosition: '0 0, 0 0, 0 3px, 3px -3px, -3px 0',
         }}
-        title="Capa de degradado (doble clic para editar)"
+        title={tr('Capa de degradado (doble clic para editar)', 'Gradient layer (double-click to edit)')}
       />
     );
   }
@@ -111,6 +113,7 @@ export const LayerThumbnailStrip: React.FC<LayerThumbnailStripProps> = ({
   onDragEnd,
   onOpenGradientEditor,
 }) => {
+  const { tr } = useI18n();
   const isLayerTargetActive = isRowSelected && activeEditTarget === 'layer';
   const isMaskTargetActive = isRowSelected && activeEditTarget === 'mask' && Boolean(layer.mask);
   const layerPreviewSrc = layer.thumbnailUrl || layer.imageDataUrl;
@@ -126,11 +129,11 @@ export const LayerThumbnailStrip: React.FC<LayerThumbnailStripProps> = ({
       <button
         type="button"
         data-testid={`layer-thumb-${layer.id}`}
-        aria-label={`Seleccionar contenido de ${layer.name}`}
+        aria-label={tr(`Seleccionar contenido de ${layer.name}`, `Select contents of ${layer.name}`)}
         title={
           layer.type === 'gradient'
-            ? 'Clic: seleccionar | Doble clic: editar degradado | Ctrl+Clic: seleccionar píxeles'
-            : 'Clic: editar capa | Ctrl+Clic: seleccionar píxeles (+Shift añadir, +Alt restar)'
+            ? tr('Clic: seleccionar | Doble clic: editar degradado | Ctrl+Clic: seleccionar píxeles', 'Click: select | Double-click: edit gradient | Ctrl+Click: select pixels')
+            : tr('Clic: editar capa | Ctrl+Clic: seleccionar píxeles (+Shift añadir, +Alt restar)', 'Click: edit layer | Ctrl+Click: select pixels (+Shift add, +Alt subtract)')
         }
         onDoubleClick={e => {
           if (layer.type === 'gradient') {
@@ -174,7 +177,7 @@ export const LayerThumbnailStrip: React.FC<LayerThumbnailStripProps> = ({
         {layer.type === 'smart_object' && (
           <span
             data-testid={`smart-object-star-${layer.id}`}
-            title="Objeto Inteligente"
+            title={tr('Objeto Inteligente', 'Smart Object')}
             className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-tl-[3px] bg-neutral-950/85 flex items-center justify-center pointer-events-none shadow-sm"
           >
             <svg
@@ -198,13 +201,13 @@ export const LayerThumbnailStrip: React.FC<LayerThumbnailStripProps> = ({
             data-testid={`mask-link-btn-${layer.id}`}
             aria-label={
               layer.mask.linked
-                ? `Desenlazar máscara de ${layer.name}`
-                : `Enlazar máscara de ${layer.name}`
+                ? tr(`Desenlazar máscara de ${layer.name}`, `Unlink mask from ${layer.name}`)
+                : tr(`Enlazar máscara de ${layer.name}`, `Link mask to ${layer.name}`)
             }
             title={
               layer.mask.linked
-                ? 'Máscara enlazada a la capa (clic para desenlazar)'
-                : 'Máscara desenlazada (clic para enlazar)'
+                ? tr('Máscara enlazada a la capa (clic para desenlazar)', 'Mask linked to layer (click to unlink)')
+                : tr('Máscara desenlazada (clic para enlazar)', 'Mask unlinked (click to link)')
             }
             onClick={e => {
               e.stopPropagation();
@@ -230,8 +233,8 @@ export const LayerThumbnailStrip: React.FC<LayerThumbnailStripProps> = ({
             draggable={!layer.locked}
             onDragStart={e => onMaskDragStart(e, layer.id)}
             onDragEnd={onDragEnd}
-            aria-label={`Seleccionar máscara de ${layer.name}`}
-            title="Clic: editar máscara | Ctrl+Clic: seleccionar píxeles | Shift+Clic: activar/desactivar | Alt+Clic: ver en lienzo | Arrastrar a otra capa"
+            aria-label={tr(`Seleccionar máscara de ${layer.name}`, `Select mask for ${layer.name}`)}
+            title={tr('Clic: editar máscara | Ctrl+Clic: seleccionar píxeles | Shift+Clic: activar/desactivar | Alt+Clic: ver en lienzo | Arrastrar a otra capa', 'Click: edit mask | Ctrl+Click: select pixels | Shift+Click: toggle | Alt+Click: view on canvas | Drag to another layer')}
             onClick={e => {
               e.stopPropagation();
               if (e.ctrlKey || e.metaKey) {
@@ -261,7 +264,7 @@ export const LayerThumbnailStrip: React.FC<LayerThumbnailStripProps> = ({
             {layer.mask.thumbnailUrl || layer.mask.imageDataUrl ? (
               <img
                 src={layer.mask.thumbnailUrl || layer.mask.imageDataUrl}
-                alt={`Máscara de ${layer.name}`}
+                alt={tr(`Máscara de ${layer.name}`, `Mask for ${layer.name}`)}
                 className={`w-full h-full object-cover pointer-events-none ${
                   layer.mask.enabled ? '' : 'opacity-45'
                 }`}

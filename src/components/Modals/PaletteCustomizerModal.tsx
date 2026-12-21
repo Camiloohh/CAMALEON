@@ -17,6 +17,7 @@ import {
   PALETTE_PRESET_OPTIONS,
   normalizeHexColor,
 } from '../../constants/palettes';
+import { useI18n } from '../../i18n/useI18n';
 
 interface PaletteCustomizerModalProps {
   isOpen: boolean;
@@ -33,6 +34,7 @@ export const PaletteCustomizerModal: React.FC<PaletteCustomizerModalProps> = ({
   currentColor,
   onSavePalettes,
 }) => {
+  const { tr } = useI18n();
   const [draftPalettes, setDraftPalettes] = useState<ColorPaletteConfig[]>(() =>
     palettes.map(p => ({ ...p, colors: [...p.colors] }))
   );
@@ -151,7 +153,7 @@ export const PaletteCustomizerModal: React.FC<PaletteCustomizerModalProps> = ({
       <div
         data-floating-drag-handle="true"
         className="flex items-center justify-between px-6 py-4 border-b border-neutral-800 bg-neutral-950/70 shrink-0 cursor-grab active:cursor-grabbing select-none"
-        title="Arrastrar para mover ventana"
+        title={tr('Arrastrar para mover ventana', 'Drag to move window')}
       >
         <div className="flex items-center gap-3">
           <GripHorizontal className="w-4 h-4 text-neutral-500 shrink-0" />
@@ -160,10 +162,13 @@ export const PaletteCustomizerModal: React.FC<PaletteCustomizerModalProps> = ({
           </div>
           <div>
             <h2 className="text-base font-bold text-white tracking-wide">
-              Personalizar Paletas de Color
+              {tr('Personalizar Paletas de Color', 'Customize Color Palettes')}
             </h2>
             <p className="text-xs text-neutral-400">
-              Edita nombres, colores o aplica paletas predefinidas sin afectar el historial del documento
+              {tr(
+                'Edita nombres, colores o aplica paletas predefinidas sin afectar el historial del documento',
+                'Edit names, colors, or apply preset palettes without affecting document history'
+              )}
             </p>
           </div>
         </div>
@@ -171,7 +176,7 @@ export const PaletteCustomizerModal: React.FC<PaletteCustomizerModalProps> = ({
           type="button"
           onClick={onClose}
           className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-neutral-800 transition cursor-pointer"
-          aria-label="Cerrar personalizador de paletas"
+          aria-label={tr('Cerrar personalizador de paletas', 'Close palette customizer')}
         >
           <X className="w-4 h-4" />
         </button>
@@ -223,7 +228,7 @@ export const PaletteCustomizerModal: React.FC<PaletteCustomizerModalProps> = ({
               className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-300"
             >
               <Edit3 className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-              Nombre de la paleta
+              {tr('Nombre de la paleta', 'Palette name')}
             </label>
             <input
               id="palette-name-input"
@@ -231,7 +236,7 @@ export const PaletteCustomizerModal: React.FC<PaletteCustomizerModalProps> = ({
               maxLength={40}
               value={activePalette.name}
               onChange={e => handleRenamePalette(e.target.value)}
-              placeholder="Escribe un nombre personalizado..."
+              placeholder={tr('Escribe un nombre personalizado...', 'Enter a custom name...')}
               className="w-full px-3 py-2 bg-neutral-900 border border-neutral-700 rounded-lg text-sm text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
             />
           </div>
@@ -240,7 +245,7 @@ export const PaletteCustomizerModal: React.FC<PaletteCustomizerModalProps> = ({
           <div className="bg-neutral-950/60 p-3.5 rounded-xl border border-neutral-800 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-300">
-                Colores de la paleta ({activePalette.colors.length}/48)
+                {tr('Colores de la paleta', 'Palette colors')} ({activePalette.colors.length}/48)
               </span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -250,7 +255,7 @@ export const PaletteCustomizerModal: React.FC<PaletteCustomizerModalProps> = ({
                   className="px-2.5 py-1 rounded-md bg-[var(--camaleon-accent)]/15 text-[var(--camaleon-accent)] border border-[var(--camaleon-accent)]/30 hover:bg-[var(--camaleon-accent)]/25 transition font-medium flex items-center gap-1 disabled:opacity-40"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Agregar color</span>
+                  <span>{tr('Agregar color', 'Add color')}</span>
                 </button>
               </div>
             </div>
@@ -265,7 +270,7 @@ export const PaletteCustomizerModal: React.FC<PaletteCustomizerModalProps> = ({
                       type="button"
                       onClick={() => setSelectedSwatchIndex(idx)}
                       style={{ backgroundColor: color }}
-                      aria-label={`Editar muestra ${idx + 1} (${color})`}
+                      aria-label={tr(`Editar muestra ${idx + 1} (${color})`, `Edit swatch ${idx + 1} (${color})`)}
                       className={`w-full h-7 rounded-md border transition ${
                         isSelected
                           ? 'ring-2 ring-[var(--camaleon-accent)] border-white scale-105 z-10'
@@ -279,8 +284,8 @@ export const PaletteCustomizerModal: React.FC<PaletteCustomizerModalProps> = ({
                           e.stopPropagation();
                           handleRemoveSwatch(idx);
                         }}
-                        aria-label={`Eliminar color ${color}`}
-                        title="Eliminar este color"
+                        aria-label={tr(`Eliminar color ${color}`, `Remove color ${color}`)}
+                        title={tr('Eliminar este color', 'Remove this color')}
                         className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-neutral-950 border border-neutral-600 text-neutral-300 hover:bg-red-600 hover:text-white hover:border-red-500 hidden group-hover:flex items-center justify-center shadow"
                       >
                         <Trash2 className="w-2.5 h-2.5" />
@@ -297,7 +302,7 @@ export const PaletteCustomizerModal: React.FC<PaletteCustomizerModalProps> = ({
                 <label className="relative w-9 h-9 rounded-lg border border-neutral-700 cursor-pointer overflow-hidden shrink-0 hover:border-[var(--camaleon-accent)] transition">
                   <input
                     type="color"
-                    aria-label="Selector visual del color seleccionado"
+                    aria-label={tr('Selector visual del color seleccionado', 'Visual color picker for selected swatch')}
                     value={selectedColor}
                     onChange={e => handleUpdateSwatchColor(selectedSwatchIndex, e.target.value)}
                     className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
@@ -309,7 +314,7 @@ export const PaletteCustomizerModal: React.FC<PaletteCustomizerModalProps> = ({
                   <span className="text-neutral-500 font-mono">#</span>
                   <input
                     type="text"
-                    aria-label="Código HEX de la muestra seleccionada"
+                    aria-label={tr('Código HEX de la muestra seleccionada', 'HEX code for selected swatch')}
                     value={hexDraft.replace('#', '')}
                     onChange={e => {
                       const clean = e.target.value.replace(/[^0-9a-fA-F]/g, '').slice(0, 6).toUpperCase();
@@ -333,7 +338,7 @@ export const PaletteCustomizerModal: React.FC<PaletteCustomizerModalProps> = ({
                     style={{ backgroundColor: currentColor }}
                     className="w-3 h-3 rounded-sm border border-white/30"
                   />
-                  <span>Usar color actual</span>
+                  <span>{tr('Usar color actual', 'Use current color')}</span>
                 </button>
                 {activePalette.colors.length > 1 && (
                   <button
@@ -342,7 +347,7 @@ export const PaletteCustomizerModal: React.FC<PaletteCustomizerModalProps> = ({
                     className="px-2.5 py-1.5 rounded-lg bg-red-950/40 hover:bg-red-900/60 text-red-300 border border-red-800/50 transition flex items-center gap-1"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>Quitar</span>
+                    <span>{tr('Quitar', 'Remove')}</span>
                   </button>
                 )}
               </div>
@@ -354,10 +359,10 @@ export const PaletteCustomizerModal: React.FC<PaletteCustomizerModalProps> = ({
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-300">
                 <Sparkles className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-                Opciones Predefinidas
+                {tr('Opciones Predefinidas', 'Preset Options')}
               </span>
               <span className="text-[11px] text-neutral-500">
-                Aplica un conjunto a "{activePalette.name.trim() || 'esta paleta'}"
+                {tr('Aplica un conjunto a', 'Apply a set to')} "{activePalette.name.trim() || tr('esta paleta', 'this palette')}"
               </span>
             </div>
 
@@ -374,7 +379,7 @@ export const PaletteCustomizerModal: React.FC<PaletteCustomizerModalProps> = ({
                       {preset.label}
                     </span>
                     <span className="text-[11px] font-mono text-neutral-500">
-                      {preset.colors.length} tonos
+                      {preset.colors.length} {tr('tonos', 'tones')}
                     </span>
                   </div>
                   <div className="flex h-2.5 rounded overflow-hidden border border-neutral-700/70">
@@ -396,7 +401,7 @@ export const PaletteCustomizerModal: React.FC<PaletteCustomizerModalProps> = ({
             className="px-3 py-1.5 rounded-lg text-xs text-neutral-400 hover:text-white hover:bg-neutral-800 border border-neutral-800 transition flex items-center gap-1.5"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>Restaurar originales</span>
+            <span>{tr('Restaurar originales', 'Restore defaults')}</span>
           </button>
 
           <div className="flex items-center gap-2">
@@ -405,7 +410,7 @@ export const PaletteCustomizerModal: React.FC<PaletteCustomizerModalProps> = ({
               onClick={onClose}
               className="px-4 py-1.5 rounded-lg text-xs text-neutral-300 hover:text-white bg-neutral-800 hover:bg-neutral-700 transition"
             >
-              Cancelar
+              {tr('Cancelar', 'Cancel')}
             </button>
             <button
               type="button"
@@ -413,7 +418,7 @@ export const PaletteCustomizerModal: React.FC<PaletteCustomizerModalProps> = ({
               className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[var(--camaleon-accent)] text-[var(--camaleon-accent-contrast)] hover:brightness-110 transition flex items-center gap-1.5 shadow-sm"
             >
               <Check className="w-3.5 h-3.5" />
-              <span>Guardar cambios</span>
+              <span>{tr('Guardar cambios', 'Save changes')}</span>
             </button>
           </div>
         </div>

@@ -25,6 +25,7 @@ import type {
 import type { LayerStylesConfig } from '../../utils/layerStyles';
 import { SnapConfig } from '../../utils/snapping';
 import { isDocumentBackgroundFillLayer } from '../../utils/svgExporter';
+import { useI18n } from '../../i18n/useI18n';
 
 const NewDocumentModal = React.lazy(() =>
   import('./NewDocumentModal').then(m => ({ default: m.NewDocumentModal }))
@@ -245,6 +246,7 @@ export const AppWorkspaceModals: React.FC<AppWorkspaceModalsProps> = ({
   onCommitLayerStyles,
   pluginSystem,
 }) => {
+  const { tr } = useI18n();
   return (
     <Suspense fallback={null}>
       {activeModal.type === 'new-doc' && (
@@ -403,7 +405,10 @@ export const AppWorkspaceModals: React.FC<AppWorkspaceModalsProps> = ({
       {activeModal.type === 'save-selection' && (
         <SaveSelectionModal
           isOpen
-          defaultName={`Selección ${selectionAi.savedSelections.length + 1}`}
+          defaultName={tr(
+            `Selección ${selectionAi.savedSelections.length + 1}`,
+            `Selection ${selectionAi.savedSelections.length + 1}`
+          )}
           previewThumbnailUrl={
             selectionAi.selectionState.hasSelection
               ? surfaceStore.renderThumbnailDataUrl(SELECTION_SURFACE_ID)
@@ -471,10 +476,13 @@ export const AppWorkspaceModals: React.FC<AppWorkspaceModalsProps> = ({
           documentName={doc.name}
           pendingActionLabel={
             activeModal.pendingAction === 'new-doc'
-              ? 'Crear un nuevo documento'
+              ? tr('Crear un nuevo documento', 'Create a new document')
               : activeModal.pendingAction === 'close-tab'
-                ? `Cerrar la pestaña "${doc.name}"`
-                : `Abrir "${activeModal.pendingFile?.name || 'proyecto .cami'}"`
+                ? tr(`Cerrar la pestaña "${doc.name}"`, `Close tab "${doc.name}"`)
+                : tr(
+                    `Abrir "${activeModal.pendingFile?.name || 'proyecto .cami'}"`,
+                    `Open "${activeModal.pendingFile?.name || '.cami project'}"`
+                  )
           }
           onSaveAndContinue={() => void projectLifecycle.handleConfirmUnsavedChangesSave()}
           onDiscardAndContinue={projectLifecycle.handleConfirmUnsavedChangesDiscard}
@@ -528,7 +536,7 @@ export const AppWorkspaceModals: React.FC<AppWorkspaceModalsProps> = ({
           doc={doc} layers={layers} layerId={activeModal.layerId} filterId={activeModal.filterId}
           onCancel={closeModal} onApply={data => {
             if (activeModal.filterId) {
-              layerOps.handleUpdateSmartFilter(activeModal.layerId, activeModal.filterId, { data }, 'Editar Camera Raw');
+              layerOps.handleUpdateSmartFilter(activeModal.layerId, activeModal.filterId, { data }, tr('Editar Camera Raw', 'Edit Camera Raw'));
               closeModal();
             } else {
               void layerOps.handleConfirmProfessionalFilter('smart-object', 'camera-raw', activeModal.layerId, data);

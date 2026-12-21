@@ -32,6 +32,7 @@ import { FilterSegmentedControl, FilterSliderField } from './FilterParameterPane
 import { RangeSlider } from '../../Common/RangeSlider';
 import { StyledSelect } from '../../Common/StyledSelect';
 import { NumberStepper } from '../../Common/NumberStepper';
+import { useI18n } from '../../../i18n/useI18n';
 
 interface PbrFilterControlsProps {
   data: ProfessionalFilterData;
@@ -40,30 +41,42 @@ interface PbrFilterControlsProps {
   activeLayerId?: string;
 }
 
-const TECHNICAL_EDGE_OPTIONS: Array<{ value: TechnicalEdgeMode; label: string }> = [
-  { value: 'clamp', label: 'Clamp' },
-  { value: 'mirror', label: 'Espejo' },
-  { value: 'repeat', label: 'Repeat (Tile)' },
-];
+function useTechnicalEdgeOptions(): Array<{ value: TechnicalEdgeMode; label: string }> {
+  const { tr } = useI18n();
+  return [
+    { value: 'clamp', label: 'Clamp' },
+    { value: 'mirror', label: tr('Espejo', 'Mirror') },
+    { value: 'repeat', label: 'Repeat (Tile)' },
+  ];
+}
 
-const BIT_DEPTH_OPTIONS: Array<{ value: '8' | '16'; label: string }> = [
-  { value: '8', label: '8-bit' },
-  { value: '16', label: '16-bit Real' },
-];
+function useBitDepthOptions(): Array<{ value: '8' | '16'; label: string }> {
+  const { tr } = useI18n();
+  return [
+    { value: '8', label: '8-bit' },
+    { value: '16', label: tr('16-bit Real', 'Real 16-bit') },
+  ];
+}
 
-const QUALITY_OPTIONS: Array<{ value: FilterQuality; label: string }> = [
-  { value: 'fast', label: 'Rápida' },
-  { value: 'balanced', label: 'Equilibrada' },
-  { value: 'high', label: 'Alta' },
-];
+function useQualityOptions(): Array<{ value: FilterQuality; label: string }> {
+  const { tr } = useI18n();
+  return [
+    { value: 'fast', label: tr('Rápida', 'Fast') },
+    { value: 'balanced', label: tr('Equilibrada', 'Balanced') },
+    { value: 'high', label: tr('Alta', 'High') },
+  ];
+}
 
-const SOURCE_CHANNEL_OPTIONS: Array<{ value: SourceChannelPick; label: string }> = [
-  { value: 'luminance', label: 'Luminancia' },
-  { value: 'r', label: 'Rojo (R)' },
-  { value: 'g', label: 'Verde (G)' },
-  { value: 'b', label: 'Azul (B)' },
-  { value: 'a', label: 'Alfa (A)' },
-];
+function useSourceChannelOptions(): Array<{ value: SourceChannelPick; label: string }> {
+  const { tr } = useI18n();
+  return [
+    { value: 'luminance', label: tr('Luminancia', 'Luminance') },
+    { value: 'r', label: tr('Rojo (R)', 'Red (R)') },
+    { value: 'g', label: tr('Verde (G)', 'Green (G)') },
+    { value: 'b', label: tr('Azul (B)', 'Blue (B)') },
+    { value: 'a', label: tr('Alfa (A)', 'Alpha (A)') },
+  ];
+}
 
 function getCompatibleSourceLayers(
   availableLayers: Layer[] | undefined,
@@ -111,10 +124,12 @@ const SourceLayerSelector: React.FC<{
   value,
   availableLayers,
   activeLayerId,
-  selfLabel = 'Capa actual (Automático)',
+  selfLabel,
   testId,
   onChange,
 }) => {
+  const { tr } = useI18n();
+  const resolvedSelfLabel = selfLabel ?? tr('Capa actual (Automático)', 'Current layer (Auto)');
   const candidates = useMemo(
     () => getCompatibleSourceLayers(availableLayers, activeLayerId),
     [availableLayers, activeLayerId]
@@ -138,7 +153,7 @@ const SourceLayerSelector: React.FC<{
         onChange={val => onChange(val ? val : null)}
         className="w-full"
         options={[
-          { value: '', label: selfLabel },
+          { value: '', label: resolvedSelfLabel },
           ...candidates.map(l => ({
             value: l.id,
             label: `${l.name}${getRoleTag(l)}`,
@@ -154,6 +169,7 @@ const LightDirectionPad: React.FC<{
   elevationDeg: number;
   onChange: (azimuthDeg: number, elevationDeg: number) => void;
 }> = ({ azimuthDeg, elevationDeg, onChange }) => {
+  const { tr } = useI18n();
   const padRef = useRef<HTMLDivElement>(null);
 
   const handlePointer = (clientX: number, clientY: number) => {
@@ -187,8 +203,8 @@ const LightDirectionPad: React.FC<{
         ref={padRef}
         data-testid="pbr-light-pad"
         role="slider"
-        aria-label="Dirección interactiva de luz 3D"
-        aria-valuetext={`Azimut ${azimuthDeg}°, Elevación ${elevationDeg}°`}
+        aria-label={tr('Dirección interactiva de luz 3D', 'Interactive 3D light direction')}
+        aria-valuetext={tr(`Azimut ${azimuthDeg}°, Elevación ${elevationDeg}°`, `Azimuth ${azimuthDeg}°, Elevation ${elevationDeg}°`)}
         tabIndex={0}
         onPointerDown={e => {
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -212,7 +228,7 @@ const LightDirectionPad: React.FC<{
       </div>
       <div className="flex-1 space-y-1.5 min-w-0">
         <FilterSliderField
-          label="Azimut luz"
+          label={tr('Azimut luz', 'Light azimuth')}
           value={azimuthDeg}
           min={-180}
           max={180}
@@ -220,7 +236,7 @@ const LightDirectionPad: React.FC<{
           onChange={az => onChange(az, elevationDeg)}
         />
         <FilterSliderField
-          label="Elevación"
+          label={tr('Elevación', 'Elevation')}
           value={elevationDeg}
           min={6}
           max={88}
@@ -236,6 +252,7 @@ const HeightCurveEditor: React.FC<{
   points: HeightCurvePoint[];
   onChange: (next: HeightCurvePoint[]) => void;
 }> = ({ points, onChange }) => {
+  const { tr } = useI18n();
   const svgRef = useRef<SVGSVGElement>(null);
   const draggingIdxRef = useRef<number | null>(null);
 
@@ -279,7 +296,7 @@ const HeightCurveEditor: React.FC<{
   return (
     <div className="space-y-1.5 p-2 rounded-lg bg-neutral-950/60 border border-neutral-800">
       <div className="flex items-center justify-between text-[11px]">
-        <span className="text-neutral-300 font-medium">Curva de alturas</span>
+        <span className="text-neutral-300 font-medium">{tr('Curva de alturas', 'Height curve')}</span>
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -292,7 +309,7 @@ const HeightCurveEditor: React.FC<{
             }
             className="px-1.5 py-0.5 rounded bg-neutral-900 hover:bg-neutral-800 text-[11px] text-neutral-300 border border-neutral-800 cursor-pointer"
           >
-            Lineal
+            {tr('Lineal', 'Linear')}
           </button>
           <button
             type="button"
@@ -306,7 +323,7 @@ const HeightCurveEditor: React.FC<{
             }
             className="px-1.5 py-0.5 rounded bg-neutral-900 hover:bg-neutral-800 text-[11px] text-neutral-300 border border-neutral-800 cursor-pointer"
           >
-            Curva S
+            {tr('Curva S', 'S-Curve')}
           </button>
           <button
             type="button"
@@ -319,7 +336,7 @@ const HeightCurveEditor: React.FC<{
             }
             className="px-1.5 py-0.5 rounded bg-neutral-900 hover:bg-neutral-800 text-[11px] text-neutral-300 border border-neutral-800 cursor-pointer"
           >
-            Realzar
+            {tr('Realzar', 'Boost')}
           </button>
         </div>
       </div>
@@ -460,167 +477,364 @@ const NormalMapFields: React.FC<{
   onPatch: (p: Partial<NormalMapData>) => void;
   availableLayers?: Layer[];
   activeLayerId?: string;
-}> = ({ data, onPatch, availableLayers, activeLayerId }) => (
-  <div className="space-y-3">
-    <div className="flex items-start gap-1.5 p-2 rounded bg-indigo-950/35 border border-indigo-700/40 text-[11px] text-indigo-200 leading-snug">
-      <Info className="w-3.5 h-3.5 text-indigo-400 shrink-0 mt-0.5" />
-      <span>
-        Datos vectoriales en Tangent Space (No-Color). Los canales RGB codifican X/Y/Z normalizados, no color fotográfico.
-      </span>
-    </div>
-
-    <SourceLayerSelector
-      label="Fuente (Height Map / Luminancia)"
-      value={data.sourceLayerId}
-      availableLayers={availableLayers}
-      activeLayerId={activeLayerId}
-      testId="pbr-normal-source-layer"
-      onChange={sourceLayerId => onPatch({ sourceLayerId })}
-    />
-
-    <FilterSegmentedControl<NormalConvention>
-      label="Convención de normales"
-      value={data.convention}
-      options={[
-        { value: 'opengl', label: 'OpenGL (Y+)' },
-        { value: 'directx', label: 'DirectX (Y-)' },
-      ]}
-      testIdPrefix="pbr-normal-convention"
-      onChange={convention => onPatch({ convention })}
-    />
-
-    <FilterSliderField
-      label="Intensidad del relieve"
-      value={data.strength}
-      min={0.1}
-      max={20}
-      step={0.1}
-      precision={1}
-      testId="pbr-normal-strength"
-      onChange={strength => onPatch({ strength })}
-    />
-
-    <div className="grid grid-cols-2 gap-2">
-      <FilterSliderField
-        label="Escala X"
-        value={data.scaleX}
-        min={0.1}
-        max={5}
-        step={0.05}
-        precision={2}
-        testId="pbr-normal-scalex"
-        onChange={scaleX => onPatch({ scaleX })}
-      />
-      <FilterSliderField
-        label="Escala Y"
-        value={data.scaleY}
-        min={0.1}
-        max={5}
-        step={0.05}
-        precision={2}
-        testId="pbr-normal-scaley"
-        onChange={scaleY => onPatch({ scaleY })}
-      />
-    </div>
-
-    <FilterSliderField
-      label="Radio de muestreo"
-      value={data.sampleRadius}
-      min={1}
-      max={8}
-      unit="px"
-      testId="pbr-normal-radius"
-      onChange={sampleRadius => onPatch({ sampleRadius })}
-    />
-
-    <FilterSliderField
-      label="Suavizado previo"
-      value={data.smoothing}
-      min={0}
-      max={20}
-      step={0.5}
-      precision={1}
-      unit="px"
-      testId="pbr-normal-smoothing"
-      onChange={smoothing => onPatch({ smoothing })}
-    />
-
-    <FilterSliderField
-      label="Nivel de microdetalle"
-      value={data.detailLevel}
-      min={0}
-      max={100}
-      unit="%"
-      testId="pbr-normal-detail"
-      onChange={detailLevel => onPatch({ detailLevel })}
-    />
-
-    <div className="grid grid-cols-3 gap-1.5 pt-0.5 text-[11px]">
-      <label className="flex items-center gap-1.5 text-neutral-300 cursor-pointer">
-        <input
-          type="checkbox"
-          data-testid="pbr-normal-invert-x"
-          checked={data.invertX}
-          onChange={e => onPatch({ invertX: e.target.checked })}
-          className="accent-[var(--camaleon-accent)]"
-        />
-        <span>Invertir X</span>
-      </label>
-      <label className="flex items-center gap-1.5 text-neutral-300 cursor-pointer">
-        <input
-          type="checkbox"
-          data-testid="pbr-normal-invert-y"
-          checked={data.invertY}
-          onChange={e => onPatch({ invertY: e.target.checked })}
-          className="accent-[var(--camaleon-accent)]"
-        />
-        <span>Invertir Y</span>
-      </label>
-      <label className="flex items-center gap-1.5 text-neutral-300 cursor-pointer">
-        <input
-          type="checkbox"
-          data-testid="pbr-normal-normalize"
-          checked={data.normalizeVectors}
-          onChange={e => onPatch({ normalizeVectors: e.target.checked })}
-          className="accent-[var(--camaleon-accent)]"
-        />
-        <span>Normalizar</span>
-      </label>
-    </div>
-
-    <FilterSegmentedControl<TechnicalEdgeMode>
-      label="Tratamiento de bordes"
-      value={data.edgeMode}
-      options={TECHNICAL_EDGE_OPTIONS}
-      testIdPrefix="pbr-normal-edge"
-      onChange={edgeMode => onPatch({ edgeMode })}
-    />
-
-    <FilterSegmentedControl<'8' | '16'>
-      label="Precisión de almacenamiento"
-      value={String(data.bitDepth) as '8' | '16'}
-      options={BIT_DEPTH_OPTIONS}
-      testIdPrefix="pbr-normal-bits"
-      onChange={b => onPatch({ bitDepth: (Number(b) === 16 ? 16 : 8) as TechnicalBitDepth })}
-    />
-
-    {/* Movable Light Preview (viewport only) */}
-    <div className="p-2.5 rounded-lg bg-neutral-950/70 border border-neutral-800 space-y-2">
-      <label className="flex items-center justify-between text-[11px] text-neutral-200 font-medium cursor-pointer">
-        <span className="flex items-center gap-1.5">
-          <Sun className="w-3.5 h-3.5 text-amber-400" />
-          <span>Previsualizar relieve con luz móvil</span>
+}> = ({ data, onPatch, availableLayers, activeLayerId }) => {
+  const { tr } = useI18n();
+  const technicalEdgeOptions = useTechnicalEdgeOptions();
+  const bitDepthOptions = useBitDepthOptions();
+  return (
+    <div className="space-y-3">
+      <div className="flex items-start gap-1.5 p-2 rounded bg-indigo-950/35 border border-indigo-700/40 text-[11px] text-indigo-200 leading-snug">
+        <Info className="w-3.5 h-3.5 text-indigo-400 shrink-0 mt-0.5" />
+        <span>
+          {tr(
+            'Datos vectoriales en Tangent Space (No-Color). Los canales RGB codifican X/Y/Z normalizados, no color fotográfico.',
+            'Tangent Space vector data (Non-Color). RGB channels encode normalized X/Y/Z, not photographic color.'
+          )}
         </span>
+      </div>
+
+      <SourceLayerSelector
+        label={tr('Fuente (Height Map / Luminancia)', 'Source (Height Map / Luminance)')}
+        value={data.sourceLayerId}
+        availableLayers={availableLayers}
+        activeLayerId={activeLayerId}
+        testId="pbr-normal-source-layer"
+        onChange={sourceLayerId => onPatch({ sourceLayerId })}
+      />
+
+      <FilterSegmentedControl<NormalConvention>
+        label={tr('Convención de normales', 'Normal convention')}
+        value={data.convention}
+        options={[
+          { value: 'opengl', label: 'OpenGL (Y+)' },
+          { value: 'directx', label: 'DirectX (Y-)' },
+        ]}
+        testIdPrefix="pbr-normal-convention"
+        onChange={convention => onPatch({ convention })}
+      />
+
+      <FilterSliderField
+        label={tr('Intensidad del relieve', 'Relief strength')}
+        value={data.strength}
+        min={0.1}
+        max={20}
+        step={0.1}
+        precision={1}
+        testId="pbr-normal-strength"
+        onChange={strength => onPatch({ strength })}
+      />
+
+      <div className="grid grid-cols-2 gap-2">
+        <FilterSliderField
+          label={tr('Escala X', 'Scale X')}
+          value={data.scaleX}
+          min={0.1}
+          max={5}
+          step={0.05}
+          precision={2}
+          testId="pbr-normal-scalex"
+          onChange={scaleX => onPatch({ scaleX })}
+        />
+        <FilterSliderField
+          label={tr('Escala Y', 'Scale Y')}
+          value={data.scaleY}
+          min={0.1}
+          max={5}
+          step={0.05}
+          precision={2}
+          testId="pbr-normal-scaley"
+          onChange={scaleY => onPatch({ scaleY })}
+        />
+      </div>
+
+      <FilterSliderField
+        label={tr('Radio de muestreo', 'Sample radius')}
+        value={data.sampleRadius}
+        min={1}
+        max={8}
+        unit="px"
+        testId="pbr-normal-radius"
+        onChange={sampleRadius => onPatch({ sampleRadius })}
+      />
+
+      <FilterSliderField
+        label={tr('Suavizado previo', 'Pre-smoothing')}
+        value={data.smoothing}
+        min={0}
+        max={20}
+        step={0.5}
+        precision={1}
+        unit="px"
+        testId="pbr-normal-smoothing"
+        onChange={smoothing => onPatch({ smoothing })}
+      />
+
+      <FilterSliderField
+        label={tr('Nivel de microdetalle', 'Microdetail level')}
+        value={data.detailLevel}
+        min={0}
+        max={100}
+        unit="%"
+        testId="pbr-normal-detail"
+        onChange={detailLevel => onPatch({ detailLevel })}
+      />
+
+      <div className="grid grid-cols-3 gap-1.5 pt-0.5 text-[11px]">
+        <label className="flex items-center gap-1.5 text-neutral-300 cursor-pointer">
+          <input
+            type="checkbox"
+            data-testid="pbr-normal-invert-x"
+            checked={data.invertX}
+            onChange={e => onPatch({ invertX: e.target.checked })}
+            className="accent-[var(--camaleon-accent)]"
+          />
+          <span>{tr('Invertir X', 'Invert X')}</span>
+        </label>
+        <label className="flex items-center gap-1.5 text-neutral-300 cursor-pointer">
+          <input
+            type="checkbox"
+            data-testid="pbr-normal-invert-y"
+            checked={data.invertY}
+            onChange={e => onPatch({ invertY: e.target.checked })}
+            className="accent-[var(--camaleon-accent)]"
+          />
+          <span>{tr('Invertir Y', 'Invert Y')}</span>
+        </label>
+        <label className="flex items-center gap-1.5 text-neutral-300 cursor-pointer">
+          <input
+            type="checkbox"
+            data-testid="pbr-normal-normalize"
+            checked={data.normalizeVectors}
+            onChange={e => onPatch({ normalizeVectors: e.target.checked })}
+            className="accent-[var(--camaleon-accent)]"
+          />
+          <span>{tr('Normalizar', 'Normalize')}</span>
+        </label>
+      </div>
+
+      <FilterSegmentedControl<TechnicalEdgeMode>
+        label={tr('Tratamiento de bordes', 'Edge handling')}
+        value={data.edgeMode}
+        options={technicalEdgeOptions}
+        testIdPrefix="pbr-normal-edge"
+        onChange={edgeMode => onPatch({ edgeMode })}
+      />
+
+      <FilterSegmentedControl<'8' | '16'>
+        label={tr('Precisión de almacenamiento', 'Storage precision')}
+        value={String(data.bitDepth) as '8' | '16'}
+        options={bitDepthOptions}
+        testIdPrefix="pbr-normal-bits"
+        onChange={b => onPatch({ bitDepth: (Number(b) === 16 ? 16 : 8) as TechnicalBitDepth })}
+      />
+
+      {/* Movable Light Preview (viewport only) */}
+      <div className="p-2.5 rounded-lg bg-neutral-950/70 border border-neutral-800 space-y-2">
+        <label className="flex items-center justify-between text-[11px] text-neutral-200 font-medium cursor-pointer">
+          <span className="flex items-center gap-1.5">
+            <Sun className="w-3.5 h-3.5 text-amber-400" />
+            <span>{tr('Previsualizar relieve con luz móvil', 'Preview relief with movable light')}</span>
+          </span>
+          <input
+            type="checkbox"
+            data-testid="pbr-normal-light-preview"
+            checked={Boolean(data.lightPreviewEnabled)}
+            onChange={e => onPatch({ lightPreviewEnabled: e.target.checked })}
+            className="accent-[var(--camaleon-accent)]"
+          />
+        </label>
+        {data.lightPreviewEnabled && (
+          <div className="space-y-2 pt-1">
+            <LightDirectionPad
+              azimuthDeg={data.lightAzimuthDeg ?? -45}
+              elevationDeg={data.lightElevationDeg ?? 45}
+              onChange={(lightAzimuthDeg, lightElevationDeg) =>
+                onPatch({ lightAzimuthDeg, lightElevationDeg })
+              }
+            />
+            <FilterSliderField
+              label={tr('Intensidad de luz', 'Light intensity')}
+              value={data.lightIntensity ?? 120}
+              min={20}
+              max={200}
+              unit="%"
+              onChange={lightIntensity => onPatch({ lightIntensity })}
+            />
+            <p className="text-[11px] text-neutral-400">
+              {tr(
+                'Solo vista previa en lienzo; al guardar o exportar se preservan los vectores RGB puros.',
+                'Canvas preview only; saving or exporting preserves pure RGB vectors.'
+              )}
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const HeightMapFields: React.FC<{
+  data: HeightMapData;
+  onPatch: (p: Partial<HeightMapData>) => void;
+  availableLayers?: Layer[];
+  activeLayerId?: string;
+}> = ({ data, onPatch, availableLayers, activeLayerId }) => {
+  const { tr } = useI18n();
+  const bitDepthOptions = useBitDepthOptions();
+  return (
+    <div className="space-y-3">
+      <div className="flex items-start gap-1.5 p-2 rounded bg-neutral-950/70 border border-neutral-800 text-[11px] text-neutral-300 leading-snug">
+        <Info className="w-3.5 h-3.5 text-[var(--camaleon-accent)] shrink-0 mt-0.5" />
+        <span>
+          {tr(
+            'Estimación 2D de altura desde luminancia/canal (blanco = alto, negro = bajo). No sustituye una inferencia de profundidad 3D por IA.',
+            '2D height estimation from luminance/channel (white = high, black = low). Does not replace AI 3D depth inference.'
+          )}
+        </span>
+      </div>
+
+      <SourceLayerSelector
+        label={tr('Capa fuente', 'Source layer')}
+        value={data.sourceLayerId}
+        availableLayers={availableLayers}
+        activeLayerId={activeLayerId}
+        testId="pbr-height-source-layer"
+        onChange={sourceLayerId => onPatch({ sourceLayerId })}
+      />
+
+      <div className="space-y-1">
+        <div className="text-[11px] text-neutral-300 font-medium">{tr('Canal fuente', 'Source channel')}</div>
+        <StyledSelect<HeightSourceMode>
+          ariaLabel={tr('Canal fuente de altura', 'Height source channel')}
+          testId="pbr-height-channel"
+          size="sm"
+          value={data.sourceChannel}
+          onChange={sourceChannel => onPatch({ sourceChannel })}
+          className="w-full"
+          options={[
+            { value: 'luminance', label: tr('Luminancia perceptual', 'Perceptual luminance') },
+            { value: 'r', label: tr('Canal Rojo (R)', 'Red channel (R)') },
+            { value: 'g', label: tr('Canal Verde (G)', 'Green channel (G)') },
+            { value: 'b', label: tr('Canal Azul (B)', 'Blue channel (B)') },
+            { value: 'alpha', label: tr('Canal Alfa (Silueta)', 'Alpha channel (Silhouette)') },
+          ]}
+        />
+      </div>
+
+      <FilterSliderField
+        label={tr('Contraste de altura', 'Height contrast')}
+        value={data.contrast}
+        min={-100}
+        max={100}
+        unit="%"
+        testId="pbr-height-contrast"
+        onChange={contrast => onPatch({ contrast })}
+      />
+
+      <div className="grid grid-cols-2 gap-2">
+        <FilterSliderField
+          label={tr('Nivel mínimo', 'Minimum level')}
+          value={data.minLevel}
+          min={0}
+          max={0.95}
+          step={0.01}
+          precision={2}
+          testId="pbr-height-min"
+          onChange={minLevel => onPatch({ minLevel: Math.min(minLevel, data.maxLevel - 0.02) })}
+        />
+        <FilterSliderField
+          label={tr('Nivel máximo', 'Maximum level')}
+          value={data.maxLevel}
+          min={0.05}
+          max={1}
+          step={0.01}
+          precision={2}
+          testId="pbr-height-max"
+          onChange={maxLevel => onPatch({ maxLevel: Math.max(maxLevel, data.minLevel + 0.02) })}
+        />
+      </div>
+
+      <FilterSliderField
+        label={tr('Suavizado', 'Smoothing')}
+        value={data.smoothing}
+        min={0}
+        max={25}
+        step={0.5}
+        precision={1}
+        unit="px"
+        testId="pbr-height-smoothing"
+        onChange={smoothing => onPatch({ smoothing })}
+      />
+
+      <FilterSliderField
+        label={tr('Preservación de detalles', 'Detail preservation')}
+        value={data.detailPreservation}
+        min={0}
+        max={100}
+        unit="%"
+        testId="pbr-height-detail-pres"
+        onChange={detailPreservation => onPatch({ detailPreservation })}
+      />
+
+      <FilterSliderField
+        label={tr('Microdetalle', 'Microdetail')}
+        value={data.microDetail}
+        min={0}
+        max={100}
+        unit="%"
+        testId="pbr-height-microdetail"
+        onChange={microDetail => onPatch({ microDetail })}
+      />
+
+      <FilterSliderField
+        label={tr('Reducción de ruido', 'Noise reduction')}
+        value={data.noiseReduction}
+        min={0}
+        max={100}
+        unit="%"
+        testId="pbr-height-noise"
+        onChange={noiseReduction => onPatch({ noiseReduction })}
+      />
+
+      <HeightCurveEditor
+        points={data.curvePoints}
+        onChange={curvePoints => onPatch({ curvePoints })}
+      />
+
+      <label className="flex items-center gap-2 text-[11px] text-neutral-300 cursor-pointer">
         <input
           type="checkbox"
-          data-testid="pbr-normal-light-preview"
-          checked={Boolean(data.lightPreviewEnabled)}
-          onChange={e => onPatch({ lightPreviewEnabled: e.target.checked })}
+          data-testid="pbr-height-invert"
+          checked={data.invert}
+          onChange={e => onPatch({ invert: e.target.checked })}
           className="accent-[var(--camaleon-accent)]"
         />
+        <span>{tr('Invertir alturas (negro = alto)', 'Invert heights (black = high)')}</span>
       </label>
-      {data.lightPreviewEnabled && (
-        <div className="space-y-2 pt-1">
+
+      <FilterSegmentedControl<'8' | '16'>
+        label={tr('Precisión de almacenamiento', 'Storage precision')}
+        value={String(data.bitDepth) as '8' | '16'}
+        options={bitDepthOptions}
+        testIdPrefix="pbr-height-bits"
+        onChange={b => onPatch({ bitDepth: (Number(b) === 16 ? 16 : 8) as TechnicalBitDepth })}
+      />
+
+      <div className="p-2.5 rounded-lg bg-neutral-950/70 border border-neutral-800 space-y-2">
+        <label className="flex items-center justify-between text-[11px] text-neutral-200 font-medium cursor-pointer">
+          <span className="flex items-center gap-1.5">
+            <Sun className="w-3.5 h-3.5 text-amber-400" />
+            <span>{tr('Relieve simulado (solo vista previa)', 'Simulated relief (preview only)')}</span>
+          </span>
+          <input
+            type="checkbox"
+            data-testid="pbr-height-relief-preview"
+            checked={Boolean(data.reliefPreviewEnabled)}
+            onChange={e => onPatch({ reliefPreviewEnabled: e.target.checked })}
+            className="accent-[var(--camaleon-accent)]"
+          />
+        </label>
+        {data.reliefPreviewEnabled && (
           <LightDirectionPad
             azimuthDeg={data.lightAzimuthDeg ?? -45}
             elevationDeg={data.lightElevationDeg ?? 45}
@@ -628,761 +842,606 @@ const NormalMapFields: React.FC<{
               onPatch({ lightAzimuthDeg, lightElevationDeg })
             }
           />
-          <FilterSliderField
-            label="Intensidad de luz"
-            value={data.lightIntensity ?? 120}
-            min={20}
-            max={200}
-            unit="%"
-            onChange={lightIntensity => onPatch({ lightIntensity })}
-          />
-          <p className="text-[11px] text-neutral-400">
-            Solo vista previa en lienzo; al guardar o exportar se preservan los vectores RGB puros.
-          </p>
-        </div>
-      )}
+        )}
+      </div>
     </div>
-  </div>
-);
-
-const HeightMapFields: React.FC<{
-  data: HeightMapData;
-  onPatch: (p: Partial<HeightMapData>) => void;
-  availableLayers?: Layer[];
-  activeLayerId?: string;
-}> = ({ data, onPatch, availableLayers, activeLayerId }) => (
-  <div className="space-y-3">
-    <div className="flex items-start gap-1.5 p-2 rounded bg-neutral-950/70 border border-neutral-800 text-[11px] text-neutral-300 leading-snug">
-      <Info className="w-3.5 h-3.5 text-[var(--camaleon-accent)] shrink-0 mt-0.5" />
-      <span>
-        Estimación 2D de altura desde luminancia/canal (blanco = alto, negro = bajo). No sustituye una inferencia de profundidad 3D por IA.
-      </span>
-    </div>
-
-    <SourceLayerSelector
-      label="Capa fuente"
-      value={data.sourceLayerId}
-      availableLayers={availableLayers}
-      activeLayerId={activeLayerId}
-      testId="pbr-height-source-layer"
-      onChange={sourceLayerId => onPatch({ sourceLayerId })}
-    />
-
-    <div className="space-y-1">
-      <div className="text-[11px] text-neutral-300 font-medium">Canal fuente</div>
-      <StyledSelect<HeightSourceMode>
-        ariaLabel="Canal fuente de altura"
-        testId="pbr-height-channel"
-        size="sm"
-        value={data.sourceChannel}
-        onChange={sourceChannel => onPatch({ sourceChannel })}
-        className="w-full"
-        options={[
-          { value: 'luminance', label: 'Luminancia perceptual' },
-          { value: 'r', label: 'Canal Rojo (R)' },
-          { value: 'g', label: 'Canal Verde (G)' },
-          { value: 'b', label: 'Canal Azul (B)' },
-          { value: 'alpha', label: 'Canal Alfa (Silueta)' },
-        ]}
-      />
-    </div>
-
-    <FilterSliderField
-      label="Contraste de altura"
-      value={data.contrast}
-      min={-100}
-      max={100}
-      unit="%"
-      testId="pbr-height-contrast"
-      onChange={contrast => onPatch({ contrast })}
-    />
-
-    <div className="grid grid-cols-2 gap-2">
-      <FilterSliderField
-        label="Nivel mínimo"
-        value={data.minLevel}
-        min={0}
-        max={0.95}
-        step={0.01}
-        precision={2}
-        testId="pbr-height-min"
-        onChange={minLevel => onPatch({ minLevel: Math.min(minLevel, data.maxLevel - 0.02) })}
-      />
-      <FilterSliderField
-        label="Nivel máximo"
-        value={data.maxLevel}
-        min={0.05}
-        max={1}
-        step={0.01}
-        precision={2}
-        testId="pbr-height-max"
-        onChange={maxLevel => onPatch({ maxLevel: Math.max(maxLevel, data.minLevel + 0.02) })}
-      />
-    </div>
-
-    <FilterSliderField
-      label="Suavizado"
-      value={data.smoothing}
-      min={0}
-      max={25}
-      step={0.5}
-      precision={1}
-      unit="px"
-      testId="pbr-height-smoothing"
-      onChange={smoothing => onPatch({ smoothing })}
-    />
-
-    <FilterSliderField
-      label="Preservación de detalles"
-      value={data.detailPreservation}
-      min={0}
-      max={100}
-      unit="%"
-      testId="pbr-height-detail-pres"
-      onChange={detailPreservation => onPatch({ detailPreservation })}
-    />
-
-    <FilterSliderField
-      label="Microdetalle"
-      value={data.microDetail}
-      min={0}
-      max={100}
-      unit="%"
-      testId="pbr-height-microdetail"
-      onChange={microDetail => onPatch({ microDetail })}
-    />
-
-    <FilterSliderField
-      label="Reducción de ruido"
-      value={data.noiseReduction}
-      min={0}
-      max={100}
-      unit="%"
-      testId="pbr-height-noise"
-      onChange={noiseReduction => onPatch({ noiseReduction })}
-    />
-
-    <HeightCurveEditor
-      points={data.curvePoints}
-      onChange={curvePoints => onPatch({ curvePoints })}
-    />
-
-    <label className="flex items-center gap-2 text-[11px] text-neutral-300 cursor-pointer">
-      <input
-        type="checkbox"
-        data-testid="pbr-height-invert"
-        checked={data.invert}
-        onChange={e => onPatch({ invert: e.target.checked })}
-        className="accent-[var(--camaleon-accent)]"
-      />
-      <span>Invertir alturas (negro = alto)</span>
-    </label>
-
-    <FilterSegmentedControl<'8' | '16'>
-      label="Precisión de almacenamiento"
-      value={String(data.bitDepth) as '8' | '16'}
-      options={BIT_DEPTH_OPTIONS}
-      testIdPrefix="pbr-height-bits"
-      onChange={b => onPatch({ bitDepth: (Number(b) === 16 ? 16 : 8) as TechnicalBitDepth })}
-    />
-
-    <div className="p-2.5 rounded-lg bg-neutral-950/70 border border-neutral-800 space-y-2">
-      <label className="flex items-center justify-between text-[11px] text-neutral-200 font-medium cursor-pointer">
-        <span className="flex items-center gap-1.5">
-          <Sun className="w-3.5 h-3.5 text-amber-400" />
-          <span>Relieve simulado (solo vista previa)</span>
-        </span>
-        <input
-          type="checkbox"
-          data-testid="pbr-height-relief-preview"
-          checked={Boolean(data.reliefPreviewEnabled)}
-          onChange={e => onPatch({ reliefPreviewEnabled: e.target.checked })}
-          className="accent-[var(--camaleon-accent)]"
-        />
-      </label>
-      {data.reliefPreviewEnabled && (
-        <LightDirectionPad
-          azimuthDeg={data.lightAzimuthDeg ?? -45}
-          elevationDeg={data.lightElevationDeg ?? 45}
-          onChange={(lightAzimuthDeg, lightElevationDeg) =>
-            onPatch({ lightAzimuthDeg, lightElevationDeg })
-          }
-        />
-      )}
-    </div>
-  </div>
-);
+  );
+};
 
 const RoughnessMapFields: React.FC<{
   data: RoughnessMapData;
   onPatch: (p: Partial<RoughnessMapData>) => void;
   availableLayers?: Layer[];
   activeLayerId?: string;
-}> = ({ data, onPatch, availableLayers, activeLayerId }) => (
-  <div className="space-y-3">
-    <SourceLayerSelector
-      label="Capa fuente"
-      value={data.sourceLayerId}
-      availableLayers={availableLayers}
-      activeLayerId={activeLayerId}
-      testId="pbr-roughness-source-layer"
-      onChange={sourceLayerId => onPatch({ sourceLayerId })}
-    />
+}> = ({ data, onPatch, availableLayers, activeLayerId }) => {
+  const { tr } = useI18n();
+  const bitDepthOptions = useBitDepthOptions();
+  return (
+    <div className="space-y-3">
+      <SourceLayerSelector
+        label={tr('Capa fuente', 'Source layer')}
+        value={data.sourceLayerId}
+        availableLayers={availableLayers}
+        activeLayerId={activeLayerId}
+        testId="pbr-roughness-source-layer"
+        onChange={sourceLayerId => onPatch({ sourceLayerId })}
+      />
 
-    <FilterSegmentedControl<RoughnessOutputMode>
-      label="Convención de salida"
-      value={data.outputMode}
-      options={[
-        { value: 'roughness', label: 'Roughness (PBR)' },
-        { value: 'glossiness', label: 'Glossiness (Inv.)' },
-      ]}
-      testIdPrefix="pbr-roughness-mode"
-      onChange={outputMode => onPatch({ outputMode })}
-    />
+      <FilterSegmentedControl<RoughnessOutputMode>
+        label={tr('Convención de salida', 'Output convention')}
+        value={data.outputMode}
+        options={[
+          { value: 'roughness', label: 'Roughness (PBR)' },
+          { value: 'glossiness', label: 'Glossiness (Inv.)' },
+        ]}
+        testIdPrefix="pbr-roughness-mode"
+        onChange={outputMode => onPatch({ outputMode })}
+      />
 
-    <FilterSliderField
-      label="Rugosidad base"
-      value={data.baseRoughness}
-      min={0}
-      max={100}
-      unit="%"
-      testId="pbr-roughness-base"
-      onChange={baseRoughness => onPatch({ baseRoughness })}
-    />
-
-    <FilterSliderField
-      label="Peso de variación textural"
-      value={data.varianceWeight}
-      min={0}
-      max={100}
-      unit="%"
-      testId="pbr-roughness-variance"
-      onChange={varianceWeight => onPatch({ varianceWeight })}
-    />
-
-    <FilterSliderField
-      label="Contraste"
-      value={data.contrast}
-      min={-100}
-      max={100}
-      unit="%"
-      testId="pbr-roughness-contrast"
-      onChange={contrast => onPatch({ contrast })}
-    />
-
-    <div className="grid grid-cols-2 gap-2">
       <FilterSliderField
-        label="Mínimo"
-        value={data.minLevel}
+        label={tr('Rugosidad base', 'Base roughness')}
+        value={data.baseRoughness}
         min={0}
-        max={0.95}
-        step={0.01}
-        precision={2}
-        onChange={minLevel => onPatch({ minLevel: Math.min(minLevel, data.maxLevel - 0.02) })}
+        max={100}
+        unit="%"
+        testId="pbr-roughness-base"
+        onChange={baseRoughness => onPatch({ baseRoughness })}
       />
+
       <FilterSliderField
-        label="Máximo"
-        value={data.maxLevel}
-        min={0.05}
-        max={1}
-        step={0.01}
-        precision={2}
-        onChange={maxLevel => onPatch({ maxLevel: Math.max(maxLevel, data.minLevel + 0.02) })}
+        label={tr('Peso de variación textural', 'Texture variance weight')}
+        value={data.varianceWeight}
+        min={0}
+        max={100}
+        unit="%"
+        testId="pbr-roughness-variance"
+        onChange={varianceWeight => onPatch({ varianceWeight })}
       />
-    </div>
 
-    <FilterSliderField
-      label="Detalle superficial"
-      value={data.detailStrength}
-      min={0}
-      max={100}
-      unit="%"
-      onChange={detailStrength => onPatch({ detailStrength })}
-    />
-
-    <FilterSliderField
-      label="Suavizado"
-      value={data.smoothing}
-      min={0}
-      max={20}
-      step={0.5}
-      precision={1}
-      unit="px"
-      onChange={smoothing => onPatch({ smoothing })}
-    />
-
-    <FilterSliderField
-      label="Reducción de ruido"
-      value={data.noiseReduction}
-      min={0}
-      max={100}
-      unit="%"
-      onChange={noiseReduction => onPatch({ noiseReduction })}
-    />
-
-    <label className="flex items-center gap-2 text-[11px] text-neutral-300 cursor-pointer">
-      <input
-        type="checkbox"
-        data-testid="pbr-roughness-invert"
-        checked={data.invert}
-        onChange={e => onPatch({ invert: e.target.checked })}
-        className="accent-[var(--camaleon-accent)]"
+      <FilterSliderField
+        label={tr('Contraste', 'Contrast')}
+        value={data.contrast}
+        min={-100}
+        max={100}
+        unit="%"
+        testId="pbr-roughness-contrast"
+        onChange={contrast => onPatch({ contrast })}
       />
-      <span>Invertir valores</span>
-    </label>
 
-    <FilterSegmentedControl<'8' | '16'>
-      label="Precisión de almacenamiento"
-      value={String(data.bitDepth) as '8' | '16'}
-      options={BIT_DEPTH_OPTIONS}
-      testIdPrefix="pbr-roughness-bits"
-      onChange={b => onPatch({ bitDepth: (Number(b) === 16 ? 16 : 8) as TechnicalBitDepth })}
-    />
+      <div className="grid grid-cols-2 gap-2">
+        <FilterSliderField
+          label={tr('Mínimo', 'Minimum')}
+          value={data.minLevel}
+          min={0}
+          max={0.95}
+          step={0.01}
+          precision={2}
+          onChange={minLevel => onPatch({ minLevel: Math.min(minLevel, data.maxLevel - 0.02) })}
+        />
+        <FilterSliderField
+          label={tr('Máximo', 'Maximum')}
+          value={data.maxLevel}
+          min={0.05}
+          max={1}
+          step={0.01}
+          precision={2}
+          onChange={maxLevel => onPatch({ maxLevel: Math.max(maxLevel, data.minLevel + 0.02) })}
+        />
+      </div>
 
-    <div className="p-2.5 rounded-lg bg-neutral-950/70 border border-neutral-800 space-y-2">
-      <label className="flex items-center justify-between text-[11px] text-neutral-200 font-medium cursor-pointer">
-        <span className="flex items-center gap-1.5">
-          <Sun className="w-3.5 h-3.5 text-amber-400" />
-          <span>Inspección especular (vista previa)</span>
-        </span>
+      <FilterSliderField
+        label={tr('Detalle superficial', 'Surface detail')}
+        value={data.detailStrength}
+        min={0}
+        max={100}
+        unit="%"
+        onChange={detailStrength => onPatch({ detailStrength })}
+      />
+
+      <FilterSliderField
+        label={tr('Suavizado', 'Smoothing')}
+        value={data.smoothing}
+        min={0}
+        max={20}
+        step={0.5}
+        precision={1}
+        unit="px"
+        onChange={smoothing => onPatch({ smoothing })}
+      />
+
+      <FilterSliderField
+        label={tr('Reducción de ruido', 'Noise reduction')}
+        value={data.noiseReduction}
+        min={0}
+        max={100}
+        unit="%"
+        onChange={noiseReduction => onPatch({ noiseReduction })}
+      />
+
+      <label className="flex items-center gap-2 text-[11px] text-neutral-300 cursor-pointer">
         <input
           type="checkbox"
-          data-testid="pbr-roughness-spec-preview"
-          checked={Boolean(data.specularPreviewEnabled)}
-          onChange={e => onPatch({ specularPreviewEnabled: e.target.checked })}
+          data-testid="pbr-roughness-invert"
+          checked={data.invert}
+          onChange={e => onPatch({ invert: e.target.checked })}
           className="accent-[var(--camaleon-accent)]"
         />
+        <span>{tr('Invertir valores', 'Invert values')}</span>
       </label>
-      {data.specularPreviewEnabled && (
-        <LightDirectionPad
-          azimuthDeg={data.lightAzimuthDeg ?? -40}
-          elevationDeg={data.lightElevationDeg ?? 50}
-          onChange={(lightAzimuthDeg, lightElevationDeg) =>
-            onPatch({ lightAzimuthDeg, lightElevationDeg })
-          }
-        />
-      )}
+
+      <FilterSegmentedControl<'8' | '16'>
+        label={tr('Precisión de almacenamiento', 'Storage precision')}
+        value={String(data.bitDepth) as '8' | '16'}
+        options={bitDepthOptions}
+        testIdPrefix="pbr-roughness-bits"
+        onChange={b => onPatch({ bitDepth: (Number(b) === 16 ? 16 : 8) as TechnicalBitDepth })}
+      />
+
+      <div className="p-2.5 rounded-lg bg-neutral-950/70 border border-neutral-800 space-y-2">
+        <label className="flex items-center justify-between text-[11px] text-neutral-200 font-medium cursor-pointer">
+          <span className="flex items-center gap-1.5">
+            <Sun className="w-3.5 h-3.5 text-amber-400" />
+            <span>{tr('Inspección especular (vista previa)', 'Specular inspection (preview)')}</span>
+          </span>
+          <input
+            type="checkbox"
+            data-testid="pbr-roughness-spec-preview"
+            checked={Boolean(data.specularPreviewEnabled)}
+            onChange={e => onPatch({ specularPreviewEnabled: e.target.checked })}
+            className="accent-[var(--camaleon-accent)]"
+          />
+        </label>
+        {data.specularPreviewEnabled && (
+          <LightDirectionPad
+            azimuthDeg={data.lightAzimuthDeg ?? -40}
+            elevationDeg={data.lightElevationDeg ?? 50}
+            onChange={(lightAzimuthDeg, lightElevationDeg) =>
+              onPatch({ lightAzimuthDeg, lightElevationDeg })
+            }
+          />
+        )}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const AmbientOcclusionFields: React.FC<{
   data: AmbientOcclusionData;
   onPatch: (p: Partial<AmbientOcclusionData>) => void;
   availableLayers?: Layer[];
   activeLayerId?: string;
-}> = ({ data, onPatch, availableLayers, activeLayerId }) => (
-  <div className="space-y-3">
-    <div className="flex items-start gap-1.5 p-2 rounded bg-neutral-950/70 border border-neutral-800 text-[11px] text-neutral-300 leading-snug">
-      <Info className="w-3.5 h-3.5 text-[var(--camaleon-accent)] shrink-0 mt-0.5" />
-      <span>
-        Oclusión ambiental aproximada en 2D (Screen-Space HBAO) calculada sobre mapa de altura o luminancia.
-      </span>
-    </div>
+}> = ({ data, onPatch, availableLayers, activeLayerId }) => {
+  const { tr } = useI18n();
+  const qualityOptions = useQualityOptions();
+  const technicalEdgeOptions = useTechnicalEdgeOptions();
+  const bitDepthOptions = useBitDepthOptions();
+  return (
+    <div className="space-y-3">
+      <div className="flex items-start gap-1.5 p-2 rounded bg-neutral-950/70 border border-neutral-800 text-[11px] text-neutral-300 leading-snug">
+        <Info className="w-3.5 h-3.5 text-[var(--camaleon-accent)] shrink-0 mt-0.5" />
+        <span>
+          {tr(
+            'Oclusión ambiental aproximada en 2D (Screen-Space HBAO) calculada sobre mapa de altura o luminancia.',
+            'Approximate 2D ambient occlusion (Screen-Space HBAO) computed from height map or luminance.'
+          )}
+        </span>
+      </div>
 
-    <SourceLayerSelector
-      label="Fuente (Height Map / Escala de grises)"
-      value={data.sourceLayerId}
-      availableLayers={availableLayers}
-      activeLayerId={activeLayerId}
-      testId="pbr-ao-source-layer"
-      onChange={sourceLayerId => onPatch({ sourceLayerId })}
-    />
-
-    <FilterSliderField
-      label="Radio de oclusión"
-      value={data.radius}
-      min={2}
-      max={64}
-      unit="px"
-      testId="pbr-ao-radius"
-      onChange={radius => onPatch({ radius })}
-    />
-
-    <FilterSliderField
-      label="Intensidad"
-      value={data.intensity}
-      min={0}
-      max={250}
-      unit="%"
-      testId="pbr-ao-intensity"
-      onChange={intensity => onPatch({ intensity })}
-    />
-
-    <FilterSliderField
-      label="Rayos direccionales (Muestras)"
-      value={data.samples}
-      min={4}
-      max={24}
-      testId="pbr-ao-samples"
-      onChange={samples => onPatch({ samples })}
-    />
-
-    <FilterSliderField
-      label="Atenuación por distancia"
-      value={data.distanceAttenuation}
-      min={0}
-      max={100}
-      unit="%"
-      onChange={distanceAttenuation => onPatch({ distanceAttenuation })}
-    />
-
-    <FilterSliderField
-      label="Suavizado"
-      value={data.smoothing}
-      min={0}
-      max={16}
-      step={0.5}
-      precision={1}
-      unit="px"
-      onChange={smoothing => onPatch({ smoothing })}
-    />
-
-    <FilterSliderField
-      label="Contraste"
-      value={data.contrast}
-      min={-50}
-      max={100}
-      unit="%"
-      onChange={contrast => onPatch({ contrast })}
-    />
-
-    <label className="flex items-center gap-2 text-[11px] text-neutral-300 cursor-pointer">
-      <input
-        type="checkbox"
-        data-testid="pbr-ao-invert"
-        checked={data.invert}
-        onChange={e => onPatch({ invert: e.target.checked })}
-        className="accent-[var(--camaleon-accent)]"
+      <SourceLayerSelector
+        label={tr('Fuente (Height Map / Escala de grises)', 'Source (Height Map / Grayscale)')}
+        value={data.sourceLayerId}
+        availableLayers={availableLayers}
+        activeLayerId={activeLayerId}
+        testId="pbr-ao-source-layer"
+        onChange={sourceLayerId => onPatch({ sourceLayerId })}
       />
-      <span>Invertir oclusión</span>
-    </label>
 
-    <FilterSegmentedControl<FilterQuality>
-      label="Calidad"
-      value={data.quality}
-      options={QUALITY_OPTIONS}
-      testIdPrefix="pbr-ao-quality"
-      onChange={quality => onPatch({ quality })}
-    />
+      <FilterSliderField
+        label={tr('Radio de oclusión', 'Occlusion radius')}
+        value={data.radius}
+        min={2}
+        max={64}
+        unit="px"
+        testId="pbr-ao-radius"
+        onChange={radius => onPatch({ radius })}
+      />
 
-    <FilterSegmentedControl<TechnicalEdgeMode>
-      label="Tratamiento de bordes"
-      value={data.edgeMode}
-      options={TECHNICAL_EDGE_OPTIONS}
-      testIdPrefix="pbr-ao-edge"
-      onChange={edgeMode => onPatch({ edgeMode })}
-    />
+      <FilterSliderField
+        label={tr('Intensidad', 'Intensity')}
+        value={data.intensity}
+        min={0}
+        max={250}
+        unit="%"
+        testId="pbr-ao-intensity"
+        onChange={intensity => onPatch({ intensity })}
+      />
 
-    <FilterSegmentedControl<'8' | '16'>
-      label="Precisión de almacenamiento"
-      value={String(data.bitDepth) as '8' | '16'}
-      options={BIT_DEPTH_OPTIONS}
-      testIdPrefix="pbr-ao-bits"
-      onChange={b => onPatch({ bitDepth: (Number(b) === 16 ? 16 : 8) as TechnicalBitDepth })}
-    />
-  </div>
-);
+      <FilterSliderField
+        label={tr('Rayos direccionales (Muestras)', 'Directional rays (Samples)')}
+        value={data.samples}
+        min={4}
+        max={24}
+        testId="pbr-ao-samples"
+        onChange={samples => onPatch({ samples })}
+      />
+
+      <FilterSliderField
+        label={tr('Atenuación por distancia', 'Distance falloff')}
+        value={data.distanceAttenuation}
+        min={0}
+        max={100}
+        unit="%"
+        onChange={distanceAttenuation => onPatch({ distanceAttenuation })}
+      />
+
+      <FilterSliderField
+        label={tr('Suavizado', 'Smoothing')}
+        value={data.smoothing}
+        min={0}
+        max={16}
+        step={0.5}
+        precision={1}
+        unit="px"
+        onChange={smoothing => onPatch({ smoothing })}
+      />
+
+      <FilterSliderField
+        label={tr('Contraste', 'Contrast')}
+        value={data.contrast}
+        min={-50}
+        max={100}
+        unit="%"
+        onChange={contrast => onPatch({ contrast })}
+      />
+
+      <label className="flex items-center gap-2 text-[11px] text-neutral-300 cursor-pointer">
+        <input
+          type="checkbox"
+          data-testid="pbr-ao-invert"
+          checked={data.invert}
+          onChange={e => onPatch({ invert: e.target.checked })}
+          className="accent-[var(--camaleon-accent)]"
+        />
+        <span>{tr('Invertir oclusión', 'Invert occlusion')}</span>
+      </label>
+
+      <FilterSegmentedControl<FilterQuality>
+        label={tr('Calidad', 'Quality')}
+        value={data.quality}
+        options={qualityOptions}
+        testIdPrefix="pbr-ao-quality"
+        onChange={quality => onPatch({ quality })}
+      />
+
+      <FilterSegmentedControl<TechnicalEdgeMode>
+        label={tr('Tratamiento de bordes', 'Edge handling')}
+        value={data.edgeMode}
+        options={technicalEdgeOptions}
+        testIdPrefix="pbr-ao-edge"
+        onChange={edgeMode => onPatch({ edgeMode })}
+      />
+
+      <FilterSegmentedControl<'8' | '16'>
+        label={tr('Precisión de almacenamiento', 'Storage precision')}
+        value={String(data.bitDepth) as '8' | '16'}
+        options={bitDepthOptions}
+        testIdPrefix="pbr-ao-bits"
+        onChange={b => onPatch({ bitDepth: (Number(b) === 16 ? 16 : 8) as TechnicalBitDepth })}
+      />
+    </div>
+  );
+};
 
 const CurvatureMapFields: React.FC<{
   data: CurvatureMapData;
   onPatch: (p: Partial<CurvatureMapData>) => void;
   availableLayers?: Layer[];
   activeLayerId?: string;
-}> = ({ data, onPatch, availableLayers, activeLayerId }) => (
-  <div className="space-y-3">
-    <SourceLayerSelector
-      label="Capa fuente (Normal / Height)"
-      value={data.sourceLayerId}
-      availableLayers={availableLayers}
-      activeLayerId={activeLayerId}
-      testId="pbr-curvature-source-layer"
-      onChange={sourceLayerId => onPatch({ sourceLayerId })}
-    />
-
-    <FilterSegmentedControl<CurvatureSourceType>
-      label="Tipo de fuente"
-      value={data.sourceKind}
-      options={[
-        { value: 'auto', label: 'Auto' },
-        { value: 'height', label: 'Altura' },
-        { value: 'normal', label: 'Normal Map' },
-      ]}
-      testIdPrefix="pbr-curvature-source-kind"
-      onChange={sourceKind => onPatch({ sourceKind })}
-    />
-
-    <FilterSegmentedControl<CurvatureMode>
-      label="Modo de curvatura"
-      value={data.mode}
-      options={[
-        { value: 'combined', label: 'Combinada' },
-        { value: 'convex', label: 'Convexa' },
-        { value: 'concave', label: 'Cóncava' },
-        { value: 'signed', label: 'Con signo' },
-      ]}
-      testIdPrefix="pbr-curvature-mode"
-      onChange={mode => onPatch({ mode })}
-    />
-
-    <FilterSliderField
-      label="Radio de análisis"
-      value={data.radius}
-      min={1}
-      max={16}
-      unit="px"
-      testId="pbr-curvature-radius"
-      onChange={radius => onPatch({ radius })}
-    />
-
-    <FilterSliderField
-      label="Intensidad"
-      value={data.intensity}
-      min={0.2}
-      max={10}
-      step={0.1}
-      precision={1}
-      testId="pbr-curvature-intensity"
-      onChange={intensity => onPatch({ intensity })}
-    />
-
-    <div className="grid grid-cols-2 gap-2">
-      <FilterSliderField
-        label="Peso convexo (cresta)"
-        value={data.convexWeight}
-        min={0}
-        max={200}
-        unit="%"
-        onChange={convexWeight => onPatch({ convexWeight })}
+}> = ({ data, onPatch, availableLayers, activeLayerId }) => {
+  const { tr } = useI18n();
+  const technicalEdgeOptions = useTechnicalEdgeOptions();
+  const bitDepthOptions = useBitDepthOptions();
+  return (
+    <div className="space-y-3">
+      <SourceLayerSelector
+        label={tr('Capa fuente (Normal / Height)', 'Source layer (Normal / Height)')}
+        value={data.sourceLayerId}
+        availableLayers={availableLayers}
+        activeLayerId={activeLayerId}
+        testId="pbr-curvature-source-layer"
+        onChange={sourceLayerId => onPatch({ sourceLayerId })}
       />
+
+      <FilterSegmentedControl<CurvatureSourceType>
+        label={tr('Tipo de fuente', 'Source type')}
+        value={data.sourceKind}
+        options={[
+          { value: 'auto', label: 'Auto' },
+          { value: 'height', label: tr('Altura', 'Height') },
+          { value: 'normal', label: 'Normal Map' },
+        ]}
+        testIdPrefix="pbr-curvature-source-kind"
+        onChange={sourceKind => onPatch({ sourceKind })}
+      />
+
+      <FilterSegmentedControl<CurvatureMode>
+        label={tr('Modo de curvatura', 'Curvature mode')}
+        value={data.mode}
+        options={[
+          { value: 'combined', label: tr('Combinada', 'Combined') },
+          { value: 'convex', label: tr('Convexa', 'Convex') },
+          { value: 'concave', label: tr('Cóncava', 'Concave') },
+          { value: 'signed', label: tr('Con signo', 'Signed') },
+        ]}
+        testIdPrefix="pbr-curvature-mode"
+        onChange={mode => onPatch({ mode })}
+      />
+
       <FilterSliderField
-        label="Peso cóncavo (grieta)"
-        value={data.concaveWeight}
-        min={0}
-        max={200}
+        label={tr('Radio de análisis', 'Analysis radius')}
+        value={data.radius}
+        min={1}
+        max={16}
+        unit="px"
+        testId="pbr-curvature-radius"
+        onChange={radius => onPatch({ radius })}
+      />
+
+      <FilterSliderField
+        label={tr('Intensidad', 'Intensity')}
+        value={data.intensity}
+        min={0.2}
+        max={10}
+        step={0.1}
+        precision={1}
+        testId="pbr-curvature-intensity"
+        onChange={intensity => onPatch({ intensity })}
+      />
+
+      <div className="grid grid-cols-2 gap-2">
+        <FilterSliderField
+          label={tr('Peso convexo (cresta)', 'Convex weight (ridge)')}
+          value={data.convexWeight}
+          min={0}
+          max={200}
+          unit="%"
+          onChange={convexWeight => onPatch({ convexWeight })}
+        />
+        <FilterSliderField
+          label={tr('Peso cóncavo (grieta)', 'Concave weight (crevice)')}
+          value={data.concaveWeight}
+          min={0}
+          max={200}
+          unit="%"
+          onChange={concaveWeight => onPatch({ concaveWeight })}
+        />
+      </div>
+
+      <FilterSliderField
+        label={tr('Contraste', 'Contrast')}
+        value={data.contrast}
+        min={-50}
+        max={100}
         unit="%"
-        onChange={concaveWeight => onPatch({ concaveWeight })}
+        onChange={contrast => onPatch({ contrast })}
+      />
+
+      <FilterSliderField
+        label={tr('Suavizado', 'Smoothing')}
+        value={data.smoothing}
+        min={0}
+        max={16}
+        step={0.5}
+        precision={1}
+        unit="px"
+        onChange={smoothing => onPatch({ smoothing })}
+      />
+
+      <FilterSliderField
+        label={tr('Umbral de ruido', 'Noise threshold')}
+        value={data.threshold}
+        min={0}
+        max={50}
+        unit="%"
+        onChange={threshold => onPatch({ threshold })}
+      />
+
+      <label className="flex items-center gap-2 text-[11px] text-neutral-300 cursor-pointer">
+        <input
+          type="checkbox"
+          data-testid="pbr-curvature-invert"
+          checked={data.invert}
+          onChange={e => onPatch({ invert: e.target.checked })}
+          className="accent-[var(--camaleon-accent)]"
+        />
+        <span>{tr('Invertir curvatura', 'Invert curvature')}</span>
+      </label>
+
+      <FilterSegmentedControl<TechnicalEdgeMode>
+        label={tr('Tratamiento de bordes', 'Edge handling')}
+        value={data.edgeMode}
+        options={technicalEdgeOptions}
+        testIdPrefix="pbr-curvature-edge"
+        onChange={edgeMode => onPatch({ edgeMode })}
+      />
+
+      <FilterSegmentedControl<'8' | '16'>
+        label={tr('Precisión de almacenamiento', 'Storage precision')}
+        value={String(data.bitDepth) as '8' | '16'}
+        options={bitDepthOptions}
+        testIdPrefix="pbr-curvature-bits"
+        onChange={b => onPatch({ bitDepth: (Number(b) === 16 ? 16 : 8) as TechnicalBitDepth })}
       />
     </div>
-
-    <FilterSliderField
-      label="Contraste"
-      value={data.contrast}
-      min={-50}
-      max={100}
-      unit="%"
-      onChange={contrast => onPatch({ contrast })}
-    />
-
-    <FilterSliderField
-      label="Suavizado"
-      value={data.smoothing}
-      min={0}
-      max={16}
-      step={0.5}
-      precision={1}
-      unit="px"
-      onChange={smoothing => onPatch({ smoothing })}
-    />
-
-    <FilterSliderField
-      label="Umbral de ruido"
-      value={data.threshold}
-      min={0}
-      max={50}
-      unit="%"
-      onChange={threshold => onPatch({ threshold })}
-    />
-
-    <label className="flex items-center gap-2 text-[11px] text-neutral-300 cursor-pointer">
-      <input
-        type="checkbox"
-        data-testid="pbr-curvature-invert"
-        checked={data.invert}
-        onChange={e => onPatch({ invert: e.target.checked })}
-        className="accent-[var(--camaleon-accent)]"
-      />
-      <span>Invertir curvatura</span>
-    </label>
-
-    <FilterSegmentedControl<TechnicalEdgeMode>
-      label="Tratamiento de bordes"
-      value={data.edgeMode}
-      options={TECHNICAL_EDGE_OPTIONS}
-      testIdPrefix="pbr-curvature-edge"
-      onChange={edgeMode => onPatch({ edgeMode })}
-    />
-
-    <FilterSegmentedControl<'8' | '16'>
-      label="Precisión de almacenamiento"
-      value={String(data.bitDepth) as '8' | '16'}
-      options={BIT_DEPTH_OPTIONS}
-      testIdPrefix="pbr-curvature-bits"
-      onChange={b => onPatch({ bitDepth: (Number(b) === 16 ? 16 : 8) as TechnicalBitDepth })}
-    />
-  </div>
-);
+  );
+};
 
 const SeamlessTextureFields: React.FC<{
   data: SeamlessTextureData;
   onPatch: (p: Partial<SeamlessTextureData>) => void;
   availableLayers?: Layer[];
   activeLayerId?: string;
-}> = ({ data, onPatch, availableLayers, activeLayerId }) => (
-  <div className="space-y-3">
-    <SourceLayerSelector
-      label="Capa fuente"
-      value={data.sourceLayerId}
-      availableLayers={availableLayers}
-      activeLayerId={activeLayerId}
-      testId="pbr-seamless-source-layer"
-      onChange={sourceLayerId => onPatch({ sourceLayerId })}
-    />
-
-    <div className="space-y-1">
-      <div className="text-[11px] text-neutral-300 font-medium">Método de tileado</div>
-      <StyledSelect<SeamlessMode>
-        ariaLabel="Método de tileado"
-        testId="pbr-seamless-mode"
-        size="sm"
-        value={data.mode}
-        onChange={mode => onPatch({ mode })}
-        className="w-full"
-        options={[
-          { value: 'smart-edge-blend', label: 'Fusión inteligente de bordes' },
-          { value: 'offset-repair', label: 'Desplazamiento Offset + Reparación' },
-          { value: 'mirror-symmetry', label: 'Simetría en espejo (Tile perfecto)' },
-          { value: 'frequency-seam-fix', label: 'Separación de frecuencias sin costuras' },
-        ]}
+}> = ({ data, onPatch, availableLayers, activeLayerId }) => {
+  const { tr } = useI18n();
+  return (
+    <div className="space-y-3">
+      <SourceLayerSelector
+        label={tr('Capa fuente', 'Source layer')}
+        value={data.sourceLayerId}
+        availableLayers={availableLayers}
+        activeLayerId={activeLayerId}
+        testId="pbr-seamless-source-layer"
+        onChange={sourceLayerId => onPatch({ sourceLayerId })}
       />
-    </div>
 
-    <div className="grid grid-cols-2 gap-2">
-      <FilterSliderField
-        label="Desfase X"
-        value={data.offsetX}
-        min={-100}
-        max={100}
-        unit="%"
-        testId="pbr-seamless-ox"
-        onChange={offsetX => onPatch({ offsetX })}
-      />
-      <FilterSliderField
-        label="Desfase Y"
-        value={data.offsetY}
-        min={-100}
-        max={100}
-        unit="%"
-        testId="pbr-seamless-oy"
-        onChange={offsetY => onPatch({ offsetY })}
-      />
-    </div>
-
-    <FilterSliderField
-      label="Ancho de fusión"
-      value={data.blendWidth}
-      min={2}
-      max={50}
-      unit="%"
-      testId="pbr-seamless-blend"
-      onChange={blendWidth => onPatch({ blendWidth })}
-    />
-
-    <FilterSliderField
-      label="Suavidad de transición"
-      value={data.softness}
-      min={0}
-      max={100}
-      unit="%"
-      onChange={softness => onPatch({ softness })}
-    />
-
-    <FilterSliderField
-      label="Preservación de detalles"
-      value={data.detailPreservation}
-      min={0}
-      max={100}
-      unit="%"
-      onChange={detailPreservation => onPatch({ detailPreservation })}
-    />
-
-    <FilterSliderField
-      label="Ecualización de luminancia"
-      value={data.luminanceEqualization}
-      min={0}
-      max={100}
-      unit="%"
-      onChange={luminanceEqualization => onPatch({ luminanceEqualization })}
-    />
-
-    <FilterSliderField
-      label="Escala de patrón"
-      value={data.patternScale}
-      min={0.25}
-      max={4}
-      step={0.05}
-      precision={2}
-      unit="×"
-      onChange={patternScale => onPatch({ patternScale })}
-    />
-
-    <div className="grid grid-cols-2 gap-2 text-[11px]">
-      <label className="flex items-center gap-1.5 text-neutral-300 cursor-pointer">
-        <input
-          type="checkbox"
-          data-testid="pbr-seamless-tile-h"
-          checked={data.tileHorizontal}
-          onChange={e => onPatch({ tileHorizontal: e.target.checked })}
-          className="accent-[var(--camaleon-accent)]"
+      <div className="space-y-1">
+        <div className="text-[11px] text-neutral-300 font-medium">{tr('Método de tileado', 'Tiling method')}</div>
+        <StyledSelect<SeamlessMode>
+          ariaLabel={tr('Método de tileado', 'Tiling method')}
+          testId="pbr-seamless-mode"
+          size="sm"
+          value={data.mode}
+          onChange={mode => onPatch({ mode })}
+          className="w-full"
+          options={[
+            { value: 'smart-edge-blend', label: tr('Fusión inteligente de bordes', 'Smart edge blend') },
+            { value: 'offset-repair', label: tr('Desplazamiento Offset + Reparación', 'Offset + Repair') },
+            { value: 'mirror-symmetry', label: tr('Simetría en espejo (Tile perfecto)', 'Mirror symmetry (Seamless tile)') },
+            { value: 'frequency-seam-fix', label: tr('Separación de frecuencias sin costuras', 'Frequency separation seam fix') },
+          ]}
         />
-        <span>Tile Horizontal</span>
-      </label>
-      <label className="flex items-center gap-1.5 text-neutral-300 cursor-pointer">
-        <input
-          type="checkbox"
-          data-testid="pbr-seamless-tile-v"
-          checked={data.tileVertical}
-          onChange={e => onPatch({ tileVertical: e.target.checked })}
-          className="accent-[var(--camaleon-accent)]"
-        />
-        <span>Tile Vertical</span>
-      </label>
-    </div>
-
-    {/* Visual-only 3x3 mosaic + seam guides */}
-    <div className="p-2.5 rounded-lg bg-neutral-950/70 border border-neutral-800 space-y-2">
-      <div className="flex items-center gap-1.5 text-[11px] font-medium text-cyan-300">
-        <Grid3x3 className="w-3.5 h-3.5" />
-        <span>Inspección de repetición (solo lienzo)</span>
       </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <FilterSliderField
+          label={tr('Desfase X', 'Offset X')}
+          value={data.offsetX}
+          min={-100}
+          max={100}
+          unit="%"
+          testId="pbr-seamless-ox"
+          onChange={offsetX => onPatch({ offsetX })}
+        />
+        <FilterSliderField
+          label={tr('Desfase Y', 'Offset Y')}
+          value={data.offsetY}
+          min={-100}
+          max={100}
+          unit="%"
+          testId="pbr-seamless-oy"
+          onChange={offsetY => onPatch({ offsetY })}
+        />
+      </div>
+
+      <FilterSliderField
+        label={tr('Ancho de fusión', 'Blend width')}
+        value={data.blendWidth}
+        min={2}
+        max={50}
+        unit="%"
+        testId="pbr-seamless-blend"
+        onChange={blendWidth => onPatch({ blendWidth })}
+      />
+
+      <FilterSliderField
+        label={tr('Suavidad de transición', 'Transition softness')}
+        value={data.softness}
+        min={0}
+        max={100}
+        unit="%"
+        onChange={softness => onPatch({ softness })}
+      />
+
+      <FilterSliderField
+        label={tr('Preservación de detalles', 'Detail preservation')}
+        value={data.detailPreservation}
+        min={0}
+        max={100}
+        unit="%"
+        onChange={detailPreservation => onPatch({ detailPreservation })}
+      />
+
+      <FilterSliderField
+        label={tr('Ecualización de luminancia', 'Luminance equalization')}
+        value={data.luminanceEqualization}
+        min={0}
+        max={100}
+        unit="%"
+        onChange={luminanceEqualization => onPatch({ luminanceEqualization })}
+      />
+
+      <FilterSliderField
+        label={tr('Escala de patrón', 'Pattern scale')}
+        value={data.patternScale}
+        min={0.25}
+        max={4}
+        step={0.05}
+        precision={2}
+        unit="×"
+        onChange={patternScale => onPatch({ patternScale })}
+      />
+
       <div className="grid grid-cols-2 gap-2 text-[11px]">
         <label className="flex items-center gap-1.5 text-neutral-300 cursor-pointer">
           <input
             type="checkbox"
-            data-testid="pbr-seamless-preview-3x3"
-            checked={Boolean(data.preview3x3)}
-            onChange={e => onPatch({ preview3x3: e.target.checked })}
+            data-testid="pbr-seamless-tile-h"
+            checked={data.tileHorizontal}
+            onChange={e => onPatch({ tileHorizontal: e.target.checked })}
             className="accent-[var(--camaleon-accent)]"
           />
-          <span>Vista mosaico 3×3</span>
+          <span>{tr('Tile Horizontal', 'Horizontal Tile')}</span>
         </label>
         <label className="flex items-center gap-1.5 text-neutral-300 cursor-pointer">
           <input
             type="checkbox"
-            data-testid="pbr-seamless-seam-guides"
-            checked={Boolean(data.showSeamGuides)}
-            onChange={e => onPatch({ showSeamGuides: e.target.checked })}
+            data-testid="pbr-seamless-tile-v"
+            checked={data.tileVertical}
+            onChange={e => onPatch({ tileVertical: e.target.checked })}
             className="accent-[var(--camaleon-accent)]"
           />
-          <span>Guías de unión</span>
+          <span>{tr('Tile Vertical', 'Vertical Tile')}</span>
         </label>
       </div>
-      <p className="text-[11px] text-neutral-400">
-        La cuadrícula 3×3 y las guías no se hornean al aplicar o exportar el tile 1×1.
-      </p>
+
+      {/* Visual-only 3x3 mosaic + seam guides */}
+      <div className="p-2.5 rounded-lg bg-neutral-950/70 border border-neutral-800 space-y-2">
+        <div className="flex items-center gap-1.5 text-[11px] font-medium text-cyan-300">
+          <Grid3x3 className="w-3.5 h-3.5" />
+          <span>{tr('Inspección de repetición (solo lienzo)', 'Tile inspection (canvas only)')}</span>
+        </div>
+        <div className="grid grid-cols-2 gap-2 text-[11px]">
+          <label className="flex items-center gap-1.5 text-neutral-300 cursor-pointer">
+            <input
+              type="checkbox"
+              data-testid="pbr-seamless-preview-3x3"
+              checked={Boolean(data.preview3x3)}
+              onChange={e => onPatch({ preview3x3: e.target.checked })}
+              className="accent-[var(--camaleon-accent)]"
+            />
+            <span>{tr('Vista mosaico 3×3', '3×3 mosaic view')}</span>
+          </label>
+          <label className="flex items-center gap-1.5 text-neutral-300 cursor-pointer">
+            <input
+              type="checkbox"
+              data-testid="pbr-seamless-seam-guides"
+              checked={Boolean(data.showSeamGuides)}
+              onChange={e => onPatch({ showSeamGuides: e.target.checked })}
+              className="accent-[var(--camaleon-accent)]"
+            />
+            <span>{tr('Guías de unión', 'Seam guides')}</span>
+          </label>
+        </div>
+        <p className="text-[11px] text-neutral-400">
+          {tr(
+            'La cuadrícula 3×3 y las guías no se hornean al aplicar o exportar el tile 1×1.',
+            'The 3×3 grid and guides are not baked when applying or exporting the 1×1 tile.'
+          )}
+        </p>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 function findLayerIdByRoleOrName(
   layers: Layer[] | undefined,
@@ -1409,6 +1468,9 @@ const ChannelPackingFields: React.FC<{
   availableLayers?: Layer[];
   activeLayerId?: string;
 }> = ({ data, onPatch, availableLayers, activeLayerId }) => {
+  const { tr } = useI18n();
+  const sourceChannelOptions = useSourceChannelOptions();
+  const bitDepthOptions = useBitDepthOptions();
   const candidates = useMemo(
     () => getCompatibleSourceLayers(availableLayers, activeLayerId),
     [availableLayers, activeLayerId]
@@ -1479,18 +1541,18 @@ const ChannelPackingFields: React.FC<{
     badgeClass: string;
     hint: string;
   }> = [
-    { key: 'r', title: 'Canal Rojo (R)', badgeClass: 'bg-red-500/20 text-red-300 border-red-500/40', hint: data.preset === 'rma' ? 'Roughness' : data.preset === 'unity-hdrp' ? 'Metallic' : 'AO' },
-    { key: 'g', title: 'Canal Verde (G)', badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40', hint: data.preset === 'rma' ? 'Metallic' : data.preset === 'unity-hdrp' ? 'AO' : 'Roughness' },
-    { key: 'b', title: 'Canal Azul (B)', badgeClass: 'bg-sky-500/20 text-sky-300 border-sky-500/40', hint: data.preset === 'rma' ? 'AO' : data.preset === 'unity-hdrp' ? 'Detail' : 'Metallic' },
-    { key: 'a', title: 'Canal Alfa (A)', badgeClass: 'bg-neutral-500/20 text-neutral-200 border-neutral-500/40', hint: data.preset === 'unity-hdrp' ? 'Smoothness' : 'Opacidad / Extra' },
+    { key: 'r', title: tr('Canal Rojo (R)', 'Red Channel (R)'), badgeClass: 'bg-red-500/20 text-red-300 border-red-500/40', hint: data.preset === 'rma' ? 'Roughness' : data.preset === 'unity-hdrp' ? 'Metallic' : 'AO' },
+    { key: 'g', title: tr('Canal Verde (G)', 'Green Channel (G)'), badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40', hint: data.preset === 'rma' ? 'Metallic' : data.preset === 'unity-hdrp' ? 'AO' : 'Roughness' },
+    { key: 'b', title: tr('Canal Azul (B)', 'Blue Channel (B)'), badgeClass: 'bg-sky-500/20 text-sky-300 border-sky-500/40', hint: data.preset === 'rma' ? 'AO' : data.preset === 'unity-hdrp' ? 'Detail' : 'Metallic' },
+    { key: 'a', title: tr('Canal Alfa (A)', 'Alpha Channel (A)'), badgeClass: 'bg-neutral-500/20 text-neutral-200 border-neutral-500/40', hint: data.preset === 'unity-hdrp' ? 'Smoothness' : tr('Opacidad / Extra', 'Opacity / Extra') },
   ];
 
   return (
     <div className="space-y-3">
       <div className="space-y-1">
-        <div className="text-[11px] text-neutral-300 font-medium">Plantilla de empaquetado</div>
+        <div className="text-[11px] text-neutral-300 font-medium">{tr('Plantilla de empaquetado', 'Packing template')}</div>
         <StyledSelect<ChannelPackPreset>
-          ariaLabel="Plantilla de empaquetado"
+          ariaLabel={tr('Plantilla de empaquetado', 'Packing template')}
           testId="pbr-pack-preset"
           size="sm"
           value={data.preset}
@@ -1499,9 +1561,9 @@ const ChannelPackingFields: React.FC<{
           options={[
             { value: 'orm', label: 'ORM (R: AO · G: Roughness · B: Metallic)' },
             { value: 'rma', label: 'RMA (R: Roughness · G: Metallic · B: AO)' },
-            { value: 'unreal-orm', label: 'Unreal Engine (ORM estándar)' },
+            { value: 'unreal-orm', label: tr('Unreal Engine (ORM estándar)', 'Unreal Engine (standard ORM)') },
             { value: 'unity-hdrp', label: 'Unity HDRP (Metal / AO / Detail / Smoothness)' },
-            { value: 'custom', label: 'Personalizado' },
+            { value: 'custom', label: tr('Personalizado', 'Custom') },
           ]}
         />
       </div>
@@ -1510,7 +1572,7 @@ const ChannelPackingFields: React.FC<{
       <div className="p-2 rounded-lg bg-neutral-950/70 border border-neutral-800 space-y-1.5">
         <div className="flex items-center gap-1.5 text-[11px] text-neutral-300 font-medium">
           <Eye className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-          <span>Inspector individual de canal (solo vista previa)</span>
+          <span>{tr('Inspector individual de canal (solo vista previa)', 'Single channel inspector (preview only)')}</span>
         </div>
         <div className="grid grid-cols-6 gap-1">
           {(['rgba', 'rgb', 'r', 'g', 'b', 'a'] as ChannelPreviewMode[]).map(mode => (
@@ -1554,7 +1616,7 @@ const ChannelPackingFields: React.FC<{
 
               <div className="grid grid-cols-2 gap-1.5">
                 <StyledSelect<ChannelSourceKind>
-                  ariaLabel={`Origen ${title}`}
+                  ariaLabel={`${tr('Origen', 'Source')} ${title}`}
                   testId={`pbr-pack-${key}-kind`}
                   size="sm"
                   value={route.kind}
@@ -1569,22 +1631,22 @@ const ChannelPackingFields: React.FC<{
                   }
                   className="w-full"
                   options={[
-                    { value: 'self', label: 'Capa actual' },
-                    { value: 'layer', label: 'Otra capa' },
-                    { value: 'mask', label: 'Máscara de capa' },
-                    { value: 'constant', label: 'Valor constante' },
+                    { value: 'self', label: tr('Capa actual', 'Current layer') },
+                    { value: 'layer', label: tr('Otra capa', 'Another layer') },
+                    { value: 'mask', label: tr('Máscara de capa', 'Layer mask') },
+                    { value: 'constant', label: tr('Valor constante', 'Constant value') },
                   ]}
                 />
 
                 {route.kind !== 'constant' && route.kind !== 'mask' && (
                   <StyledSelect<SourceChannelPick>
-                    ariaLabel={`Canal origen ${title}`}
+                    ariaLabel={`${tr('Canal origen', 'Source channel')} ${title}`}
                     testId={`pbr-pack-${key}-src-ch`}
                     size="sm"
                     value={route.sourceChannel}
                     onChange={sourceChannel => updateChannel(key, { sourceChannel })}
                     className="w-full"
-                    options={SOURCE_CHANNEL_OPTIONS.map(o => ({
+                    options={sourceChannelOptions.map(o => ({
                       value: o.value,
                       label: o.label,
                     }))}
@@ -1601,7 +1663,7 @@ const ChannelPackingFields: React.FC<{
                       onValueChange={val => updateChannel(key, { constantValue: val })}
                       formatValue={v => v.toFixed(2)}
                       size="sm"
-                      aria-label={`Valor constante ${title}`}
+                      aria-label={`${tr('Valor constante', 'Constant value')} ${title}`}
                       className="flex-1"
                     />
                     <span className="font-mono text-[11px] text-neutral-300 w-7 text-right shrink-0">
@@ -1614,24 +1676,24 @@ const ChannelPackingFields: React.FC<{
               {(route.kind === 'layer' || route.kind === 'mask') && (
                 <div className="space-y-1">
                   <StyledSelect
-                    ariaLabel={`Capa fuente ${title}`}
+                    ariaLabel={`${tr('Capa fuente', 'Source layer')} ${title}`}
                     testId={`pbr-pack-${key}-layer`}
                     size="sm"
                     value={route.layerId || ''}
                     onChange={val => updateChannel(key, { layerId: val || null })}
                     className="w-full"
                     options={[
-                      { value: '', label: '(Seleccionar capa compatible)' },
+                      { value: '', label: tr('(Seleccionar capa compatible)', '(Select compatible layer)') },
                       ...candidates.map(l => ({
                         value: l.id,
-                        label: `${l.name}${getRoleTag(l)}${route.kind === 'mask' && !l.mask ? ' (sin máscara)' : ''}`,
+                        label: `${l.name}${getRoleTag(l)}${route.kind === 'mask' && !l.mask ? tr(' (sin máscara)', ' (no mask)') : ''}`,
                       })),
                     ]}
                   />
                   {hasMissingTarget && (
                     <div className="flex items-center gap-1 text-[11px] text-amber-300">
                       <TriangleAlert className="w-3 h-3 shrink-0" />
-                      <span>Sin capa enlazada válida: se usará valor de respaldo.</span>
+                      <span>{tr('Sin capa enlazada válida: se usará valor de respaldo.', 'No valid linked layer: fallback value will be used.')}</span>
                     </div>
                   )}
                 </div>
@@ -1645,17 +1707,17 @@ const ChannelPackingFields: React.FC<{
                     onChange={e => updateChannel(key, { invert: e.target.checked })}
                     className="accent-[var(--camaleon-accent)]"
                   />
-                  <span>Invertir</span>
+                  <span>{tr('Invertir', 'Invert')}</span>
                 </label>
 
                 <div className="flex items-center gap-1 text-neutral-400">
-                  <span>Rango:</span>
+                  <span>{tr('Rango:', 'Range:')}</span>
                   <NumberStepper
                     size="xs"
                     min={0}
                     max={1}
                     step={0.05}
-                    ariaLabel={`Mínimo ${title}`}
+                    ariaLabel={`${tr('Mínimo', 'Minimum')} ${title}`}
                     value={route.minOut}
                     onChange={e =>
                       updateChannel(key, {
@@ -1670,7 +1732,7 @@ const ChannelPackingFields: React.FC<{
                     min={0}
                     max={1}
                     step={0.05}
-                    ariaLabel={`Máximo ${title}`}
+                    ariaLabel={`${tr('Máximo', 'Maximum')} ${title}`}
                     value={route.maxOut}
                     onChange={e =>
                       updateChannel(key, {
@@ -1687,21 +1749,21 @@ const ChannelPackingFields: React.FC<{
       </div>
 
       <FilterSegmentedControl<'nearest' | 'bilinear' | 'bicubic'>
-        label="Remuestreo si difiere resolución"
+        label={tr('Remuestreo si difiere resolución', 'Resampling on resolution mismatch')}
         value={data.resampleMode}
         options={[
-          { value: 'nearest', label: 'Vecino' },
-          { value: 'bilinear', label: 'Bilineal' },
-          { value: 'bicubic', label: 'Bicúbico' },
+          { value: 'nearest', label: tr('Vecino', 'Nearest') },
+          { value: 'bilinear', label: tr('Bilineal', 'Bilinear') },
+          { value: 'bicubic', label: tr('Bicúbico', 'Bicubic') },
         ]}
         testIdPrefix="pbr-pack-resample"
         onChange={resampleMode => onPatch({ resampleMode })}
       />
 
       <FilterSegmentedControl<'8' | '16'>
-        label="Precisión de almacenamiento"
+        label={tr('Precisión de almacenamiento', 'Storage precision')}
         value={String(data.bitDepth) as '8' | '16'}
-        options={BIT_DEPTH_OPTIONS}
+        options={bitDepthOptions}
         testIdPrefix="pbr-pack-bits"
         onChange={b => onPatch({ bitDepth: (Number(b) === 16 ? 16 : 8) as TechnicalBitDepth })}
       />

@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { AlertCircle, CheckCircle2, FileArchive, Loader2, X } from 'lucide-react';
 import type { ProjectImportProgressState } from '../../utils/projectImportProgress';
 import { Modal } from '../Common/Modal';
+import { useI18n } from '../../i18n/useI18n';
 
 interface ProjectImportModalProps {
   progress: ProjectImportProgressState | null;
@@ -12,6 +13,7 @@ export const ProjectImportModal: React.FC<ProjectImportModalProps> = ({
   progress,
   onDismiss,
 }) => {
+  const { tr } = useI18n();
   const logEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -52,7 +54,7 @@ export const ProjectImportModal: React.FC<ProjectImportModalProps> = ({
                 id="project-import-modal-title"
                 className="text-sm font-semibold text-neutral-100 truncate"
               >
-                Importando proyecto
+                {tr('Importando proyecto', 'Importing project')}
               </h2>
               <p className="text-[11px] text-neutral-400 truncate" title={progress.fileName}>
                 {progress.fileName}
@@ -69,7 +71,7 @@ export const ProjectImportModal: React.FC<ProjectImportModalProps> = ({
               <button
                 type="button"
                 onClick={onDismiss}
-                aria-label="Cerrar ventana de importación"
+                aria-label={tr('Cerrar ventana de importación', 'Close import window')}
                 className="p-1 text-neutral-400 hover:text-white rounded transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -118,7 +120,7 @@ export const ProjectImportModal: React.FC<ProjectImportModalProps> = ({
         {/* Visual chronological log */}
         <div className="px-4 pb-4">
           <div className="text-[11px] uppercase tracking-wider font-semibold text-neutral-500 mb-1.5">
-            Registro de importación
+            {tr('Registro de importación', 'Import log')}
           </div>
           <div
             data-testid="project-import-log"
@@ -175,7 +177,7 @@ export const ProjectImportModal: React.FC<ProjectImportModalProps> = ({
                 onClick={onDismiss}
                 className="px-2.5 py-1 rounded bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-100 font-medium shrink-0 cursor-pointer"
               >
-                Cerrar
+                {tr('Cerrar', 'Close')}
               </button>
             </div>
           )}

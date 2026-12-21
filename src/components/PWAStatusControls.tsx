@@ -3,8 +3,10 @@ import { Download, Smartphone, WifiOff, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { Modal } from './Common/Modal';
+import { useI18n } from '../i18n/useI18n';
 
 export const PWAInstallButton: React.FC<{ accentColor?: string }> = ({ accentColor }) => {
+  const { tr } = useI18n();
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
 
@@ -18,11 +20,11 @@ export const PWAInstallButton: React.FC<{ accentColor?: string }> = ({ accentCol
         type="button"
         onClick={() => void install()}
         data-testid="pwa-install-btn"
-        title="Instalar Camaleon Studio como aplicación offline"
+        title={tr('Instalar Camaleon Studio como aplicación offline', 'Install Camaleon Studio as an offline app')}
         className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border border-neutral-700 bg-neutral-800/80 hover:bg-neutral-700 text-neutral-100 transition cursor-pointer shrink-0"
       >
         <Download className="w-3.5 h-3.5" style={{ color: accentColor || 'var(--camaleon-accent)' }} />
-        <span>Instalar App</span>
+        <span>{tr('Instalar App', 'Install App')}</span>
       </button>
     );
   }
@@ -37,7 +39,7 @@ export const PWAInstallButton: React.FC<{ accentColor?: string }> = ({ accentCol
           className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border border-neutral-700 bg-neutral-800/80 hover:bg-neutral-700 text-neutral-200 transition cursor-pointer shrink-0"
         >
           <Smartphone className="w-3.5 h-3.5" style={{ color: accentColor || 'var(--camaleon-accent)' }} />
-          <span>Instalar en iOS</span>
+          <span>{tr('Instalar en iOS', 'Install on iOS')}</span>
         </button>
 
         <Modal
@@ -51,27 +53,27 @@ export const PWAInstallButton: React.FC<{ accentColor?: string }> = ({ accentCol
         >
           <div className="flex items-center justify-between mb-2">
             <h3 id="pwa-ios-guide-title" className="text-sm font-semibold text-white">
-              Instalar en iPhone / iPad
+              {tr('Instalar en iPhone / iPad', 'Install on iPhone / iPad')}
             </h3>
             <button
               type="button"
               onClick={() => setShowIOSGuide(false)}
-              aria-label="Cerrar guía de instalación"
+              aria-label={tr('Cerrar guía de instalación', 'Close install guide')}
               className="p-1 rounded text-neutral-400 hover:text-white cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
           <p className="text-xs text-neutral-300 leading-relaxed">
-            1. Pulsa el botón <strong>Compartir</strong> en la barra de Safari.<br />
-            2. Desplázate y pulsa <strong>Añadir a pantalla de inicio</strong> para usar Camaleon sin conexión.
+            {tr('1. Pulsa el botón ', '1. Tap the ')}<strong>{tr('Compartir', 'Share')}</strong>{tr(' en la barra de Safari.', ' button in the Safari bar.')}<br />
+            {tr('2. Desplázate y pulsa ', '2. Scroll down and tap ')}<strong>{tr('Añadir a pantalla de inicio', 'Add to Home Screen')}</strong>{tr(' para usar Camaleon sin conexión.', ' to use Camaleon offline.')}
           </p>
           <button
             type="button"
             onClick={() => setShowIOSGuide(false)}
             className="mt-4 w-full rounded-lg bg-neutral-800 hover:bg-neutral-700 py-2 text-xs font-medium text-white transition cursor-pointer"
           >
-            Entendido
+            {tr('Entendido', 'Got it')}
           </button>
         </Modal>
       </>
@@ -82,6 +84,7 @@ export const PWAInstallButton: React.FC<{ accentColor?: string }> = ({ accentCol
 };
 
 export const OfflineIndicator: React.FC = () => {
+  const { tr } = useI18n();
   const isOnline = useOnlineStatus();
 
   if (isOnline) return null;
@@ -93,7 +96,7 @@ export const OfflineIndicator: React.FC = () => {
       className="fixed bottom-9 left-3 z-[90] flex items-center gap-2 rounded-lg bg-amber-950/95 border border-amber-500/70 px-3 py-1.5 text-[11px] font-medium text-amber-100 shadow-lg backdrop-blur-sm"
     >
       <WifiOff className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-      <span>Modo sin conexión — Trabajando con caché local</span>
+      <span>{tr('Modo sin conexión — Trabajando con caché local', 'Offline mode — Working from local cache')}</span>
     </div>
   );
 };

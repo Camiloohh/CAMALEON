@@ -17,6 +17,7 @@ import type {
   RenderingIntent,
   RgbImportPolicy,
 } from '../../utils/colorManagement/types';
+import { useI18n } from '../../i18n/useI18n';
 
 interface ColorSettingsModalProps {
   isOpen: boolean;
@@ -31,6 +32,7 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
   settings,
   onSave,
 }) => {
+  const { tr } = useI18n();
   const [draft, setDraft] = useState<ColorManagementSettings>(settings);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isInspectingIcc, setIsInspectingIcc] = useState(false);
@@ -132,13 +134,13 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
           <GripHorizontal className="w-4 h-4 text-neutral-500" />
           <Palette className="w-4 h-4 text-[var(--camaleon-accent)]" />
           <h2 id="color-settings-modal-title" className="text-sm font-semibold text-neutral-100">
-            Ajustes de color
+            {tr('Ajustes de color', 'Color Settings')}
           </h2>
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar ajustes de color"
+          aria-label={tr('Cerrar ajustes de color', 'Close color settings')}
           className="p-1 text-neutral-400 hover:text-neutral-100 rounded transition-colors"
         >
           <X className="w-4 h-4" />
@@ -149,7 +151,7 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <label htmlFor="cm-working-rgb" className="text-neutral-300 font-medium">
-              Espacio de trabajo RGB
+              {tr('Espacio de trabajo RGB', 'RGB Working Space')}
             </label>
             <button
               type="button"
@@ -158,7 +160,7 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
               className="flex items-center gap-1 text-[11px] text-[var(--camaleon-accent)] hover:brightness-110 transition-colors"
             >
               <Upload className="w-3 h-3" />
-              {isInspectingIcc ? 'Leyendo ICC...' : 'Cargar ICC/ICM'}
+              {isInspectingIcc ? tr('Leyendo ICC...', 'Reading ICC...') : tr('Cargar ICC/ICM', 'Load ICC/ICM')}
             </button>
             <input
               ref={fileInputRef}
@@ -170,7 +172,7 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
           </div>
           <StyledSelect
             id="cm-working-rgb"
-            ariaLabel="Espacio de trabajo RGB"
+            ariaLabel={tr('Espacio de trabajo RGB', 'RGB Working Space')}
             testId="cm-working-profile-select"
             size="md"
             value={draft.workingRgbProfile}
@@ -180,12 +182,12 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
               ...BUILTIN_PROFILE_OPTIONS.map(opt => ({
                 value: opt.id,
                 label: opt.name,
-                group: rgbCustomProfiles.length > 0 ? 'Perfiles integrados' : undefined,
+                group: rgbCustomProfiles.length > 0 ? tr('Perfiles integrados', 'Built-in profiles') : undefined,
               })),
               ...rgbCustomProfiles.map(p => ({
                 value: p.id,
                 label: p.name,
-                group: 'Perfiles ICC personalizados (RGB)',
+                group: tr('Perfiles ICC personalizados (RGB)', 'Custom ICC profiles (RGB)'),
               })),
             ]}
           />
@@ -195,11 +197,11 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <label htmlFor="cm-rgb-policy" className="block text-neutral-300 font-medium">
-              Normas de gestión RGB al importar
+              {tr('Normas de gestión RGB al importar', 'RGB import policy')}
             </label>
             <StyledSelect<RgbImportPolicy>
               id="cm-rgb-policy"
-              ariaLabel="Normas de gestión RGB al importar"
+              ariaLabel={tr('Normas de gestión RGB al importar', 'RGB import policy')}
               testId="cm-rgb-policy-select"
               size="md"
               value={draft.rgbImportPolicy}
@@ -211,19 +213,19 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
               }
               className="w-full"
               options={[
-                { value: 'preserve-embedded', label: 'Conservar perfiles incrustados' },
-                { value: 'convert-to-working', label: 'Convertir al espacio de trabajo' },
+                { value: 'preserve-embedded', label: tr('Conservar perfiles incrustados', 'Preserve embedded profiles') },
+                { value: 'convert-to-working', label: tr('Convertir al espacio de trabajo', 'Convert to working space') },
               ]}
             />
           </div>
 
           <div className="space-y-1.5">
             <label htmlFor="cm-missing-policy" className="block text-neutral-300 font-medium">
-              Imágenes sin perfil ICC
+              {tr('Imágenes sin perfil ICC', 'Images without ICC profile')}
             </label>
             <StyledSelect<MissingProfilePolicy>
               id="cm-missing-policy"
-              ariaLabel="Imágenes sin perfil ICC"
+              ariaLabel={tr('Imágenes sin perfil ICC', 'Images without ICC profile')}
               testId="cm-missing-policy-select"
               size="md"
               value={draft.missingProfilePolicy}
@@ -235,9 +237,9 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
               }
               className="w-full"
               options={[
-                { value: 'treat-as-srgb', label: 'Asignar sRGB IEC61966-2.1' },
-                { value: 'treat-as-working', label: 'Asignar espacio de trabajo actual' },
-                { value: 'ask', label: 'Preguntar al importar' },
+                { value: 'treat-as-srgb', label: tr('Asignar sRGB IEC61966-2.1', 'Assign sRGB IEC61966-2.1') },
+                { value: 'treat-as-working', label: tr('Asignar espacio de trabajo actual', 'Assign current working space') },
+                { value: 'ask', label: tr('Preguntar al importar', 'Ask on import') },
               ]}
             />
           </div>
@@ -246,11 +248,11 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <label htmlFor="cm-blend-policy" className="block text-neutral-300 font-medium">
-              Espacio de mezcla y fusión de capas
+              {tr('Espacio de mezcla y fusión de capas', 'Layer blending color space')}
             </label>
             <StyledSelect<BlendColorPolicy>
               id="cm-blend-policy"
-              ariaLabel="Espacio de mezcla y fusión de capas"
+              ariaLabel={tr('Espacio de mezcla y fusión de capas', 'Layer blending color space')}
               testId="cm-blend-policy-select"
               size="md"
               value={draft.blendColorPolicy}
@@ -262,24 +264,30 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
               }
               className="w-full"
               options={[
-                { value: 'srgb-companded', label: 'Estándar sRGB (Gamma 2.2 · Photoshop)' },
-                { value: 'linear-rgb', label: 'RGB lineal físico (Gamma 1.0)' },
+                { value: 'srgb-companded', label: tr('Estándar sRGB (Gamma 2.2 · Photoshop)', 'Standard sRGB (Gamma 2.2 · Photoshop)') },
+                { value: 'linear-rgb', label: tr('RGB lineal físico (Gamma 1.0)', 'Physical Linear RGB (Gamma 1.0)') },
               ]}
             />
             <p className="text-[11px] text-neutral-500">
               {draft.blendColorPolicy === 'linear-rgb'
-                ? 'Las mezclas y transparencia se calculan en luz lineal sin haloes oscuros.'
-                : 'Coincide con la composición estándar por defecto de Photoshop.'}
+                ? tr(
+                    'Las mezclas y transparencia se calculan en luz lineal sin haloes oscuros.',
+                    'Blending and transparency are computed in linear light without dark halos.'
+                  )
+                : tr(
+                    'Coincide con la composición estándar por defecto de Photoshop.',
+                    'Matches Photoshop’s default standard compositing.'
+                  )}
             </p>
           </div>
 
           <div className="space-y-1.5">
             <label htmlFor="cm-cicp-treatment" className="block text-neutral-300 font-medium">
-              Etiqueta PNG cICP (BT.709 / sRGB)
+              {tr('Etiqueta PNG cICP (BT.709 / sRGB)', 'PNG cICP tag (BT.709 / sRGB)')}
             </label>
             <StyledSelect<CicpBt709Treatment>
               id="cm-cicp-treatment"
-              ariaLabel="Etiqueta PNG cICP (BT.709 / sRGB)"
+              ariaLabel={tr('Etiqueta PNG cICP (BT.709 / sRGB)', 'PNG cICP tag (BT.709 / sRGB)')}
               testId="cm-cicp-treatment-select"
               size="md"
               value={draft.cicpBt709Treatment}
@@ -291,12 +299,15 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
               }
               className="w-full"
               options={[
-                { value: 'srgb-compatible', label: 'Tratar cICP 1/1/0 como sRGB (Recomendado)' },
-                { value: 'strict-bt709', label: 'Conversión estricta BT.709 TRC → sRGB' },
+                { value: 'srgb-compatible', label: tr('Tratar cICP 1/1/0 como sRGB (Recomendado)', 'Treat cICP 1/1/0 as sRGB (Recommended)') },
+                { value: 'strict-bt709', label: tr('Conversión estricta BT.709 TRC → sRGB', 'Strict BT.709 TRC → sRGB conversion') },
               ]}
             />
             <p className="text-[11px] text-neutral-500">
-              Evita el oscurecimiento de sombras en PNG exportados por FFmpeg/NLE con tag cICP BT.709.
+              {tr(
+                'Evita el oscurecimiento de sombras en PNG exportados por FFmpeg/NLE con tag cICP BT.709.',
+                'Prevents crushed shadows in PNGs exported by FFmpeg/NLEs with a BT.709 cICP tag.'
+              )}
             </p>
           </div>
         </div>
@@ -304,11 +315,11 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-neutral-800/80">
           <div className="space-y-1.5">
             <label htmlFor="cm-intent" className="block text-neutral-300 font-medium">
-              Propósito de conversión (Intent)
+              {tr('Propósito de conversión (Intent)', 'Rendering Intent')}
             </label>
             <StyledSelect<RenderingIntent>
               id="cm-intent"
-              ariaLabel="Propósito de conversión (Intent)"
+              ariaLabel={tr('Propósito de conversión (Intent)', 'Rendering Intent')}
               testId="cm-intent-select"
               size="md"
               value={draft.renderingIntent}
@@ -320,10 +331,10 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
               }
               className="w-full"
               options={[
-                { value: 'relative-colorimetric', label: 'Colorimétrico relativo' },
-                { value: 'perceptual', label: 'Perceptual (compresión cromática)' },
-                { value: 'saturation', label: 'Saturación' },
-                { value: 'absolute-colorimetric', label: 'Colorimétrico absoluto' },
+                { value: 'relative-colorimetric', label: tr('Colorimétrico relativo', 'Relative Colorimetric') },
+                { value: 'perceptual', label: tr('Perceptual (compresión cromática)', 'Perceptual (gamut compression)') },
+                { value: 'saturation', label: tr('Saturación', 'Saturation') },
+                { value: 'absolute-colorimetric', label: tr('Colorimétrico absoluto', 'Absolute Colorimetric') },
               ]}
             />
           </div>
@@ -338,7 +349,7 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
                 }
                 className="accent-[var(--camaleon-accent)]"
               />
-              Compensación de punto negro (BPC)
+              {tr('Compensación de punto negro (BPC)', 'Black point compensation (BPC)')}
             </label>
             <label className="flex items-center gap-2 text-neutral-300 cursor-pointer">
               <input
@@ -349,7 +360,7 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
                 }
                 className="accent-[var(--camaleon-accent)]"
               />
-              Preguntar cuando el perfil no coincida
+              {tr('Preguntar cuando el perfil no coincida', 'Ask on profile mismatch')}
             </label>
             <label className="flex items-center gap-2 text-neutral-300 cursor-pointer">
               <input
@@ -360,7 +371,7 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
                 }
                 className="accent-[var(--camaleon-accent)]"
               />
-              Advertir al faltar perfil ICC
+              {tr('Advertir al faltar perfil ICC', 'Warn on missing ICC profile')}
             </label>
           </div>
         </div>
@@ -372,7 +383,7 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-neutral-700 text-neutral-300 hover:bg-neutral-800 transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            Restaurar valores
+            {tr('Restaurar valores', 'Restore defaults')}
           </button>
           <div className="flex items-center gap-2">
             <button
@@ -380,14 +391,14 @@ export const ColorSettingsModal: React.FC<ColorSettingsModalProps> = ({
               onClick={onClose}
               className="px-3 py-1.5 rounded-md border border-neutral-700 text-neutral-300 hover:bg-neutral-800 transition-colors"
             >
-              Cancelar
+              {tr('Cancelar', 'Cancel')}
             </button>
             <button
               type="submit"
               data-testid="cm-settings-save"
               className="px-4 py-1.5 rounded-md bg-[var(--camaleon-accent)] text-[var(--camaleon-accent-contrast)] font-semibold hover:brightness-110 transition-colors"
             >
-              Guardar ajustes
+              {tr('Guardar ajustes', 'Save settings')}
             </button>
           </div>
         </div>

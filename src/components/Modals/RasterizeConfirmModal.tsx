@@ -1,6 +1,7 @@
 import React from 'react';
 import { Sparkles, AlertTriangle, X, GripHorizontal } from 'lucide-react';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
+import { useI18n } from '../../i18n/useI18n';
 
 interface RasterizeConfirmModalProps {
   isOpen: boolean;
@@ -17,13 +18,14 @@ export const RasterizeConfirmModal: React.FC<RasterizeConfirmModalProps> = ({
   onConfirm,
   onCancel,
 }) => {
+  const { tr } = useI18n();
   if (!isOpen) return null;
 
   const typeLabelMap: Record<string, string> = {
-    text: 'Capa de Texto',
-    shape: 'Capa de Forma',
-    vector: 'Capa Vectorial',
-    smart_object: 'Objeto Inteligente',
+    text: tr('Capa de Texto', 'Text Layer'),
+    shape: tr('Capa de Forma', 'Shape Layer'),
+    vector: tr('Capa Vectorial', 'Vector Layer'),
+    smart_object: tr('Objeto Inteligente', 'Smart Object'),
   };
 
   const readableType = typeLabelMap[layerType] || layerType;
@@ -39,7 +41,7 @@ export const RasterizeConfirmModal: React.FC<RasterizeConfirmModalProps> = ({
       <div
         data-floating-drag-handle="true"
         className="flex items-center justify-between px-5 py-3.5 border-b border-neutral-800 bg-neutral-950/70 cursor-grab active:cursor-grabbing select-none"
-        title="Arrastrar para mover ventana"
+        title={tr('Arrastrar para mover ventana', 'Drag to move window')}
       >
         <div className="flex items-center gap-2.5">
           <GripHorizontal className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
@@ -47,14 +49,14 @@ export const RasterizeConfirmModal: React.FC<RasterizeConfirmModalProps> = ({
             <Sparkles className="w-5 h-5 text-cyan-400" />
           </div>
           <div>
-            <h3 className="font-semibold text-sm text-white">Rasterizar Capa Requerido</h3>
-            <p className="text-[11px] text-neutral-400">Herramienta de pintura / mapa de bits</p>
+            <h3 className="font-semibold text-sm text-white">{tr('Rasterizar Capa Requerido', 'Layer Rasterization Required')}</h3>
+            <p className="text-[11px] text-neutral-400">{tr('Herramienta de pintura / mapa de bits', 'Paint / bitmap tool')}</p>
           </div>
         </div>
         <button
           type="button"
           onClick={onCancel}
-          aria-label="Cerrar diálogo de rasterización"
+          aria-label={tr('Cerrar diálogo de rasterización', 'Close rasterization dialog')}
           className="p-1 text-neutral-400 hover:text-white hover:bg-neutral-800 rounded transition cursor-pointer"
         >
           <X className="w-4 h-4" />
@@ -67,16 +69,22 @@ export const RasterizeConfirmModal: React.FC<RasterizeConfirmModalProps> = ({
             <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <p className="font-medium text-amber-300">
-                La capa activa "{layerName}" ({readableType}) no es una capa rasterizada.
+                {tr(
+                  `La capa activa "${layerName}" (${readableType}) no es una capa rasterizada.`,
+                  `The active layer "${layerName}" (${readableType}) is not a rasterized layer.`
+                )}
               </p>
               <p className="text-neutral-300 text-[11px] leading-relaxed">
-                Esta capa debe rasterizarse antes de continuar con la acción de dibujo o relleno. Al rasterizarla, el contenido se convertirá en un mapa de bits y ya no se podrá editar vectorialmente ni como texto.
+                {tr(
+                  'Esta capa debe rasterizarse antes de continuar con la acción de dibujo o relleno. Al rasterizarla, el contenido se convertirá en un mapa de bits y ya no se podrá editar vectorialmente ni como texto.',
+                  'This layer must be rasterized before continuing with the paint or fill action. Once rasterized, its content becomes pixels and can no longer be edited as vector or text.'
+                )}
               </p>
             </div>
           </div>
 
           <p className="text-xs text-neutral-300">
-            ¿Deseas rasterizar la capa ahora para continuar pintando?
+            {tr('¿Deseas rasterizar la capa ahora para continuar pintando?', 'Do you want to rasterize this layer now to continue painting?')}
           </p>
         </div>
 
@@ -87,7 +95,7 @@ export const RasterizeConfirmModal: React.FC<RasterizeConfirmModalProps> = ({
             onClick={onCancel}
             className="px-4 py-2 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 rounded-lg text-xs font-medium transition active:scale-95"
           >
-            Cancelar
+            {tr('Cancelar', 'Cancel')}
           </button>
           <button
             type="button"

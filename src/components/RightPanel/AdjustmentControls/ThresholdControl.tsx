@@ -4,6 +4,7 @@ import { RotateCcw } from 'lucide-react';
 import { RangeSlider } from '../../Common/RangeSlider';
 import { NumberStepper } from '../../Common/NumberStepper';
 import { useEditorUiSelector } from '../../../state/editorUiStore';
+import { useI18n } from '../../../i18n/useI18n';
 
 interface Props {
   data: ThresholdData;
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export const ThresholdControl: React.FC<Props> = ({ data, histogram, onChange, onReset }) => {
+  const { tr } = useI18n();
   const storeHistogram = useEditorUiSelector(s => s.histogram);
   const effectiveHistogram = histogram ?? storeHistogram;
   const maxH = effectiveHistogram?.maxCount || 1;
@@ -49,10 +51,10 @@ export const ThresholdControl: React.FC<Props> = ({ data, histogram, onChange, o
 
       <div className="space-y-1.5">
         <div className="flex justify-between items-center text-[11px]">
-          <span className="text-neutral-300 font-medium">Nivel de umbral</span>
+          <span className="text-neutral-300 font-medium">{tr('Nivel de umbral', 'Threshold level')}</span>
           <NumberStepper
             size="xs"
-            ariaLabel="Nivel de umbral"
+            ariaLabel={tr('Nivel de umbral', 'Threshold level')}
             min={1}
             max={255}
             value={data.threshold}
@@ -68,9 +70,9 @@ export const ThresholdControl: React.FC<Props> = ({ data, histogram, onChange, o
           onValueChange={val => onChange({ threshold: val })}
         />
         <div className="flex justify-between text-[11px] text-neutral-500 font-mono">
-          <span>1 (Negro)</span>
+          <span>{tr('1 (Negro)', '1 (Black)')}</span>
           <span>128</span>
-          <span>255 (Blanco)</span>
+          <span>{tr('255 (Blanco)', '255 (White)')}</span>
         </div>
       </div>
 
@@ -80,7 +82,7 @@ export const ThresholdControl: React.FC<Props> = ({ data, histogram, onChange, o
           className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] text-neutral-400 hover:text-white bg-neutral-800 hover:bg-neutral-700 rounded transition"
         >
           <RotateCcw className="w-3 h-3" />
-          Restablecer
+          {tr('Restablecer', 'Reset')}
         </button>
       </div>
     </div>

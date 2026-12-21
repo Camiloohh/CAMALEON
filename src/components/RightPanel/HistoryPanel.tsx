@@ -101,7 +101,7 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = React.memo(({
   );
 
   const handleCreateSnapshot = () => {
-    const clean = snapshotName.trim() || `Versión ${snapshots.length + 1}`;
+    const clean = snapshotName.trim() || `${t.history.versionPrefix} ${snapshots.length + 1}`;
     onSaveSnapshot?.(clean);
     setSnapshotName('');
   };
@@ -124,12 +124,12 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = React.memo(({
           <span className="truncate">{t.history.title}</span>
         </span>
         <span className="text-[11px] text-neutral-400 font-mono bg-neutral-800/80 px-2 py-0.5 rounded border border-neutral-700/60 shrink-0">
-          {currentIndex + 1} / {history.length} {maxHistorySteps ? `(máx. ${maxHistorySteps})` : ''}
+          {currentIndex + 1} / {history.length} {maxHistorySteps ? `(${t.history.maxLabel} ${maxHistorySteps})` : ''}
         </span>
       </div>
 
       {/* Sub-tabs: Steps / Named Versions / Comments */}
-      <div className="flex items-center gap-1 bg-neutral-950/60 p-1 rounded-lg border border-neutral-800 shrink-0" role="tablist" aria-label="Historial y versiones">
+      <div className="flex items-center gap-1 bg-neutral-950/60 p-1 rounded-lg border border-neutral-800 shrink-0" role="tablist" aria-label={t.history.tabsAria}>
         <button
           type="button"
           role="tab"
@@ -290,14 +290,14 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = React.memo(({
                   >
                     <div className="font-medium text-neutral-100 truncate">{snap.name}</div>
                     <div className="text-[11px] text-neutral-500 font-mono">
-                      {snap.width}×{snap.height}px · {snap.layerCount} capas ·{' '}
+                      {snap.width}×{snap.height}px · {snap.layerCount} {t.history.layersLabel} ·{' '}
                       {new Date(snap.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </div>
                   </button>
                   {onDeleteSnapshot && (
                     <button
                       type="button"
-                      aria-label={`Eliminar versión ${snap.name}`}
+                      aria-label={`${t.history.deleteVersionAria} ${snap.name}`}
                       onClick={() => onDeleteSnapshot(snap.id)}
                       className="p-1 text-neutral-500 hover:text-red-400 cursor-pointer shrink-0"
                     >
@@ -369,7 +369,7 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = React.memo(({
                     {onToggleCommentResolved && (
                       <button
                         type="button"
-                        aria-label={c.resolved ? 'Reabrir comentario' : 'Marcar como resuelto'}
+                        aria-label={c.resolved ? t.history.reopenCommentAria : t.history.resolveCommentAria}
                         onClick={() => onToggleCommentResolved(c.id)}
                         className={`p-1 rounded cursor-pointer ${
                           c.resolved ? 'text-emerald-400' : 'text-neutral-500 hover:text-emerald-400'
@@ -381,7 +381,7 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = React.memo(({
                     {onDeleteComment && (
                       <button
                         type="button"
-                        aria-label="Eliminar comentario"
+                        aria-label={t.history.deleteCommentAria}
                         onClick={() => onDeleteComment(c.id)}
                         className="p-1 text-neutral-500 hover:text-red-400 cursor-pointer"
                       >

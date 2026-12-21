@@ -3,6 +3,7 @@ import { Box, GripHorizontal, ImagePlus, Layers, Sparkles, X } from 'lucide-reac
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 import { Layer, VectorObject } from '../../types/editor';
 import { NumberStepper } from '../Common/NumberStepper';
+import { useI18n } from '../../i18n/useI18n';
 
 interface SmartObjectContentModalProps {
   isOpen: boolean;
@@ -26,6 +27,7 @@ export const SmartObjectContentModal: React.FC<SmartObjectContentModalProps> = (
   onClose,
   onSave,
 }) => {
+  const { tr } = useI18n();
   const [name, setName] = useState('');
   const [objects, setObjects] = useState<VectorObject[]>([]);
   const [pendingImage, setPendingImage] = useState<{
@@ -129,16 +131,16 @@ export const SmartObjectContentModal: React.FC<SmartObjectContentModalProps> = (
             <Box className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-white">Contenido del Objeto Inteligente</h2>
+            <h2 className="text-sm font-semibold text-white">{tr('Contenido del Objeto Inteligente', 'Smart Object Content')}</h2>
             <p className="text-[11px] text-neutral-400">
-              Tipo original: <span className="font-mono text-purple-300">{originalType}</span>
+              {tr('Tipo original:', 'Original type:')} <span className="font-mono text-purple-300">{originalType}</span>
             </p>
           </div>
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar editor de Objeto Inteligente"
+          aria-label={tr('Cerrar editor de Objeto Inteligente', 'Close Smart Object editor')}
           className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition"
         >
           <X className="w-4 h-4" />
@@ -150,14 +152,17 @@ export const SmartObjectContentModal: React.FC<SmartObjectContentModalProps> = (
           <div className="flex items-center gap-2 p-2.5 rounded-lg bg-purple-950/40 border border-purple-700/40 text-purple-200 text-[11px]">
             <Sparkles className="w-4 h-4 text-[var(--camaleon-accent)] shrink-0" />
             <span>
-              Este objeto tiene {filterCount} {filterCount === 1 ? 'filtro inteligente activo' : 'filtros inteligentes activos'}. Al guardar los cambios, la pila completa y su máscara se recalcularán automáticamente sin perderse.
+              {tr(
+                `Este objeto tiene ${filterCount} ${filterCount === 1 ? 'filtro inteligente activo' : 'filtros inteligentes activos'}. Al guardar los cambios, la pila completa y su máscara se recalcularán automáticamente sin perderse.`,
+                `This object has ${filterCount} active smart ${filterCount === 1 ? 'filter' : 'filters'}. When you save changes, the full stack and its mask will recalculate automatically without loss.`
+              )}
             </span>
           </div>
         )}
 
         <div>
           <label htmlFor="so-content-name" className="block text-[11px] text-neutral-300 mb-1">
-            Nombre de la capa
+            {tr('Nombre de la capa', 'Layer name')}
           </label>
           <input
             id="so-content-name"
@@ -174,7 +179,7 @@ export const SmartObjectContentModal: React.FC<SmartObjectContentModalProps> = (
             <div className="flex items-center justify-between text-[11px] font-semibold text-neutral-300">
               <span className="flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-                <span>Elementos internos ({objects.length})</span>
+                <span>{tr('Elementos internos', 'Internal elements')} ({objects.length})</span>
               </span>
             </div>
 
@@ -186,7 +191,7 @@ export const SmartObjectContentModal: React.FC<SmartObjectContentModalProps> = (
                 >
                   <div className="flex items-center justify-between text-[11px]">
                     <span className="font-medium text-neutral-200">
-                      #{idx + 1} · {obj.type === 'text' ? 'Texto' : obj.shapeType || obj.type}
+                      #{idx + 1} · {obj.type === 'text' ? tr('Texto', 'Text') : obj.shapeType || obj.type}
                     </span>
                     <span className="font-mono text-[11px] text-neutral-500">
                       {Math.round(obj.width)} × {Math.round(obj.height)} px
@@ -197,7 +202,7 @@ export const SmartObjectContentModal: React.FC<SmartObjectContentModalProps> = (
                     <div className="grid grid-cols-1 gap-2">
                       <textarea
                         rows={2}
-                        aria-label={`Texto del objeto ${idx + 1}`}
+                        aria-label={tr(`Texto del objeto ${idx + 1}`, `Text for object ${idx + 1}`)}
                         value={obj.text || ''}
                         onChange={e => handleUpdateVectorItem(obj.id, { text: e.target.value })}
                         className="w-full px-2 py-1 bg-neutral-800 border border-neutral-700 rounded text-xs text-white focus:outline-none focus:border-purple-400"
@@ -207,11 +212,11 @@ export const SmartObjectContentModal: React.FC<SmartObjectContentModalProps> = (
 
                   <div className="grid grid-cols-3 gap-2 items-center">
                     <div>
-                      <label className="block text-[11px] text-neutral-400 mb-0.5">Relleno</label>
+                      <label className="block text-[11px] text-neutral-400 mb-0.5">{tr('Relleno', 'Fill')}</label>
                       <div className="flex items-center gap-1.5">
                         <input
                           type="color"
-                          aria-label={`Color de relleno del objeto ${idx + 1}`}
+                          aria-label={tr(`Color de relleno del objeto ${idx + 1}`, `Fill color for object ${idx + 1}`)}
                           value={obj.fill && obj.fill !== 'none' ? obj.fill : '#ffffff'}
                           onChange={e => handleUpdateVectorItem(obj.id, { fill: e.target.value })}
                           className="w-6 h-6 rounded border border-neutral-700 bg-transparent cursor-pointer"
@@ -223,11 +228,11 @@ export const SmartObjectContentModal: React.FC<SmartObjectContentModalProps> = (
                     </div>
 
                     <div>
-                      <label className="block text-[11px] text-neutral-400 mb-0.5">Contorno</label>
+                      <label className="block text-[11px] text-neutral-400 mb-0.5">{tr('Contorno', 'Stroke')}</label>
                       <div className="flex items-center gap-1.5">
                         <input
                           type="color"
-                          aria-label={`Color de contorno del objeto ${idx + 1}`}
+                          aria-label={tr(`Color de contorno del objeto ${idx + 1}`, `Stroke color for object ${idx + 1}`)}
                           value={obj.stroke && obj.stroke !== 'none' ? obj.stroke : '#000000'}
                           onChange={e => handleUpdateVectorItem(obj.id, { stroke: e.target.value })}
                           className="w-6 h-6 rounded border border-neutral-700 bg-transparent cursor-pointer"
@@ -240,12 +245,12 @@ export const SmartObjectContentModal: React.FC<SmartObjectContentModalProps> = (
 
                     <div>
                       <label className="block text-[11px] text-neutral-400 mb-0.5">
-                        {obj.type === 'text' ? 'Fuente (px)' : 'Grosor (px)'}
+                        {obj.type === 'text' ? tr('Fuente (px)', 'Font (px)') : tr('Grosor (px)', 'Width (px)')}
                       </label>
                       {obj.type === 'text' ? (
                         <NumberStepper
                           size="sm"
-                          ariaLabel="Tamaño de fuente (px)"
+                          ariaLabel={tr('Tamaño de fuente (px)', 'Font size (px)')}
                           min={6}
                           max={400}
                           value={Math.round(obj.fontSize || 32)}
@@ -259,7 +264,7 @@ export const SmartObjectContentModal: React.FC<SmartObjectContentModalProps> = (
                       ) : (
                         <NumberStepper
                           size="sm"
-                          ariaLabel="Grosor (px)"
+                          ariaLabel={tr('Grosor (px)', 'Stroke width (px)')}
                           min={0}
                           max={100}
                           value={obj.strokeWidth ?? 0}
@@ -282,7 +287,7 @@ export const SmartObjectContentModal: React.FC<SmartObjectContentModalProps> = (
         {/* Replace Raster Source Content */}
         <div className="p-3 rounded-lg bg-neutral-950/60 border border-neutral-800 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="font-medium text-neutral-200">Fuente de contenido rasterizado</span>
+            <span className="font-medium text-neutral-200">{tr('Fuente de contenido rasterizado', 'Rasterized content source')}</span>
             <input
               ref={fileInputRef}
               type="file"
@@ -296,7 +301,7 @@ export const SmartObjectContentModal: React.FC<SmartObjectContentModalProps> = (
               className="px-2.5 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-200 border border-neutral-700 flex items-center gap-1.5 transition"
             >
               <ImagePlus className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Reemplazar imagen...</span>
+              <span>{tr('Reemplazar imagen...', 'Replace image...')}</span>
             </button>
           </div>
 
@@ -304,12 +309,14 @@ export const SmartObjectContentModal: React.FC<SmartObjectContentModalProps> = (
             <div className="flex items-center gap-3 pt-1">
               <img
                 src={previewImgUrl}
-                alt="Previsualización de contenido"
+                alt={tr('Previsualización de contenido', 'Content preview')}
                 className="w-14 h-14 object-contain rounded border border-neutral-700 bg-neutral-900 shrink-0"
               />
               <div className="text-[11px] text-neutral-400 space-y-0.5 min-w-0">
                 <p className="text-neutral-200 truncate">
-                  {pendingImage ? `Nueva imagen: ${pendingImage.fileName}` : 'Contenido original conservado'}
+                  {pendingImage
+                    ? tr(`Nueva imagen: ${pendingImage.fileName}`, `New image: ${pendingImage.fileName}`)
+                    : tr('Contenido original conservado', 'Original content preserved')}
                 </p>
                 <p className="font-mono text-[11px]">
                   {pendingImage
@@ -327,7 +334,7 @@ export const SmartObjectContentModal: React.FC<SmartObjectContentModalProps> = (
             onClick={onClose}
             className="px-3.5 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 transition"
           >
-            Cancelar
+            {tr('Cancelar', 'Cancel')}
           </button>
           <button
             type="submit"
@@ -335,7 +342,7 @@ export const SmartObjectContentModal: React.FC<SmartObjectContentModalProps> = (
             data-testid="save-smart-object-content-btn"
             className="px-4 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-semibold transition disabled:opacity-50"
           >
-            {isSaving ? 'Actualizando...' : 'Guardar y recalcular'}
+            {isSaving ? tr('Actualizando...', 'Updating...') : tr('Guardar y recalcular', 'Save and recalculate')}
           </button>
         </div>
       </form>

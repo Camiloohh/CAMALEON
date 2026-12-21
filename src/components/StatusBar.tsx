@@ -6,6 +6,7 @@ import { subscribeCursorPosition } from '../engine/cursorBus';
 import { ColorManagementSettings } from '../utils/colorManagement/types';
 import { getProfileShortLabel } from '../utils/colorManagement/iccProfiles';
 import { useEditorUiSelector } from '../state/editorUiStore';
+import { useI18n } from '../i18n/useI18n';
 
 const StatusBarZoomReadout: React.FC = () => {
   const liveZoom = useEditorUiSelector(s => s.viewport.zoom);
@@ -32,6 +33,7 @@ export const StatusBar: React.FC<StatusBarProps> = React.memo(({
   onOpenColorSettings,
   shortcuts,
 }) => {
+  const { tr } = useI18n();
   const sc = shortcuts ?? DEFAULT_KEYBOARD_SHORTCUTS;
   const coordRef = useRef<HTMLSpanElement>(null);
   const lastHasCoordsRef = useRef<boolean | null>(null);
@@ -57,59 +59,59 @@ export const StatusBar: React.FC<StatusBarProps> = React.memo(({
   const getToolHint = () => {
     switch (activeTool) {
       case 'select':
-        return 'V: Clic para seleccionar y arrastrar objetos o tiradores de escala.';
+        return tr('V: Clic para seleccionar y arrastrar objetos o tiradores de escala.', 'V: Click to select and drag objects or transform handles.');
       case 'marquee-rect':
-        return 'M: Arrastra marco rectangular · Shift: 1:1 · Alt: Desde el centro · Shift+M: Elipse.';
+        return tr('M: Arrastra marco rectangular · Shift: 1:1 · Alt: Desde el centro · Shift+M: Elipse.', 'M: Drag rectangular marquee · Shift: 1:1 · Alt: From center · Shift+M: Ellipse.');
       case 'marquee-ellipse':
-        return 'M: Arrastra marco elíptico · Shift: Círculo 1:1 · Alt: Desde el centro · Shift+M: Rectángulo.';
+        return tr('M: Arrastra marco elíptico · Shift: Círculo 1:1 · Alt: Desde el centro · Shift+M: Rectángulo.', 'M: Drag elliptical marquee · Shift: 1:1 circle · Alt: From center · Shift+M: Rectangle.');
       case 'magic-wand':
-        return `${sc.magicWand.toUpperCase()}: Clic para seleccionar por similitud de color · Shift: Añadir · Alt: Restar.`;
+        return `${sc.magicWand.toUpperCase()}: ${tr('Clic para seleccionar por similitud de color · Shift: Añadir · Alt: Restar.', 'Click to select by color similarity · Shift: Add · Alt: Subtract.')}`;
       case 'select-brush':
-        return `${sc.selectBrush.toUpperCase()}: Pinta la selección · Shift: Añadir · Alt: Restar · Arrastra dentro para mover contorno.`;
+        return `${sc.selectBrush.toUpperCase()}: ${tr('Pinta la selección · Shift: Añadir · Alt: Restar · Arrastra dentro para mover contorno.', 'Paint selection · Shift: Add · Alt: Subtract · Drag inside to move outline.')}`;
       case 'lasso':
-        return 'L: Arrastra libremente y suelta para cerrar · Shift: Añadir · Alt: Restar.';
+        return tr('L: Arrastra libremente y suelta para cerrar · Shift: Añadir · Alt: Restar.', 'L: Drag freely and release to close · Shift: Add · Alt: Subtract.');
       case 'poly-lasso':
-        return 'K: Clic añade punto · Doble clic o clic inicial cierra · Backspace: deshacer punto · Esc: cancelar.';
+        return tr('K: Clic añade punto · Doble clic o clic inicial cierra · Backspace: deshacer punto · Esc: cancelar.', 'K: Click adds point · Double-click or start point closes · Backspace: undo point · Esc: cancel.');
       case 'magnetic-lasso':
-        return 'R: Sigue bordes de contraste · Clic ancla punto · Doble clic cierra · Backspace/Esc: quitar/cancelar.';
+        return tr('R: Sigue bordes de contraste · Clic ancla punto · Doble clic cierra · Backspace/Esc: quitar/cancelar.', 'R: Follows contrast edges · Click anchors point · Double-click closes · Backspace/Esc: undo/cancel.');
       case 'ai-select':
-        return 'O: Clic o arrastra caja sobre un objeto (IA) · Shift: Añadir · Alt: Restar.';
+        return tr('O: Clic o arrastra caja sobre un objeto (IA) · Shift: Añadir · Alt: Restar.', 'O: Click or drag box over an object (AI) · Shift: Add · Alt: Subtract.');
       case 'brush':
-        return 'B: Arrastra para pintar · Alt: Cuentagotas · Bloq Mayús: Mira.';
+        return tr('B: Arrastra para pintar · Alt: Cuentagotas · Bloq Mayús: Mira.', 'B: Drag to paint · Alt: Eyedropper · Caps Lock: Crosshair.');
       case 'eraser':
-        return 'E: Arrastra para borrar píxeles en la capa raster activa.';
+        return tr('E: Arrastra para borrar píxeles en la capa raster activa.', 'E: Drag to erase pixels on the active raster layer.');
       case 'clone-stamp':
-        return 'S: Alt+Clic fija punto de origen · Arrastra para clonar textura sobre la capa activa.';
+        return tr('S: Alt+Clic fija punto de origen · Arrastra para clonar textura sobre la capa activa.', 'S: Alt+Click sets source point · Drag to clone texture onto active layer.');
       case 'healing-brush':
-        return 'J: Pinta directo (Puntual) o usa Alt+Clic (Con origen) para corregir imperfecciones sin costuras.';
+        return tr('J: Pinta directo (Puntual) o usa Alt+Clic (Con origen) para corregir imperfecciones sin costuras.', 'J: Paint directly (Spot) or Alt+Click (Sampled) to heal blemishes seamlessly.');
       case 'fill':
-        return 'G: Clic para rellenar área continua por tolerancia.';
+        return tr('G: Clic para rellenar área continua por tolerancia.', 'G: Click to flood-fill contiguous area by tolerance.');
       case 'eyedropper':
-        return 'I: Clic o arrastra en el lienzo para muestrear · Bloq Mayús: Mira.';
+        return tr('I: Clic o arrastra en el lienzo para muestrear · Bloq Mayús: Mira.', 'I: Click or drag on canvas to sample color · Caps Lock: Crosshair.');
       case 'pen':
-        return 'P: Clic nodo recto · Arrastra curva · Shift: 45° · Alt: romper manejador · Enter/Doble clic: finalizar · Backspace: deshacer.';
+        return tr('P: Clic nodo recto · Arrastra curva · Shift: 45° · Alt: romper manejador · Enter/Doble clic: finalizar · Backspace: deshacer.', 'P: Click corner node · Drag curve · Shift: 45° · Alt: break handle · Enter/Double-click: finish · Backspace: undo.');
       case 'pen-freeform':
-        return 'Pluma forma libre: Arrastra para trazar a mano alzada y ajustar curvas Bézier suavizadas automáticamente.';
+        return tr('Pluma forma libre: Arrastra para trazar a mano alzada y ajustar curvas Bézier suavizadas automáticamente.', 'Freeform pen: Drag to draw freehand and fit smooth Bézier curves.');
       case 'pen-curvature':
-        return 'Pluma curvatura: Clic añade puntos suaves · Doble clic en nodo alterna esquina/curva · Arrastra nodos · Enter/Doble clic: fin.';
+        return tr('Pluma curvatura: Clic añade puntos suaves · Doble clic en nodo alterna esquina/curva · Arrastra nodos · Enter/Doble clic: fin.', 'Curvature pen: Click adds smooth points · Double-click toggles corner/curve · Drag nodes · Enter/Double-click: finish.');
       case 'pen-add-point':
-        return 'Añadir punto de ancla (+): Haz clic sobre cualquier segmento de un trazado vectorial para insertar un nodo.';
+        return tr('Añadir punto de ancla (+): Haz clic sobre cualquier segmento de un trazado vectorial para insertar un nodo.', 'Add anchor point (+): Click any path segment to insert a node.');
       case 'pen-delete-point':
-        return 'Eliminar punto de ancla (-): Haz clic sobre un nodo existente para eliminarlo sin perder el trazado.';
+        return tr('Eliminar punto de ancla (-): Haz clic sobre un nodo existente para eliminarlo sin perder el trazado.', 'Delete anchor point (-): Click an existing node to remove it.');
       case 'pen-convert-point':
-        return 'Convertir punto de ancla: Clic para vértice recto · Arrastra para tangentes suaves · Arrastra manejador para romper simetría.';
+        return tr('Convertir punto de ancla: Clic para vértice recto · Arrastra para tangentes suaves · Arrastra manejador para romper simetría.', 'Convert anchor point: Click for sharp corner · Drag for smooth tangents · Drag handle to break symmetry.');
       case 'shape':
-        return 'U: Arrastra sobre el lienzo para trazar la forma seleccionada.';
+        return tr('U: Arrastra sobre el lienzo para trazar la forma seleccionada.', 'U: Drag on canvas to draw the selected shape.');
       case 'text':
-        return 'T: Clic para texto libre o arrastra una caja para texto de párrafo con salto de línea.';
+        return tr('T: Clic para texto libre o arrastra una caja para texto de párrafo con salto de línea.', 'T: Click for point text or drag a box for paragraph text.');
       case 'crop':
-        return 'C: Ajusta el marco de recorte y pulsa Aplicar.';
+        return tr('C: Ajusta el marco de recorte y pulsa Aplicar.', 'C: Adjust the crop box and click Apply.');
       case 'hand':
-        return 'H: Arrastra para desplazar el lienzo.';
+        return tr('H: Arrastra para desplazar el lienzo.', 'H: Drag to pan the canvas.');
       case 'rotate-view':
-        return 'Q: Arrastra para rotar vista temporalmente · Shift: 15° · Doble clic: 0°.';
+        return tr('Q: Arrastra para rotar vista temporalmente · Shift: 15° · Doble clic: 0°.', 'Q: Drag to temporarily rotate view · Shift: 15° · Double-click: 0°.');
       case 'zoom':
-        return 'Z: Clic para ampliar, Alt+Clic para reducir.';
+        return tr('Z: Clic para ampliar, Alt+Clic para reducir.', 'Z: Click to zoom in, Alt+Click to zoom out.');
       default:
         return '';
     }
@@ -121,17 +123,17 @@ export const StatusBar: React.FC<StatusBarProps> = React.memo(({
   );
   const blendLabel =
     (document.blendColorPolicy || colorSettings?.blendColorPolicy) === 'linear-rgb'
-      ? 'Lineal RGB'
-      : 'Gamma sRGB';
+      ? tr('Lineal RGB', 'Linear RGB')
+      : tr('Gamma sRGB', 'sRGB Gamma');
   const viewStateLabel =
     colorSettings?.compareOriginal
-      ? 'Original'
+      ? tr('Original', 'Original')
       : colorSettings?.viewColorMode === 'soft-proof'
-      ? 'Prueba'
+      ? tr('Prueba', 'Proof')
       : colorSettings?.viewColorMode === 'gamut-warning'
-      ? 'Gama'
+      ? tr('Gama', 'Gamut')
       : colorSettings?.viewColorMode === 'unmanaged-raw'
-      ? 'Sin gestión'
+      ? tr('Sin gestión', 'Unmanaged')
       : null;
 
   return (
@@ -148,7 +150,7 @@ export const StatusBar: React.FC<StatusBarProps> = React.memo(({
           type="button"
           data-testid="statusbar-color-profile"
           onClick={onOpenColorSettings}
-          title="Abrir ajustes de gestión de color"
+          title={tr('Abrir ajustes de gestión de color', 'Open color management settings')}
           className="text-neutral-400 hover:text-neutral-100 transition-colors truncate cursor-pointer border-l border-neutral-800 pl-3"
         >
           <span>{workingLabel}</span>

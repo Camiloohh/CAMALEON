@@ -6,6 +6,7 @@ import type { ToolOptionsBarProps } from './types';
 import { CompactSliderControl } from './CompactSliderControl';
 import { StyledSelect } from '../Common/StyledSelect';
 import { DEFAULT_STYLUS_DYNAMICS, type StylusDynamicsConfig } from '../../utils/stylusDynamics';
+import { useI18n } from '../../i18n/useI18n';
 
 type Props = Pick<ToolOptionsBarProps,
   'activeTool' | 'settings' | 'onUpdateSettings' | 'activeBrushPreset'
@@ -22,6 +23,7 @@ export function BrushOptions({
   cloneSourceAnchor,
   onClearCloneSource,
 }: Props) {
+  const { tr } = useI18n();
   const [dynOpen, setDynOpen] = useState(false);
   const [popoverPos, setPopoverPos] = useState<{ left: number; top: number } | null>(null);
   const dynRef = useRef<HTMLDivElement>(null);
@@ -68,10 +70,10 @@ export function BrushOptions({
             onClick={onOpenBrushesPanel}
             data-testid="open-brushes-panel-btn"
             className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-neutral-800/90 hover:bg-neutral-700 border border-neutral-700/80 text-[11px] text-neutral-200 transition shrink-0"
-            title="Abrir panel de Pinceles Personalizados"
+            title={tr('Abrir panel de Pinceles Personalizados', 'Open Custom Brushes panel')}
           >
             <Paintbrush className="w-3 h-3 text-[var(--camaleon-accent)]" />
-            <span className="max-w-[115px] truncate">{activeBrushPreset?.name || 'Redondo Suave'}</span>
+            <span className="max-w-[115px] truncate">{activeBrushPreset?.name || tr('Redondo Suave', 'Soft Round')}</span>
             <ChevronDown className="w-3 h-3 text-neutral-400" />
           </button>
 
@@ -84,8 +86,8 @@ export function BrushOptions({
           <div className="flex items-center bg-neutral-800/90 border border-neutral-700/80 rounded overflow-hidden">
             {(
               [
-                { id: 'spot', label: 'Puntual', title: 'Corrección puntual automática del entorno' },
-                { id: 'sampled', label: 'Con origen', title: 'Transferir textura desde origen (Alt+Clic)' },
+                { id: 'spot', label: tr('Puntual', 'Spot'), title: tr('Corrección puntual automática del entorno', 'Automatic spot healing from surroundings') },
+                { id: 'sampled', label: tr('Con origen', 'Sampled'), title: tr('Transferir textura desde origen (Alt+Clic)', 'Transfer texture from source (Alt+Click)') },
               ] as const
             ).map(mode => {
               const active = (settings.healingMode ?? 'spot') === mode.id;
@@ -112,7 +114,7 @@ export function BrushOptions({
       )}
 
       <CompactSliderControl
-        label="Tamaño"
+        label={tr('Tamaño', 'Size')}
         testId="brush-size-input"
         value={settings.brushSize}
         min={1}
@@ -122,7 +124,7 @@ export function BrushOptions({
       />
 
       <CompactSliderControl
-        label="Dureza"
+        label={tr('Dureza', 'Hardness')}
         testId="brush-hardness-input"
         value={settings.brushHardness}
         min={0}
@@ -133,7 +135,7 @@ export function BrushOptions({
       />
 
       <CompactSliderControl
-        label="Opacidad"
+        label={tr('Opacidad', 'Opacity')}
         testId="brush-opacity-input"
         value={settings.brushOpacity}
         min={1}
@@ -143,7 +145,7 @@ export function BrushOptions({
       />
 
       <CompactSliderControl
-        label="Flujo"
+        label={tr('Flujo', 'Flow')}
         testId="brush-flow-input"
         value={settings.brushFlow ?? 100}
         min={1}
@@ -155,7 +157,7 @@ export function BrushOptions({
       {(activeTool === 'brush' || activeTool === 'eraser') && (
         <>
           <CompactSliderControl
-            label="Suavizar"
+            label={tr('Suavizar', 'Smoothing')}
             testId="brush-smoothing-input"
             value={settings.brushSmoothing ?? 35}
             min={0}
@@ -174,10 +176,10 @@ export function BrushOptions({
                   ? 'bg-[var(--camaleon-accent)]/15 border-[var(--camaleon-accent)]/60 text-[var(--camaleon-accent)]'
                   : 'bg-neutral-800/90 hover:bg-neutral-700 border-neutral-700/80 text-neutral-300'
               }`}
-              title="Dinámicas de tableta gráfica, dispersión, grano y mezcla húmeda"
+              title={tr('Dinámicas de tableta gráfica, dispersión, grano y mezcla húmeda', 'Tablet stylus dynamics, scatter, grain, and wet smudge')}
             >
               <SlidersHorizontal className="w-3 h-3" />
-              <span>Dinámicas</span>
+              <span>{tr('Dinámicas', 'Dynamics')}</span>
               <ChevronDown className="w-3 h-3 opacity-70" />
             </button>
 
@@ -189,7 +191,7 @@ export function BrushOptions({
                 className="fixed w-64 rounded-lg border border-neutral-700/90 bg-neutral-900/98 p-3 shadow-2xl z-[120] space-y-2.5 text-[11px] text-neutral-200 backdrop-blur-sm"
               >
                 <div className="flex items-center justify-between border-b border-neutral-800 pb-1.5">
-                  <span className="font-semibold text-neutral-100">Dinámicas de Lápiz</span>
+                  <span className="font-semibold text-neutral-100">{tr('Dinámicas de Lápiz', 'Stylus Dynamics')}</span>
                   <label className="flex items-center gap-1.5 text-neutral-400 cursor-pointer">
                     <input
                       type="checkbox"
@@ -197,18 +199,18 @@ export function BrushOptions({
                       onChange={e => updateDynamics({ enabled: e.target.checked })}
                       className="accent-[var(--camaleon-accent)]"
                     />
-                    <span>Activas</span>
+                    <span>{tr('Activas', 'Enabled')}</span>
                   </label>
                 </div>
 
                 <div className="grid grid-cols-1 gap-1.5">
                   {(
                     [
-                      ['sizeFromTilt', 'Tamaño por inclinación (tilt)'],
-                      ['opacityFromTilt', 'Opacidad por inclinación'],
-                      ['roundnessFromTilt', 'Redondez por inclinación'],
-                      ['angleFromTwist', 'Ángulo por giro (twist/azimut)'],
-                      ['usePredictedEvents', 'Predicción baja latencia'],
+                      ['sizeFromTilt', tr('Tamaño por inclinación (tilt)', 'Size from tilt')],
+                      ['opacityFromTilt', tr('Opacidad por inclinación', 'Opacity from tilt')],
+                      ['roundnessFromTilt', tr('Redondez por inclinación', 'Roundness from tilt')],
+                      ['angleFromTwist', tr('Ángulo por giro (twist/azimut)', 'Angle from twist / azimuth')],
+                      ['usePredictedEvents', tr('Predicción baja latencia', 'Low-latency prediction')],
                     ] as const
                   ).map(([key, label]) => (
                     <label key={key} className="flex items-center justify-between cursor-pointer text-neutral-300 hover:text-white">
@@ -226,7 +228,7 @@ export function BrushOptions({
                 <div className="space-y-2 border-t border-neutral-800 pt-2">
                   <div>
                     <div className="flex justify-between text-neutral-400 mb-0.5">
-                      <span>Dispersión (scatter)</span>
+                      <span>{tr('Dispersión (scatter)', 'Scatter')}</span>
                       <span className="font-mono text-neutral-200">{Math.round(dynamics.scatterAmount * 100)}%</span>
                     </div>
                     <input
@@ -240,7 +242,7 @@ export function BrushOptions({
                   </div>
                   <div>
                     <div className="flex justify-between text-neutral-400 mb-0.5">
-                      <span>Grano / textura</span>
+                      <span>{tr('Grano / textura', 'Grain / texture')}</span>
                       <span className="font-mono text-neutral-200">{Math.round(dynamics.grainAmount * 100)}%</span>
                     </div>
                     <input
@@ -254,7 +256,7 @@ export function BrushOptions({
                   </div>
                   <div>
                     <div className="flex justify-between text-neutral-400 mb-0.5">
-                      <span>Mezcla húmeda (smudge)</span>
+                      <span>{tr('Mezcla húmeda (smudge)', 'Wet smudge')}</span>
                       <span className="font-mono text-neutral-200">{Math.round(dynamics.smudgeStrength * 100)}%</span>
                     </div>
                     <input
@@ -286,16 +288,16 @@ export function BrushOptions({
                   ? 'bg-[var(--camaleon-accent)]/20 border-[var(--camaleon-accent)]/60 text-[var(--camaleon-accent)] font-medium'
                   : 'bg-neutral-800 border-neutral-700 text-neutral-400 hover:text-white'
               }`}
-              title="Mantener desplazamiento relativo del origen entre trazos"
+              title={tr('Mantener desplazamiento relativo del origen entre trazos', 'Keep relative source offset across strokes')}
             >
-              Alineado
+              {tr('Alineado', 'Aligned')}
             </button>
           )}
 
           <div className="flex items-center gap-1.5 pl-2 border-l border-neutral-800">
-            <span className="text-[11px] text-neutral-400">Muestreo:</span>
+            <span className="text-[11px] text-neutral-400">{tr('Muestreo:', 'Sample:')}</span>
             <StyledSelect
-              ariaLabel="Muestreo de capas"
+              ariaLabel={tr('Muestreo de capas', 'Layer sampling')}
               testId="retouch-sample-layers-select"
               size="xs"
               value={settings.cloneSampleAllLayers ? 'all' : 'current'}
@@ -303,8 +305,8 @@ export function BrushOptions({
               minMenuWidth={145}
               className="w-[125px]"
               options={[
-                { value: 'current', label: 'Capa actual' },
-                { value: 'all', label: 'Todas las capas' },
+                { value: 'current', label: tr('Capa actual', 'Current layer') },
+                { value: 'all', label: tr('Todas las capas', 'All layers') },
               ]}
             />
           </div>
@@ -317,14 +319,14 @@ export function BrushOptions({
                   className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-cyan-950/50 border border-cyan-500/40 text-cyan-200 font-mono text-[11px]"
                 >
                   <span>
-                    Origen: {Math.round(cloneSourceAnchor.docX)}, {Math.round(cloneSourceAnchor.docY)}
+                    {tr('Origen:', 'Source:')} {Math.round(cloneSourceAnchor.docX)}, {Math.round(cloneSourceAnchor.docY)}
                   </span>
                   {onClearCloneSource && (
                     <button
                       type="button"
                       onClick={onClearCloneSource}
-                      aria-label="Limpiar punto de origen de clonación"
-                      title="Limpiar punto de origen"
+                      aria-label={tr('Limpiar punto de origen de clonación', 'Clear clone source point')}
+                      title={tr('Limpiar punto de origen', 'Clear source point')}
                       className="text-cyan-300 hover:text-white ml-0.5 cursor-pointer"
                     >
                       <X className="w-3 h-3" />
@@ -336,7 +338,7 @@ export function BrushOptions({
                   data-testid="clone-source-hint"
                   className="text-[11px] text-amber-300/90 font-medium"
                 >
-                  Alt+Clic para fijar origen
+                  {tr('Alt+Clic para fijar origen', 'Alt+Click to set source')}
                 </span>
               )}
             </div>

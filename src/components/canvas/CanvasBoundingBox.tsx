@@ -8,6 +8,7 @@ import {
   QuadCorners,
 } from '../../utils/perspectiveTransform';
 import { RotateDragState, SelectionBoxState } from './types';
+import { useI18n } from '../../i18n/useI18n';
 
 export interface CanvasBoundingBoxProps {
   selectionBox: SelectionBoxState | null;
@@ -36,6 +37,7 @@ export const CanvasBoundingBox: React.FC<CanvasBoundingBoxProps> = React.memo(({
   startScale,
   startRotate,
 }) => {
+  const { tr } = useI18n();
   if (!selectionBox) return null;
 
   const activeFtMode: FreeTransformSubMode = freeTransform?.transformMode ?? 'free';
@@ -133,25 +135,25 @@ export const CanvasBoundingBox: React.FC<CanvasBoundingBoxProps> = React.memo(({
             onPointerDown={startMove}
             className="absolute left-0 right-0 cursor-move pointer-events-auto"
             style={{ top: -4 * uiInvScale, height: 8 * uiInvScale }}
-            title="Arrastrar para mover"
+            title={tr('Arrastrar para mover', 'Drag to move')}
           />
           <div
             onPointerDown={startMove}
             className="absolute left-0 right-0 cursor-move pointer-events-auto"
             style={{ bottom: -4 * uiInvScale, height: 8 * uiInvScale }}
-            title="Arrastrar para mover"
+            title={tr('Arrastrar para mover', 'Drag to move')}
           />
           <div
             onPointerDown={startMove}
             className="absolute top-0 bottom-0 cursor-move pointer-events-auto"
             style={{ left: -4 * uiInvScale, width: 8 * uiInvScale }}
-            title="Arrastrar para mover"
+            title={tr('Arrastrar para mover', 'Drag to move')}
           />
           <div
             onPointerDown={startMove}
             className="absolute top-0 bottom-0 cursor-move pointer-events-auto"
             style={{ right: -4 * uiInvScale, width: 8 * uiInvScale }}
-            title="Arrastrar para mover"
+            title={tr('Arrastrar para mover', 'Drag to move')}
           />
         </>
       )}
@@ -170,7 +172,7 @@ export const CanvasBoundingBox: React.FC<CanvasBoundingBoxProps> = React.memo(({
         </span>
         {selectionBox.isMulti && (
           <span className="text-[var(--camaleon-selection)] font-semibold">
-            · {selectionBox.elements?.length || 0} capas
+            · {selectionBox.elements?.length || 0} {tr('capas', 'layers')}
           </span>
         )}
         {(selectionBox.rotation || rotateDrag) && !isProjectiveQuad && (
@@ -209,7 +211,7 @@ export const CanvasBoundingBox: React.FC<CanvasBoundingBoxProps> = React.memo(({
               data-testid="bbox-handle-rotate"
               onPointerDown={startRotate}
               className="w-4 h-4 bg-white border-2 border-[var(--camaleon-selection)] rounded-full cursor-grab active:cursor-grabbing hover:scale-125 shadow-md flex items-center justify-center transition-transform"
-              title="Girar (Shift · 15°)"
+              title={tr('Girar (Shift · 15°)', 'Rotate (Shift · 15°)')}
             >
               <RotateCw className="w-2.5 h-2.5 text-[var(--camaleon-selection)] stroke-[2.5]" />
             </div>
@@ -221,25 +223,25 @@ export const CanvasBoundingBox: React.FC<CanvasBoundingBoxProps> = React.memo(({
             onPointerDown={startRotate}
             className="absolute w-5 h-5 cursor-crosshair pointer-events-auto hover:bg-[var(--camaleon-selection)]/20 rounded-full"
             style={{ left: 0, top: 0, transform: `translate(-115%, -115%) scale(${uiInvScale})`, transformOrigin: 'center' }}
-            title="Girar / Rotar"
+            title={tr('Girar / Rotar', 'Rotate')}
           />
           <div
             onPointerDown={startRotate}
             className="absolute w-5 h-5 cursor-crosshair pointer-events-auto hover:bg-[var(--camaleon-selection)]/20 rounded-full"
             style={{ right: 0, top: 0, transform: `translate(115%, -115%) scale(${uiInvScale})`, transformOrigin: 'center' }}
-            title="Girar / Rotar"
+            title={tr('Girar / Rotar', 'Rotate')}
           />
           <div
             onPointerDown={startRotate}
             className="absolute w-5 h-5 cursor-crosshair pointer-events-auto hover:bg-[var(--camaleon-selection)]/20 rounded-full"
             style={{ right: 0, bottom: 0, transform: `translate(115%, 115%) scale(${uiInvScale})`, transformOrigin: 'center' }}
-            title="Girar / Rotar"
+            title={tr('Girar / Rotar', 'Rotate')}
           />
           <div
             onPointerDown={startRotate}
             className="absolute w-5 h-5 cursor-crosshair pointer-events-auto hover:bg-[var(--camaleon-selection)]/20 rounded-full"
             style={{ left: 0, bottom: 0, transform: `translate(-115%, 115%) scale(${uiInvScale})`, transformOrigin: 'center' }}
-            title="Girar / Rotar"
+            title={tr('Girar / Rotar', 'Rotate')}
           />
         </>
       )}
@@ -259,7 +261,7 @@ export const CanvasBoundingBox: React.FC<CanvasBoundingBoxProps> = React.memo(({
                 transform: `translate(-50%, -50%) scale(${uiInvScale})`,
                 transformOrigin: 'center',
               }}
-              title={`Ajustar esquina ${h.toUpperCase()}`}
+              title={tr(`Ajustar esquina ${h.toUpperCase()}`, `Adjust corner ${h.toUpperCase()}`)}
             />
           ))}
           {(['n', 's', 'e', 'w'] as ScaleHandleType[]).map(h => (
@@ -274,7 +276,7 @@ export const CanvasBoundingBox: React.FC<CanvasBoundingBoxProps> = React.memo(({
                 transform: `translate(-50%, -50%) scale(${uiInvScale})`,
                 transformOrigin: 'center',
               }}
-              title={`Ajustar lado ${h.toUpperCase()}`}
+              title={tr(`Ajustar lado ${h.toUpperCase()}`, `Adjust side ${h.toUpperCase()}`)}
             />
           ))}
         </>
@@ -285,56 +287,56 @@ export const CanvasBoundingBox: React.FC<CanvasBoundingBoxProps> = React.memo(({
             onPointerDown={e => startScale('nw', e)}
             className="absolute w-3.5 h-3.5 bg-white border-2 border-[var(--camaleon-selection)] rounded-[1px] cursor-nwse-resize pointer-events-auto hover:bg-[var(--camaleon-selection)]/25 shadow-sm"
             style={{ left: 0, top: 0, transform: `translate(-50%, -50%) scale(${uiInvScale})`, transformOrigin: 'center' }}
-            title="Escalar noroeste (NW)"
+            title={tr('Escalar noroeste (NW)', 'Scale northwest (NW)')}
           />
           <div
             data-testid="bbox-handle-ne"
             onPointerDown={e => startScale('ne', e)}
             className="absolute w-3.5 h-3.5 bg-white border-2 border-[var(--camaleon-selection)] rounded-[1px] cursor-nesw-resize pointer-events-auto hover:bg-[var(--camaleon-selection)]/25 shadow-sm"
             style={{ right: 0, top: 0, transform: `translate(50%, -50%) scale(${uiInvScale})`, transformOrigin: 'center' }}
-            title="Escalar noreste (NE)"
+            title={tr('Escalar noreste (NE)', 'Scale northeast (NE)')}
           />
           <div
             data-testid="bbox-handle-se"
             onPointerDown={e => startScale('se', e)}
             className="absolute w-3.5 h-3.5 bg-white border-2 border-[var(--camaleon-selection)] rounded-[1px] cursor-nwse-resize pointer-events-auto hover:bg-[var(--camaleon-selection)]/25 shadow-sm"
             style={{ right: 0, bottom: 0, transform: `translate(50%, 50%) scale(${uiInvScale})`, transformOrigin: 'center' }}
-            title="Escalar sureste (SE)"
+            title={tr('Escalar sureste (SE)', 'Scale southeast (SE)')}
           />
           <div
             data-testid="bbox-handle-sw"
             onPointerDown={e => startScale('sw', e)}
             className="absolute w-3.5 h-3.5 bg-white border-2 border-[var(--camaleon-selection)] rounded-[1px] cursor-nesw-resize pointer-events-auto hover:bg-[var(--camaleon-selection)]/25 shadow-sm"
             style={{ left: 0, bottom: 0, transform: `translate(-50%, 50%) scale(${uiInvScale})`, transformOrigin: 'center' }}
-            title="Escalar suroeste (SW)"
+            title={tr('Escalar suroeste (SW)', 'Scale southwest (SW)')}
           />
           <div
             data-testid="bbox-handle-n"
             onPointerDown={e => startScale('n', e)}
             className="absolute w-3.5 h-3 bg-white border-[1.5px] border-[var(--camaleon-selection)] rounded-[1px] cursor-ns-resize pointer-events-auto hover:bg-[var(--camaleon-selection)]/25 shadow-sm"
             style={{ left: '50%', top: 0, transform: `translate(-50%, -50%) scale(${uiInvScale})`, transformOrigin: 'center' }}
-            title="Escalar superior (N)"
+            title={tr('Escalar superior (N)', 'Scale top (N)')}
           />
           <div
             data-testid="bbox-handle-s"
             onPointerDown={e => startScale('s', e)}
             className="absolute w-3.5 h-3 bg-white border-[1.5px] border-[var(--camaleon-selection)] rounded-[1px] cursor-ns-resize pointer-events-auto hover:bg-[var(--camaleon-selection)]/25 shadow-sm"
             style={{ left: '50%', bottom: 0, transform: `translate(-50%, 50%) scale(${uiInvScale})`, transformOrigin: 'center' }}
-            title="Escalar inferior (S)"
+            title={tr('Escalar inferior (S)', 'Scale bottom (S)')}
           />
           <div
             data-testid="bbox-handle-e"
             onPointerDown={e => startScale('e', e)}
             className="absolute w-3 h-3.5 bg-white border-[1.5px] border-[var(--camaleon-selection)] rounded-[1px] cursor-ew-resize pointer-events-auto hover:bg-[var(--camaleon-selection)]/25 shadow-sm"
             style={{ right: 0, top: '50%', transform: `translate(50%, -50%) scale(${uiInvScale})`, transformOrigin: 'center' }}
-            title="Escalar lateral derecho (E)"
+            title={tr('Escalar lateral derecho (E)', 'Scale right (E)')}
           />
           <div
             data-testid="bbox-handle-w"
             onPointerDown={e => startScale('w', e)}
             className="absolute w-3 h-3.5 bg-white border-[1.5px] border-[var(--camaleon-selection)] rounded-[1px] cursor-ew-resize pointer-events-auto hover:bg-[var(--camaleon-selection)]/25 shadow-sm"
             style={{ left: 0, top: '50%', transform: `translate(-50%, -50%) scale(${uiInvScale})`, transformOrigin: 'center' }}
-            title="Escalar lateral izquierdo (W)"
+            title={tr('Escalar lateral izquierdo (W)', 'Scale left (W)')}
           />
         </>
       )}

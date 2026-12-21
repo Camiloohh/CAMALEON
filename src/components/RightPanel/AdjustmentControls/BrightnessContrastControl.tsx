@@ -3,6 +3,7 @@ import { BrightnessContrastData } from '../../../types/adjustments';
 import { Sun, Contrast, RotateCcw } from 'lucide-react';
 import { RangeSlider } from '../../Common/RangeSlider';
 import { NumberStepper } from '../../Common/NumberStepper';
+import { useI18n } from '../../../i18n/useI18n';
 
 interface Props {
   data: BrightnessContrastData;
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export const BrightnessContrastControl: React.FC<Props> = ({ data, onChange, onReset }) => {
+  const { tr } = useI18n();
   return (
     <div className="space-y-4">
       {/* Brightness */}
@@ -18,11 +20,11 @@ export const BrightnessContrastControl: React.FC<Props> = ({ data, onChange, onR
         <div className="flex justify-between items-center text-[11px]">
           <span className="flex items-center gap-1.5 text-neutral-300 font-medium">
             <Sun className="w-3.5 h-3.5 text-amber-400" />
-            Brillo
+            {tr('Brillo', 'Brightness')}
           </span>
           <NumberStepper
             size="xs"
-            ariaLabel="Brillo"
+            ariaLabel={tr('Brillo', 'Brightness')}
             min={-100}
             max={100}
             value={data.brightness}
@@ -50,11 +52,11 @@ export const BrightnessContrastControl: React.FC<Props> = ({ data, onChange, onR
         <div className="flex justify-between items-center text-[11px]">
           <span className="flex items-center gap-1.5 text-neutral-300 font-medium">
             <Contrast className="w-3.5 h-3.5 text-sky-400" />
-            Contraste
+            {tr('Contraste', 'Contrast')}
           </span>
           <NumberStepper
             size="xs"
-            ariaLabel="Contraste"
+            ariaLabel={tr('Contraste', 'Contrast')}
             min={-100}
             max={100}
             value={data.contrast}
@@ -83,7 +85,7 @@ export const BrightnessContrastControl: React.FC<Props> = ({ data, onChange, onR
           className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] text-neutral-400 hover:text-white bg-neutral-800 hover:bg-neutral-700 rounded transition"
         >
           <RotateCcw className="w-3 h-3" />
-          Restablecer
+          {tr('Restablecer', 'Reset')}
         </button>
       </div>
     </div>

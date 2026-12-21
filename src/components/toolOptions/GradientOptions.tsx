@@ -8,6 +8,8 @@ import { ArrowLeftRight, ChevronDown, Check, RotateCcw } from 'lucide-react';
 import type { ToolOptionsBarProps } from './types';
 import { CompactSliderControl } from './CompactSliderControl';
 import { StyledSelect } from '../Common/StyledSelect';
+import { useI18n } from '../../i18n/useI18n';
+import { getLocalizedBlendModeLabel } from '../../i18n/domainLabels';
 
 const GRADIENT_SHAPES_ORDER: GradientShapeType[] = [
   'linear',
@@ -49,6 +51,20 @@ export function GradientOptions({
   onDuplicateGradientPreset,
   onDeleteGradientPreset,
 }: Props) {
+  const { locale, tr } = useI18n();
+  const shapeLabel = (s: GradientShapeType) => {
+    switch (s) {
+      case 'linear': return tr('Lineal', 'Linear');
+      case 'radial': return tr('Radial', 'Radial');
+      case 'angular': return tr('Angular', 'Angular');
+      case 'reflected': return tr('Reflejado', 'Reflected');
+      case 'diamond': return tr('Diamante', 'Diamond');
+      case 'star': return tr('Estrella', 'Star');
+      case 'heart': return tr('Corazón', 'Heart');
+      case 'rectangular': return tr('Rectangular', 'Rectangular');
+      default: return GRADIENT_SHAPE_LABELS[s];
+    }
+  };
   const [isGradientPopoverOpen, setIsGradientPopoverOpen] = useState(false);
   const [gradientPopoverPos, setGradientPopoverPos] = useState<{ top: number; left: number } | null>(
     null
@@ -138,14 +154,14 @@ export function GradientOptions({
         type="button"
         data-testid="gradient-options-swatch"
         aria-expanded={isGradientPopoverOpen}
-        aria-label="Abrir editor de colores, transparencias y presets de degradado"
+        aria-label={tr('Abrir editor de colores, transparencias y presets de degradado', 'Open gradient color, opacity, and preset editor')}
         onClick={() => setIsGradientPopoverOpen(v => !v)}
         className={`flex items-center gap-1.5 px-1.5 py-0.5 rounded border transition cursor-pointer ${
           isGradientPopoverOpen
             ? 'border-[var(--camaleon-accent)] bg-neutral-800'
             : 'border-neutral-700 bg-neutral-800/80 hover:border-neutral-500'
         }`}
-        title="Abrir editor de colores, transparencias y presets"
+        title={tr('Abrir editor de colores, transparencias y presets', 'Open color, opacity, and preset editor')}
       >
         <span
           className="w-16 h-4 rounded-xs border border-neutral-600 block overflow-hidden"
@@ -190,7 +206,7 @@ export function GradientOptions({
       {/* Shape Type Selector */}
       <div className="flex items-center gap-1">
         <StyledSelect<GradientShapeType>
-          ariaLabel="Tipo de degradado"
+          ariaLabel={tr('Tipo de degradado', 'Gradient style')}
           testId="gradient-shape-select"
           size="xs"
           disabled={locked}
@@ -205,7 +221,7 @@ export function GradientOptions({
           className="w-[106px]"
           options={GRADIENT_SHAPES_ORDER.map(s => ({
             value: s,
-            label: GRADIENT_SHAPE_LABELS[s],
+            label: shapeLabel(s),
           }))}
         />
       </div>
@@ -223,7 +239,7 @@ export function GradientOptions({
               : 'text-neutral-300 hover:text-white'
           }`}
         >
-          Suave
+          {tr('Suave', 'Smooth')}
         </button>
         <button
           type="button"
@@ -236,14 +252,14 @@ export function GradientOptions({
               : 'text-neutral-300 hover:text-white'
           }`}
         >
-          Bandas
+          {tr('Bandas', 'Bands')}
         </button>
       </div>
 
       {effData.mode === 'bands' && (
         <>
           <CompactSliderControl
-            label="Bandas"
+            label={tr('Bandas', 'Bands')}
             testId="gradient-bands-input"
             value={effData.bandCount}
             min={2}
@@ -255,7 +271,7 @@ export function GradientOptions({
             }
           />
           <CompactSliderControl
-            label="Dureza"
+            label={tr('Dureza', 'Hardness')}
             testId="gradient-band-hardness-input"
             value={effData.bandHardness}
             min={0}
@@ -271,7 +287,7 @@ export function GradientOptions({
 
       {effData.shape === 'star' && (
         <CompactSliderControl
-          label="Puntas"
+          label={tr('Puntas', 'Points')}
           testId="gradient-star-points-input"
           value={effData.starPoints}
           min={3}
@@ -286,7 +302,7 @@ export function GradientOptions({
 
       {effData.shape === 'rectangular' && (
         <CompactSliderControl
-          label="Radio"
+          label={tr('Radio', 'Radius')}
           testId="gradient-rect-radius-input"
           value={effData.rectCornerRadius}
           min={0}
@@ -301,7 +317,7 @@ export function GradientOptions({
 
       {/* Global Opacity */}
       <CompactSliderControl
-        label="Opacidad"
+        label={tr('Opacidad', 'Opacity')}
         testId="gradient-opacity-input"
         value={effOpacityPct}
         min={1}
@@ -313,7 +329,7 @@ export function GradientOptions({
 
       {/* Blend Mode */}
       <StyledSelect<BlendMode>
-        ariaLabel="Modo de fusión de degradado"
+        ariaLabel={tr('Modo de fusión de degradado', 'Gradient blend mode')}
         testId="gradient-blend-select"
         size="xs"
         disabled={locked}
@@ -329,7 +345,7 @@ export function GradientOptions({
         className="w-[108px]"
         options={GRADIENT_BLEND_MODES.map(b => ({
           value: b.id,
-          label: b.label,
+          label: getLocalizedBlendModeLabel(b.id, b.label, locale),
         }))}
       />
 
@@ -346,10 +362,10 @@ export function GradientOptions({
             ? 'bg-[var(--camaleon-accent)]/20 border-[var(--camaleon-accent)] text-[var(--camaleon-accent)] font-semibold'
             : 'bg-neutral-800 border-neutral-700 text-neutral-300 hover:text-white'
         }`}
-        title="Invertir dirección del degradado"
+        title={tr('Invertir dirección del degradado', 'Reverse gradient direction')}
       >
         <ArrowLeftRight className="w-3 h-3" />
-        <span>Invertir</span>
+        <span>{tr('Invertir', 'Reverse')}</span>
       </button>
 
       {/* Interpolation */}
@@ -366,7 +382,7 @@ export function GradientOptions({
           )
         }
         className="px-1.5 py-0.5 rounded text-[11px] font-mono bg-neutral-800 border border-neutral-700 text-neutral-200 hover:border-neutral-500 transition cursor-pointer"
-        title="Alternar interpolación perceptual OKLab / RGB"
+        title={tr('Alternar interpolación perceptual OKLab / RGB', 'Toggle OKLab / RGB perceptual interpolation')}
       >
         {effData.interpolation === 'oklab' ? 'OKLab' : 'RGB'}
       </button>
@@ -388,9 +404,9 @@ export function GradientOptions({
             ? 'bg-neutral-700 border-neutral-500 text-white'
             : 'bg-neutral-900 border-neutral-800 text-neutral-500 hover:text-neutral-300'
         }`}
-        title={effData.mode === 'bands' ? 'Disponible en modo Suave' : 'Suavizado y tramado'}
+        title={effData.mode === 'bands' ? tr('Disponible en modo Suave', 'Available in Smooth mode') : tr('Suavizado y tramado', 'Dithering and smoothing')}
       >
-        Tramado
+        {tr('Tramado', 'Dither')}
       </button>
 
       {/* Clip To Shape */}
@@ -409,9 +425,9 @@ export function GradientOptions({
             ? 'bg-[var(--camaleon-accent)]/20 border-[var(--camaleon-accent)] text-[var(--camaleon-accent)] font-semibold'
             : 'bg-neutral-800 border-neutral-700 text-neutral-400 hover:text-white'
         }`}
-        title="Recortar degradado al contorno de la forma (transparencia fuera)"
+        title={tr('Recortar degradado al contorno de la forma (transparencia fuera)', 'Clip gradient to shape boundary (transparent outside)')}
       >
-        Recortar
+        {tr('Recortar', 'Clip')}
       </button>
 
       </fieldset>
@@ -428,9 +444,9 @@ export function GradientOptions({
               ? 'bg-neutral-700 text-white font-semibold'
               : 'text-neutral-400 hover:text-white'
           }`}
-          title="Crear / editar capa de degradado no destructiva"
+          title={tr('Crear / editar capa de degradado no destructiva', 'Create / edit non-destructive gradient layer')}
         >
-          Capa
+          {tr('Capa', 'Layer')}
         </button>}
         <button
           type="button"
@@ -445,9 +461,9 @@ export function GradientOptions({
               ? 'bg-neutral-700 text-white font-semibold'
               : 'text-neutral-400 hover:text-white'
           }`}
-          title="Aplicar directamente sobre la capa rasterizada o máscara activa"
+          title={tr('Aplicar directamente sobre la capa rasterizada o máscara activa', 'Apply directly onto active raster layer or mask')}
         >
-          {isEditingMask ? 'Máscara' : 'En capa'}
+          {isEditingMask ? tr('Máscara', 'Mask') : tr('En capa', 'On layer')}
         </button>
       </div>
 
@@ -460,14 +476,14 @@ export function GradientOptions({
           className="flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--camaleon-accent)] hover:brightness-110 text-[var(--camaleon-accent-contrast)] font-semibold text-[11px] transition cursor-pointer"
           title={
             isEditingMask
-              ? 'Aplicar degradado sobre la máscara activa'
+              ? tr('Aplicar degradado sobre la máscara activa', 'Apply gradient onto active mask')
               : gradientSettings.targetMode === 'raster'
-              ? 'Aplicar degradado sobre la capa activa'
-              : 'Crear capa de degradado con estos ajustes'
+              ? tr('Aplicar degradado sobre la capa activa', 'Apply gradient onto active layer')
+              : tr('Crear capa de degradado con estos ajustes', 'Create gradient layer with these settings')
           }
         >
           <Check className="w-3 h-3 stroke-[2.5]" />
-          <span>{isEditingGradientLayer ? 'Nueva' : 'Aplicar'}</span>
+          <span>{isEditingGradientLayer ? tr('Nueva', 'New') : tr('Aplicar', 'Apply')}</span>
         </button>
       )}
 
@@ -478,8 +494,8 @@ export function GradientOptions({
           disabled={locked}
           onClick={onResetGradientTool}
           className="p-1 rounded bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-300 hover:text-white transition cursor-pointer"
-          title="Restablecer degradado"
-          aria-label="Restablecer degradado"
+          title={tr('Restablecer degradado', 'Reset gradient')}
+          aria-label={tr('Restablecer degradado', 'Reset gradient')}
         >
           <RotateCcw className="w-3 h-3" />
         </button>

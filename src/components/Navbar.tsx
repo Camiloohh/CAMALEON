@@ -57,20 +57,20 @@ export const Navbar: React.FC<NavbarProps> = React.memo((props) => {
         <input
           type="text"
           data-testid="header-document-name"
-          aria-label="Nombre del proyecto"
+          aria-label={t.nav.projectNameAria}
           value={document.name}
           onChange={e => onUpdateDocumentName(e.target.value)}
           className="text-xs font-medium text-neutral-200 bg-transparent hover:bg-neutral-900 focus:bg-neutral-900 border border-transparent focus:border-neutral-700 rounded px-2 py-0.5 focus:outline-none transition min-w-[90px] max-w-[240px] truncate"
           title={
             linkedFileName
-              ? `Archivo local vinculado: ${linkedFileName}`
-              : document.name || 'Haz clic para renombrar el proyecto'
+              ? `${t.nav.localFileLinked}: ${linkedFileName}`
+              : document.name || t.nav.renameProjectTitle
           }
         />
         {linkedFileName && (
           <span
             data-testid="linked-file-indicator"
-            title={`Guardado directo en disco: ${linkedFileName}`}
+            title={`${t.nav.directDiskSave}: ${linkedFileName}`}
             className="text-[11px] font-mono text-teal-400/90 bg-teal-950/50 border border-teal-800/60 px-1.5 py-0.5 rounded truncate max-w-[140px]"
           >
             {linkedFileName}
@@ -79,7 +79,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo((props) => {
         {hasUnsavedChanges && (
           <span
             data-testid="unsaved-indicator"
-            title="Cambios sin guardar"
+            title={t.nav.unsavedChanges}
             className="w-2 h-2 rounded-full bg-amber-400 shrink-0"
           />
         )}
@@ -105,7 +105,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo((props) => {
               ? 'font-semibold'
               : 'bg-neutral-900 border-neutral-800 text-neutral-400 hover:text-white hover:border-neutral-700'
           }`}
-          title={`Espejo (${sc.mirror.toUpperCase()})`}
+          title={`${t.nav.mirror} (${sc.mirror.toUpperCase()})`}
         >
           <Split
             className="w-3.5 h-3.5"
@@ -120,8 +120,8 @@ export const Navbar: React.FC<NavbarProps> = React.memo((props) => {
           target="_blank"
           rel="noopener noreferrer"
           data-testid="header-donate-btn"
-          title="Apoyar a Camaleon Studio en Ko-fi"
-          aria-label="Donar en Ko-fi"
+          title={t.nav.donateTitle}
+          aria-label={t.nav.donateAria}
           className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#f20000] hover:bg-[#d60000] active:brightness-90 text-white font-bold text-xs transition shadow-sm shrink-0"
         >
           <svg

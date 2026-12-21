@@ -4,6 +4,7 @@ import { RotateCcw } from 'lucide-react';
 import { RangeSlider } from '../../Common/RangeSlider';
 import { StyledSelect, StyledSelectOption } from '../../Common/StyledSelect';
 import { NumberStepper } from '../../Common/NumberStepper';
+import { useI18n } from '../../../i18n/useI18n';
 
 interface Props {
   data: BlackWhiteData;
@@ -22,7 +23,19 @@ const PRESETS: Record<string, Partial<BlackWhiteData>> = {
   'Densidad neutra': { reds: 30, yellows: 30, greens: 30, cyans: 30, blues: 30, magentas: 30 },
 };
 
+const PRESET_LABELS_EN: Record<string, string> = {
+  'Por defecto': 'Default',
+  'Filtro azul': 'Blue Filter',
+  'Filtro rojo': 'Red Filter',
+  'Filtro amarillo': 'Yellow Filter',
+  'Filtro verde': 'Green Filter',
+  'Infrarrojo': 'Infrared',
+  'Contraste alto': 'High Contrast',
+  'Densidad neutra': 'Neutral Density',
+};
+
 export const BlackWhiteControl: React.FC<Props> = ({ data, onChange, onReset }) => {
+  const { locale, tr } = useI18n();
   const handlePresetChange = (presetName: string) => {
     const preset = PRESETS[presetName];
     if (preset) {
@@ -38,29 +51,32 @@ export const BlackWhiteControl: React.FC<Props> = ({ data, onChange, onReset }) 
     label: string;
     color: string;
   }> = [
-    { id: 'reds', label: 'Rojos', color: '#ef4444' },
-    { id: 'yellows', label: 'Amarillos', color: '#eab308' },
-    { id: 'greens', label: 'Verdes', color: '#22c55e' },
-    { id: 'cyans', label: 'Cianes', color: '#06b6d4' },
-    { id: 'blues', label: 'Azules', color: '#3b82f6' },
-    { id: 'magentas', label: 'Magentas', color: '#d946ef' },
+    { id: 'reds', label: tr('Rojos', 'Reds'), color: '#ef4444' },
+    { id: 'yellows', label: tr('Amarillos', 'Yellows'), color: '#eab308' },
+    { id: 'greens', label: tr('Verdes', 'Greens'), color: '#22c55e' },
+    { id: 'cyans', label: tr('Cianes', 'Cyans'), color: '#06b6d4' },
+    { id: 'blues', label: tr('Azules', 'Blues'), color: '#3b82f6' },
+    { id: 'magentas', label: tr('Magentas', 'Magentas'), color: '#d946ef' },
   ];
 
   const presetOptions = useMemo<StyledSelectOption<string>[]>(() => {
-    const base = Object.keys(PRESETS).map(name => ({ value: name, label: name }));
+    const base = Object.keys(PRESETS).map(name => ({
+      value: name,
+      label: locale === 'en' ? (PRESET_LABELS_EN[name] ?? name) : name,
+    }));
     if (!PRESETS[data.preset || '']) {
-      base.push({ value: 'Personalizado', label: 'Personalizado' });
+      base.push({ value: 'Personalizado', label: tr('Personalizado', 'Custom') });
     }
     return base;
-  }, [data.preset]);
+  }, [data.preset, locale, tr]);
 
   return (
     <div className="space-y-4">
       {/* Preset Selector */}
       <div className="flex items-center justify-between gap-2 text-[11px]">
-        <span className="text-neutral-400">Ajuste preestablecido:</span>
+        <span className="text-neutral-400">{tr('Ajuste preestablecido:', 'Preset:')}</span>
         <StyledSelect
-          ariaLabel="Ajuste preestablecido de Blanco y negro"
+          ariaLabel={tr('Ajuste preestablecido de Blanco y negro', 'Black & White preset')}
           testId="bw-preset-select"
           value={PRESETS[data.preset || ''] ? data.preset || 'Por defecto' : 'Personalizado'}
           options={presetOptions}
@@ -80,7 +96,7 @@ export const BlackWhiteControl: React.FC<Props> = ({ data, onChange, onReset }) 
               </span>
               <NumberStepper
                 size="xs"
-                ariaLabel={`Canal ${ch.label}`}
+                ariaLabel={tr(`Canal ${ch.label}`, `${ch.label} channel`)}
                 min={-200}
                 max={300}
                 value={data[ch.id]}
@@ -119,13 +135,13 @@ export const BlackWhiteControl: React.FC<Props> = ({ data, onChange, onReset }) 
             onChange={e => onChange({ tintEnabled: e.target.checked })}
             className="rounded border-neutral-700 bg-neutral-950 text-[var(--camaleon-accent)] accent-[var(--camaleon-accent)] focus:ring-0 focus:ring-offset-0"
           />
-          <span className="font-medium">Matiz (Virado / Tint)</span>
+          <span className="font-medium">{tr('Matiz (Virado / Tint)', 'Tint')}</span>
         </label>
 
         {data.tintEnabled && (
           <div className="space-y-2 pt-1">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-neutral-400">Color del matiz:</span>
+              <span className="text-neutral-400">{tr('Color del matiz:', 'Tint color:')}</span>
               <div className="flex items-center gap-2">
                 <input
                   type="color"
@@ -144,7 +160,7 @@ export const BlackWhiteControl: React.FC<Props> = ({ data, onChange, onReset }) 
 
             <div className="space-y-1">
               <div className="flex justify-between items-center text-[11px]">
-                <span className="text-neutral-400">Saturación del matiz</span>
+                <span className="text-neutral-400">{tr('Saturación del matiz', 'Tint saturation')}</span>
                 <span className="font-mono text-neutral-300">{data.tintSaturation}%</span>
               </div>
               <RangeSlider
@@ -166,7 +182,7 @@ export const BlackWhiteControl: React.FC<Props> = ({ data, onChange, onReset }) 
           className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] text-neutral-400 hover:text-white bg-neutral-800 hover:bg-neutral-700 rounded transition"
         >
           <RotateCcw className="w-3 h-3" />
-          Restablecer
+          {tr('Restablecer', 'Reset')}
         </button>
       </div>
     </div>

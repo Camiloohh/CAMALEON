@@ -5,6 +5,7 @@ import { Check, Sparkles } from 'lucide-react';
 import type { ToolOptionsBarProps } from './types';
 import { CompactSliderControl } from './CompactSliderControl';
 import { NumberStepper } from '../Common/NumberStepper';
+import { useI18n } from '../../i18n/useI18n';
 
 type Props = Pick<ToolOptionsBarProps,
   'activeTool' | 'settings' | 'onUpdateSettings' | 'activeShape' | 'onSelectShape'
@@ -23,6 +24,7 @@ export function VectorOptions({
   onSelectTool,
   onConvertPathToSelection,
 }: Props) {
+  const { tr } = useI18n();
   const penDraft = useEditorUiSelector(s => s.penDraft);
   const dispatchPenAction = (action: 'undo' | 'close' | 'finish' | 'cancel') => {
     window.dispatchEvent(new CustomEvent('camaleon:pen-action', { detail: { action } }));
@@ -34,12 +36,12 @@ export function VectorOptions({
         <div className="flex items-center gap-1 pr-2 border-r border-neutral-800">
           {(
             [
-              { id: 'pen', label: 'Pluma' },
-              { id: 'pen-freeform', label: 'Forma libre' },
-              { id: 'pen-curvature', label: 'Curvatura' },
-              { id: 'pen-add-point', label: '+ Ancla' },
-              { id: 'pen-delete-point', label: '- Ancla' },
-              { id: 'pen-convert-point', label: 'Convertir' },
+              { id: 'pen', label: tr('Pluma', 'Pen') },
+              { id: 'pen-freeform', label: tr('Forma libre', 'Freeform') },
+              { id: 'pen-curvature', label: tr('Curvatura', 'Curvature') },
+              { id: 'pen-add-point', label: tr('+ Ancla', '+ Anchor') },
+              { id: 'pen-delete-point', label: tr('- Ancla', '- Anchor') },
+              { id: 'pen-convert-point', label: tr('Convertir', 'Convert') },
             ] as Array<{ id: PenToolType; label: string }>
           ).map(pt => (
             <button
@@ -63,12 +65,12 @@ export function VectorOptions({
         <div className="flex items-center gap-1">
           {(
             [
-              { id: 'rect', label: 'Rectángulo' },
-              { id: 'ellipse', label: 'Elipse' },
-              { id: 'triangle', label: 'Triángulo' },
-              { id: 'star', label: 'Estrella' },
-              { id: 'polygon', label: 'Polígono' },
-              { id: 'line', label: 'Línea' },
+              { id: 'rect', label: tr('Rectángulo', 'Rectangle') },
+              { id: 'ellipse', label: tr('Elipse', 'Ellipse') },
+              { id: 'triangle', label: tr('Triángulo', 'Triangle') },
+              { id: 'star', label: tr('Estrella', 'Star') },
+              { id: 'polygon', label: tr('Polígono', 'Polygon') },
+              { id: 'line', label: tr('Línea', 'Line') },
             ] as const
           ).map(st => (
             <button
@@ -89,7 +91,7 @@ export function VectorOptions({
 
       {(isPenTool(activeTool) || activeShape !== 'line') && (
         <div className="flex items-center gap-1.5">
-          <span className="text-[11px] text-neutral-400">Relleno:</span>
+          <span className="text-[11px] text-neutral-400">{tr('Relleno:', 'Fill:')}</span>
           <input
             type="color"
             value={settings.shapeFill === 'none' ? '#ffffff' : settings.shapeFill}
@@ -117,7 +119,7 @@ export function VectorOptions({
                 : 'border-neutral-700 text-neutral-400 hover:text-white'
             }`}
           >
-            {settings.shapeFill === 'none' ? 'Sin Relleno' : 'Sólido'}
+            {settings.shapeFill === 'none' ? tr('Sin Relleno', 'No Fill') : tr('Sólido', 'Solid')}
           </button>
         </div>
       )}
@@ -128,7 +130,7 @@ export function VectorOptions({
             <span className="text-[11px] text-neutral-400">Color:</span>
             <input
               type="color"
-              aria-label="Color de línea"
+              aria-label={tr('Color de línea', 'Line color')}
               value={settings.shapeStroke === 'none' ? '#000000' : settings.shapeStroke}
               onChange={e => onUpdateSettings({ shapeStroke: e.target.value })}
               className="w-5 h-5 rounded cursor-pointer border border-neutral-700 bg-transparent p-0"
@@ -136,10 +138,10 @@ export function VectorOptions({
           </div>
 
           <div className="flex items-center gap-1.5 pl-2 border-l border-neutral-800">
-            <span className="text-[11px] text-neutral-400">Grosor:</span>
+            <span className="text-[11px] text-neutral-400">{tr('Grosor:', 'Width:')}</span>
             <NumberStepper
               size="xs"
-              ariaLabel="Grosor de línea"
+              ariaLabel={tr('Grosor de línea', 'Line width')}
               dataTestId="shape-line-thickness-input"
               min={1}
               max={100}
@@ -154,7 +156,7 @@ export function VectorOptions({
           </div>
 
           <div className="flex items-center gap-1 pl-2 border-l border-neutral-800">
-            <span className="text-[11px] text-neutral-400 mr-0.5">Puntas:</span>
+            <span className="text-[11px] text-neutral-400 mr-0.5">{tr('Puntas:', 'Caps:')}</span>
             <button
               type="button"
               data-testid="shape-line-cap-round"
@@ -165,7 +167,7 @@ export function VectorOptions({
                   : 'bg-neutral-800 border-neutral-700 text-neutral-400 hover:text-white'
               }`}
             >
-              Redondas
+              {tr('Redondas', 'Round')}
             </button>
             <button
               type="button"
@@ -177,13 +179,13 @@ export function VectorOptions({
                   : 'bg-neutral-800 border-neutral-700 text-neutral-400 hover:text-white'
               }`}
             >
-              Cuadradas
+              {tr('Cuadradas', 'Square')}
             </button>
           </div>
         </>
       ) : (
         <div className="flex items-center gap-1.5 pl-2 border-l border-neutral-800">
-          <span className="text-[11px] text-neutral-400">Contorno:</span>
+          <span className="text-[11px] text-neutral-400">{tr('Contorno:', 'Stroke:')}</span>
           <input
             type="color"
             value={settings.shapeStroke}
@@ -198,7 +200,7 @@ export function VectorOptions({
           />
           <NumberStepper
             size="xs"
-            ariaLabel="Grosor de contorno"
+            ariaLabel={tr('Grosor de contorno', 'Stroke width')}
             min={0}
             max={50}
             unit="px"
@@ -217,7 +219,7 @@ export function VectorOptions({
 
       {isPenTool(activeTool) && (
         <div className="flex items-center gap-1 pl-2 border-l border-neutral-800">
-          <span className="text-[11px] text-neutral-400 mr-0.5">Puntas:</span>
+          <span className="text-[11px] text-neutral-400 mr-0.5">{tr('Puntas:', 'Caps:')}</span>
           <button
             type="button"
             data-testid="pen-line-cap-round"
@@ -233,7 +235,7 @@ export function VectorOptions({
                 : 'bg-neutral-800 border-neutral-700 text-neutral-400 hover:text-white'
             }`}
           >
-            Redondas
+            {tr('Redondas', 'Round')}
           </button>
           <button
             type="button"
@@ -250,7 +252,7 @@ export function VectorOptions({
                 : 'bg-neutral-800 border-neutral-700 text-neutral-400 hover:text-white'
             }`}
           >
-            Cuadradas
+            {tr('Cuadradas', 'Square')}
           </button>
         </div>
       )}
@@ -258,7 +260,7 @@ export function VectorOptions({
       {activeTool === 'pen-freeform' && (
         <div className="flex items-center gap-2 pl-2 border-l border-neutral-800">
           <CompactSliderControl
-            label="Suavizado"
+            label={tr('Suavizado', 'Smoothing')}
             testId="pen-freeform-smoothing"
             value={settings.penFreeformSmoothing ?? 4}
             min={1}
@@ -274,17 +276,17 @@ export function VectorOptions({
               onChange={e => onUpdateSettings({ penAutoCloseFreeform: e.target.checked })}
               className="accent-[var(--camaleon-accent)] cursor-pointer"
             />
-            <span>Auto-cerrar</span>
+            <span>{tr('Auto-cerrar', 'Auto-close')}</span>
           </label>
         </div>
       )}
 
       {(activeShape === 'star' || activeShape === 'polygon') && activeTool === 'shape' && (
         <div className="flex items-center gap-1.5 pl-2 border-l border-neutral-800">
-          <span className="text-[11px] text-neutral-400">Lados / Puntas:</span>
+          <span className="text-[11px] text-neutral-400">{tr('Lados / Puntas:', 'Sides / Points:')}</span>
           <NumberStepper
             size="xs"
-            ariaLabel="Lados o puntas"
+            ariaLabel={tr('Lados o puntas', 'Sides or points')}
             min={3}
             max={24}
             value={settings.shapeSides}
@@ -304,9 +306,9 @@ export function VectorOptions({
             data-testid="pen-draft-undo-btn"
             onClick={() => dispatchPenAction('undo')}
             className="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 rounded text-[11px] cursor-pointer transition"
-            title="Quitar último punto de ancla (Retroceso)"
+            title={tr('Quitar último punto de ancla (Retroceso)', 'Remove last anchor point (Backspace)')}
           >
-            Deshacer punto
+            {tr('Deshacer punto', 'Undo point')}
           </button>
           {penDraft.pointCount >= 3 && (
             <button
@@ -314,9 +316,9 @@ export function VectorOptions({
               data-testid="pen-draft-close-btn"
               onClick={() => dispatchPenAction('close')}
               className="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-[var(--camaleon-accent)] border border-[var(--camaleon-accent)]/40 rounded text-[11px] font-medium cursor-pointer transition"
-              title="Cerrar el trazado uniendo el último nodo con el primero"
+              title={tr('Cerrar el trazado uniendo el último nodo con el primero', 'Close path by joining last node to first')}
             >
-              Cerrar
+              {tr('Cerrar', 'Close')}
             </button>
           )}
           <button
@@ -324,19 +326,19 @@ export function VectorOptions({
             data-testid="pen-draft-finish-btn"
             onClick={() => dispatchPenAction('finish')}
             className="flex items-center gap-1 px-2.5 py-0.5 bg-[var(--camaleon-accent)] hover:brightness-110 text-[var(--camaleon-accent-contrast)] font-bold rounded text-[11px] cursor-pointer transition"
-            title="Finalizar trazado abierto (Enter)"
+            title={tr('Finalizar trazado abierto (Enter)', 'Finish open path (Enter)')}
           >
             <Check className="w-3 h-3 stroke-[2.5]" />
-            <span>Finalizar</span>
+            <span>{tr('Finalizar', 'Finish')}</span>
           </button>
           <button
             type="button"
             data-testid="pen-draft-cancel-btn"
             onClick={() => dispatchPenAction('cancel')}
             className="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white rounded text-[11px] cursor-pointer transition"
-            title="Cancelar borrador de trazado (Esc)"
+            title={tr('Cancelar borrador de trazado (Esc)', 'Cancel path draft (Esc)')}
           >
-            Cancelar
+            {tr('Cancelar', 'Cancel')}
           </button>
         </div>
       )}
@@ -352,10 +354,10 @@ export function VectorOptions({
               data-testid="pen-make-selection-btn"
               onClick={onConvertPathToSelection}
               className="flex items-center gap-1 px-2.5 py-0.5 bg-neutral-800 hover:bg-neutral-700 border border-[var(--camaleon-accent)]/50 text-[var(--camaleon-accent)] rounded text-[11px] font-medium cursor-pointer transition"
-              title="Convertir el trazado seleccionado en una selección activa"
+              title={tr('Convertir el trazado seleccionado en una selección activa', 'Convert selected path into an active selection')}
             >
               <Sparkles className="w-3 h-3" />
-              <span>Hacer selección</span>
+              <span>{tr('Hacer selección', 'Make selection')}</span>
             </button>
           </div>
         )}

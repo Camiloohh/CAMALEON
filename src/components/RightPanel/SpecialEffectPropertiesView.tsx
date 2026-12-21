@@ -5,6 +5,7 @@ import type { GlassmorphismData, LensFlareData, ProfessionalFilterData } from '.
 import { createDefaultFilterData } from '../../filters/registry';
 import { FilterToolbarHeader } from './FilterControls/FilterParameterPanel';
 import { CreativeFilterControls } from './FilterControls/CreativeFilterControls';
+import { useI18n } from '../../i18n/useI18n';
 
 interface SpecialEffectPropertiesViewProps {
   layer: Layer;
@@ -27,6 +28,7 @@ export const SpecialEffectPropertiesView: React.FC<SpecialEffectPropertiesViewPr
   onLocateBrightestFlare,
   onCommitHistory,
 }) => {
+  const { tr } = useI18n();
   const pendingActionRef = useRef<string | null>(null);
   const settleTimerRef = useRef<number | null>(null);
   const isPointerDownRef = useRef(false);
@@ -60,7 +62,9 @@ export const SpecialEffectPropertiesView: React.FC<SpecialEffectPropertiesViewPr
   }, [layer.id, flushPendingCommit]);
 
   const title =
-    meta.kind === 'lens-flare' ? 'Capa Especial · Lens Flare' : 'Capa Especial · Glassmorphism';
+    meta.kind === 'lens-flare'
+      ? tr('Capa Especial · Lens Flare', 'Special Layer · Lens Flare')
+      : tr('Capa Especial · Glassmorphism', 'Special Layer · Glassmorphism');
 
   const handleDataChange = (nextData: ProfessionalFilterData) => {
     if (nextData.type !== meta.kind) return;
@@ -122,8 +126,14 @@ export const SpecialEffectPropertiesView: React.FC<SpecialEffectPropertiesViewPr
 
         <p className="text-[11px] text-neutral-400 leading-relaxed">
           {meta.kind === 'lens-flare'
-            ? 'Destello 100% procedural editable directamente sobre el lienzo. Arrastra origen y objetivo para orientar los reflejos.'
-            : 'Tarjeta de cristal esmerilado reactiva al fondo. Mueve, escala o enmascara la capa para desenfocar e iluminar las capas inferiores en vivo.'}
+            ? tr(
+                'Destello 100% procedural editable directamente sobre el lienzo. Arrastra origen y objetivo para orientar los reflejos.',
+                '100% procedural flare editable directly on the canvas. Drag the origin and target to aim reflections.'
+              )
+            : tr(
+                'Tarjeta de cristal esmerilado reactiva al fondo. Mueve, escala o enmascara la capa para desenfocar e iluminar las capas inferiores en vivo.',
+                'Backdrop-reactive frosted glass card. Move, scale, or mask the layer to blur and illuminate underlying layers live.'
+              )}
         </p>
       </div>
 

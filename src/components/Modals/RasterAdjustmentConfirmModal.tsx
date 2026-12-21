@@ -6,7 +6,6 @@ import {
   AdjustmentLayerData,
   PixelAdjustmentType,
   createDefaultAdjustmentData,
-  getAdjustmentTypeName,
 } from '../../types/adjustments';
 import { BrightnessContrastControl } from '../RightPanel/AdjustmentControls/BrightnessContrastControl';
 import { LevelsControl } from '../RightPanel/AdjustmentControls/LevelsControl';
@@ -19,6 +18,8 @@ import { InvertControl } from '../RightPanel/AdjustmentControls/InvertControl';
 import { PosterizeControl } from '../RightPanel/AdjustmentControls/PosterizeControl';
 import { ThresholdControl } from '../RightPanel/AdjustmentControls/ThresholdControl';
 import { AdjustmentIcon } from '../RightPanel/AdjustmentIcon';
+import { useI18n } from '../../i18n/useI18n';
+import { getLocalizedAdjustmentName } from '../../i18n/domainLabels';
 
 interface RasterAdjustmentConfirmModalProps {
   isOpen: boolean;
@@ -46,6 +47,7 @@ export const RasterAdjustmentConfirmModal: React.FC<RasterAdjustmentConfirmModal
   onConfirm,
   onCancel,
 }) => {
+  const { locale, tr } = useI18n();
   const [data, setData] = useState<AdjustmentLayerData>(() =>
     createDefaultAdjustmentData(adjustmentType)
   );
@@ -95,7 +97,7 @@ export const RasterAdjustmentConfirmModal: React.FC<RasterAdjustmentConfirmModal
 
   if (!isOpen) return null;
 
-  const title = getAdjustmentTypeName(adjustmentType);
+  const title = getLocalizedAdjustmentName(adjustmentType, locale);
 
   const handleDataChange = (updates: Partial<AdjustmentLayerData>) => {
     setData(prev => ({ ...prev, ...updates } as AdjustmentLayerData));
@@ -141,7 +143,7 @@ export const RasterAdjustmentConfirmModal: React.FC<RasterAdjustmentConfirmModal
         <button
           type="button"
           onClick={onCancel}
-          aria-label="Cerrar diálogo de ajuste"
+          aria-label={tr('Cerrar diálogo de ajuste', 'Close adjustment dialog')}
           className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition"
         >
           <X className="w-4 h-4" />
@@ -191,7 +193,7 @@ export const RasterAdjustmentConfirmModal: React.FC<RasterAdjustmentConfirmModal
               className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-neutral-400 hover:text-white aria-pressed:bg-neutral-800 aria-pressed:text-[var(--camaleon-accent)]"
             >
               <Eye className="h-4 w-4" />
-              Vista previa
+              {tr('Vista previa', 'Preview')}
             </button>
             <button
               type="button"
@@ -199,11 +201,11 @@ export const RasterAdjustmentConfirmModal: React.FC<RasterAdjustmentConfirmModal
               data-testid="adjustment-split-compare"
               disabled={isBusy}
               onClick={handleToggleSplit}
-              title="Comparar Antes / Después con divisor deslizable"
+              title={tr('Comparar Antes / Después con divisor deslizable', 'Compare Before / After with sliding divider')}
               className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-neutral-400 hover:text-white aria-pressed:bg-neutral-800 aria-pressed:text-[var(--camaleon-accent)]"
             >
               <Columns2 className="h-3.5 w-3.5" />
-              Dividida
+              {tr('Dividida', 'Split')}
             </button>
           </div>
           <button
@@ -212,7 +214,7 @@ export const RasterAdjustmentConfirmModal: React.FC<RasterAdjustmentConfirmModal
             onClick={onCancel}
             className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 transition"
           >
-            Cancelar
+            {tr('Cancelar', 'Cancel')}
           </button>
           {layerType !== 'smart_object' && (
             <button
@@ -223,7 +225,7 @@ export const RasterAdjustmentConfirmModal: React.FC<RasterAdjustmentConfirmModal
               className="px-3.5 py-1.5 rounded-lg bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/50 text-amber-200 font-medium flex items-center gap-1.5 transition disabled:opacity-50"
             >
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>Aplicar</span>
+              <span>{tr('Aplicar', 'Apply')}</span>
             </button>
           )}
           <button
@@ -234,7 +236,7 @@ export const RasterAdjustmentConfirmModal: React.FC<RasterAdjustmentConfirmModal
             className="px-4 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-semibold flex items-center gap-1.5 transition shadow-sm disabled:opacity-50"
           >
             <Component className="w-3.5 h-3.5" />
-            <span>Filtro inteligente</span>
+            <span>{tr('Filtro inteligente', 'Smart Filter')}</span>
           </button>
         </div>
       </div>

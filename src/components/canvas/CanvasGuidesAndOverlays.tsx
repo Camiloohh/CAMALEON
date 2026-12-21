@@ -1,5 +1,6 @@
 import React from 'react';
 import { Sparkles, X } from 'lucide-react';
+import { useI18n } from '../../i18n/useI18n';
 import {
   BezierPoint,
   DocumentSettings,
@@ -198,6 +199,7 @@ export const CanvasGuidesAndOverlays: React.FC<CanvasGuidesAndOverlaysProps> = R
   cornerRadiusDrag,
   onStartCornerRadiusDrag,
 }) => {
+  const { tr } = useI18n();
   return (
     <>
       {/* Pixel Grid Overlay (dual-contrast hairlines for light & dark canvases) */}
@@ -1592,8 +1594,8 @@ export const CanvasGuidesAndOverlays: React.FC<CanvasGuidesAndOverlaysProps> = R
                     >
                       <title>
                         {h.isInner
-                          ? 'Arrastrar para redondear ángulos interiores (Alt: solo esta esquina)'
-                          : 'Arrastrar para redondear esquinas (Alt: solo esta esquina)'}
+                          ? tr('Arrastrar para redondear ángulos interiores (Alt: solo esta esquina)', 'Drag to round inner angles (Alt: this corner only)')
+                          : tr('Arrastrar para redondear esquinas (Alt: solo esta esquina)', 'Drag to round corners (Alt: this corner only)')}
                       </title>
                       <circle
                         cx={h.x}

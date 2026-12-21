@@ -3,6 +3,7 @@ import { AlertTriangle, Crop, GripHorizontal, X } from 'lucide-react';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 import { CanvasAnchor } from '../../utils/smartFilterEngine';
 import { NumberStepper } from '../Common/NumberStepper';
+import { useI18n } from '../../i18n/useI18n';
 
 interface CanvasSizeModalProps {
   isOpen: boolean;
@@ -31,6 +32,7 @@ export const CanvasSizeModal: React.FC<CanvasSizeModalProps> = ({
   onClose,
   onApply,
 }) => {
+  const { tr } = useI18n();
   const [relative, setRelative] = useState<boolean>(false);
   const [widthVal, setWidthVal] = useState<string>(String(currentWidth));
   const [heightVal, setHeightVal] = useState<string>(String(currentHeight));
@@ -94,16 +96,16 @@ export const CanvasSizeModal: React.FC<CanvasSizeModalProps> = ({
             <Crop className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-white">Tamaño de lienzo</h2>
+            <h2 className="text-sm font-semibold text-white">{tr('Tamaño de lienzo', 'Canvas Size')}</h2>
             <p className="text-[11px] text-neutral-400">
-              Actual: {safeOrigW} × {safeOrigH} px (sin escalar capas)
+              {tr('Actual', 'Current')}: {safeOrigW} × {safeOrigH} px ({tr('sin escalar capas', 'without scaling layers')})
             </p>
           </div>
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar tamaño de lienzo"
+          aria-label={tr('Cerrar tamaño de lienzo', 'Close canvas size')}
           className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition"
         >
           <X className="w-4 h-4" />
@@ -112,7 +114,7 @@ export const CanvasSizeModal: React.FC<CanvasSizeModalProps> = ({
 
       <form onSubmit={handleSubmit} className="p-5 space-y-4 text-xs">
         <div className="flex items-center justify-between bg-neutral-950/50 border border-neutral-800 rounded-lg px-3 py-2">
-          <span className="text-neutral-400">Nuevo lienzo</span>
+          <span className="text-neutral-400">{tr('Nuevo lienzo', 'New canvas')}</span>
           <span className="font-mono text-neutral-100 font-semibold">
             {targetW} × {targetH} px
           </span>
@@ -121,12 +123,12 @@ export const CanvasSizeModal: React.FC<CanvasSizeModalProps> = ({
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label htmlFor="canvas-size-width" className="block text-[11px] text-neutral-300 mb-1">
-              {relative ? 'Delta anchura (px)' : 'Anchura (px)'}
+              {relative ? tr('Delta anchura (px)', 'Width delta (px)') : tr('Anchura (px)', 'Width (px)')}
             </label>
             <NumberStepper
               id="canvas-size-width"
               dataTestId="canvas-size-width-input"
-              ariaLabel={relative ? 'Delta anchura (px)' : 'Anchura (px)'}
+              ariaLabel={relative ? tr('Delta anchura (px)', 'Width delta (px)') : tr('Anchura (px)', 'Width (px)')}
               size="md"
               value={widthVal}
               onChange={e => setWidthVal(e.target.value)}
@@ -135,12 +137,12 @@ export const CanvasSizeModal: React.FC<CanvasSizeModalProps> = ({
           </div>
           <div>
             <label htmlFor="canvas-size-height" className="block text-[11px] text-neutral-300 mb-1">
-              {relative ? 'Delta altura (px)' : 'Altura (px)'}
+              {relative ? tr('Delta altura (px)', 'Height delta (px)') : tr('Altura (px)', 'Height (px)')}
             </label>
             <NumberStepper
               id="canvas-size-height"
               dataTestId="canvas-size-height-input"
-              ariaLabel={relative ? 'Delta altura (px)' : 'Altura (px)'}
+              ariaLabel={relative ? tr('Delta altura (px)', 'Height delta (px)') : tr('Altura (px)', 'Height (px)')}
               size="md"
               value={heightVal}
               onChange={e => setHeightVal(e.target.value)}
@@ -156,32 +158,38 @@ export const CanvasSizeModal: React.FC<CanvasSizeModalProps> = ({
             onChange={e => handleToggleRelative(e.target.checked)}
             className="rounded accent-[var(--camaleon-accent)]"
           />
-          <span>Relativo (añadir o restar píxeles respecto al lienzo actual)</span>
+          <span>{tr('Relativo (añadir o restar píxeles respecto al lienzo actual)', 'Relative (add or subtract pixels from current canvas)')}</span>
         </label>
 
         {/* 3x3 Anchor Grid */}
         <div className="flex items-center justify-between gap-4 bg-neutral-950/40 p-3 rounded-lg border border-neutral-800">
           <div>
-            <span className="font-medium text-neutral-200 block">Ancla de posicionamiento</span>
+            <span className="font-medium text-neutral-200 block">{tr('Ancla de posicionamiento', 'Positioning anchor')}</span>
             <span className="text-[11px] text-neutral-400">
-              Define desde qué borde o centro se expandirá o recortará el lienzo.
+              {tr('Define desde qué borde o centro se expandirá o recortará el lienzo.', 'Defines which edge or center the canvas expands or crops from.')}
             </span>
           </div>
           <div
             role="radiogroup"
-            aria-label="Ancla del lienzo"
+            aria-label={tr('Ancla del lienzo', 'Canvas anchor')}
             className="grid grid-cols-3 gap-1 shrink-0"
           >
             {ANCHOR_CELLS.map(cell => {
               const selected = anchor === cell.id;
+              const enLabels: Record<CanvasAnchor, string> = {
+                tl: 'Top left', tc: 'Top center', tr: 'Top right',
+                ml: 'Middle left', mc: 'Center', mr: 'Middle right',
+                bl: 'Bottom left', bc: 'Bottom center', br: 'Bottom right',
+              };
+              const cellLabel = tr(cell.label, enLabels[cell.id]);
               return (
                 <button
                   key={cell.id}
                   type="button"
                   role="radio"
                   aria-checked={selected}
-                  aria-label={cell.label}
-                  title={cell.label}
+                  aria-label={cellLabel}
+                  title={cellLabel}
                   onClick={() => setAnchor(cell.id)}
                   className={`w-7 h-7 rounded flex items-center justify-center text-xs font-mono border transition ${
                     selected
@@ -200,7 +208,10 @@ export const CanvasSizeModal: React.FC<CanvasSizeModalProps> = ({
           <div className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-950/40 border border-amber-700/50 text-amber-200 text-[11px]">
             <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
             <span>
-              El nuevo tamaño del lienzo es menor que el actual. El área visible quedará recortada al marco del documento.
+              {tr(
+                'El nuevo tamaño del lienzo es menor que el actual. El área visible quedará recortada al marco del documento.',
+                'The new canvas size is smaller than the current one. The visible area will be cropped to the document frame.'
+              )}
             </span>
           </div>
         )}
@@ -211,14 +222,14 @@ export const CanvasSizeModal: React.FC<CanvasSizeModalProps> = ({
             onClick={onClose}
             className="px-3.5 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 transition"
           >
-            Cancelar
+            {tr('Cancelar', 'Cancel')}
           </button>
           <button
             type="submit"
             data-testid="apply-canvas-size-btn"
             className="px-4 py-1.5 rounded-lg bg-[var(--camaleon-accent)] hover:brightness-105 text-[var(--camaleon-accent-contrast)] font-semibold transition"
           >
-            Aplicar
+            {tr('Aplicar', 'Apply')}
           </button>
         </div>
       </form>

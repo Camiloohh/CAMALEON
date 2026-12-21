@@ -2,6 +2,7 @@ import React from 'react';
 import { ARCHITECTURE_RECOMMENDATION, OPEN_SOURCE_EVALUATION } from '../../constants/research';
 import { BookOpen, Code2, ShieldCheck, X, GripHorizontal } from 'lucide-react';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
+import { useI18n } from '../../i18n/useI18n';
 
 interface ResearchInfoModalProps {
   isOpen: boolean;
@@ -9,6 +10,7 @@ interface ResearchInfoModalProps {
 }
 
 export const ResearchInfoModal: React.FC<ResearchInfoModalProps> = ({ isOpen, onClose }) => {
+  const { tr } = useI18n();
   if (!isOpen) return null;
 
   return (
@@ -23,7 +25,7 @@ export const ResearchInfoModal: React.FC<ResearchInfoModalProps> = ({ isOpen, on
       <div
         data-floating-drag-handle="true"
         className="flex items-center justify-between px-6 py-4 border-b border-neutral-800 bg-neutral-950/70 cursor-grab active:cursor-grabbing select-none"
-        title="Arrastrar para mover ventana"
+        title={tr('Arrastrar para mover ventana', 'Drag to move window')}
       >
         <div className="flex items-center gap-3">
           <GripHorizontal className="w-4 h-4 text-neutral-500 shrink-0" />
@@ -32,16 +34,22 @@ export const ResearchInfoModal: React.FC<ResearchInfoModalProps> = ({ isOpen, on
           </div>
           <div>
             <h2 className="text-base font-semibold text-white">
-              Fase 1: Investigación Open Source & Arquitectura Técnica
+              {tr(
+                'Fase 1: Investigación Open Source & Arquitectura Técnica',
+                'Phase 1: Open Source Research & Technical Architecture'
+              )}
             </h2>
             <p className="text-xs text-neutral-400">
-              Evaluación comparativa de motores gráficos web, licencias y diseño del núcleo de Camaleon
+              {tr(
+                'Evaluación comparativa de motores gráficos web, licencias y diseño del núcleo de Camaleon',
+                'Comparative evaluation of web graphics engines, licenses, and Camaleon core design'
+              )}
             </p>
           </div>
         </div>
         <button
           onClick={onClose}
-          aria-label="Cerrar modal"
+          aria-label={tr('Cerrar modal', 'Close modal')}
           className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition cursor-pointer"
         >
           <X className="w-5 h-5" />
@@ -73,18 +81,21 @@ export const ResearchInfoModal: React.FC<ResearchInfoModalProps> = ({ isOpen, on
           <div>
             <h3 className="text-sm font-semibold text-neutral-200 mb-2 flex items-center gap-2">
               <Code2 className="w-4 h-4 text-[var(--camaleon-accent)]" />
-              Tabla Comparativa de Proyectos Open Source Evaluados
+              {tr(
+                'Tabla Comparativa de Proyectos Open Source Evaluados',
+                'Comparative Table of Evaluated Open Source Projects'
+              )}
             </h3>
             <div className="overflow-x-auto border border-neutral-800 rounded-lg">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-neutral-950 text-neutral-300 border-b border-neutral-800">
-                    <th className="p-3 font-semibold">Proyecto</th>
-                    <th className="p-3 font-semibold">Categoría / Rol</th>
-                    <th className="p-3 font-semibold">Licencia</th>
-                    <th className="p-3 font-semibold">Puntos Fuertes</th>
-                    <th className="p-3 font-semibold">Limitaciones</th>
-                    <th className="p-3 font-semibold">Adopción en Camaleon</th>
+                    <th className="p-3 font-semibold">{tr('Proyecto', 'Project')}</th>
+                    <th className="p-3 font-semibold">{tr('Categoría / Rol', 'Category / Role')}</th>
+                    <th className="p-3 font-semibold">{tr('Licencia', 'License')}</th>
+                    <th className="p-3 font-semibold">{tr('Puntos Fuertes', 'Strengths')}</th>
+                    <th className="p-3 font-semibold">{tr('Limitaciones', 'Limitations')}</th>
+                    <th className="p-3 font-semibold">{tr('Adopción en Camaleon', 'Role in Camaleon')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-800/60 bg-neutral-900/60">
@@ -106,23 +117,27 @@ export const ResearchInfoModal: React.FC<ResearchInfoModalProps> = ({ isOpen, on
           {/* Project File Format Specification */}
           <div className="bg-neutral-950/60 p-4 rounded-xl border border-neutral-800 text-xs">
             <h4 className="font-semibold text-neutral-200 mb-2">
-              Especificación del Formato de Archivo Editable: <code className="text-[var(--camaleon-accent)]">.cami</code>
+              {tr('Especificación del Formato de Archivo Editable:', 'Editable Project File Format Specification:')}{' '}
+              <code className="text-[var(--camaleon-accent)]">.cami</code>
             </h4>
             <p className="text-neutral-400 leading-relaxed mb-3">
-              Inspirado en la especificación OpenRaster (.ora) y adaptado a estándares web modernos. El archivo es un contenedor ZIP que contiene:
+              {tr(
+                'Inspirado en la especificación OpenRaster (.ora) y adaptado a estándares web modernos. El archivo es un contenedor ZIP que contiene:',
+                'Inspired by the OpenRaster (.ora) specification and adapted to modern web standards. The file is a ZIP container holding:'
+              )}
             </p>
             <ul className="space-y-1.5 font-mono text-[11px] text-neutral-300">
               <li className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-[var(--camaleon-accent)]"></span>
-                <span>manifest.json</span> — Metadatos (dimensiones, PPP, espacio de color), árbol de capas, objetos vectoriales, textos y propiedades de fusión.
+                <span>manifest.json</span> — {tr('Metadatos (dimensiones, PPP, espacio de color), árbol de capas, objetos vectoriales, textos y propiedades de fusión.', 'Metadata (dimensions, DPI, color space), layer tree, vector objects, text, and blending properties.')}
               </li>
               <li className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-blue-500"></span>
-                <span>layers/layer_{'{id}'}.png</span> — Datos binarios de alta fidelidad sin pérdidas para cada capa rasterizada.
+                <span>layers/layer_{'{id}'}.png</span> — {tr('Datos binarios de alta fidelidad sin pérdidas para cada capa rasterizada.', 'Lossless high-fidelity binary data for each rasterized layer.')}
               </li>
               <li className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-amber-500"></span>
-                <span>thumbnail.png + preview-icon.svg</span> — Miniatura compuesta con el emblema verde Camaleon e ícono vectorial oficial embebido.
+                <span>thumbnail.png + preview-icon.svg</span> — {tr('Miniatura compuesta con el emblema verde Camaleon e ícono vectorial oficial embebido.', 'Composite thumbnail with the Camaleon green emblem and embedded official vector icon.')}
               </li>
             </ul>
           </div>
@@ -134,7 +149,7 @@ export const ResearchInfoModal: React.FC<ResearchInfoModalProps> = ({ isOpen, on
             onClick={onClose}
             className="px-5 py-2 text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 text-white rounded-lg transition"
           >
-            Entendido / Continuar Editando
+            {tr('Entendido / Continuar Editando', 'Got it / Continue Editing')}
           </button>
         </div>
     </DraggableFloatingWindow>

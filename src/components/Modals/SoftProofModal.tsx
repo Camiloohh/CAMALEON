@@ -14,6 +14,7 @@ import type {
   RenderingIntent,
   SoftProofConfig,
 } from '../../utils/colorManagement/types';
+import { useI18n } from '../../i18n/useI18n';
 
 interface SoftProofModalProps {
   isOpen: boolean;
@@ -32,6 +33,7 @@ export const SoftProofModal: React.FC<SoftProofModalProps> = ({
   onAddCustomProfile,
   onApply,
 }) => {
+  const { tr } = useI18n();
   const [draft, setDraft] = useState<SoftProofConfig>(softProof);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isInspecting, setIsInspecting] = useState(false);
@@ -123,13 +125,13 @@ export const SoftProofModal: React.FC<SoftProofModalProps> = ({
           <GripHorizontal className="w-4 h-4 text-neutral-500" />
           <Eye className="w-4 h-4 text-[var(--camaleon-accent)]" />
           <h2 id="soft-proof-modal-title" className="text-sm font-semibold text-neutral-100">
-            Configurar prueba de color (Soft Proof)
+            {tr('Configurar prueba de color (Soft Proof)', 'Configure Soft Proof')}
           </h2>
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar prueba de color"
+          aria-label={tr('Cerrar prueba de color', 'Close soft proof')}
           className="p-1 text-neutral-400 hover:text-neutral-100 rounded transition-colors"
         >
           <X className="w-4 h-4" />
@@ -140,7 +142,7 @@ export const SoftProofModal: React.FC<SoftProofModalProps> = ({
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <label htmlFor="sp-profile" className="text-neutral-300 font-medium">
-              Dispositivo / perfil a simular
+              {tr('Dispositivo / perfil a simular', 'Device / profile to simulate')}
             </label>
             <button
               type="button"
@@ -149,7 +151,7 @@ export const SoftProofModal: React.FC<SoftProofModalProps> = ({
               className="flex items-center gap-1 text-[11px] text-[var(--camaleon-accent)] hover:brightness-110 transition-colors"
             >
               <Upload className="w-3 h-3" />
-              {isInspecting ? 'Inspeccionando...' : 'Cargar ICC RGB/CMYK'}
+              {isInspecting ? tr('Inspeccionando...', 'Inspecting...') : tr('Cargar ICC RGB/CMYK', 'Load RGB/CMYK ICC')}
             </button>
             <input
               ref={fileInputRef}
@@ -161,7 +163,7 @@ export const SoftProofModal: React.FC<SoftProofModalProps> = ({
           </div>
           <StyledSelect
             id="sp-profile"
-            ariaLabel="Dispositivo / perfil a simular"
+            ariaLabel={tr('Dispositivo / perfil a simular', 'Device / profile to simulate')}
             testId="soft-proof-profile-select"
             size="md"
             value={draft.profileId}
@@ -171,12 +173,12 @@ export const SoftProofModal: React.FC<SoftProofModalProps> = ({
               ...BUILTIN_PROFILE_OPTIONS.map(opt => ({
                 value: opt.id,
                 label: opt.name,
-                group: 'Perfiles RGB estándar',
+                group: tr('Perfiles RGB estándar', 'Standard RGB profiles'),
               })),
               ...proofCustomProfiles.map(p => ({
                 value: p.id,
                 label: `${p.name} (${p.colorSpace})`,
-                group: 'Perfiles ICC cargados',
+                group: tr('Perfiles ICC cargados', 'Loaded ICC profiles'),
               })),
             ]}
           />
@@ -187,29 +189,35 @@ export const SoftProofModal: React.FC<SoftProofModalProps> = ({
           <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-2.5 text-[11px] text-amber-200/90">
             <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
             <span>
-              Para simular impresión CMYK real (ISO Coated, SWOP, FOGRA), carga un archivo{' '}
-              <span className="font-mono">.icc / .icm</span> CMYK auténtico. Camaleon nunca usa
-              fórmulas sintéticas falsas para CMYK.
+              {tr(
+                'Para simular impresión CMYK real (ISO Coated, SWOP, FOGRA), carga un archivo ',
+                'To simulate real CMYK printing (ISO Coated, SWOP, FOGRA), load an authentic CMYK '
+              )}
+              <span className="font-mono">.icc / .icm</span>
+              {tr(
+                ' CMYK auténtico. Camaleon nunca usa fórmulas sintéticas falsas para CMYK.',
+                ' file. Camaleon never uses fake synthetic CMYK formulas.'
+              )}
             </span>
           </div>
         )}
 
         <div className="space-y-1.5">
           <label htmlFor="sp-intent" className="block text-neutral-300 font-medium">
-            Propósito de interpretación
+            {tr('Propósito de interpretación', 'Rendering intent')}
           </label>
           <StyledSelect<RenderingIntent>
             id="sp-intent"
-            ariaLabel="Propósito de interpretación"
+            ariaLabel={tr('Propósito de interpretación', 'Rendering intent')}
             size="md"
             value={draft.intent}
             onChange={intent => setDraft(prev => ({ ...prev, intent }))}
             className="w-full"
             options={[
-              { value: 'relative-colorimetric', label: 'Colorimétrico relativo' },
-              { value: 'perceptual', label: 'Perceptual' },
-              { value: 'saturation', label: 'Saturación' },
-              { value: 'absolute-colorimetric', label: 'Colorimétrico absoluto (simular papel)' },
+              { value: 'relative-colorimetric', label: tr('Colorimétrico relativo', 'Relative Colorimetric') },
+              { value: 'perceptual', label: tr('Perceptual', 'Perceptual') },
+              { value: 'saturation', label: tr('Saturación', 'Saturation') },
+              { value: 'absolute-colorimetric', label: tr('Colorimétrico absoluto (simular papel)', 'Absolute Colorimetric (simulate paper)') },
             ]}
           />
         </div>
@@ -224,7 +232,7 @@ export const SoftProofModal: React.FC<SoftProofModalProps> = ({
               }
               className="accent-[var(--camaleon-accent)]"
             />
-            Compensación de punto negro (BPC)
+            {tr('Compensación de punto negro (BPC)', 'Black point compensation (BPC)')}
           </label>
           <div className="flex items-center justify-between">
             <label className="flex items-center gap-2 text-neutral-300 cursor-pointer">
@@ -236,11 +244,11 @@ export const SoftProofModal: React.FC<SoftProofModalProps> = ({
                 }
                 className="accent-[var(--camaleon-accent)]"
               />
-              Mostrar advertencia de gama (Out-of-Gamut)
+              {tr('Mostrar advertencia de gama (Out-of-Gamut)', 'Show Out-of-Gamut warning')}
             </label>
             <input
               type="color"
-              aria-label="Color de advertencia de gama"
+              aria-label={tr('Color de advertencia de gama', 'Gamut warning color')}
               value={draft.gamutWarningColor}
               onChange={e =>
                 setDraft(prev => ({ ...prev, gamutWarningColor: e.target.value }))
@@ -250,11 +258,11 @@ export const SoftProofModal: React.FC<SoftProofModalProps> = ({
           </div>
           <div className="space-y-1 pt-2 border-t border-neutral-800/80">
             <label htmlFor="sp-cvd-mode" className="block text-neutral-300 font-medium">
-              Simulación de daltonismo (accesibilidad)
+              {tr('Simulación de daltonismo (accesibilidad)', 'Color-vision simulation (accessibility)')}
             </label>
             <StyledSelect<ColorVisionSimulation>
               id="sp-cvd-mode"
-              ariaLabel="Simulación de daltonismo"
+              ariaLabel={tr('Simulación de daltonismo', 'Color-vision simulation')}
               testId="soft-proof-cvd-select"
               size="md"
               value={draft.colorVisionSimulation ?? 'none'}
@@ -262,10 +270,18 @@ export const SoftProofModal: React.FC<SoftProofModalProps> = ({
                 setDraft(prev => ({ ...prev, colorVisionSimulation: mode }))
               }
               className="w-full"
-              options={COLOR_SIMULATION_OPTIONS_ES.map(o => ({
-                value: o.value,
-                label: o.label,
-              }))}
+              options={COLOR_SIMULATION_OPTIONS_ES.map(o => {
+                const enMap: Record<ColorVisionSimulation, string> = {
+                  none: 'None (Normal vision)',
+                  protanopia: 'Protanopia (Red-blind)',
+                  deuteranopia: 'Deuteranopia (Green-blind)',
+                  tritanopia: 'Tritanopia (Blue-blind)',
+                };
+                return {
+                  value: o.value,
+                  label: tr(o.label, enMap[o.value] || o.label),
+                };
+              })}
             />
           </div>
         </div>
@@ -276,14 +292,14 @@ export const SoftProofModal: React.FC<SoftProofModalProps> = ({
             onClick={onClose}
             className="px-3 py-1.5 rounded-md border border-neutral-700 text-neutral-300 hover:bg-neutral-800 transition-colors"
           >
-            Cancelar
+            {tr('Cancelar', 'Cancel')}
           </button>
           <button
             type="submit"
             data-testid="soft-proof-apply"
             className="px-4 py-1.5 rounded-md bg-[var(--camaleon-accent)] text-[var(--camaleon-accent-contrast)] font-semibold hover:brightness-110 transition-colors"
           >
-            Aplicar y activar prueba
+            {tr('Aplicar y activar prueba', 'Apply & enable proof')}
           </button>
         </div>
       </form>

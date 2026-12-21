@@ -21,6 +21,7 @@ import {
   getSortedOpacityStops,
 } from '../../utils/gradientEngine';
 import { RangeSlider } from '../Common/RangeSlider';
+import { useI18n } from '../../i18n/useI18n';
 
 interface GradientEditorControlProps {
   data: GradientLayerData;
@@ -66,6 +67,7 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
   compact = false,
   showClipToggle = false,
 }) => {
+  const { tr } = useI18n();
   const trackRef = useRef<HTMLDivElement>(null);
   const dataRef = useRef(data);
   dataRef.current = data;
@@ -240,7 +242,11 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
           ref={trackRef}
           onMouseDown={handleAddOpacityStopAt}
           className="relative h-5 cursor-crosshair"
-          title={data.opacityStops.length >= 64 ? 'Máximo de 64 puntos de opacidad' : 'Añadir punto de opacidad'}
+          title={
+            data.opacityStops.length >= 64
+              ? tr('Máximo de 64 puntos de opacidad', 'Maximum 64 opacity stops')
+              : tr('Añadir punto de opacidad', 'Add opacity stop')
+          }
           data-testid="gradient-opacity-track"
         >
           {sortedOpacities.map(stop => {
@@ -249,7 +255,10 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
               <button
                 key={stop.id}
                 type="button"
-                aria-label={`Parada de opacidad ${Math.round(stop.opacity)}% en ${Math.round(gradientTrackPosition(stop.position, data.reverse))}%`}
+                aria-label={tr(
+                  `Parada de opacidad ${Math.round(stop.opacity)}% en ${Math.round(gradientTrackPosition(stop.position, data.reverse))}%`,
+                  `Opacity stop ${Math.round(stop.opacity)}% at ${Math.round(gradientTrackPosition(stop.position, data.reverse))}%`
+                )}
                 onPointerDown={e => {
                   if (e.button !== 0 || !e.isPrimary) return;
                   setSelectedOpacityId(stop.id);
@@ -261,7 +270,10 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
                     ? 'border-[var(--camaleon-accent)] bg-neutral-800 ring-1 ring-[var(--camaleon-accent)]/40 z-20'
                     : 'border-neutral-500 bg-neutral-900 hover:border-neutral-300 z-10'
                 }`}
-                title={`Opacidad: ${Math.round(stop.opacity)}% (${Math.round(gradientTrackPosition(stop.position, data.reverse))}%)`}
+                title={tr(
+                  `Opacidad: ${Math.round(stop.opacity)}% (${Math.round(gradientTrackPosition(stop.position, data.reverse))}%)`,
+                  `Opacity: ${Math.round(stop.opacity)}% (${Math.round(gradientTrackPosition(stop.position, data.reverse))}%)`
+                )}
               >
                 <span
                   className="w-2 h-2 rounded-xs border border-white/20"
@@ -287,7 +299,11 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
         <div
           onMouseDown={handleAddColorStopAt}
           className="relative h-6 cursor-crosshair"
-          title={data.colorStops.length >= 64 ? 'Máximo de 64 puntos de color' : 'Añadir punto de color'}
+          title={
+            data.colorStops.length >= 64
+              ? tr('Máximo de 64 puntos de color', 'Maximum 64 color stops')
+              : tr('Añadir punto de color', 'Add color stop')
+          }
           data-testid="gradient-color-track"
         >
           {/* Midpoint Diamonds between adjacent Color Stops */}
@@ -302,7 +318,10 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
               <button
                 key={`mid_${stopA.id}`}
                 type="button"
-                aria-label={`Punto medio ${Math.round(gradientTrackPosition(midRel, data.reverse))}% entre paradas ${idx + 1} y ${idx + 2}`}
+                aria-label={tr(
+                  `Punto medio ${Math.round(gradientTrackPosition(midRel, data.reverse))}% entre paradas ${idx + 1} y ${idx + 2}`,
+                  `Midpoint ${Math.round(gradientTrackPosition(midRel, data.reverse))}% between stops ${idx + 1} and ${idx + 2}`
+                )}
                 onPointerDown={e => {
                   if (e.button !== 0 || !e.isPrimary) return;
                   setSelectedMidpointLeftId(stopA.id);
@@ -332,7 +351,10 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
                     ? 'bg-[var(--camaleon-accent)] border-neutral-950 z-30'
                     : 'bg-neutral-300 border-neutral-900 hover:bg-white z-20'
                 }`}
-                title={`Punto medio: ${Math.round(gradientTrackPosition(midRel, data.reverse))}% (doble clic para 50%)`}
+                title={tr(
+                  `Punto medio: ${Math.round(gradientTrackPosition(midRel, data.reverse))}% (doble clic para 50%)`,
+                  `Midpoint: ${Math.round(gradientTrackPosition(midRel, data.reverse))}% (double-click for 50%)`
+                )}
               />
             );
           })}
@@ -345,7 +367,10 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
                 key={stop.id}
                 type="button"
                 data-testid={`gradient-color-stop-${idx}`}
-                aria-label={`Parada de color ${stop.color} en ${Math.round(gradientTrackPosition(stop.position, data.reverse))}%`}
+                aria-label={tr(
+                  `Parada de color ${stop.color} en ${Math.round(gradientTrackPosition(stop.position, data.reverse))}%`,
+                  `Color stop ${stop.color} at ${Math.round(gradientTrackPosition(stop.position, data.reverse))}%`
+                )}
                 onPointerDown={e => {
                   if (e.button !== 0 || !e.isPrimary) return;
                   setSelectedColorId(stop.id);
@@ -358,7 +383,10 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
                     ? 'border-[var(--camaleon-accent)] bg-neutral-800 ring-1 ring-[var(--camaleon-accent)]/40 z-20'
                     : 'border-neutral-500 bg-neutral-900 hover:border-neutral-300 z-10'
                 }`}
-                title={`Color ${stop.color} (${Math.round(gradientTrackPosition(stop.position, data.reverse))}%)`}
+                title={tr(
+                  `Color ${stop.color} (${Math.round(gradientTrackPosition(stop.position, data.reverse))}%)`,
+                  `Color ${stop.color} (${Math.round(gradientTrackPosition(stop.position, data.reverse))}%)`
+                )}
               >
                 <span
                   className="w-2.5 h-2.5 rounded-xs border border-black/40"
@@ -376,7 +404,7 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
           <div className="bg-neutral-950/60 border border-neutral-800 rounded-md p-2 space-y-1.5">
             <div className="flex items-center justify-between text-[11px] text-neutral-400">
               <span className="font-semibold text-neutral-300 uppercase tracking-wider">
-                Punto de color
+                {tr('Punto de color', 'Color stop')}
               </span>
               <button
                 type="button"
@@ -390,8 +418,8 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
                   );
                 }}
                 className="p-1 rounded text-neutral-400 hover:text-red-400 hover:bg-neutral-800 disabled:opacity-30 disabled:pointer-events-none"
-                title="Eliminar punto de color (mínimo 2)"
-                aria-label="Eliminar punto de color"
+                title={tr('Eliminar punto de color (mínimo 2)', 'Delete color stop (minimum 2)')}
+                aria-label={tr('Eliminar punto de color', 'Delete color stop')}
               >
                 <Trash2 className="w-3 h-3" />
               </button>
@@ -399,7 +427,7 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
             <div className="flex items-center gap-2">
               <input
                 type="color"
-                aria-label="Color de parada"
+                aria-label={tr('Color de parada', 'Stop color')}
                 value={selectedColorStop.color}
                 onChange={e => {
                   const nextColor = e.target.value;
@@ -420,7 +448,7 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
               <GradientField
                 key={selectedColorStop.id}
                 type="hex"
-                label="Código hexadecimal de parada"
+                label={tr('Código hexadecimal de parada', 'Stop hex code')}
                 value={selectedColorStop.color}
                 data={data} onChange={onChange} action="Cambiar color de parada"
                 update={(base, color) => ({
@@ -434,7 +462,7 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
                 <span className="text-[11px] text-neutral-400">Pos:</span>
                 <GradientField
                   key={selectedColorStop.id}
-                  label="Posición de color %"
+                  label={tr('Posición de color %', 'Color position %')}
                   min={0} max={100} step={0.1}
                   data={data} onChange={onChange} action="Mover parada de color"
                   value={Math.round(gradientTrackPosition(selectedColorStop.position, data.reverse) * 10) / 10}
@@ -456,7 +484,7 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
           <div className="bg-neutral-950/60 border border-neutral-800 rounded-md p-2 space-y-1.5">
             <div className="flex items-center justify-between text-[11px] text-neutral-400">
               <span className="font-semibold text-neutral-300 uppercase tracking-wider">
-                Punto de opacidad
+                {tr('Punto de opacidad', 'Opacity stop')}
               </span>
               <button
                 type="button"
@@ -470,15 +498,15 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
                   );
                 }}
                 className="p-1 rounded text-neutral-400 hover:text-red-400 hover:bg-neutral-800 disabled:opacity-30 disabled:pointer-events-none"
-                title="Eliminar punto de opacidad"
-                aria-label="Eliminar punto de opacidad"
+                title={tr('Eliminar punto de opacidad', 'Delete opacity stop')}
+                aria-label={tr('Eliminar punto de opacidad', 'Delete opacity stop')}
               >
                 <Trash2 className="w-3 h-3" />
               </button>
             </div>
             <div className="flex items-center gap-2">
               <RangeSlider
-                aria-label="Opacidad de parada"
+                aria-label={tr('Opacidad de parada', 'Stop opacity')}
                 min={0}
                 max={100}
                 value={Math.round(selectedOpacityStop.opacity)}
@@ -531,7 +559,7 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
       <div className="bg-neutral-950/60 border border-neutral-800 rounded-md p-2 space-y-2">
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="block text-[11px] text-neutral-400 mb-1">Modo</label>
+            <label className="block text-[11px] text-neutral-400 mb-1">{tr('Modo', 'Mode')}</label>
             <div className="grid grid-cols-2 gap-1 bg-neutral-900 p-0.5 rounded border border-neutral-800">
               <button
                 type="button"
@@ -542,7 +570,7 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
                     : 'text-neutral-300 hover:text-white'
                 }`}
               >
-                Suave
+                {tr('Suave', 'Smooth')}
               </button>
               <button
                 type="button"
@@ -553,13 +581,13 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
                     : 'text-neutral-300 hover:text-white'
                 }`}
               >
-                Bandas
+                {tr('Bandas', 'Bands')}
               </button>
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] text-neutral-400 mb-1">Interpolación</label>
+            <label className="block text-[11px] text-neutral-400 mb-1">{tr('Interpolación', 'Interpolation')}</label>
             <div className="grid grid-cols-2 gap-1 bg-neutral-900 p-0.5 rounded border border-neutral-800">
               <button
                 type="button"
@@ -593,11 +621,11 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
           <div className="grid grid-cols-2 gap-2 pt-1 border-t border-neutral-800/80">
             <div>
               <div className="flex justify-between text-[11px] text-neutral-400 mb-0.5">
-                <span>Bandas</span>
+                <span>{tr('Bandas', 'Bands')}</span>
                 <span className="font-mono tabular-nums text-neutral-200">{data.bandCount}</span>
               </div>
               <RangeSlider
-                aria-label="Cantidad de bandas"
+                aria-label={tr('Cantidad de bandas', 'Band count')}
                 min={2}
                 max={64}
                 value={data.bandCount}
@@ -616,13 +644,13 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
             </div>
             <div>
               <div className="flex justify-between text-[11px] text-neutral-400 mb-0.5">
-                <span>Dureza borde</span>
+                <span>{tr('Dureza borde', 'Edge hardness')}</span>
                 <span className="font-mono tabular-nums text-neutral-200">
                   {Math.round(data.bandHardness)}%
                 </span>
               </div>
               <RangeSlider
-                aria-label="Dureza entre bandas"
+                aria-label={tr('Dureza entre bandas', 'Band hardness')}
                 min={0}
                 max={100}
                 value={data.bandHardness}
@@ -656,7 +684,7 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
             }`}
           >
             <ArrowLeftRight className="w-3 h-3" />
-            <span>Invertir</span>
+            <span>{tr('Invertir', 'Reverse')}</span>
           </button>
 
           <label className="flex items-center gap-1.5 text-[11px] text-neutral-300 cursor-pointer">
@@ -669,7 +697,7 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
               }
               className="accent-[var(--camaleon-accent)]"
             />
-            <span title="Disponible en modo Suave" className={data.mode === 'bands' ? 'opacity-50' : ''}>Tramado</span>
+            <span title={tr('Disponible en modo Suave', 'Available in Smooth mode')} className={data.mode === 'bands' ? 'opacity-50' : ''}>{tr('Tramado', 'Dither')}</span>
           </label>
 
           {showClipToggle && (
@@ -682,7 +710,7 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
                 }
                 className="accent-[var(--camaleon-accent)]"
               />
-              <span>Recortar forma</span>
+              <span>{tr('Recortar forma', 'Clip to shape')}</span>
             </label>
           )}
         </div>
@@ -703,10 +731,10 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
                   setNewPresetName('');
                 }}
                 className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-[11px] text-[var(--camaleon-accent)] border border-neutral-700"
-                title="Guardar degradado actual como preset"
+                title={tr('Guardar degradado actual como preset', 'Save current gradient as preset')}
               >
                 <Plus className="w-3 h-3" />
-                <span>Guardar</span>
+                <span>{tr('Guardar', 'Save')}</span>
               </button>
             )}
             {selectedPreset && onDuplicatePreset && (
@@ -717,8 +745,8 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
                   if (created) setSaved({ id: created.id, data });
                 }}
                 className="p-1 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white border border-neutral-700"
-                title={`Duplicar preset "${selectedPreset.name}"`}
-                aria-label="Duplicar preset"
+                title={tr(`Duplicar preset "${selectedPreset.name}"`, `Duplicate preset "${selectedPreset.name}"`)}
+                aria-label={tr('Duplicar preset', 'Duplicate preset')}
               >
                 <Copy className="w-3 h-3" />
               </button>
@@ -731,8 +759,8 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
                   setRenameDraft(selectedPreset.name);
                 }}
                 className="p-1 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white border border-neutral-700"
-                title="Renombrar preset personalizado"
-                aria-label="Renombrar preset"
+                title={tr('Renombrar preset personalizado', 'Rename custom preset')}
+                aria-label={tr('Renombrar preset', 'Rename preset')}
               >
                 <Edit2 className="w-3 h-3" />
               </button>
@@ -742,8 +770,8 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
                 type="button"
                 onClick={() => onDeletePreset(selectedPreset.id)}
                 className="p-1 rounded bg-neutral-800 hover:bg-red-950/60 text-neutral-300 hover:text-red-400 border border-neutral-700"
-                title="Eliminar preset personalizado"
-                aria-label="Eliminar preset"
+                title={tr('Eliminar preset personalizado', 'Delete custom preset')}
+                aria-label={tr('Eliminar preset', 'Delete preset')}
               >
                 <Trash2 className="w-3 h-3" />
               </button>
@@ -757,8 +785,8 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
               type="text"
               value={newPresetName}
               onChange={e => setNewPresetName(e.target.value)}
-              placeholder="Nombre del preset..."
-              aria-label="Nombre del nuevo preset"
+              placeholder={tr('Nombre del preset...', 'Preset name...')}
+              aria-label={tr('Nombre del nuevo preset', 'New preset name')}
               onKeyDown={e => {
                 if (e.key === 'Enter') {
                   savePreset();
@@ -773,8 +801,8 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
               onClick={() => {
                 savePreset();
               }}
-              aria-label="Confirmar guardar preset"
-              title="Guardar preset"
+              aria-label={tr('Confirmar guardar preset', 'Confirm save preset')}
+              title={tr('Guardar preset', 'Save preset')}
               className="px-2 py-1 rounded bg-[var(--camaleon-accent)] text-[var(--camaleon-accent-contrast)] font-semibold text-[11px] flex items-center gap-1 cursor-pointer"
             >
               <Save className="w-3 h-3" />
@@ -788,7 +816,7 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
               type="text"
               value={renameDraft}
               onChange={e => setRenameDraft(e.target.value)}
-              aria-label="Nuevo nombre del preset"
+              aria-label={tr('Nuevo nombre del preset', 'New preset name')}
               onKeyDown={e => {
                 if (e.key === 'Enter') {
                   onRenamePreset(renamingId, renameDraft);
@@ -806,7 +834,7 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
                 setRenamingId(null);
               }}
               className="p-1 rounded bg-[var(--camaleon-accent)] text-[var(--camaleon-accent-contrast)]"
-              aria-label="Confirmar nombre de preset"
+              aria-label={tr('Confirmar nombre de preset', 'Confirm preset name')}
             >
               <Check className="w-3 h-3" />
             </button>
@@ -814,7 +842,7 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
               type="button"
               onClick={() => setRenamingId(null)}
               className="p-1 rounded bg-neutral-800 text-neutral-300"
-              aria-label="Cancelar renombrar"
+              aria-label={tr('Cancelar renombrar', 'Cancel rename')}
             >
               <X className="w-3 h-3" />
             </button>
@@ -841,7 +869,7 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
                     : 'border-neutral-700 hover:border-neutral-400'
                 }`}
                 style={CHECKERBOARD_STYLE}
-                title={`${preset.name}${preset.isBuiltin ? '' : ' (Personalizado)'}`}
+                title={`${preset.name}${preset.isBuiltin ? '' : tr(' (Personalizado)', ' (Custom)')}`}
                 aria-label={`Preset ${preset.name}`}
               >
                 <div

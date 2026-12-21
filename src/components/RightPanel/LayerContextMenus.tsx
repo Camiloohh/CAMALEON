@@ -16,6 +16,8 @@ import {
   getClippingMenuActionState,
 } from '../../utils/clippingMasks';
 import { hasAnyLayerStyleConfigured } from '../../utils/layerStyles';
+import { useI18n } from '../../i18n/useI18n';
+import { getLocalizedAdjustmentName } from '../../i18n/domainLabels';
 import {
   Box,
   Clipboard,
@@ -135,6 +137,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
   onPasteLayerStyle,
   onClearLayerStyles,
 }) => {
+  const { tr } = useI18n();
   const multiClipState =
     currentSelectedIds.length > 1
       ? getClippingMenuActionState(layers, contextMenu.layer.id, currentSelectedIds)
@@ -155,11 +158,11 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
     <div className="px-3 py-1.5 border-b border-neutral-800 text-[11px] uppercase font-bold tracking-wider text-neutral-400 flex items-center justify-between">
       <span className="truncate">
         {currentSelectedIds.length > 1
-          ? `${currentSelectedIds.length} capas seleccionadas`
+          ? tr(`${currentSelectedIds.length} capas seleccionadas`, `${currentSelectedIds.length} layers selected`)
           : contextMenu.layer.name}
       </span>
       <span className="font-mono text-neutral-500">
-        {currentSelectedIds.length > 1 ? 'Múltiples' : contextMenu.layer.type}
+        {currentSelectedIds.length > 1 ? tr('Múltiples', 'Multiple') : contextMenu.layer.type}
       </span>
     </div>
 
@@ -175,7 +178,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
           >
             <div className="flex items-center gap-2">
               <Sparkles className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-              <span>Combinar capas</span>
+              <span>{tr('Combinar capas', 'Merge layers')}</span>
             </div>
             <span className="text-[11px] font-mono text-neutral-400 bg-neutral-800/80 px-1 py-0.5 rounded border border-neutral-700/50">
               Ctrl + E
@@ -191,7 +194,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
           >
             <div className="flex items-center gap-2">
               <FolderPlus className="w-3.5 h-3.5 text-amber-400" />
-              <span>Agrupar capas</span>
+              <span>{tr('Agrupar capas', 'Group layers')}</span>
             </div>
             <span className="text-[11px] font-mono text-neutral-400 bg-neutral-800/80 px-1 py-0.5 rounded border border-neutral-700/50">
               Ctrl + G
@@ -210,7 +213,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
               >
                 <div className="flex items-center gap-2">
                   <FolderOpen className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-                  <span>Sacar de carpeta</span>
+                  <span>{tr('Sacar de carpeta', 'Move out of folder')}</span>
                 </div>
               </button>
             )}
@@ -225,7 +228,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
           >
             <div className="flex items-center gap-2">
               <Copy className="w-3.5 h-3.5 text-neutral-400" />
-              <span>Duplicar capas</span>
+              <span>{tr('Duplicar capas', 'Duplicate layers')}</span>
             </div>
             <span className="text-[11px] font-mono text-neutral-400 bg-neutral-800/80 px-1 py-0.5 rounded border border-neutral-700/50">
               Ctrl + J
@@ -243,7 +246,11 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
             >
               <span className="flex items-center gap-2">
                 <CornerDownRight className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-                <span>{multiClipState.toggleLabel}</span>
+                <span>
+                  {multiClipState.toggleLabel.includes('Soltar')
+                    ? tr(multiClipState.toggleLabel, 'Release clipping mask')
+                    : tr(multiClipState.toggleLabel, 'Create clipping mask')}
+                </span>
               </span>
               <span className="text-[11px] font-mono text-neutral-400 bg-neutral-800/80 px-1 py-0.5 rounded border border-neutral-700/50">
                 Ctrl+Alt+G
@@ -261,7 +268,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
               className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-[var(--camaleon-accent)]/20 hover:text-[var(--camaleon-accent)] transition"
             >
               <Layers className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-              <span>Fusionar capas recortadas</span>
+              <span>{tr('Fusionar capas recortadas', 'Merge clipped layers')}</span>
             </button>
           )}
 
@@ -278,7 +285,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
             className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-red-950/40 text-red-400 transition"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            <span>Eliminar {currentSelectedIds.length} capas</span>
+            <span>{tr(`Eliminar ${currentSelectedIds.length} capas`, `Delete ${currentSelectedIds.length} layers`)}</span>
           </button>
         </>
       ) : (
@@ -296,7 +303,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
             className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-[var(--camaleon-accent)]/20 hover:text-[var(--camaleon-accent)] disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-neutral-400 transition"
           >
             <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Rasterizar capa</span>
+            <span>{tr('Rasterizar capa', 'Rasterize layer')}</span>
           </button>
 
           {contextMenu.layer.type === 'smart_object' ? (
@@ -309,7 +316,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                 className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-purple-600/20 hover:text-purple-200 transition"
               >
                 <Edit2 className="w-3.5 h-3.5 text-purple-300" />
-                <span>Editar contenido de Objeto Inteligente...</span>
+                <span>{tr('Editar contenido de Objeto Inteligente...', 'Edit Smart Object contents...')}</span>
               </button>
               <button
                 onClick={() => {
@@ -319,7 +326,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                 className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-purple-600/20 hover:text-purple-300 transition"
               >
                 <Box className="w-3.5 h-3.5 text-purple-400" />
-                <span>Desempaquetar Objeto Inteligente</span>
+                <span>{tr('Desempaquetar Objeto Inteligente', 'Unpack Smart Object')}</span>
               </button>
               {contextMenu.layer.smartFilters && contextMenu.layer.smartFilters.length > 0 && (
                 <button
@@ -330,7 +337,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                   className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-red-950/40 text-red-300 transition"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  <span>Eliminar filtros inteligentes</span>
+                  <span>{tr('Eliminar filtros inteligentes', 'Delete smart filters')}</span>
                 </button>
               )}
               {!contextMenu.layer.smartFiltersMask ? (
@@ -342,7 +349,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                   className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-neutral-800 hover:text-white transition"
                 >
                   <LayerMaskIcon className="w-3.5 h-3.5 text-purple-400" />
-                  <span>Añadir máscara de filtros</span>
+                  <span>{tr('Añadir máscara de filtros', 'Add filter mask')}</span>
                 </button>
               ) : (
                 <>
@@ -356,12 +363,12 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                     {contextMenu.layer.smartFiltersMask.enabled ? (
                       <>
                         <EyeOff className="w-3.5 h-3.5 text-amber-400" />
-                        <span>Desactivar máscara de filtros</span>
+                        <span>{tr('Desactivar máscara de filtros', 'Disable filter mask')}</span>
                       </>
                     ) : (
                       <>
                         <Eye className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-                        <span>Activar máscara de filtros</span>
+                        <span>{tr('Activar máscara de filtros', 'Enable filter mask')}</span>
                       </>
                     )}
                   </button>
@@ -373,7 +380,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                     className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-neutral-800 hover:text-white transition"
                   >
                     <FlipHorizontal className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>Invertir máscara de filtros</span>
+                    <span>{tr('Invertir máscara de filtros', 'Invert filter mask')}</span>
                   </button>
                   <button
                     onClick={() => {
@@ -383,7 +390,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                     className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-neutral-800 hover:text-white transition"
                   >
                     <Copy className="w-3.5 h-3.5 text-neutral-300" />
-                    <span>Copiar máscara de filtros</span>
+                    <span>{tr('Copiar máscara de filtros', 'Copy filter mask')}</span>
                   </button>
                   {hasCopiedMask && (
                     <button
@@ -394,7 +401,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                       className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-neutral-800 hover:text-white transition"
                     >
                       <Clipboard className="w-3.5 h-3.5 text-cyan-400" />
-                      <span>Pegar en máscara de filtros</span>
+                      <span>{tr('Pegar en máscara de filtros', 'Paste into filter mask')}</span>
                     </button>
                   )}
                   <button
@@ -405,7 +412,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                     className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-red-950/40 text-red-400 transition"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>Eliminar máscara de filtros</span>
+                    <span>{tr('Eliminar máscara de filtros', 'Delete filter mask')}</span>
                   </button>
                 </>
               )}
@@ -420,7 +427,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
               className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-purple-600/20 hover:text-purple-300 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-neutral-400 transition"
             >
               <Component className="w-3.5 h-3.5 text-purple-400" />
-              <span>Convertir en Objeto Inteligente</span>
+              <span>{tr('Convertir en Objeto Inteligente', 'Convert to Smart Object')}</span>
             </button>
           )}
 
@@ -441,8 +448,8 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                     <CornerDownRight className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
                     <span>
                       {contextMenu.layer.clippingMask
-                        ? 'Soltar máscara de recorte'
-                        : 'Crear máscara de recorte'}
+                        ? tr('Soltar máscara de recorte', 'Release clipping mask')
+                        : tr('Crear máscara de recorte', 'Create clipping mask')}
                     </span>
                   </span>
                   <span className="text-[11px] font-mono text-neutral-400 bg-neutral-800/80 px-1 py-0.5 rounded border border-neutral-700/50">
@@ -462,7 +469,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                     className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-neutral-800 hover:text-white transition"
                   >
                     <CornerDownRight className="w-3.5 h-3.5 text-neutral-400" />
-                    <span>Soltar todas las máscaras de recorte</span>
+                    <span>{tr('Soltar todas las máscaras de recorte', 'Release all clipping masks')}</span>
                   </button>
 
                   <button
@@ -474,7 +481,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                     className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-neutral-800 hover:text-white transition"
                   >
                     <Copy className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-                    <span>Duplicar conjunto de recorte</span>
+                    <span>{tr('Duplicar conjunto de recorte', 'Duplicate clipping group')}</span>
                   </button>
 
                   <button
@@ -486,7 +493,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                     className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-[var(--camaleon-accent)]/20 hover:text-[var(--camaleon-accent)] transition font-medium"
                   >
                     <Layers className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-                    <span>Fusionar capas recortadas</span>
+                    <span>{tr('Fusionar capas recortadas', 'Merge clipped layers')}</span>
                   </button>
                 </>
               )}
@@ -505,7 +512,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                       <span className="w-3.5 text-center font-bold italic text-[var(--camaleon-accent)] text-[11px]">
                         fx
                       </span>
-                      <span>Estilos de capa (fx)...</span>
+                      <span>{tr('Estilos de capa (fx)...', 'Layer styles (fx)...')}</span>
                     </span>
                   </button>
 
@@ -519,7 +526,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                       className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-neutral-800 hover:text-white transition"
                     >
                       <Copy className="w-3.5 h-3.5 text-neutral-400" />
-                      <span>Copiar estilo de capa</span>
+                      <span>{tr('Copiar estilo de capa', 'Copy layer style')}</span>
                     </button>
                   )}
 
@@ -533,7 +540,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                       className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-neutral-800 hover:text-white transition"
                     >
                       <Clipboard className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-                      <span>Pegar estilo de capa</span>
+                      <span>{tr('Pegar estilo de capa', 'Paste layer style')}</span>
                     </button>
                   )}
 
@@ -547,7 +554,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                       className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-red-950/40 text-red-400 transition"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                      <span>Borrar estilos de capa</span>
+                      <span>{tr('Borrar estilos de capa', 'Clear layer styles')}</span>
                     </button>
                   )}
                 </>
@@ -564,7 +571,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                 className="px-3 py-1.5 space-y-1.5"
               >
                 <div className="flex items-center justify-between text-[11px] uppercase font-semibold tracking-wider text-neutral-400">
-                  <span>Color de carpeta</span>
+                  <span>{tr('Color de carpeta', 'Folder color')}</span>
                   <button
                     type="button"
                     data-testid="folder-color-reset-btn"
@@ -574,7 +581,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                     }}
                     className="text-[11px] normal-case font-normal text-neutral-400 hover:text-white transition"
                   >
-                    Restablecer
+                    {tr('Restablecer', 'Reset')}
                   </button>
                 </div>
                 <div className="grid grid-cols-6 gap-1.5 items-center">
@@ -606,7 +613,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                     );
                   })}
                   <label
-                    title="Color personalizado"
+                    title={tr('Color personalizado', 'Custom color')}
                     style={{
                       background:
                         'conic-gradient(from 0deg, #ef4444, #f59e0b, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ec4899, #ef4444)',
@@ -617,7 +624,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                     <input
                       type="color"
                       data-testid="folder-color-custom-input"
-                      aria-label="Color personalizado de carpeta"
+                      aria-label={tr('Color personalizado de carpeta', 'Custom folder color')}
                       value={
                         normalizeFolderColor(contextMenu.layer.folderColor) || DEFAULT_FOLDER_COLOR
                       }
@@ -639,7 +646,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                   title={
                     supportsMasks
                       ? undefined
-                      : 'Requiere WebGL 2 para previsualización de máscaras en vivo'
+                      : tr('Requiere WebGL 2 para previsualización de máscaras en vivo', 'Requires WebGL 2 for live mask preview')
                   }
                   onClick={() => {
                     if (!supportsMasks) return;
@@ -649,7 +656,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                   className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-[var(--camaleon-accent)]/20 hover:text-[var(--camaleon-accent)] disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-neutral-400 transition"
                 >
                   <LayerMaskIcon className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-                  <span>Añadir máscara de capa</span>
+                  <span>{tr('Añadir máscara de capa', 'Add layer mask')}</span>
                 </button>
               )}
               {hasCopiedMask && canLayerHaveMask(contextMenu.layer) && (
@@ -661,7 +668,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                   className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-neutral-800 hover:text-white transition"
                 >
                   <Clipboard className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>Pegar máscara copiada</span>
+                  <span>{tr('Pegar máscara copiada', 'Paste copied mask')}</span>
                 </button>
               )}
             </>
@@ -678,8 +685,8 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                 <Eye className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
                 <span>
                   {maskViewMode === 'grayscale-preview'
-                    ? 'Ocultar vista de máscara'
-                    : 'Ver máscara en lienzo'}
+                    ? tr('Ocultar vista de máscara', 'Hide mask preview')
+                    : tr('Ver máscara en lienzo', 'View mask on canvas')}
                 </span>
               </button>
               <button
@@ -692,12 +699,12 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                 {contextMenu.layer.mask.enabled ? (
                   <>
                     <EyeOff className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Desactivar máscara</span>
+                    <span>{tr('Desactivar máscara', 'Disable mask')}</span>
                   </>
                 ) : (
                   <>
                     <Eye className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-                    <span>Activar máscara</span>
+                    <span>{tr('Activar máscara', 'Enable mask')}</span>
                   </>
                 )}
               </button>
@@ -709,7 +716,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                 className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-neutral-800 hover:text-white transition"
               >
                 <FlipHorizontal className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Invertir máscara</span>
+                <span>{tr('Invertir máscara', 'Invert mask')}</span>
               </button>
               <button
                 onClick={() => {
@@ -719,7 +726,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                 className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-neutral-800 hover:text-white transition"
               >
                 <Copy className="w-3.5 h-3.5 text-neutral-300" />
-                <span>Copiar máscara</span>
+                <span>{tr('Copiar máscara', 'Copy mask')}</span>
               </button>
               {hasCopiedMask && (
                 <button
@@ -730,7 +737,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                   className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-neutral-800 hover:text-white transition"
                 >
                   <Clipboard className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>Pegar máscara</span>
+                  <span>{tr('Pegar máscara', 'Paste mask')}</span>
                 </button>
               )}
               {contextMenu.layer.type !== 'group' && contextMenu.layer.type !== 'adjustment' && (
@@ -742,7 +749,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                   className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-[var(--camaleon-accent)]/20 hover:text-[var(--camaleon-accent)] transition"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-                  <span>Aplicar máscara</span>
+                  <span>{tr('Aplicar máscara', 'Apply mask')}</span>
                 </button>
               )}
               <button
@@ -753,7 +760,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
                 className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-red-950/40 text-red-400 transition"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Eliminar máscara</span>
+                <span>{tr('Eliminar máscara', 'Delete mask')}</span>
               </button>
             </>
           )}
@@ -768,7 +775,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
             className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-neutral-800 hover:text-white transition"
           >
             <Copy className="w-3.5 h-3.5 text-neutral-400" />
-            <span>Duplicar capa</span>
+            <span>{tr('Duplicar capa', 'Duplicate layer')}</span>
           </button>
 
           <button
@@ -781,12 +788,12 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
             {contextMenu.layer.locked ? (
               <>
                 <Unlock className="w-3.5 h-3.5 text-amber-400" />
-                <span>Desbloquear capa</span>
+                <span>{tr('Desbloquear capa', 'Unlock layer')}</span>
               </>
             ) : (
               <>
                 <Lock className="w-3.5 h-3.5 text-neutral-400" />
-                <span>Bloquear capa</span>
+                <span>{tr('Bloquear capa', 'Lock layer')}</span>
               </>
             )}
           </button>
@@ -798,7 +805,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
             className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-neutral-800 hover:text-white transition"
           >
             <Edit2 className="w-3.5 h-3.5 text-neutral-400" />
-            <span>Renombrar</span>
+            <span>{tr('Renombrar', 'Rename')}</span>
           </button>
 
           <div className="my-1 border-t border-neutral-800" />
@@ -812,7 +819,7 @@ export const LayerContextMenu: React.FC<LayerContextMenuProps> = ({
             className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-red-950/40 text-red-400 disabled:opacity-30 disabled:hover:bg-transparent disabled:text-neutral-500 transition"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            <span>Eliminar capa</span>
+            <span>{tr('Eliminar capa', 'Delete layer')}</span>
           </button>
         </>
       )}
@@ -830,18 +837,21 @@ interface AdjustmentLayerPortalMenuProps {
 }
 
 const ADJUSTMENT_MENU_SECTIONS: Array<{
-  title: string;
+  titleEs: string;
+  titleEn: string;
   items: Array<{ type: AdjustmentType; label: string; highlight?: boolean }>;
 }> = [
   {
-    title: 'Capas de Relleno',
+    titleEs: 'Capas de Relleno',
+    titleEn: 'Fill Layers',
     items: [
       { type: 'color-fill', label: 'Color uniforme...', highlight: true },
       { type: 'gradient-fill', label: 'Relleno degradado (Ajuste)...', highlight: true },
     ],
   },
   {
-    title: 'Ajustes Tonales',
+    titleEs: 'Ajustes Tonales',
+    titleEn: 'Tonal Adjustments',
     items: [
       { type: 'brightness-contrast', label: 'Brillo / Contraste...' },
       { type: 'levels', label: 'Niveles...' },
@@ -849,7 +859,8 @@ const ADJUSTMENT_MENU_SECTIONS: Array<{
     ],
   },
   {
-    title: 'Color y Tono',
+    titleEs: 'Color y Tono',
+    titleEn: 'Color & Tone',
     items: [
       { type: 'hue-saturation', label: 'Tono / Saturación...' },
       { type: 'color-balance', label: 'Equilibrio de color...' },
@@ -858,7 +869,8 @@ const ADJUSTMENT_MENU_SECTIONS: Array<{
     ],
   },
   {
-    title: 'Efectos Especiales',
+    titleEs: 'Efectos Especiales',
+    titleEn: 'Special Effects',
     items: [
       { type: 'invert', label: 'Invertir' },
       { type: 'posterize', label: 'Posterizar...' },
@@ -873,8 +885,9 @@ export const AdjustmentLayerPortalMenu: React.FC<AdjustmentLayerPortalMenuProps>
   onSelect,
   onAddGradientLayer,
   onClose,
-}) =>
-  createPortal(
+}) => {
+  const { locale, tr } = useI18n();
+  return createPortal(
     <div
       ref={adjustmentMenuRef}
       onClick={e => e.stopPropagation()}
@@ -888,9 +901,9 @@ export const AdjustmentLayerPortalMenu: React.FC<AdjustmentLayerPortalMenuProps>
       className="z-[99999] w-64 bg-neutral-900/98 border border-neutral-700/90 rounded-lg shadow-2xl py-1 text-neutral-200 text-xs backdrop-blur-md overflow-y-auto animate-in fade-in zoom-in-95"
     >
       <div className="px-3 py-1.5 border-b border-neutral-800 text-[11px] uppercase font-bold tracking-wider text-neutral-400 flex items-center justify-between">
-        <span>Capas de ajuste y relleno</span>
+        <span>{tr('Capas de ajuste y relleno', 'Adjustment & fill layers')}</span>
         <span className="text-[11px] text-[var(--camaleon-accent)] font-normal">
-          {onAddGradientLayer ? '13 opciones' : '12 opciones'}
+          {onAddGradientLayer ? tr('13 opciones', '13 options') : tr('12 opciones', '12 options')}
         </span>
       </div>
 
@@ -907,15 +920,15 @@ export const AdjustmentLayerPortalMenu: React.FC<AdjustmentLayerPortalMenuProps>
             className="w-4 h-4 rounded-sm border border-neutral-600 shrink-0"
             style={{ background: 'linear-gradient(135deg, var(--camaleon-accent) 0%, #0f172a 100%)' }}
           />
-          <span className="font-medium">Capa de degradado...</span>
+          <span className="font-medium">{tr('Capa de degradado...', 'Gradient layer...')}</span>
         </button>
       )}
 
       {ADJUSTMENT_MENU_SECTIONS.map((section, idx) => (
-        <React.Fragment key={section.title}>
+        <React.Fragment key={section.titleEs}>
           {(idx > 0 || Boolean(onAddGradientLayer)) && <div className="my-1 border-t border-neutral-800" />}
           <div className="px-3 pt-1.5 pb-0.5 text-[11px] uppercase tracking-wider text-neutral-500 font-semibold">
-            {section.title}
+            {tr(section.titleEs, section.titleEn)}
           </div>
           {section.items.map(item => (
             <button
@@ -931,7 +944,7 @@ export const AdjustmentLayerPortalMenu: React.FC<AdjustmentLayerPortalMenuProps>
               }`}
             >
               <AdjustmentIcon type={item.type} className="w-4 h-4 shrink-0" />
-              <span>{item.label}</span>
+              <span>{getLocalizedAdjustmentName(item.type, locale)}</span>
             </button>
           ))}
         </React.Fragment>
@@ -939,3 +952,4 @@ export const AdjustmentLayerPortalMenu: React.FC<AdjustmentLayerPortalMenuProps>
     </div>,
     document.body
   );
+};

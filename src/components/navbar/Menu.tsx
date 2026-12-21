@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
+import { useI18n } from '../../i18n/useI18n';
 
 type MenuState = {
   active: string | null;
@@ -22,6 +23,7 @@ function moveFocus(event: React.KeyboardEvent, panel: Element) {
 }
 
 export function MenuBar({ active, setActive, children }: React.PropsWithChildren<MenuState>) {
+  const { tr } = useI18n();
   const nav = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!active) return;
@@ -73,7 +75,7 @@ export function MenuBar({ active, setActive, children }: React.PropsWithChildren
   }
 
   return <Bar.Provider value={{ active, setActive }}>
-    <nav aria-label="Menú principal" data-editor-menu={active ? 'open' : 'closed'} ref={nav} onKeyDown={navigate}
+    <nav aria-label={tr('Menú principal', 'Main menu')} data-editor-menu={active ? 'open' : 'closed'} ref={nav} onKeyDown={navigate}
       className="flex items-center gap-0.5 text-xs overflow-x-auto custom-scrollbar">
       {children}
     </nav>

@@ -5,6 +5,7 @@ import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 import { SuperResolutionPanel, type UpscaleProps } from './SuperResolutionPanel';
 import { StyledSelect } from '../Common/StyledSelect';
 import { NumberStepper } from '../Common/NumberStepper';
+import { useI18n } from '../../i18n/useI18n';
 
 interface ImageSizeModalProps extends UpscaleProps {
   isOpen: boolean;
@@ -25,6 +26,7 @@ export const ImageSizeModal: React.FC<ImageSizeModalProps> = ({
   onPrecision,
   ...upscale
 }) => {
+  const { tr } = useI18n();
   const [tab,setTab]=useState(0);
   const [depth,setDepth]=useState(upscale.doc.bitDepth??8);
   const [ev,setEv]=useState(upscale.doc.exposureEV??0);
@@ -131,16 +133,16 @@ export const ImageSizeModal: React.FC<ImageSizeModalProps> = ({
             <Maximize2 className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-white">Tamaño de imagen</h2>
+            <h2 className="text-sm font-semibold text-white">{tr('Tamaño de imagen', 'Image Size')}</h2>
             <p className="text-[11px] text-neutral-400">
-              Original: {safeOrigW} × {safeOrigH} px ({currentDpi} PPP)
+              {tr('Original', 'Original')}: {safeOrigW} × {safeOrigH} px ({currentDpi} {tr('PPP', 'PPI')})
             </p>
           </div>
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar tamaño de imagen"
+          aria-label={tr('Cerrar tamaño de imagen', 'Close image size')}
           className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition"
         >
           <X className="w-4 h-4" />
@@ -148,7 +150,7 @@ export const ImageSizeModal: React.FC<ImageSizeModalProps> = ({
       </div>
 
       <div className="flex gap-1 mx-5 mt-4 mb-3 p-1 bg-neutral-950 rounded-lg text-xs">
-        {['Tamaño', 'Superresolución IA', 'Color y HDR'].map((label, i) => (
+        {[tr('Tamaño', 'Size'), tr('Superresolución IA', 'AI Super-Resolution'), tr('Color y HDR', 'Color & HDR')].map((label, i) => (
           <button key={label} type="button" aria-pressed={tab === i}
             onClick={() => setTab(i)}
             className="flex-1 rounded-md py-2 text-neutral-400 aria-pressed:bg-neutral-800 aria-pressed:text-white">
@@ -157,21 +159,21 @@ export const ImageSizeModal: React.FC<ImageSizeModalProps> = ({
         ))}
       </div>
       {tab===2?<div className="p-5 space-y-4 text-xs">
-        <div className="flex items-center justify-between"><span>Bits por canal</span>
-        <StyledSelect value={String(depth)} ariaLabel="Bits por canal" testId="image-depth"
-          options={['8','16','32'].map(v=>({value:v,label:v==='32'?'32 bits · HDR':v+' bits'}))}
+        <div className="flex items-center justify-between"><span>{tr('Bits por canal', 'Bits per channel')}</span>
+        <StyledSelect value={String(depth)} ariaLabel={tr('Bits por canal', 'Bits per channel')} testId="image-depth"
+          options={['8','16','32'].map(v=>({value:v,label:v==='32'?tr('32 bits · HDR','32-bit · HDR'):tr(v+' bits',v+'-bit')}))}
           onChange={v=>setDepth(Number(v) as 8|16|32)}/></div>
-        {depth!==8&&<label className="block">Exposición del documento · {ev.toFixed(2)} EV
+        {depth!==8&&<label className="block">{tr('Exposición del documento', 'Document exposure')} · {ev.toFixed(2)} EV
           <input className="w-full mt-2 accent-[var(--camaleon-accent)]" type="range" data-testid="document-exposure"
           min="-12" max="12" step="0.05" value={ev} onChange={e=>setEv(+e.target.value)}/></label>}
-        {depth===32&&<label className="flex gap-2"><input type="checkbox" checked={compress} onChange={e=>setCompress(e.target.checked)}/>Comprimir luces en vista SDR</label>}
-        {depth<(upscale.doc.bitDepth??8)&&<p className="text-amber-400">La reducción puede recortar luces y perder precisión.</p>}
-        <div className="flex justify-end gap-4"><button onClick={onClose}>Cancelar</button>
-          <button data-testid="apply-depth" className="rounded px-4 py-2 bg-[var(--camaleon-accent)] text-white" onClick={()=>{onPrecision(depth,ev,compress);onClose();}}>Aplicar</button></div>
+        {depth===32&&<label className="flex gap-2"><input type="checkbox" checked={compress} onChange={e=>setCompress(e.target.checked)}/>{tr('Comprimir luces en vista SDR', 'Compress highlights in SDR view')}</label>}
+        {depth<(upscale.doc.bitDepth??8)&&<p className="text-amber-400">{tr('La reducción puede recortar luces y perder precisión.', 'Reducing bit depth may clip highlights and lose precision.')}</p>}
+        <div className="flex justify-end gap-4"><button onClick={onClose}>{tr('Cancelar', 'Cancel')}</button>
+          <button data-testid="apply-depth" className="rounded px-4 py-2 bg-[var(--camaleon-accent)] text-white" onClick={()=>{onPrecision(depth,ev,compress);onClose();}}>{tr('Aplicar', 'Apply')}</button></div>
       </div>:tab===1 ? <SuperResolutionPanel {...upscale} onClose={onClose} /> :
       <form onSubmit={e => void handleSubmit(e)} className="p-5 space-y-4 text-xs">
         <div className="flex items-center justify-between bg-neutral-950/50 border border-neutral-800 rounded-lg px-3 py-2">
-          <span className="text-neutral-400">Dimensiones de salida</span>
+          <span className="text-neutral-400">{tr('Dimensiones de salida', 'Output dimensions')}</span>
           <span className="font-mono text-neutral-200 font-semibold">
             {resolvedW} × {resolvedH} px ({deltaPct}%)
           </span>
@@ -181,12 +183,12 @@ export const ImageSizeModal: React.FC<ImageSizeModalProps> = ({
           <div className="flex-1 grid grid-cols-2 gap-3">
             <div>
               <label htmlFor="img-size-width" className="block text-[11px] text-neutral-300 mb-1">
-                Anchura ({unit === 'px' ? 'px' : '%'})
+                {tr('Anchura', 'Width')} ({unit === 'px' ? 'px' : '%'})
               </label>
               <NumberStepper
                 id="img-size-width"
                 dataTestId="image-size-width-input"
-                ariaLabel={`Anchura (${unit === 'px' ? 'px' : '%'})`}
+                ariaLabel={`${tr('Anchura', 'Width')} (${unit === 'px' ? 'px' : '%'})`}
                 size="md"
                 min={unit === 'px' ? 10 : 1}
                 max={unit === 'px' ? 10000 : 2000}
@@ -198,12 +200,12 @@ export const ImageSizeModal: React.FC<ImageSizeModalProps> = ({
             </div>
             <div>
               <label htmlFor="img-size-height" className="block text-[11px] text-neutral-300 mb-1">
-                Altura ({unit === 'px' ? 'px' : '%'})
+                {tr('Altura', 'Height')} ({unit === 'px' ? 'px' : '%'})
               </label>
               <NumberStepper
                 id="img-size-height"
                 dataTestId="image-size-height-input"
-                ariaLabel={`Altura (${unit === 'px' ? 'px' : '%'})`}
+                ariaLabel={`${tr('Altura', 'Height')} (${unit === 'px' ? 'px' : '%'})`}
                 size="md"
                 min={unit === 'px' ? 10 : 1}
                 max={unit === 'px' ? 10000 : 2000}
@@ -218,8 +220,8 @@ export const ImageSizeModal: React.FC<ImageSizeModalProps> = ({
           <button
             type="button"
             onClick={() => setLockRatio(prev => !prev)}
-            aria-label={lockRatio ? 'Desbloquear proporción' : 'Bloquear proporción'}
-            title={lockRatio ? 'Proporción bloqueada' : 'Proporción libre'}
+            aria-label={lockRatio ? tr('Desbloquear proporción', 'Unlock aspect ratio') : tr('Bloquear proporción', 'Lock aspect ratio')}
+            title={lockRatio ? tr('Proporción bloqueada', 'Aspect ratio locked') : tr('Proporción libre', 'Free aspect ratio')}
             className={`mt-5 p-2 rounded-md border transition ${
               lockRatio
                 ? 'bg-[var(--camaleon-accent)]/15 border-[var(--camaleon-accent)]/40 text-[var(--camaleon-accent)]'
@@ -231,7 +233,7 @@ export const ImageSizeModal: React.FC<ImageSizeModalProps> = ({
 
           <div className="mt-5">
             <StyledSelect<'px' | 'percent'>
-              ariaLabel="Unidad de medida"
+              ariaLabel={tr('Unidad de medida', 'Unit of measure')}
               testId="image-size-unit-select"
               size="md"
               value={unit}
@@ -239,8 +241,8 @@ export const ImageSizeModal: React.FC<ImageSizeModalProps> = ({
               minMenuWidth={128}
               className="w-[116px]"
               options={[
-                { value: 'px', label: 'Píxeles' },
-                { value: 'percent', label: 'Porcentaje' },
+                { value: 'px', label: tr('Píxeles', 'Pixels') },
+                { value: 'percent', label: tr('Porcentaje', 'Percent') },
               ]}
             />
           </div>
@@ -254,9 +256,12 @@ export const ImageSizeModal: React.FC<ImageSizeModalProps> = ({
             className="mt-0.5 rounded accent-[var(--camaleon-accent)]"
           />
           <div>
-            <span className="font-medium text-neutral-200 block">Remuestrear imagen (Bilineal)</span>
+            <span className="font-medium text-neutral-200 block">{tr('Remuestrear imagen (Bilineal)', 'Resample image (Bilinear)')}</span>
             <span className="text-[11px] text-neutral-400">
-              Interpola las capas rasterizadas y máscaras a la nueva resolución. Desactívalo para ajustar solo las coordenadas del documento.
+              {tr(
+                'Interpola las capas rasterizadas y máscaras a la nueva resolución. Desactívalo para ajustar solo las coordenadas del documento.',
+                'Interpolates raster layers and masks to the new resolution. Disable to adjust only document coordinates.'
+              )}
             </span>
           </div>
         </label>
@@ -267,7 +272,7 @@ export const ImageSizeModal: React.FC<ImageSizeModalProps> = ({
             onClick={onClose}
             className="px-3.5 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 transition"
           >
-            Cancelar
+            {tr('Cancelar', 'Cancel')}
           </button>
           <button
             type="submit"
@@ -275,7 +280,7 @@ export const ImageSizeModal: React.FC<ImageSizeModalProps> = ({
             data-testid="apply-image-size-btn"
             className="px-4 py-1.5 rounded-lg bg-[var(--camaleon-accent)] hover:brightness-105 text-[var(--camaleon-accent-contrast)] font-semibold transition disabled:opacity-50"
           >
-            {isApplying ? 'Aplicando...' : 'Aplicar'}
+            {isApplying ? tr('Aplicando...', 'Applying...') : tr('Aplicar', 'Apply')}
           </button>
         </div>
       </form>}

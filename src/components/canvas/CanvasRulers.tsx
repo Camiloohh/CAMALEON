@@ -3,6 +3,7 @@ import { DocumentSettings } from '../../types/editor';
 import { ThemeConfig } from '../../constants/theme';
 import { useEditorUiSelector } from '../../state/editorUiStore';
 import { computeRulerTicks } from './canvasHelpers';
+import { useI18n } from '../../i18n/useI18n';
 
 export interface CanvasRulersProps {
   visible: boolean;
@@ -30,6 +31,7 @@ export const CanvasRulers: React.FC<CanvasRulersProps> = React.memo(({
   leftRulerHairlineRef,
   onStartRulerGuideDrag,
 }) => {
+  const { tr } = useI18n();
   const liveView = useEditorUiSelector(
     s =>
       visible
@@ -69,7 +71,7 @@ export const CanvasRulers: React.FC<CanvasRulersProps> = React.memo(({
             onStartRulerGuideDrag('horizontal', e);
           }
         }}
-        title="Arrastra hacia abajo para crear una guía horizontal"
+        title={tr('Arrastra hacia abajo para crear una guía horizontal', 'Drag down to create a horizontal guide')}
         className="absolute top-0 left-5 right-0 h-5 border-b border-neutral-800 z-30 overflow-hidden pointer-events-auto cursor-ns-resize select-none"
         style={{ backgroundColor: themeConfig?.surfaceColor || '#141418' }}
       >
@@ -146,7 +148,7 @@ export const CanvasRulers: React.FC<CanvasRulersProps> = React.memo(({
             onStartRulerGuideDrag('vertical', e);
           }
         }}
-        title="Arrastra hacia la derecha para crear una guía vertical"
+        title={tr('Arrastra hacia la derecha para crear una guía vertical', 'Drag right to create a vertical guide')}
         className="absolute top-5 left-0 bottom-0 w-5 border-r border-neutral-800 z-30 overflow-hidden pointer-events-auto cursor-ew-resize select-none"
         style={{ backgroundColor: themeConfig?.surfaceColor || '#141418' }}
       >

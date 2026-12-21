@@ -30,30 +30,13 @@ import {
 } from '../../utils/macros/actionMacroEngine';
 import { isAvifEncodeSupported } from '../../utils/codecs/modernExport';
 import { sanitizeExportFilenamePart } from '../../utils/batchLayerExport';
+import { useI18n } from '../../i18n/useI18n';
 
 interface MacrosBatchModalProps {
   isOpen: boolean;
   onClose: () => void;
   onRunMacroOnActiveDocument?: (steps: MacroStep[], macroName: string) => void | Promise<void>;
 }
-
-const STEP_KIND_OPTIONS = [
-  { value: 'resize', label: 'Redimensionar (máx. px)' },
-  { value: 'brightness', label: 'Ajustar brillo' },
-  { value: 'contrast', label: 'Ajustar contraste' },
-  { value: 'grayscale', label: 'Blanco y negro' },
-  { value: 'invert', label: 'Invertir colores' },
-  { value: 'opacity', label: 'Opacidad' },
-  { value: 'watermark-text', label: 'Marca de agua de texto' },
-];
-
-const WATERMARK_POS_OPTIONS = [
-  { value: 'bottom-right', label: 'Abajo derecha' },
-  { value: 'bottom-left', label: 'Abajo izquierda' },
-  { value: 'top-right', label: 'Arriba derecha' },
-  { value: 'top-left', label: 'Arriba izquierda' },
-  { value: 'center', label: 'Centro' },
-];
 
 function drawWatermarkOnCanvas(
   ctx: CanvasRenderingContext2D,
@@ -99,6 +82,7 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
   onClose,
   onRunMacroOnActiveDocument,
 }) => {
+  const { tr } = useI18n();
   const [macros, setMacros] = useState<ActionMacro[]>(() => loadSavedMacros());
   const [selectedId, setSelectedId] = useState<string>(() => loadSavedMacros()[0]?.id ?? '');
   const [newMacroName, setNewMacroName] = useState('');
@@ -138,6 +122,24 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
     () => macros.find(m => m.id === selectedId) ?? macros[0] ?? null,
     [macros, selectedId]
   );
+
+  const localizedStepKindOptions = useMemo(() => [
+    { value: 'resize', label: tr('Redimensionar (máx. px)', 'Resize (max px)') },
+    { value: 'brightness', label: tr('Ajustar brillo', 'Adjust brightness') },
+    { value: 'contrast', label: tr('Ajustar contraste', 'Adjust contrast') },
+    { value: 'grayscale', label: tr('Blanco y negro', 'Grayscale') },
+    { value: 'invert', label: tr('Invertir colores', 'Invert colors') },
+    { value: 'opacity', label: tr('Opacidad', 'Opacity') },
+    { value: 'watermark-text', label: tr('Marca de agua de texto', 'Text watermark') },
+  ], [tr]);
+
+  const localizedWatermarkPosOptions = useMemo(() => [
+    { value: 'bottom-right', label: tr('Abajo derecha', 'Bottom right') },
+    { value: 'bottom-left', label: tr('Abajo izquierda', 'Bottom left') },
+    { value: 'top-right', label: tr('Arriba derecha', 'Top right') },
+    { value: 'top-left', label: tr('Arriba izquierda', 'Top left') },
+    { value: 'center', label: tr('Centro', 'Center') },
+  ], [tr]);
 
   const persistMacros = (next: ActionMacro[]) => {
     setMacros(next);
@@ -329,16 +331,19 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
             <Wand2 className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="text-base font-semibold text-white">Macros y Procesamiento por Lotes</h2>
+            <h2 className="text-base font-semibold text-white">{tr('Macros y Procesamiento por Lotes', 'Macros & Batch Processing')}</h2>
             <p className="text-xs text-neutral-400">
-              Crea secuencias reproducibles y procésalas sobre múltiples archivos en el navegador
+              {tr(
+                'Crea secuencias reproducibles y procésalas sobre múltiples archivos en el navegador',
+                'Create reusable sequences and process multiple files right in the browser'
+              )}
             </p>
           </div>
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar ventana de macros"
+          aria-label={tr('Cerrar ventana de macros', 'Close macros window')}
           className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition cursor-pointer focus-visible:outline-2"
         >
           <X className="w-5 h-5" />
@@ -353,8 +358,8 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
             <input
               type="text"
               data-testid="macro-name-input"
-              aria-label="Nombre de nueva macro"
-              placeholder="Nueva macro..."
+              aria-label={tr('Nombre de nueva macro', 'New macro name')}
+              placeholder={tr('Nueva macro...', 'New macro...')}
               value={newMacroName}
               onChange={e => setNewMacroName(e.target.value)}
               onKeyDown={e => {
@@ -366,7 +371,7 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
               type="button"
               data-testid="macro-create-btn"
               onClick={handleCreateMacro}
-              aria-label="Crear macro"
+              aria-label={tr('Crear macro', 'Create macro')}
               className="p-1.5 rounded-lg bg-[var(--camaleon-accent)] text-[var(--camaleon-accent-contrast)] hover:brightness-110 transition cursor-pointer shrink-0"
             >
               <Plus className="w-4 h-4" />
@@ -386,12 +391,12 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
             {isRecording ? (
               <>
                 <Square className="w-3.5 h-3.5 fill-current" />
-                <span>Detener grabación</span>
+                <span>{tr('Detener grabación', 'Stop recording')}</span>
               </>
             ) : (
               <>
                 <Circle className="w-3.5 h-3.5 text-red-400 fill-red-400" />
-                <span>Grabar pasos</span>
+                <span>{tr('Grabar pasos', 'Record steps')}</span>
               </>
             )}
           </button>
@@ -415,12 +420,12 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
                   >
                     <div className="font-medium truncate">{m.name}</div>
                     <div className="text-[11px] text-neutral-400">
-                      {m.steps.length} {m.steps.length === 1 ? 'paso' : 'pasos'}
+                      {m.steps.length} {m.steps.length === 1 ? tr('paso', 'step') : tr('pasos', 'steps')}
                     </div>
                   </button>
                   <button
                     type="button"
-                    aria-label={`Eliminar macro ${m.name}`}
+                    aria-label={tr(`Eliminar macro ${m.name}`, `Delete macro ${m.name}`)}
                     onClick={() => handleDeleteMacro(m.id)}
                     className="p-1 text-neutral-500 hover:text-red-400 rounded cursor-pointer shrink-0"
                   >
@@ -438,7 +443,7 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
           <div className="p-4 rounded-xl bg-neutral-950/40 border border-neutral-800 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-semibold text-white text-xs uppercase tracking-wider truncate">
-                {activeMacro ? activeMacro.name : 'Selecciona o crea una macro'}
+                {activeMacro ? activeMacro.name : tr('Selecciona o crea una macro', 'Select or create a macro')}
               </h3>
               {activeMacro && onRunMacroOnActiveDocument && (
                 <button
@@ -448,7 +453,7 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
                   className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-100 text-[11px] font-medium disabled:opacity-40 cursor-pointer shrink-0"
                 >
                   <Play className="w-3 h-3" />
-                  <span>Aplicar al documento</span>
+                  <span>{tr('Aplicar al documento', 'Apply to document')}</span>
                 </button>
               )}
             </div>
@@ -458,7 +463,7 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
                 <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
                   {activeMacro.steps.length === 0 ? (
                     <div className="text-[11px] text-neutral-500 italic py-2">
-                      Esta macro aún no tiene pasos. Añade uno abajo.
+                      {tr('Esta macro aún no tiene pasos. Añade uno abajo.', 'This macro has no steps yet. Add one below.')}
                     </div>
                   ) : (
                     activeMacro.steps.map((step, idx) => (
@@ -472,7 +477,7 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
                         </span>
                         <button
                           type="button"
-                          aria-label={`Quitar paso ${idx + 1}`}
+                          aria-label={tr(`Quitar paso ${idx + 1}`, `Remove step ${idx + 1}`)}
                           onClick={() => handleRemoveStep(step.id)}
                           className="p-1 text-neutral-500 hover:text-red-400 cursor-pointer"
                         >
@@ -486,11 +491,11 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
                 {/* Add step controls */}
                 <div className="pt-2.5 border-t border-neutral-800/80 space-y-2.5">
                   <div>
-                    <label className="block text-[11px] text-neutral-400 mb-1">Acción</label>
+                    <label className="block text-[11px] text-neutral-400 mb-1">{tr('Acción', 'Action')}</label>
                     <StyledSelect
                       value={stepKind}
                       onChange={v => setStepKind(v as MacroStep['kind'])}
-                      options={STEP_KIND_OPTIONS}
+                      options={localizedStepKindOptions}
                     />
                   </div>
 
@@ -499,7 +504,7 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
                       {stepKind === 'resize' && (
                         <div className="grid grid-cols-2 gap-2.5">
                           <div>
-                            <label className="block text-[11px] text-neutral-400 mb-1">Máx W (px)</label>
+                            <label className="block text-[11px] text-neutral-400 mb-1">{tr('Máx W (px)', 'Max W (px)')}</label>
                             <NumberStepper
                               value={maxWidth}
                               min={16}
@@ -509,7 +514,7 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] text-neutral-400 mb-1">Máx H (px)</label>
+                            <label className="block text-[11px] text-neutral-400 mb-1">{tr('Máx H (px)', 'Max H (px)')}</label>
                             <NumberStepper
                               value={maxHeight}
                               min={16}
@@ -523,7 +528,7 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
 
                       {(stepKind === 'brightness' || stepKind === 'contrast') && (
                         <div className="max-w-[200px]">
-                          <label className="block text-[11px] text-neutral-400 mb-1">Intensidad</label>
+                          <label className="block text-[11px] text-neutral-400 mb-1">{tr('Intensidad', 'Intensity')}</label>
                           <NumberStepper
                             value={amount}
                             min={-100}
@@ -536,7 +541,7 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
 
                       {stepKind === 'opacity' && (
                         <div className="max-w-[200px]">
-                          <label className="block text-[11px] text-neutral-400 mb-1">Opacidad (%)</label>
+                          <label className="block text-[11px] text-neutral-400 mb-1">{tr('Opacidad (%)', 'Opacity (%)')}</label>
                           <NumberStepper
                             value={opacityPct}
                             min={0}
@@ -550,7 +555,7 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
                       {stepKind === 'watermark-text' && (
                         <div className="grid grid-cols-2 gap-2.5">
                           <div>
-                            <label className="block text-[11px] text-neutral-400 mb-1">Texto</label>
+                            <label className="block text-[11px] text-neutral-400 mb-1">{tr('Texto', 'Text')}</label>
                             <input
                               type="text"
                               value={watermarkText}
@@ -559,7 +564,7 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] text-neutral-400 mb-1">Posición</label>
+                            <label className="block text-[11px] text-neutral-400 mb-1">{tr('Posición', 'Position')}</label>
                             <StyledSelect
                               value={watermarkPos}
                               onChange={v =>
@@ -567,7 +572,7 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
                                   v as Extract<MacroStep, { kind: 'watermark-text' }>['position']
                                 )
                               }
-                              options={WATERMARK_POS_OPTIONS}
+                              options={localizedWatermarkPosOptions}
                             />
                           </div>
                         </div>
@@ -575,7 +580,7 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
 
                       {(stepKind === 'grayscale' || stepKind === 'invert') && (
                         <div className="text-[11px] text-neutral-500 pb-2">
-                          Sin parámetros adicionales.
+                          {tr('Sin parámetros adicionales.', 'No additional parameters.')}
                         </div>
                       )}
                     </div>
@@ -587,7 +592,7 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
                       className="flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--camaleon-accent)] text-[var(--camaleon-accent-contrast)] font-semibold text-xs hover:brightness-110 transition cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>Añadir paso</span>
+                      <span>{tr('Añadir paso', 'Add step')}</span>
                     </button>
                   </div>
                 </div>
@@ -599,10 +604,10 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
           <div className="p-4 rounded-xl bg-neutral-950/40 border border-neutral-800 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-white text-xs uppercase tracking-wider">
-                Procesamiento por Lotes (Múltiples archivos)
+                {tr('Procesamiento por Lotes (Múltiples archivos)', 'Batch Processing (Multiple files)')}
               </h3>
               <span className="text-[11px] font-mono text-neutral-400">
-                {batchFiles.length} {batchFiles.length === 1 ? 'archivo' : 'archivos'}
+                {batchFiles.length} {batchFiles.length === 1 ? tr('archivo', 'file') : tr('archivos', 'files')}
               </span>
             </div>
 
@@ -626,7 +631,7 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-neutral-200 cursor-pointer whitespace-nowrap"
                 >
                   <FolderOpen className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-                  <span>Elegir imágenes...</span>
+                  <span>{tr('Elegir imágenes...', 'Choose images...')}</span>
                 </button>
 
                 <div className="flex items-center gap-1">
@@ -640,8 +645,8 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
                         onClick={() => setExportFormat(fmt)}
                         title={
                           disabled
-                            ? 'AVIF no soportado en este navegador'
-                            : `Exportar lote como ${fmt.toUpperCase()}`
+                            ? tr('AVIF no soportado en este navegador', 'AVIF not supported in this browser')
+                            : tr(`Exportar lote como ${fmt.toUpperCase()}`, `Export batch as ${fmt.toUpperCase()}`)
                         }
                         className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-mono uppercase transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                           exportFormat === fmt
@@ -663,7 +668,7 @@ export const MacrosBatchModal: React.FC<MacrosBatchModalProps> = ({
                 className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--camaleon-accent)] text-[var(--camaleon-accent-contrast)] font-bold text-xs hover:brightness-110 transition cursor-pointer disabled:opacity-40 whitespace-nowrap"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>{isRunning ? 'Procesando...' : 'Procesar ZIP'}</span>
+                <span>{isRunning ? tr('Procesando...', 'Processing...') : tr('Procesar ZIP', 'Process ZIP')}</span>
               </button>
             </div>
 

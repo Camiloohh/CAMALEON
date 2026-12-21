@@ -17,6 +17,7 @@ import {
 import { SnapConfig, DEFAULT_SNAP_CONFIG } from '../../utils/snapping';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 import { RangeSlider } from '../Common/RangeSlider';
+import { useI18n } from '../../i18n/useI18n';
 
 interface SnapSettingsModalProps {
   isOpen: boolean;
@@ -33,6 +34,7 @@ export const SnapSettingsModal: React.FC<SnapSettingsModalProps> = ({
   onSaveSnapConfig,
   onClearActiveGuides,
 }) => {
+  const { tr } = useI18n();
   const [localConfig, setLocalConfig] = useState<SnapConfig>({ ...snapConfig });
 
   if (!isOpen) return null;
@@ -59,11 +61,11 @@ export const SnapSettingsModal: React.FC<SnapSettingsModalProps> = ({
   };
 
   const COLOR_PALETTE = [
-    { name: 'Magenta Photoshop', hex: '#ec4899' },
-    { name: 'Camaleón Lima', hex: '#90de4d' },
-    { name: 'Cian Neón', hex: '#06b6d4' },
-    { name: 'Azul Eléctrico', hex: '#3b82f6' },
-    { name: 'Ámbar Intenso', hex: '#f59e0b' },
+    { name: tr('Magenta Photoshop', 'Photoshop Magenta'), hex: '#ec4899' },
+    { name: tr('Camaleón Lima', 'Chameleon Lime'), hex: '#90de4d' },
+    { name: tr('Cian Neón', 'Neon Cyan'), hex: '#06b6d4' },
+    { name: tr('Azul Eléctrico', 'Electric Blue'), hex: '#3b82f6' },
+    { name: tr('Ámbar Intenso', 'Deep Amber'), hex: '#f59e0b' },
   ];
 
   return (
@@ -78,7 +80,7 @@ export const SnapSettingsModal: React.FC<SnapSettingsModalProps> = ({
       <div
         data-floating-drag-handle="true"
         className="flex items-center justify-between px-6 py-4 border-b border-neutral-800 bg-neutral-950/60 cursor-grab active:cursor-grabbing select-none"
-        title="Arrastrar para mover ventana"
+        title={tr('Arrastrar para mover ventana', 'Drag to move window')}
       >
         <div className="flex items-center gap-3">
           <GripHorizontal className="w-4 h-4 text-neutral-500 shrink-0" />
@@ -87,19 +89,22 @@ export const SnapSettingsModal: React.FC<SnapSettingsModalProps> = ({
           </div>
           <div>
             <h2 className="text-base font-bold text-white tracking-wide">
-              Ajuste Inteligente (Snap) y Guías
+              {tr('Ajuste Inteligente (Snap) y Guías', 'Smart Snapping & Guides')}
             </h2>
             <p className="text-xs text-neutral-400">
-              Alineación precisa, distribución uniforme y guías inteligentes al estilo Photoshop
+              {tr(
+                'Alineación precisa, distribución uniforme y guías inteligentes al estilo Photoshop',
+                'Precision alignment, equal spacing, and Photoshop-style smart guides'
+              )}
             </p>
           </div>
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar ajustes de ajuste inteligente"
+          aria-label={tr('Cerrar ajustes de ajuste inteligente', 'Close snapping settings')}
           className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-neutral-800 transition cursor-pointer"
-          title="Cerrar ventana"
+          title={tr('Cerrar ventana', 'Close window')}
         >
           <X className="w-4 h-4" />
         </button>
@@ -121,13 +126,16 @@ export const SnapSettingsModal: React.FC<SnapSettingsModalProps> = ({
               </div>
               <div>
                 <div className="font-semibold text-white flex items-center gap-2">
-                  <span>Ajustar Automáticamente (Snap Master)</span>
+                  <span>{tr('Ajustar Automáticamente (Snap Master)', 'Snap Automatically (Master)')}</span>
                   <span className="text-[11px] font-mono bg-neutral-700 px-1.5 py-0.5 rounded text-neutral-300">
                     Ctrl + ;
                   </span>
                 </div>
                 <div className="text-xs text-neutral-400">
-                  Imanta los objetos a los bordes y centros durante el movimiento y la transformación
+                  {tr(
+                    'Imanta los objetos a los bordes y centros durante el movimiento y la transformación',
+                    'Magnetically snaps objects to edges and centers while moving and transforming'
+                  )}
                 </div>
               </div>
             </div>
@@ -136,7 +144,7 @@ export const SnapSettingsModal: React.FC<SnapSettingsModalProps> = ({
               type="button"
               role="switch"
               aria-checked={localConfig.enabled}
-              aria-label="Activar o desactivar ajuste automático"
+              aria-label={tr('Activar o desactivar ajuste automático', 'Toggle auto snapping')}
               onClick={() => handleToggle('enabled')}
               className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
                 localConfig.enabled ? 'bg-[var(--camaleon-accent)]' : 'bg-neutral-700'
@@ -154,7 +162,7 @@ export const SnapSettingsModal: React.FC<SnapSettingsModalProps> = ({
           <div className="space-y-3">
             <div className="text-xs font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-2">
               <Layers className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-              <span>Referencias de Ajuste (Ajustar a)</span>
+              <span>{tr('Referencias de Ajuste (Ajustar a)', 'Snap Targets (Snap To)')}</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -184,10 +192,13 @@ export const SnapSettingsModal: React.FC<SnapSettingsModalProps> = ({
                 <div>
                   <div className="text-xs font-semibold flex items-center gap-1.5">
                     <Maximize2 className="w-3 h-3 text-[var(--camaleon-accent)]" />
-                    <span>Lienzo (Canvas)</span>
+                    <span>{tr('Lienzo (Canvas)', 'Canvas')}</span>
                   </div>
                   <div className="text-[11px] text-neutral-400 mt-0.5 leading-snug">
-                    Bordes perimetrales y centros horizontal / vertical del lienzo.
+                    {tr(
+                      'Bordes perimetrales y centros horizontal / vertical del lienzo.',
+                      'Outer edges and horizontal / vertical centers of the canvas.'
+                    )}
                   </div>
                 </div>
               </label>
@@ -218,10 +229,13 @@ export const SnapSettingsModal: React.FC<SnapSettingsModalProps> = ({
                 <div>
                   <div className="text-xs font-semibold flex items-center gap-1.5">
                     <Layers className="w-3 h-3 text-[var(--camaleon-accent)]" />
-                    <span>Objetos y Capas</span>
+                    <span>{tr('Objetos y Capas', 'Objects & Layers')}</span>
                   </div>
                   <div className="text-[11px] text-neutral-400 mt-0.5 leading-snug">
-                    Bordes exteriores, esquinas y centro de otras formas y capas.
+                    {tr(
+                      'Bordes exteriores, esquinas y centro de otras formas y capas.',
+                      'Outer edges, corners, and centers of other shapes and layers.'
+                    )}
                   </div>
                 </div>
               </label>
@@ -252,10 +266,13 @@ export const SnapSettingsModal: React.FC<SnapSettingsModalProps> = ({
                 <div>
                   <div className="text-xs font-semibold flex items-center gap-1.5">
                     <Sparkles className="w-3 h-3 text-[var(--camaleon-accent)]" />
-                    <span>Distribución Inteligente</span>
+                    <span>{tr('Distribución Inteligente', 'Equal Spacing')}</span>
                   </div>
                   <div className="text-[11px] text-neutral-400 mt-0.5 leading-snug">
-                    Detecta patrones de espaciado igual entre objetos duplicados.
+                    {tr(
+                      'Detecta patrones de espaciado igual entre objetos duplicados.',
+                      'Detects equal spacing patterns between duplicated objects.'
+                    )}
                   </div>
                 </div>
               </label>
@@ -286,10 +303,10 @@ export const SnapSettingsModal: React.FC<SnapSettingsModalProps> = ({
                 <div>
                   <div className="text-xs font-semibold flex items-center gap-1.5">
                     <Grid className="w-3 h-3 text-[var(--camaleon-accent)]" />
-                    <span>Cuadrícula (Grid)</span>
+                    <span>{tr('Cuadrícula (Grid)', 'Grid')}</span>
                   </div>
                   <div className="text-[11px] text-neutral-400 mt-0.5 leading-snug">
-                    Ajustar a las líneas de la cuadrícula del documento.
+                    {tr('Ajustar a las líneas de la cuadrícula del documento.', 'Snap to the document grid lines.')}
                   </div>
                 </div>
               </label>
@@ -300,27 +317,30 @@ export const SnapSettingsModal: React.FC<SnapSettingsModalProps> = ({
           <div className="space-y-3">
             <div className="text-xs font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-2">
               <Eye className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-              <span>Guías Inteligentes y Visualización</span>
+              <span>{tr('Guías Inteligentes y Visualización', 'Smart Guides & Display')}</span>
             </div>
 
             <div className="bg-neutral-800/40 border border-neutral-700/60 rounded-xl p-3.5 space-y-3.5">
               <div className="flex items-center justify-between">
                 <div>
                   <div className="text-xs font-semibold text-white flex items-center gap-2">
-                    <span>Mostrar Guías Inteligentes</span>
+                    <span>{tr('Mostrar Guías Inteligentes', 'Show Smart Guides')}</span>
                     <span className="text-[11px] font-mono bg-neutral-700 px-1.5 py-0.5 rounded text-neutral-300">
                       Ctrl + U
                     </span>
                   </div>
                   <div className="text-[11px] text-neutral-400">
-                    Líneas magenta e indicadores de distancia durante el arrastre
+                    {tr(
+                      'Líneas magenta e indicadores de distancia durante el arrastre',
+                      'Magenta lines and distance readouts while dragging'
+                    )}
                   </div>
                 </div>
                 <button
                   type="button"
                   role="switch"
                   aria-checked={localConfig.smartGuides}
-                  aria-label="Mostrar guías inteligentes"
+                  aria-label={tr('Mostrar guías inteligentes', 'Show smart guides')}
                   onClick={() => handleToggle('smartGuides')}
                   className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
                     localConfig.smartGuides ? 'bg-[var(--camaleon-accent)]' : 'bg-neutral-700'
@@ -336,7 +356,7 @@ export const SnapSettingsModal: React.FC<SnapSettingsModalProps> = ({
 
               {/* Color de las guías */}
               <div className="border-t border-neutral-700/60 pt-3 flex items-center justify-between">
-                <span className="text-xs text-neutral-300">Color de líneas guía:</span>
+                <span className="text-xs text-neutral-300">{tr('Color de líneas guía:', 'Guide line color:')}</span>
                 <div className="flex items-center gap-2">
                   {COLOR_PALETTE.map(col => (
                     <button
@@ -360,14 +380,14 @@ export const SnapSettingsModal: React.FC<SnapSettingsModalProps> = ({
           <div className="space-y-3">
             <div className="text-xs font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-2">
               <Sliders className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-              <span>Tolerancia y Cuadrícula</span>
+              <span>{tr('Tolerancia y Cuadrícula', 'Tolerance & Grid')}</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Tolerancia */}
               <div className="bg-neutral-800/40 border border-neutral-700/60 rounded-xl p-3.5 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-neutral-300 font-medium">Tolerancia de Snap:</span>
+                  <span className="text-xs text-neutral-300 font-medium">{tr('Tolerancia de Snap:', 'Snap Tolerance:')}</span>
                   <span className="text-xs font-mono font-bold text-[var(--camaleon-accent)]">
                     {localConfig.tolerance} px
                   </span>
@@ -379,19 +399,19 @@ export const SnapSettingsModal: React.FC<SnapSettingsModalProps> = ({
                   onChange={e => handleChange('tolerance', Number(e.target.value))}
                   unit=" px"
                   size="sm"
-                  aria-label="Tolerancia de Snap"
+                  aria-label={tr('Tolerancia de Snap', 'Snap Tolerance')}
                 />
                 <div className="flex justify-between text-[11px] text-neutral-500 font-mono">
-                  <span>2 px (Estricto)</span>
-                  <span>8 px (Normal)</span>
-                  <span>30 px (Amplio)</span>
+                  <span>{tr('2 px (Estricto)', '2 px (Tight)')}</span>
+                  <span>{tr('8 px (Normal)', '8 px (Normal)')}</span>
+                  <span>{tr('30 px (Amplio)', '30 px (Wide)')}</span>
                 </div>
               </div>
 
               {/* Tamaño de Cuadrícula */}
               <div className="bg-neutral-800/40 border border-neutral-700/60 rounded-xl p-3.5 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-neutral-300 font-medium">Paso de Cuadrícula:</span>
+                  <span className="text-xs text-neutral-300 font-medium">{tr('Paso de Cuadrícula:', 'Grid Step:')}</span>
                   <span className="text-xs font-mono font-bold text-[var(--camaleon-accent)]">
                     {localConfig.gridSize} px
                   </span>
@@ -404,7 +424,7 @@ export const SnapSettingsModal: React.FC<SnapSettingsModalProps> = ({
                   onChange={e => handleChange('gridSize', Number(e.target.value))}
                   unit=" px"
                   size="sm"
-                  aria-label="Paso de Cuadrícula"
+                  aria-label={tr('Paso de Cuadrícula', 'Grid Step')}
                 />
                 <div className="flex justify-between text-[11px] text-neutral-500 font-mono">
                   <span>5 px</span>
@@ -419,10 +439,13 @@ export const SnapSettingsModal: React.FC<SnapSettingsModalProps> = ({
           <div className="bg-neutral-950/60 border border-neutral-800 rounded-xl p-3 flex items-start gap-2.5 text-xs text-neutral-400">
             <Info className="w-4 h-4 text-[var(--camaleon-accent)] shrink-0 mt-0.5" />
             <div className="leading-relaxed">
-              <span className="text-neutral-200 font-medium">Consejos de uso:</span> Puedes alternar rápidamente el
-              ajuste inteligente con <kbd className="font-mono bg-neutral-800 px-1 py-0.5 rounded text-white">Ctrl + ;</kbd> y
-              las guías inteligentes con <kbd className="font-mono bg-neutral-800 px-1 py-0.5 rounded text-white">Ctrl + U</kbd>.
-              Para omitir temporalmente el snap durante un arrastre, mantén presionado <kbd className="font-mono bg-neutral-800 px-1 py-0.5 rounded text-white">Ctrl</kbd>.
+              <span className="text-neutral-200 font-medium">{tr('Consejos de uso:', 'Quick tips:')}</span>{' '}
+              {tr('Puedes alternar rápidamente el ajuste inteligente con ', 'Quickly toggle snapping with ')}
+              <kbd className="font-mono bg-neutral-800 px-1 py-0.5 rounded text-white">Ctrl + ;</kbd>
+              {tr(' y las guías inteligentes con ', ' and smart guides with ')}
+              <kbd className="font-mono bg-neutral-800 px-1 py-0.5 rounded text-white">Ctrl + U</kbd>.{' '}
+              {tr('Para omitir temporalmente el snap durante un arrastre, mantén presionado ', 'To temporarily bypass snapping while dragging, hold ')}
+              <kbd className="font-mono bg-neutral-800 px-1 py-0.5 rounded text-white">Ctrl</kbd>.
             </div>
           </div>
         </div>
@@ -433,10 +456,10 @@ export const SnapSettingsModal: React.FC<SnapSettingsModalProps> = ({
             <button
               onClick={handleReset}
               className="px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-400 hover:text-white hover:bg-neutral-800 transition flex items-center gap-1.5"
-              title="Restablecer valores predeterminados"
+              title={tr('Restablecer valores predeterminados', 'Restore defaults')}
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Valores por defecto</span>
+              <span>{tr('Valores por defecto', 'Defaults')}</span>
             </button>
 
             {onClearActiveGuides && (
@@ -446,10 +469,10 @@ export const SnapSettingsModal: React.FC<SnapSettingsModalProps> = ({
                   onClose();
                 }}
                 className="px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-400 hover:text-white hover:bg-neutral-800 transition flex items-center gap-1.5"
-                title="Limpiar guías visibles"
+                title={tr('Limpiar guías visibles', 'Clear visible guides')}
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Limpiar guías</span>
+                <span>{tr('Limpiar guías', 'Clear guides')}</span>
               </button>
             )}
           </div>
@@ -458,7 +481,7 @@ export const SnapSettingsModal: React.FC<SnapSettingsModalProps> = ({
             onClick={onClose}
             className="px-5 py-2 bg-[var(--camaleon-accent)] hover:brightness-110 text-[var(--camaleon-accent-contrast)] font-bold text-xs rounded-xl transition shadow-md"
           >
-            Aceptar
+            {tr('Aceptar', 'Done')}
           </button>
         </div>
     </DraggableFloatingWindow>

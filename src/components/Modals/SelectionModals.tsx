@@ -9,6 +9,7 @@ import { X, Expand, Shrink, Sparkles, BookmarkPlus, FolderInput, Trash2, Layers,
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 import { RangeSlider } from '../Common/RangeSlider';
 import { NumberStepper } from '../Common/NumberStepper';
+import { useI18n } from '../../i18n/useI18n';
 
 interface ModifySelectionModalProps {
   isOpen: boolean;
@@ -19,11 +20,11 @@ interface ModifySelectionModalProps {
   onApply: (operation: ModifySelectionKind, radius: number) => void;
 }
 
-const OP_META: Array<{ id: ModifySelectionKind; label: string; desc: string }> = [
-  { id: 'expand', label: 'Expandir', desc: 'Amplía hacia afuera el contorno seleccionado.' },
-  { id: 'contract', label: 'Contraer', desc: 'Reduce hacia adentro el contorno seleccionado.' },
-  { id: 'smooth', label: 'Suavizar / Redondear', desc: 'Suaviza esquinas pronunciadas e irregularidades.' },
-  { id: 'feather', label: 'Desvanecer (Feather)', desc: 'Crea una transición progresiva en los bordes.' },
+const OP_META: Array<{ id: ModifySelectionKind; es: string; en: string; descEs: string; descEn: string }> = [
+  { id: 'expand', es: 'Expandir', en: 'Expand', descEs: 'Amplía hacia afuera el contorno seleccionado.', descEn: 'Grows the selected contour outward.' },
+  { id: 'contract', es: 'Contraer', en: 'Contract', descEs: 'Reduce hacia adentro el contorno seleccionado.', descEn: 'Shrinks the selected contour inward.' },
+  { id: 'smooth', es: 'Suavizar / Redondear', en: 'Smooth / Round', descEs: 'Suaviza esquinas pronunciadas e irregularidades.', descEn: 'Smooths sharp corners and rough edges.' },
+  { id: 'feather', es: 'Desvanecer (Feather)', en: 'Feather', descEs: 'Crea una transición progresiva en los bordes.', descEn: 'Creates a soft gradual edge transition.' },
 ];
 
 export const ModifySelectionModal: React.FC<ModifySelectionModalProps> = ({
@@ -34,6 +35,7 @@ export const ModifySelectionModal: React.FC<ModifySelectionModalProps> = ({
   onCancelPreview,
   onApply,
 }) => {
+  const { tr } = useI18n();
   const [operation, setOperation] = useState<ModifySelectionKind>(initialOperation);
   const [radius, setRadius] = useState<number>(8);
 
@@ -73,7 +75,7 @@ export const ModifySelectionModal: React.FC<ModifySelectionModalProps> = ({
         data-floating-drag-handle="true"
         data-testid="modify-selection-header"
         className="flex items-center justify-between px-4 py-3 border-b border-neutral-800 bg-neutral-950/70 cursor-grab active:cursor-grabbing select-none"
-        title="Arrastrar para mover ventana"
+        title={tr('Arrastrar para mover ventana', 'Drag to move window')}
       >
         <div className="flex items-center gap-2 text-sm font-semibold">
           <GripHorizontal className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
@@ -84,12 +86,12 @@ export const ModifySelectionModal: React.FC<ModifySelectionModalProps> = ({
           ) : (
             <Expand className="w-4 h-4 text-[var(--camaleon-accent)]" />
           )}
-          <span>Modificar Selección</span>
+          <span>{tr('Modificar Selección', 'Modify Selection')}</span>
         </div>
         <button
           type="button"
           onClick={handleCancel}
-          aria-label="Cerrar modificación de selección"
+          aria-label={tr('Cerrar modificación de selección', 'Close modify selection')}
           className="p-1 text-neutral-400 hover:text-white rounded hover:bg-neutral-800 cursor-pointer"
         >
           <X className="w-4 h-4" />
@@ -104,7 +106,7 @@ export const ModifySelectionModal: React.FC<ModifySelectionModalProps> = ({
           className="p-4 space-y-4 text-xs"
         >
           <div className="space-y-1.5">
-            <label className="text-[11px] font-medium text-neutral-300">Operación</label>
+            <label className="text-[11px] font-medium text-neutral-300">{tr('Operación', 'Operation')}</label>
             <div className="grid grid-cols-2 gap-1.5">
               {OP_META.map(m => (
                 <button
@@ -118,22 +120,22 @@ export const ModifySelectionModal: React.FC<ModifySelectionModalProps> = ({
                       : 'bg-neutral-950/60 border-neutral-800 text-neutral-300 hover:border-neutral-700'
                   }`}
                 >
-                  {m.label}
+                  {tr(m.es, m.en)}
                 </button>
               ))}
             </div>
-            <p className="text-[11px] text-neutral-400 pt-0.5">{curMeta.desc}</p>
+            <p className="text-[11px] text-neutral-400 pt-0.5">{tr(curMeta.descEs, curMeta.descEn)}</p>
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-[11px] font-medium text-neutral-300">Radio (píxeles)</label>
+              <label className="text-[11px] font-medium text-neutral-300">{tr('Radio (píxeles)', 'Radius (pixels)')}</label>
               <NumberStepper
                 size="sm"
                 min={1}
                 max={150}
                 unit="px"
-                ariaLabel="Radio (píxeles)"
+                ariaLabel={tr('Radio (píxeles)', 'Radius (pixels)')}
                 dataTestId="modify-sel-radius-input"
                 value={radius}
                 onChange={e => setRadius(Math.max(1, Math.min(150, Number(e.target.value) || 1)))}
@@ -147,7 +149,7 @@ export const ModifySelectionModal: React.FC<ModifySelectionModalProps> = ({
               onChange={e => setRadius(Number(e.target.value))}
               unit="px"
               size="sm"
-              aria-label="Radio de selección"
+              aria-label={tr('Radio de selección', 'Selection radius')}
             />
             <div className="flex items-center gap-1.5">
               {[2, 5, 10, 20, 40].map(preset => (
@@ -170,14 +172,14 @@ export const ModifySelectionModal: React.FC<ModifySelectionModalProps> = ({
               onClick={handleCancel}
               className="px-3.5 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 rounded-lg cursor-pointer"
             >
-              Cancelar
+              {tr('Cancelar', 'Cancel')}
             </button>
             <button
               type="submit"
               data-testid="modify-sel-confirm-btn"
               className="px-4 py-1.5 bg-[var(--camaleon-accent)] hover:brightness-110 text-[var(--camaleon-accent-contrast)] font-bold rounded-lg shadow cursor-pointer"
             >
-              Aplicar
+              {tr('Aplicar', 'Apply')}
             </button>
           </div>
         </form>
@@ -200,6 +202,7 @@ export const SaveSelectionModal: React.FC<SaveSelectionModalProps> = ({
   onClose,
   onSave,
 }) => {
+  const { tr } = useI18n();
   const [name, setName] = useState(defaultName);
 
   useEffect(() => {
@@ -220,17 +223,17 @@ export const SaveSelectionModal: React.FC<SaveSelectionModalProps> = ({
       <div
         data-floating-drag-handle="true"
         className="flex items-center justify-between px-4 py-3 border-b border-neutral-800 bg-neutral-950/70 cursor-grab active:cursor-grabbing select-none"
-        title="Arrastrar para mover ventana"
+        title={tr('Arrastrar para mover ventana', 'Drag to move window')}
       >
         <div className="flex items-center gap-2 text-sm font-semibold">
           <GripHorizontal className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
           <BookmarkPlus className="w-4 h-4 text-[var(--camaleon-accent)]" />
-          <span>Guardar Selección</span>
+          <span>{tr('Guardar Selección', 'Save Selection')}</span>
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar guardar selección"
+          aria-label={tr('Cerrar guardar selección', 'Close save selection')}
           className="p-1 text-neutral-400 hover:text-white rounded hover:bg-neutral-800 cursor-pointer"
         >
           <X className="w-4 h-4" />
@@ -249,21 +252,21 @@ export const SaveSelectionModal: React.FC<SaveSelectionModalProps> = ({
           <div className="flex items-center justify-center p-2 bg-neutral-950 border border-neutral-800 rounded-lg">
             <img
               src={previewThumbnailUrl}
-              alt="Vista previa de selección"
+              alt={tr('Vista previa de selección', 'Selection preview')}
               className="max-h-24 rounded border border-neutral-800 object-contain"
             />
           </div>
         )}
 
         <div className="space-y-1.5">
-          <label className="text-[11px] font-medium text-neutral-300">Nombre de la selección</label>
+          <label className="text-[11px] font-medium text-neutral-300">{tr('Nombre de la selección', 'Selection name')}</label>
           <input
             type="text"
             autoFocus
             data-testid="save-sel-name-input"
             value={name}
             onChange={e => setName(e.target.value)}
-            placeholder="Ej. Silueta Principal"
+            placeholder={tr('Ej. Silueta Principal', 'e.g. Main Silhouette')}
             className="w-full px-3 py-2 bg-neutral-950 border border-neutral-700 rounded-lg text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
           />
         </div>
@@ -274,14 +277,14 @@ export const SaveSelectionModal: React.FC<SaveSelectionModalProps> = ({
             onClick={onClose}
             className="px-3.5 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 rounded-lg cursor-pointer"
           >
-            Cancelar
+            {tr('Cancelar', 'Cancel')}
           </button>
           <button
             type="submit"
             data-testid="save-sel-confirm-btn"
             className="px-4 py-1.5 bg-[var(--camaleon-accent)] hover:brightness-110 text-[var(--camaleon-accent-contrast)] font-bold rounded-lg shadow cursor-pointer"
           >
-            Guardar
+            {tr('Guardar', 'Save')}
           </button>
         </div>
       </form>
@@ -306,6 +309,7 @@ export const LoadSelectionModal: React.FC<LoadSelectionModalProps> = ({
   onLoad,
   onDelete,
 }) => {
+  const { tr } = useI18n();
   const [selectedId, setSelectedId] = useState<string>('');
   const [mode, setMode] = useState<SelectionMode>('new');
 
@@ -328,17 +332,17 @@ export const LoadSelectionModal: React.FC<LoadSelectionModalProps> = ({
       <div
         data-floating-drag-handle="true"
         className="flex items-center justify-between px-4 py-3 border-b border-neutral-800 bg-neutral-950/70 cursor-grab active:cursor-grabbing select-none"
-        title="Arrastrar para mover ventana"
+        title={tr('Arrastrar para mover ventana', 'Drag to move window')}
       >
         <div className="flex items-center gap-2 text-sm font-semibold">
           <GripHorizontal className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
           <FolderInput className="w-4 h-4 text-[var(--camaleon-accent)]" />
-          <span>Cargar Selección</span>
+          <span>{tr('Cargar Selección', 'Load Selection')}</span>
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar cargar selección"
+          aria-label={tr('Cerrar cargar selección', 'Close load selection')}
           className="p-1 text-neutral-400 hover:text-white rounded hover:bg-neutral-800 cursor-pointer"
         >
           <X className="w-4 h-4" />
@@ -348,9 +352,12 @@ export const LoadSelectionModal: React.FC<LoadSelectionModalProps> = ({
         <div className="p-4 space-y-4 text-xs">
           {savedSelections.length === 0 ? (
             <div className="py-8 text-center text-neutral-400 space-y-1">
-              <p className="font-medium text-neutral-300">No hay selecciones guardadas</p>
+              <p className="font-medium text-neutral-300">{tr('No hay selecciones guardadas', 'No saved selections')}</p>
               <p className="text-[11px] text-neutral-500">
-                Crea una selección y usa «Seleccionar → Guardar selección...» para reutilizarla luego.
+                {tr(
+                  'Crea una selección y usa «Seleccionar → Guardar selección...» para reutilizarla luego.',
+                  'Create a selection and use "Select → Save selection..." to reuse it later.'
+                )}
               </p>
             </div>
           ) : (
@@ -390,9 +397,9 @@ export const LoadSelectionModal: React.FC<LoadSelectionModalProps> = ({
                           e.stopPropagation();
                           onDelete(entry.id);
                         }}
-                        aria-label={`Eliminar selección ${entry.name}`}
+                        aria-label={tr(`Eliminar selección ${entry.name}`, `Delete selection ${entry.name}`)}
                         className="p-1.5 text-neutral-500 hover:text-red-400 hover:bg-red-950/30 rounded cursor-pointer"
-                        title="Eliminar selección guardada"
+                        title={tr('Eliminar selección guardada', 'Delete saved selection')}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -402,14 +409,14 @@ export const LoadSelectionModal: React.FC<LoadSelectionModalProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[11px] font-medium text-neutral-300">Operación sobre la selección actual</label>
+                <label className="text-[11px] font-medium text-neutral-300">{tr('Operación sobre la selección actual', 'Operation on current selection')}</label>
                 <div className="grid grid-cols-2 gap-1.5">
                   {(
                     [
-                      { id: 'new', label: 'Nueva selección' },
-                      { id: 'add', label: 'Añadir a selección', disabled: !hasActiveSelection },
-                      { id: 'subtract', label: 'Restar de selección', disabled: !hasActiveSelection },
-                      { id: 'intersect', label: 'Formar intersección', disabled: !hasActiveSelection },
+                      { id: 'new', label: tr('Nueva selección', 'New selection') },
+                      { id: 'add', label: tr('Añadir a selección', 'Add to selection'), disabled: !hasActiveSelection },
+                      { id: 'subtract', label: tr('Restar de selección', 'Subtract from selection'), disabled: !hasActiveSelection },
+                      { id: 'intersect', label: tr('Formar intersección', 'Intersect with selection'), disabled: !hasActiveSelection },
                     ] satisfies Array<{ id: SelectionMode; label: string; disabled?: boolean }>
                   ).map(opt => (
                     <button
@@ -437,7 +444,7 @@ export const LoadSelectionModal: React.FC<LoadSelectionModalProps> = ({
               onClick={onClose}
               className="px-3.5 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 rounded-lg cursor-pointer"
             >
-              Cancelar
+              {tr('Cancelar', 'Cancel')}
             </button>
             {savedSelections.length > 0 && (
               <button
@@ -447,7 +454,7 @@ export const LoadSelectionModal: React.FC<LoadSelectionModalProps> = ({
                 onClick={() => selectedId && onLoad(selectedId, mode)}
                 className="px-4 py-1.5 bg-[var(--camaleon-accent)] hover:brightness-110 text-[var(--camaleon-accent-contrast)] font-bold rounded-lg shadow cursor-pointer disabled:opacity-40"
               >
-                Cargar
+                {tr('Cargar', 'Load')}
               </button>
             )}
           </div>
@@ -469,6 +476,7 @@ export const MaskSelectionConfirmModal: React.FC<MaskSelectionConfirmModalProps>
   onAction,
   onCancel,
 }) => {
+  const { tr } = useI18n();
   if (!isOpen) return null;
 
   return (
@@ -481,17 +489,17 @@ export const MaskSelectionConfirmModal: React.FC<MaskSelectionConfirmModalProps>
       <div
         data-floating-drag-handle="true"
         className="flex items-center justify-between px-4 py-3 border-b border-neutral-800 bg-neutral-950/70 cursor-grab active:cursor-grabbing select-none"
-        title="Arrastrar para mover ventana"
+        title={tr('Arrastrar para mover ventana', 'Drag to move window')}
       >
         <div className="flex items-center gap-2 text-sm font-semibold">
           <GripHorizontal className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
           <Layers className="w-4 h-4 text-[var(--camaleon-accent)]" />
-          <span>La capa ya tiene una máscara</span>
+          <span>{tr('La capa ya tiene una máscara', 'Layer already has a mask')}</span>
         </div>
         <button
           type="button"
           onClick={onCancel}
-          aria-label="Cerrar confirmación de máscara"
+          aria-label={tr('Cerrar confirmación de máscara', 'Close mask confirmation')}
           className="p-1 text-neutral-400 hover:text-white rounded hover:bg-neutral-800 cursor-pointer"
         >
           <X className="w-4 h-4" />
@@ -500,8 +508,12 @@ export const MaskSelectionConfirmModal: React.FC<MaskSelectionConfirmModalProps>
 
       <div className="p-4 space-y-4 text-xs">
         <p className="text-neutral-300 leading-relaxed">
-          La capa <span className="font-semibold text-white">«{layerName}»</span> ya contiene una máscara de capa.
-          ¿Cómo deseas combinar la selección activa con esa máscara?
+          {tr('La capa ', 'Layer ')}
+          <span className="font-semibold text-white">«{layerName}»</span>{' '}
+          {tr(
+            'ya contiene una máscara de capa. ¿Cómo deseas combinar la selección activa con esa máscara?',
+            'already has a layer mask. How do you want to combine the active selection with it?'
+          )}
         </p>
 
         <div className="grid grid-cols-1 gap-2">
@@ -511,8 +523,8 @@ export const MaskSelectionConfirmModal: React.FC<MaskSelectionConfirmModalProps>
             onClick={() => onAction('replace')}
             className="px-3 py-2 rounded-lg bg-[var(--camaleon-accent)] hover:brightness-110 text-[var(--camaleon-accent-contrast)] font-bold text-left flex items-center justify-between cursor-pointer"
           >
-            <span>Reemplazar máscara</span>
-            <span className="text-[11px] font-medium opacity-80">Usa solo la selección actual</span>
+            <span>{tr('Reemplazar máscara', 'Replace mask')}</span>
+            <span className="text-[11px] font-medium opacity-80">{tr('Usa solo la selección actual', 'Use only current selection')}</span>
           </button>
           <button
             type="button"
@@ -520,8 +532,8 @@ export const MaskSelectionConfirmModal: React.FC<MaskSelectionConfirmModalProps>
             onClick={() => onAction('add')}
             className="px-3 py-2 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-white font-medium text-left flex items-center justify-between cursor-pointer"
           >
-            <span>Añadir a la máscara</span>
-            <span className="text-[11px] text-neutral-400">Revela también el área seleccionada</span>
+            <span>{tr('Añadir a la máscara', 'Add to mask')}</span>
+            <span className="text-[11px] text-neutral-400">{tr('Revela también el área seleccionada', 'Also reveal selected area')}</span>
           </button>
           <button
             type="button"
@@ -529,8 +541,8 @@ export const MaskSelectionConfirmModal: React.FC<MaskSelectionConfirmModalProps>
             onClick={() => onAction('subtract')}
             className="px-3 py-2 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-white font-medium text-left flex items-center justify-between cursor-pointer"
           >
-            <span>Restar de la máscara</span>
-            <span className="text-[11px] text-neutral-400">Oculta el área seleccionada</span>
+            <span>{tr('Restar de la máscara', 'Subtract from mask')}</span>
+            <span className="text-[11px] text-neutral-400">{tr('Oculta el área seleccionada', 'Hide selected area')}</span>
           </button>
         </div>
 
@@ -540,7 +552,7 @@ export const MaskSelectionConfirmModal: React.FC<MaskSelectionConfirmModalProps>
             onClick={onCancel}
             className="px-3.5 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 rounded-lg cursor-pointer"
           >
-            Cancelar
+            {tr('Cancelar', 'Cancel')}
           </button>
         </div>
       </div>

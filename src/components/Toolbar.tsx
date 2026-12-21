@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { KeyboardShortcutsConfig, PenToolType, SelectionToolType, ShapeType, ToolType } from '../types/editor';
 import { DEFAULT_KEYBOARD_SHORTCUTS, isPenTool, isSelectionTool } from '../constants/shortcuts';
+import { useI18n } from '../i18n/useI18n';
 import {
   MousePointer,
   Crosshair,
@@ -161,6 +162,7 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(({
   surfaceColor,
   shortcuts,
 }) => {
+  const { tr } = useI18n();
   const sc = shortcuts ?? DEFAULT_KEYBOARD_SHORTCUTS;
   const [isShapeMenuOpen, setIsShapeMenuOpen] = useState(false);
   const [isSelectionMenuOpen, setIsSelectionMenuOpen] = useState(false);
@@ -219,14 +221,14 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(({
     label: string;
     shortcut: string;
   }> = [
-    { type: 'marquee-rect', icon: <MarqueeRectIcon className="w-4 h-4" />, label: 'Marco rectangular', shortcut: sc.marquee.toUpperCase() },
-    { type: 'marquee-ellipse', icon: <MarqueeEllipseIcon className="w-4 h-4" />, label: 'Marco elíptico', shortcut: `⇧${sc.marquee.toUpperCase()}` },
-    { type: 'magic-wand', icon: <Wand2 className="w-4 h-4" />, label: 'Varita mágica', shortcut: sc.magicWand.toUpperCase() },
-    { type: 'select-brush', icon: <SelectBrushIcon className="w-4 h-4" />, label: 'Pincel de selección', shortcut: sc.selectBrush.toUpperCase() },
-    { type: 'lasso', icon: <Lasso className="w-4 h-4" />, label: 'Herramienta Lazo', shortcut: sc.lasso.toUpperCase() },
-    { type: 'poly-lasso', icon: <PolyLassoIcon className="w-4 h-4" />, label: 'Herramienta Lazo poligonal', shortcut: sc.polyLasso.toUpperCase() },
-    { type: 'magnetic-lasso', icon: <Magnet className="w-4 h-4" />, label: 'Herramienta Lazo magnético', shortcut: sc.magneticLasso.toUpperCase() },
-    { type: 'ai-select', icon: <Sparkles className="w-4 h-4" />, label: 'Selección Inteligente (IA)', shortcut: sc.aiSelect.toUpperCase() },
+    { type: 'marquee-rect', icon: <MarqueeRectIcon className="w-4 h-4" />, label: tr('Marco rectangular', 'Rectangular marquee'), shortcut: sc.marquee.toUpperCase() },
+    { type: 'marquee-ellipse', icon: <MarqueeEllipseIcon className="w-4 h-4" />, label: tr('Marco elíptico', 'Elliptical marquee'), shortcut: `⇧${sc.marquee.toUpperCase()}` },
+    { type: 'magic-wand', icon: <Wand2 className="w-4 h-4" />, label: tr('Varita mágica', 'Magic wand'), shortcut: sc.magicWand.toUpperCase() },
+    { type: 'select-brush', icon: <SelectBrushIcon className="w-4 h-4" />, label: tr('Pincel de selección', 'Selection brush'), shortcut: sc.selectBrush.toUpperCase() },
+    { type: 'lasso', icon: <Lasso className="w-4 h-4" />, label: tr('Herramienta Lazo', 'Lasso tool'), shortcut: sc.lasso.toUpperCase() },
+    { type: 'poly-lasso', icon: <PolyLassoIcon className="w-4 h-4" />, label: tr('Herramienta Lazo poligonal', 'Polygonal lasso'), shortcut: sc.polyLasso.toUpperCase() },
+    { type: 'magnetic-lasso', icon: <Magnet className="w-4 h-4" />, label: tr('Herramienta Lazo magnético', 'Magnetic lasso'), shortcut: sc.magneticLasso.toUpperCase() },
+    { type: 'ai-select', icon: <Sparkles className="w-4 h-4" />, label: tr('Selección Inteligente (IA)', 'Smart selection (AI)'), shortcut: sc.aiSelect.toUpperCase() },
   ];
 
   const displayedSelectionTool: SelectionToolType = isSelectionTool(activeTool)
@@ -241,12 +243,12 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(({
     label: string;
     shortcut: string;
   }> = [
-    { type: 'pen', icon: <PenTool className="w-4 h-4" />, label: 'Herramienta Pluma', shortcut: sc.pen.toUpperCase() },
-    { type: 'pen-freeform', icon: <FreeformPenIcon className="w-4 h-4" />, label: 'Pluma de forma libre', shortcut: `⇧${sc.pen.toUpperCase()}` },
-    { type: 'pen-curvature', icon: <CurvaturePenIcon className="w-4 h-4" />, label: 'Pluma de curvatura', shortcut: `⇧${sc.pen.toUpperCase()}` },
-    { type: 'pen-add-point', icon: <PenAddPointIcon className="w-4 h-4" />, label: 'Añadir punto de ancla', shortcut: '+' },
-    { type: 'pen-delete-point', icon: <PenDeletePointIcon className="w-4 h-4" />, label: 'Eliminar punto de ancla', shortcut: '-' },
-    { type: 'pen-convert-point', icon: <PenConvertPointIcon className="w-4 h-4" />, label: 'Convertir punto de ancla', shortcut: '⌥' },
+    { type: 'pen', icon: <PenTool className="w-4 h-4" />, label: tr('Herramienta Pluma', 'Pen tool'), shortcut: sc.pen.toUpperCase() },
+    { type: 'pen-freeform', icon: <FreeformPenIcon className="w-4 h-4" />, label: tr('Pluma de forma libre', 'Freeform pen'), shortcut: `⇧${sc.pen.toUpperCase()}` },
+    { type: 'pen-curvature', icon: <CurvaturePenIcon className="w-4 h-4" />, label: tr('Pluma de curvatura', 'Curvature pen'), shortcut: `⇧${sc.pen.toUpperCase()}` },
+    { type: 'pen-add-point', icon: <PenAddPointIcon className="w-4 h-4" />, label: tr('Añadir punto de ancla', 'Add anchor point'), shortcut: '+' },
+    { type: 'pen-delete-point', icon: <PenDeletePointIcon className="w-4 h-4" />, label: tr('Eliminar punto de ancla', 'Delete anchor point'), shortcut: '-' },
+    { type: 'pen-convert-point', icon: <PenConvertPointIcon className="w-4 h-4" />, label: tr('Convertir punto de ancla', 'Convert anchor point'), shortcut: '⌥' },
   ];
 
   const displayedPenTool: PenToolType = isPenTool(activeTool)
@@ -256,12 +258,12 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(({
     penTools.find(p => p.type === displayedPenTool) || penTools[0];
 
   const shapes: Array<{ type: ShapeType; icon: React.ReactNode; label: string; shortcut: string }> = [
-    { type: 'rect', icon: <Square className="w-4 h-4" />, label: 'Rectángulo', shortcut: 'U' },
-    { type: 'ellipse', icon: <Circle className="w-4 h-4" />, label: 'Elipse / Círculo', shortcut: 'O' },
-    { type: 'triangle', icon: <Triangle className="w-4 h-4" />, label: 'Triángulo', shortcut: 'Δ' },
-    { type: 'star', icon: <Star className="w-4 h-4" />, label: 'Estrella', shortcut: 'S' },
-    { type: 'polygon', icon: <Hexagon className="w-4 h-4" />, label: 'Polígono', shortcut: 'H' },
-    { type: 'line', icon: <Minus className="w-4 h-4" />, label: 'Línea', shortcut: 'L' },
+    { type: 'rect', icon: <Square className="w-4 h-4" />, label: tr('Rectángulo', 'Rectangle'), shortcut: 'U' },
+    { type: 'ellipse', icon: <Circle className="w-4 h-4" />, label: tr('Elipse / Círculo', 'Ellipse / Circle'), shortcut: 'O' },
+    { type: 'triangle', icon: <Triangle className="w-4 h-4" />, label: tr('Triángulo', 'Triangle'), shortcut: 'Δ' },
+    { type: 'star', icon: <Star className="w-4 h-4" />, label: tr('Estrella', 'Star'), shortcut: 'S' },
+    { type: 'polygon', icon: <Hexagon className="w-4 h-4" />, label: tr('Polígono', 'Polygon'), shortcut: 'H' },
+    { type: 'line', icon: <Minus className="w-4 h-4" />, label: tr('Línea', 'Line'), shortcut: 'L' },
   ];
 
   const currentShapeConfig = shapes.find(s => s.type === activeShape) || shapes[0];
@@ -381,8 +383,8 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(({
     isSelectionGroup?: boolean;
     isPenGroup?: boolean;
   }> = [
-    { id: 'select', icon: <MousePointer className="w-4 h-4" />, name: 'Mover y Seleccionar', shortcut: sc.select.toUpperCase() },
-    { id: 'direct-select', icon: <Crosshair className="w-4 h-4" />, name: 'Selección Directa', shortcut: sc.directSelect.toUpperCase() },
+    { id: 'select', icon: <MousePointer className="w-4 h-4" />, name: tr('Mover y Seleccionar', 'Move & Select'), shortcut: sc.select.toUpperCase() },
+    { id: 'direct-select', icon: <Crosshair className="w-4 h-4" />, name: tr('Selección Directa', 'Direct Selection'), shortcut: sc.directSelect.toUpperCase() },
     {
       id: displayedSelectionTool,
       icon: currentSelectionConfig.icon,
@@ -390,13 +392,13 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(({
       shortcut: currentSelectionConfig.shortcut,
       isSelectionGroup: true,
     },
-    { id: 'brush', icon: <Paintbrush className="w-4 h-4" />, name: 'Pincel', shortcut: sc.brush.toUpperCase() },
-    { id: 'eraser', icon: <Eraser className="w-4 h-4" />, name: 'Borrador', shortcut: sc.eraser.toUpperCase() },
-    { id: 'clone-stamp', icon: <CloneStampIcon className="w-4 h-4" />, name: 'Tampón de Clonar', shortcut: sc.cloneStamp.toUpperCase() },
-    { id: 'healing-brush', icon: <HealingBrushIcon className="w-4 h-4" />, name: 'Pincel Corrector', shortcut: sc.healingBrush.toUpperCase() },
-    { id: 'fill', icon: <PaintBucket className="w-4 h-4" />, name: 'Bote de Pintura', shortcut: sc.fill.toUpperCase() },
-    { id: 'gradient', icon: <GradientToolIcon className="w-4 h-4" />, name: 'Degradado', shortcut: sc.gradient.toUpperCase() },
-    { id: 'eyedropper', icon: <Pipette className="w-4 h-4" />, name: 'Cuentagotas', shortcut: sc.eyedropper.toUpperCase() },
+    { id: 'brush', icon: <Paintbrush className="w-4 h-4" />, name: tr('Pincel', 'Brush'), shortcut: sc.brush.toUpperCase() },
+    { id: 'eraser', icon: <Eraser className="w-4 h-4" />, name: tr('Borrador', 'Eraser'), shortcut: sc.eraser.toUpperCase() },
+    { id: 'clone-stamp', icon: <CloneStampIcon className="w-4 h-4" />, name: tr('Tampón de Clonar', 'Clone Stamp'), shortcut: sc.cloneStamp.toUpperCase() },
+    { id: 'healing-brush', icon: <HealingBrushIcon className="w-4 h-4" />, name: tr('Pincel Corrector', 'Healing Brush'), shortcut: sc.healingBrush.toUpperCase() },
+    { id: 'fill', icon: <PaintBucket className="w-4 h-4" />, name: tr('Bote de Pintura', 'Paint Bucket'), shortcut: sc.fill.toUpperCase() },
+    { id: 'gradient', icon: <GradientToolIcon className="w-4 h-4" />, name: tr('Degradado', 'Gradient'), shortcut: sc.gradient.toUpperCase() },
+    { id: 'eyedropper', icon: <Pipette className="w-4 h-4" />, name: tr('Cuentagotas', 'Eyedropper'), shortcut: sc.eyedropper.toUpperCase() },
     {
       id: displayedPenTool,
       icon: currentPenConfig.icon,
@@ -407,13 +409,13 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(({
     {
       id: 'shape',
       icon: currentShapeConfig.icon,
-      name: 'Formas',
+      name: tr('Formas', 'Shapes'),
       shortcut: sc.shape.toUpperCase(),
     },
-    { id: 'text', icon: <Type className="w-4 h-4" />, name: 'Texto', shortcut: sc.text.toUpperCase() },
-    { id: 'crop', icon: <Crop className="w-4 h-4" />, name: 'Recortar', shortcut: sc.crop.toUpperCase() },
-    { id: 'hand', icon: <Hand className="w-4 h-4" />, name: 'Mano', shortcut: sc.hand.toUpperCase() },
-    { id: 'rotate-view', icon: <RotateCw className="w-4 h-4" />, name: 'Rotar Lienzo', shortcut: sc.rotateView.toUpperCase() },
+    { id: 'text', icon: <Type className="w-4 h-4" />, name: tr('Texto', 'Text'), shortcut: sc.text.toUpperCase() },
+    { id: 'crop', icon: <Crop className="w-4 h-4" />, name: tr('Recortar', 'Crop'), shortcut: sc.crop.toUpperCase() },
+    { id: 'hand', icon: <Hand className="w-4 h-4" />, name: tr('Mano', 'Hand'), shortcut: sc.hand.toUpperCase() },
+    { id: 'rotate-view', icon: <RotateCw className="w-4 h-4" />, name: tr('Rotar Lienzo', 'Rotate View'), shortcut: sc.rotateView.toUpperCase() },
     { id: 'zoom', icon: <Search className="w-4 h-4" />, name: 'Zoom', shortcut: sc.zoom.toUpperCase() },
   ];
 
@@ -484,7 +486,7 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(({
                   className="absolute left-full top-0 ml-2 bg-neutral-900 border border-neutral-700/80 rounded-xl shadow-2xl p-1.5 flex flex-col gap-1 min-w-[215px] z-50 backdrop-blur-md animate-in fade-in zoom-in-95 duration-100"
                 >
                   <div className="px-2 py-1 text-[11px] uppercase font-bold tracking-wider text-neutral-400 border-b border-neutral-800 flex items-center justify-between">
-                    <span>Herramientas de Selección</span>
+                    <span>{tr('Herramientas de Selección', 'Selection Tools')}</span>
                   </div>
                   {selectionTools.map(s => {
                     const isCurrent = displayedSelectionTool === s.type && isSelectionTool(activeTool);
@@ -573,7 +575,7 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(({
                   className="absolute left-full top-0 ml-2 bg-neutral-900 border border-neutral-700/80 rounded-xl shadow-2xl p-1.5 flex flex-col gap-1 min-w-[235px] z-50 backdrop-blur-md animate-in fade-in zoom-in-95 duration-100"
                 >
                   <div className="px-2 py-1 text-[11px] uppercase font-bold tracking-wider text-neutral-400 border-b border-neutral-800 flex items-center justify-between">
-                    <span>Herramientas de Pluma</span>
+                    <span>{tr('Herramientas de Pluma', 'Pen Tools')}</span>
                   </div>
                   {penTools.map(p => {
                     const isCurrent = displayedPenTool === p.type && isPenTool(activeTool);
@@ -658,7 +660,7 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(({
               {isShapeMenuOpen && (
                 <div className="absolute left-full top-0 ml-2 bg-neutral-900 border border-neutral-700/80 rounded-xl shadow-2xl p-1.5 flex flex-col gap-1 min-w-[170px] z-50 backdrop-blur-md animate-in fade-in zoom-in-95 duration-100">
                   <div className="px-2 py-1 text-[11px] uppercase font-bold tracking-wider text-neutral-400 border-b border-neutral-800 flex items-center justify-between">
-                    <span>Pestañas de Formas</span>
+                    <span>{tr('Pestañas de Formas', 'Shape Tools')}</span>
                   </div>
                   {shapes.map(s => {
                     const isCurrent = activeShape === s.type;

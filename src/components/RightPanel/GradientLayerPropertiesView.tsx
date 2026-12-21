@@ -16,6 +16,7 @@ import {
 import { GradientEditorControl } from './GradientEditorControl';
 import { RangeSlider } from '../Common/RangeSlider';
 import { StyledSelect, StyledSelectOption } from '../Common/StyledSelect';
+import { useI18n } from '../../i18n/useI18n';
 
 interface GradientLayerPropertiesViewProps {
   layer: Layer;
@@ -46,12 +47,6 @@ const SHAPE_OPTIONS: GradientShapeType[] = [
   'rectangular',
 ];
 
-const GRADIENT_SHAPE_SELECT_OPTIONS: ReadonlyArray<StyledSelectOption<GradientShapeType>> =
-  SHAPE_OPTIONS.map(s => ({
-    value: s,
-    label: GRADIENT_SHAPE_LABELS[s],
-  }));
-
 export const GradientLayerPropertiesView: React.FC<GradientLayerPropertiesViewProps> = ({
   layer,
   locked,
@@ -65,8 +60,24 @@ export const GradientLayerPropertiesView: React.FC<GradientLayerPropertiesViewPr
   onDeletePreset,
   onRasterizeLayer,
 }) => {
+  const { tr } = useI18n();
   if (!layer.gradientData) return null;
   const data = layer.gradientData;
+
+  const shapeLabelMap: Record<GradientShapeType, string> = {
+    linear: tr('Lineal', 'Linear'),
+    radial: tr('Radial', 'Radial'),
+    angular: tr('Angular', 'Angular'),
+    reflected: tr('Reflejado', 'Reflected'),
+    diamond: tr('Diamante', 'Diamond'),
+    star: tr('Estrella', 'Star'),
+    heart: tr('Corazón', 'Heart'),
+    rectangular: tr('Rectangular', 'Rectangular'),
+  };
+  const localizedShapeOptions: StyledSelectOption<GradientShapeType>[] = SHAPE_OPTIONS.map(s => ({
+    value: s,
+    label: shapeLabelMap[s] || GRADIENT_SHAPE_LABELS[s],
+  }));
 
   const updateData = (next: GradientLayerData, actionName?: string | null) => {
     onUpdateGradient(layer.id, next, { actionName });
@@ -74,7 +85,10 @@ export const GradientLayerPropertiesView: React.FC<GradientLayerPropertiesViewPr
 
   const end = gradientEnd(data);
   const coordinates = [
-    ['Inicio X', data.centerX], ['Inicio Y', data.centerY], ['Fin X', end.x], ['Fin Y', end.y],
+    [tr('Inicio X', 'Start X'), data.centerX],
+    [tr('Inicio Y', 'Start Y'), data.centerY],
+    [tr('Fin X', 'End X'), end.x],
+    [tr('Fin Y', 'End Y'), end.y],
   ] as const;
   const field = { data, onChange: updateData };
 
@@ -86,10 +100,10 @@ export const GradientLayerPropertiesView: React.FC<GradientLayerPropertiesViewPr
           <Sparkles className="w-3.5 h-3.5 text-[var(--camaleon-accent)] shrink-0" />
           <div className="min-w-0">
             <p className="text-[11px] font-semibold text-neutral-100 truncate">
-              Capa de Degradado
+              {tr('Capa de Degradado', 'Gradient Layer')}
             </p>
             <p className="text-[11px] text-neutral-400 truncate">
-              {GRADIENT_SHAPE_LABELS[data.shape]} · {data.mode === 'bands' ? `${data.bandCount} bandas` : 'Suave'}
+              {shapeLabelMap[data.shape] || GRADIENT_SHAPE_LABELS[data.shape]} · {data.mode === 'bands' ? tr(`${data.bandCount} bandas`, `${data.bandCount} bands`) : tr('Suave', 'Smooth')}
             </p>
           </div>
         </div>
@@ -101,10 +115,10 @@ export const GradientLayerPropertiesView: React.FC<GradientLayerPropertiesViewPr
             })
           }
           className="flex items-center gap-1 px-2 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-[11px] text-neutral-300 hover:text-white border border-neutral-700 shrink-0"
-          title="Restablecer degradado a valores por defecto"
+          title={tr('Restablecer degradado a valores por defecto', 'Reset gradient to defaults')}
         >
           <RotateCcw className="w-3 h-3" />
-          <span>Restablecer</span>
+          <span>{tr('Restablecer', 'Reset')}</span>
         </button>
       </div>
 
@@ -112,12 +126,12 @@ export const GradientLayerPropertiesView: React.FC<GradientLayerPropertiesViewPr
       <div className="bg-neutral-950/60 border border-neutral-800 rounded-lg p-2.5 space-y-2.5">
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="block text-[11px] text-neutral-400 mb-1">Forma</label>
+            <label className="block text-[11px] text-neutral-400 mb-1">{tr('Forma', 'Shape')}</label>
             <StyledSelect
-              ariaLabel="Forma del degradado"
+              ariaLabel={tr('Forma del degradado', 'Gradient shape')}
               testId="gradient-layer-shape-select"
               value={data.shape}
-              options={GRADIENT_SHAPE_SELECT_OPTIONS}
+              options={localizedShapeOptions}
               onChange={nextShape =>
                 updateData(
                   { ...data, shape: nextShape },
@@ -141,7 +155,7 @@ export const GradientLayerPropertiesView: React.FC<GradientLayerPropertiesViewPr
                 }
                 className="accent-[var(--camaleon-accent)]"
               />
-              <span>Recortar a forma</span>
+              <span>{tr('Recortar a forma', 'Clip to shape')}</span>
             </label>
           </div>
         </div>
@@ -149,19 +163,19 @@ export const GradientLayerPropertiesView: React.FC<GradientLayerPropertiesViewPr
         {/* Angle, Scale, Aspect Ratio */}
         <div className="grid grid-cols-3 gap-2">
           <div>
-            <label className="block text-[11px] text-neutral-400 mb-0.5">Ángulo (°)</label>
-            <GradientField {...field} label="Ángulo de degradado" action="Rotar degradado"
+            <label className="block text-[11px] text-neutral-400 mb-0.5">{tr('Ángulo (°)', 'Angle (°)')}</label>
+            <GradientField {...field} label={tr('Ángulo de degradado', 'Gradient angle')} action="Rotar degradado"
               min={-180} max={360} step={0.1} value={data.angle} update={rotateGradient} />
           </div>
           <div>
-            <label className="block text-[11px] text-neutral-400 mb-0.5">Escala (%)</label>
-            <GradientField {...field} label="Escala de degradado" action="Escalar degradado"
+            <label className="block text-[11px] text-neutral-400 mb-0.5">{tr('Escala (%)', 'Scale (%)')}</label>
+            <GradientField {...field} label={tr('Escala de degradado', 'Gradient scale')} action="Escalar degradado"
               min={10} max={500} value={data.scale} update={(base, scale) => ({ ...base, scale })} />
           </div>
           {hasGradientAspect(data) && (
             <div>
-              <label className="block text-[11px] text-neutral-400 mb-0.5">Proporción</label>
-              <GradientField {...field} label="Proporción de degradado" action="Proporción de degradado"
+              <label className="block text-[11px] text-neutral-400 mb-0.5">{tr('Proporción', 'Aspect')}</label>
+              <GradientField {...field} label={tr('Proporción de degradado', 'Gradient aspect ratio')} action="Proporción de degradado"
                 min={0.2} max={5} step={0.05} value={data.aspectRatio}
                 update={(base, aspectRatio) => ({ ...base, aspectRatio })} />
             </div>
@@ -173,11 +187,11 @@ export const GradientLayerPropertiesView: React.FC<GradientLayerPropertiesViewPr
           <div className="grid grid-cols-2 gap-2 pt-1 border-t border-neutral-800/80">
             <div>
               <div className="flex justify-between text-[11px] text-neutral-400 mb-0.5">
-                <span>Puntas</span>
+                <span>{tr('Puntas', 'Points')}</span>
                 <span className="font-mono tabular-nums text-neutral-200">{data.starPoints}</span>
               </div>
               <RangeSlider
-                aria-label="Puntas de estrella"
+                aria-label={tr('Puntas de estrella', 'Star points')}
                 min={3}
                 max={24}
                 value={data.starPoints}
@@ -194,13 +208,13 @@ export const GradientLayerPropertiesView: React.FC<GradientLayerPropertiesViewPr
             </div>
             <div>
               <div className="flex justify-between text-[11px] text-neutral-400 mb-0.5">
-                <span>Radio int.</span>
+                <span>{tr('Radio int.', 'Inner radius')}</span>
                 <span className="font-mono tabular-nums text-neutral-200">
                   {Math.round(data.starInnerRatio * 100)}%
                 </span>
               </div>
               <RangeSlider
-                aria-label="Radio interior de estrella"
+                aria-label={tr('Radio interior de estrella', 'Star inner radius')}
                 min={15}
                 max={90}
                 value={Math.round(data.starInnerRatio * 100)}
@@ -222,13 +236,13 @@ export const GradientLayerPropertiesView: React.FC<GradientLayerPropertiesViewPr
         {data.shape === 'rectangular' && (
           <div className="pt-1 border-t border-neutral-800/80">
             <div className="flex justify-between text-[11px] text-neutral-400 mb-0.5">
-              <span>Redondeo esquinas</span>
+              <span>{tr('Redondeo esquinas', 'Corner rounding')}</span>
               <span className="font-mono tabular-nums text-neutral-200">
                 {Math.round(data.rectCornerRadius)}%
               </span>
             </div>
             <RangeSlider
-              aria-label="Redondeo de esquinas"
+              aria-label={tr('Redondeo de esquinas', 'Corner rounding')}
               min={0}
               max={100}
               value={Math.round(data.rectCornerRadius)}
@@ -282,7 +296,7 @@ export const GradientLayerPropertiesView: React.FC<GradientLayerPropertiesViewPr
           className="w-full py-1.5 rounded-md bg-neutral-800 hover:bg-neutral-700 text-neutral-200 hover:text-white text-[11px] font-medium border border-neutral-700 flex items-center justify-center gap-1.5 transition"
         >
           <Layers className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-          <span>Rasterizar capa de degradado</span>
+          <span>{tr('Rasterizar capa de degradado', 'Rasterize gradient layer')}</span>
         </button>
       )}
     </fieldset>

@@ -3,13 +3,17 @@ import { GradientFillData, GradientStop } from '../../../types/adjustments';
 import { normalizeGradientStops } from '../../../utils/adjustmentEngine';
 import { Plus, Trash2, RotateCcw } from 'lucide-react';
 import { RangeSlider } from '../../Common/RangeSlider';
-import { StyledSelect, StyledSelectOption } from '../../Common/StyledSelect';
+import { StyledSelect } from '../../Common/StyledSelect';
 import { NumberStepper } from '../../Common/NumberStepper';
+import { useI18n } from '../../../i18n/useI18n';
 
-const GRADIENT_STYLE_OPTIONS: ReadonlyArray<StyledSelectOption<'linear' | 'radial'>> = [
-  { value: 'linear', label: 'Lineal' },
-  { value: 'radial', label: 'Radial' },
-];
+const GRADIENT_PRESET_NAME_EN: Record<string, string> = {
+  'Blanco y negro': 'Black & White',
+  'Atardecer': 'Sunset',
+  'Esmeralda Camaleón': 'Chameleon Emerald',
+  'Arcoíris': 'Rainbow',
+  'Viñeta oscura': 'Dark Vignette',
+};
 
 interface Props {
   data: GradientFillData;
@@ -70,6 +74,7 @@ const GRADIENT_PRESETS: Array<{
 ];
 
 export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }) => {
+  const { locale, tr } = useI18n();
   const [selectedStopId, setSelectedStopId] = useState<string>(data.stops[0]?.id || '1');
 
   const stops = data.stops || [];
@@ -126,12 +131,15 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }
       {/* Type & Angle */}
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className="block text-[11px] text-neutral-400 mb-1">Estilo</label>
+          <label className="block text-[11px] text-neutral-400 mb-1">{tr('Estilo', 'Style')}</label>
           <StyledSelect
-            ariaLabel="Estilo de degradado"
+            ariaLabel={tr('Estilo de degradado', 'Gradient style')}
             testId="gradient-fill-style-select"
             value={data.gradientType}
-            options={GRADIENT_STYLE_OPTIONS}
+            options={[
+              { value: 'linear', label: tr('Lineal', 'Linear') },
+              { value: 'radial', label: tr('Radial', 'Radial') },
+            ]}
             onChange={val => onChange({ gradientType: val })}
             className="w-full"
           />
@@ -139,10 +147,10 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }
 
         {data.gradientType === 'linear' && (
           <div>
-            <label className="block text-[11px] text-neutral-400 mb-1">Ángulo</label>
+            <label className="block text-[11px] text-neutral-400 mb-1">{tr('Ángulo', 'Angle')}</label>
             <NumberStepper
               size="sm"
-              ariaLabel="Ángulo del degradado"
+              ariaLabel={tr('Ángulo del degradado', 'Gradient angle')}
               min={-180}
               max={180}
               unit="°"
@@ -157,7 +165,7 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }
       {/* Interactive Gradient Preview Bar */}
       <div className="space-y-2">
         <label className="text-[11px] text-neutral-400 font-semibold uppercase tracking-wider block">
-          Degradado
+          {tr('Degradado', 'Gradient')}
         </label>
         <div
           className="relative w-full h-7 rounded-lg border border-neutral-700 shadow-inner overflow-hidden"
@@ -181,7 +189,7 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }
               <button
                 key={s.id}
                 type="button"
-                aria-label={`Parada de degradado ${s.position}% ${s.color}`}
+                aria-label={tr(`Parada de degradado ${s.position}% ${s.color}`, `Gradient stop ${s.position}% ${s.color}`)}
                 onClick={() => setSelectedStopId(s.id)}
                 className={`absolute -translate-x-1/2 w-4 h-5 rounded-sm border-2 transition-transform ${
                   isSelected
@@ -196,7 +204,10 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }
                     typeof s.opacity === 'number' && Number.isFinite(s.opacity) ? s.opacity : 1
                   ),
                 }}
-                title={`Parada: ${s.position}%, ${s.color} (${Math.round((s.opacity ?? 1) * 100)}%)`}
+                title={tr(
+                  `Parada: ${s.position}%, ${s.color} (${Math.round((s.opacity ?? 1) * 100)}%)`,
+                  `Stop: ${s.position}%, ${s.color} (${Math.round((s.opacity ?? 1) * 100)}%)`
+                )}
               />
             );
           })}
@@ -209,7 +220,7 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }
             className="flex items-center gap-1 text-[11px] text-[var(--camaleon-accent)] hover:underline"
           >
             <Plus className="w-3 h-3" />
-            <span>Añadir parada</span>
+            <span>{tr('Añadir parada', 'Add stop')}</span>
           </button>
           <label className="flex items-center gap-1.5 text-neutral-300 text-[11px] cursor-pointer">
             <input
@@ -218,7 +229,7 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }
               onChange={e => onChange({ reverse: e.target.checked })}
               className="rounded border-neutral-700 bg-neutral-950 text-[var(--camaleon-accent)] accent-[var(--camaleon-accent)] focus:ring-0 focus:ring-offset-0"
             />
-            <span>Invertir</span>
+            <span>{tr('Invertir', 'Reverse')}</span>
           </label>
         </div>
       </div>
@@ -228,15 +239,15 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }
         <div className="bg-neutral-950/40 p-2.5 rounded border border-neutral-800 space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">
-              Parada de color
+              {tr('Parada de color', 'Color stop')}
             </span>
             {stops.length > 2 && (
               <button
                 type="button"
                 onClick={handleDeleteStop}
-                aria-label="Eliminar parada de degradado"
+                aria-label={tr('Eliminar parada de degradado', 'Delete gradient stop')}
                 className="text-neutral-400 hover:text-red-400 p-0.5 rounded transition"
-                title="Eliminar parada"
+                title={tr('Eliminar parada', 'Delete stop')}
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -245,18 +256,18 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }
 
           <div className="grid grid-cols-2 gap-2 text-[11px]">
             <div>
-              <label className="block text-[11px] text-neutral-400 mb-0.5">Color</label>
+              <label className="block text-[11px] text-neutral-400 mb-0.5">{tr('Color', 'Color')}</label>
               <div className="flex items-center gap-1.5">
                 <input
                   type="color"
-                  aria-label="Selector de color de parada"
+                  aria-label={tr('Selector de color de parada', 'Stop color picker')}
                   value={selectedStop.color}
                   onChange={e => handleStopChange({ color: e.target.value })}
                   className="w-6 h-6 rounded cursor-pointer border border-neutral-700 bg-transparent"
                 />
                 <input
                   type="text"
-                  aria-label="Código hexadecimal de color de parada"
+                  aria-label={tr('Código hexadecimal de color de parada', 'Stop color hex code')}
                   value={selectedStop.color}
                   onChange={e => handleStopChange({ color: e.target.value })}
                   className="w-16 px-1.5 py-0.5 bg-neutral-900 border border-neutral-700 rounded font-mono text-[11px] text-white uppercase"
@@ -265,10 +276,10 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }
             </div>
 
             <div>
-              <label className="block text-[11px] text-neutral-400 mb-0.5">Ubicación (%)</label>
+              <label className="block text-[11px] text-neutral-400 mb-0.5">{tr('Ubicación (%)', 'Location (%)')}</label>
               <NumberStepper
                 size="xs"
-                ariaLabel="Ubicación de parada (%)"
+                ariaLabel={tr('Ubicación de parada (%)', 'Stop location (%)')}
                 min={0}
                 max={100}
                 unit="%"
@@ -282,10 +293,10 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }
           {/* Stop Opacity */}
           <div className="space-y-1">
             <div className="flex justify-between items-center text-[11px]">
-              <span className="text-neutral-400">Opacidad de parada</span>
+              <span className="text-neutral-400">{tr('Opacidad de parada', 'Stop opacity')}</span>
               <NumberStepper
                 size="xs"
-                ariaLabel="Opacidad de parada (%)"
+                ariaLabel={tr('Opacidad de parada (%)', 'Stop opacity (%)')}
                 min={0}
                 max={100}
                 unit="%"
@@ -312,7 +323,7 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }
       {/* Scale */}
       <div className="space-y-1">
         <div className="flex justify-between items-center text-[11px]">
-          <span className="text-neutral-300">Escala</span>
+          <span className="text-neutral-300">{tr('Escala', 'Scale')}</span>
           <span className="font-mono text-neutral-300">{data.scale}%</span>
         </div>
         <RangeSlider
@@ -327,7 +338,7 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }
 
       {/* Presets */}
       <div className="space-y-1.5 pt-1">
-        <span className="text-[11px] text-neutral-400 block">Ajustes preestablecidos:</span>
+        <span className="text-[11px] text-neutral-400 block">{tr('Ajustes preestablecidos:', 'Presets:')}</span>
         <div className="flex flex-wrap gap-1">
           {GRADIENT_PRESETS.map(p => (
             <button
@@ -342,7 +353,7 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }
               }}
               className="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 rounded text-[11px] transition"
             >
-              {p.name}
+              {locale === 'en' ? (GRADIENT_PRESET_NAME_EN[p.name] ?? p.name) : p.name}
             </button>
           ))}
         </div>
@@ -355,7 +366,7 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }
           className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] text-neutral-400 hover:text-white bg-neutral-800 hover:bg-neutral-700 rounded transition"
         >
           <RotateCcw className="w-3 h-3" />
-          Restablecer
+          {tr('Restablecer', 'Reset')}
         </button>
       </div>
     </div>

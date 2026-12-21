@@ -68,6 +68,7 @@ import {
   isAvifEncodeSupported,
   renderSpriteSheetRgba,
 } from '../../utils/codecs/modernExport';
+import { useI18n } from '../../i18n/useI18n';
 
 interface ExportModalProps {
   isOpen: boolean;
@@ -93,13 +94,6 @@ interface ExportModalProps {
   ) => Promise<PluginExportResult>;
 }
 
-const INTENT_OPTIONS: StyledSelectOption<RenderingIntent>[] = [
-  { value: 'relative-colorimetric', label: 'Colorimétrico relativo' },
-  { value: 'perceptual', label: 'Perceptual' },
-  { value: 'saturation', label: 'Saturación' },
-  { value: 'absolute-colorimetric', label: 'Colorimétrico absoluto' },
-];
-
 export const ExportModal: React.FC<ExportModalProps> = ({
   isOpen,
   onClose,
@@ -112,6 +106,16 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   pluginExporters = [],
   onRunPluginExporter,
 }) => {
+  const { tr } = useI18n();
+  const intentOptions = useMemo<StyledSelectOption<RenderingIntent>[]>(
+    () => [
+      { value: 'relative-colorimetric', label: tr('Colorimétrico relativo', 'Relative colorimetric') },
+      { value: 'perceptual', label: tr('Perceptual', 'Perceptual') },
+      { value: 'saturation', label: tr('Saturación', 'Saturation') },
+      { value: 'absolute-colorimetric', label: tr('Colorimétrico absoluto', 'Absolute colorimetric') },
+    ],
+    [tr]
+  );
   const docWorkingProfile: ColorProfileId =
     document.workingProfile || document.colorSpace || colorSettings.workingRgbProfile || 'srgb';
 
@@ -323,10 +327,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     const customs: StyledSelectOption<string>[] = rgbCustomProfiles.map(p => ({
       value: p.id,
       label: `${p.name} (ICC)`,
-      group: 'Perfiles ICC personalizados',
+      group: tr('Perfiles ICC personalizados', 'Custom ICC profiles'),
     }));
     return [...builtins, ...customs];
-  }, [rgbCustomProfiles]);
+  }, [rgbCustomProfiles, tr]);
 
   if (!isOpen) return null;
 
@@ -370,7 +374,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       workCanvas.height = outH;
       const ctx = workCanvas.getContext('2d', { willReadFrequently: true });
       if (!ctx) {
-        throw new Error('No se pudo obtener contexto 2D para el exportador de plugin.');
+        throw new Error(tr('No se pudo obtener contexto 2D para el exportador de plugin.', 'Could not get a 2D context for the plugin exporter.'));
       }
       ctx.drawImage(renderedCanvas, 0, 0, outW, outH);
       const rgba = new Uint8ClampedArray(ctx.getImageData(0, 0, outW, outH, canvasPixelOptions(ctx)).data);
@@ -501,7 +505,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       const integer = format === 'tiff' && tiffBitDepth === 16;
       const destination = integer ? docWorkingProfile : output;
       if (!isBuiltinProfileId(destination) || !isBuiltinProfileId(docWorkingProfile))
-        throw new Error('Para salida lineal usa un espacio RGB integrado.');
+        throw new Error(tr('Para salida lineal usa un espacio RGB integrado.', 'Use a built-in RGB space for linear output.'));
       const width = Math.max(1, Math.round(targetDoc.width * exportScale));
       const height = Math.max(1, Math.round(targetDoc.height * exportScale));
       const { renderLinear } = await import('../../engine/linearComposite');
@@ -518,7 +522,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           blob: new Blob([new Uint8Array(data)], { type: 'image/x-exr' }),
           outOfGamutPct: 0,
           effectiveOutputProfileName:
-            exrPixelType === 'float' ? 'OpenEXR 32 bits · Lineal' : 'OpenEXR 16 bits · Lineal',
+            exrPixelType === 'float'
+              ? tr('OpenEXR 32 bits · Lineal', 'OpenEXR 32-bit · Linear')
+              : tr('OpenEXR 16 bits · Lineal', 'OpenEXR 16-bit · Linear'),
         };
       }
       const { encodeTiff } = await import('../../utils/codecs/tiffCodec');
@@ -560,7 +566,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         blob: new Blob([new Uint8Array(data)], { type: 'image/tiff' }),
         outOfGamutPct: 0,
         effectiveOutputProfileName:
-          getProfileDisplayName(output, customOutputRecord?.name) + (integer ? '' : ' · Lineal'),
+          getProfileDisplayName(output, customOutputRecord?.name) + (integer ? '' : tr(' · Lineal', ' · Linear')),
       };
     }
     if (format === 'tiff' || format === 'avif' || format === 'exr') {
@@ -575,7 +581,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       workCanvas.height = outH;
       const colorSpace = targetDoc.colorSpace === 'display-p3' ? 'display-p3' : 'srgb';
       const ctx = get2DContextWithColorSpace(workCanvas, colorSpace, { willReadFrequently: true });
-      if (!ctx) throw new Error('No se pudo preparar la imagen.');
+      if (!ctx) throw new Error(tr('No se pudo preparar la imagen.', 'Could not prepare the image.'));
       ctx.drawImage(renderedCanvas, 0, 0, outW, outH);
       const {
         finalRgba: rgba,
@@ -610,14 +616,14 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         avifCanvas.width = outW;
         avifCanvas.height = outH;
         const avifCtx = avifCanvas.getContext('2d');
-        if (!avifCtx) throw new Error('No se pudo preparar AVIF.');
+        if (!avifCtx) throw new Error(tr('No se pudo preparar AVIF.', 'Could not prepare AVIF.'));
         avifCtx.putImageData(new ImageData(new Uint8ClampedArray(rgba), outW, outH), 0, 0);
         const avifBlob = await new Promise<Blob>((resolve, reject) => {
           avifCanvas.toBlob(
             b =>
               b && b.type === 'image/avif'
                 ? resolve(b)
-                : reject(new Error('Este navegador no soporta codificación AVIF nativa.')),
+                : reject(new Error(tr('Este navegador no soporta codificación AVIF nativa.', 'This browser does not support native AVIF encoding.'))),
             'image/avif',
             Math.max(0.1, Math.min(1, quality / 100))
           );
@@ -625,7 +631,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         return {
           blob: avifBlob,
           outOfGamutPct,
-          effectiveOutputProfileName: 'AVIF (sRGB / navegador)',
+          effectiveOutputProfileName: tr('AVIF (sRGB / navegador)', 'AVIF (sRGB / browser)'),
         };
       }
 
@@ -639,7 +645,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         blob: new Blob([copy.buffer], { type: 'image/x-exr' }),
         outOfGamutPct,
         effectiveOutputProfileName:
-          exrPixelType === 'float' ? 'OpenEXR 32-bit Float (Lineal)' : 'OpenEXR 16-bit Half (Lineal)',
+          exrPixelType === 'float'
+            ? tr('OpenEXR 32-bit Float (Lineal)', 'OpenEXR 32-bit Float (Linear)')
+            : tr('OpenEXR 16-bit Half (Lineal)', 'OpenEXR 16-bit Half (Linear)'),
       };
     }
 
@@ -699,8 +707,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         if (batchEntries.length === 0) {
           setExportError(
             batchSelectionSource === 'folder'
-              ? 'La carpeta seleccionada no tiene capas exportables con los filtros actuales.'
-              : 'Selecciona al menos una capa para exportar.'
+              ? tr('La carpeta seleccionada no tiene capas exportables con los filtros actuales.', 'The selected folder has no exportable layers matching the current filters.')
+              : tr('Selecciona al menos una capa para exportar.', 'Select at least one layer to export.')
           );
           setIsExporting(false);
           return;
@@ -744,9 +752,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           const zipBlob = await zip.generateAsync({ type: 'blob' });
           triggerDownload(zipBlob, `${zipBaseName}_capas.zip`);
           setExportSuccess(
-            `Se exportó "${zipBaseName}_capas.zip" con ${batchEntries.length} ${
-              batchEntries.length === 1 ? 'archivo' : 'archivos'
-            }.`
+            tr(
+              `Se exportó "${zipBaseName}_capas.zip" con ${batchEntries.length} ${batchEntries.length === 1 ? 'archivo' : 'archivos'}.`,
+              `Exported "${zipBaseName}_capas.zip" with ${batchEntries.length} ${batchEntries.length === 1 ? 'file' : 'files'}.`
+            )
           );
         } else {
           for (let i = 0; i < batchEntries.length; i++) {
@@ -771,13 +780,19 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           }
 
           setExportSuccess(
-            `Se ${batchEntries.length === 1 ? 'descargó 1 archivo individual' : `descargaron ${batchEntries.length} archivos individuales`}.`
+            tr(
+              `Se ${batchEntries.length === 1 ? 'descargó 1 archivo individual' : `descargaron ${batchEntries.length} archivos individuales`}.`,
+              `Downloaded ${batchEntries.length === 1 ? '1 individual file' : `${batchEntries.length} individual files`}.`
+            )
           );
         }
 
         if (maxGamutPct >= 0.5 && lastProfileName) {
           setExportNotice(
-            `Se recortó/comprimió hasta ~${maxGamutPct.toFixed(1)}% de colores fuera de gama hacia ${lastProfileName}.`
+            tr(
+              `Se recortó/comprimió hasta ~${maxGamutPct.toFixed(1)}% de colores fuera de gama hacia ${lastProfileName}.`,
+              `Clipped/compressed up to ~${maxGamutPct.toFixed(1)}% out-of-gamut colors to ${lastProfileName}.`
+            )
           );
         }
 
@@ -791,7 +806,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
       if (res.outOfGamutPct >= 0.5) {
         setExportNotice(
-          `Se recortó/comprimió ~${res.outOfGamutPct.toFixed(1)}% de colores fuera de gama hacia ${res.effectiveOutputProfileName}.`
+          tr(
+            `Se recortó/comprimió ~${res.outOfGamutPct.toFixed(1)}% de colores fuera de gama hacia ${res.effectiveOutputProfileName}.`,
+            `Clipped/compressed ~${res.outOfGamutPct.toFixed(1)}% out-of-gamut colors to ${res.effectiveOutputProfileName}.`
+          )
         );
       }
 
@@ -807,7 +825,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       setIsExporting(false);
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error durante la exportación del archivo.';
+      const msg = err instanceof Error ? err.message : tr('Error durante la exportación del archivo.', 'Error exporting the file.');
       setExportError(msg);
       setBatchProgress(null);
       setIsExporting(false);
@@ -826,7 +844,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       <div
         data-floating-drag-handle="true"
         className="flex items-center justify-between px-6 py-4 border-b border-neutral-800 bg-neutral-950/50 cursor-grab active:cursor-grabbing select-none"
-        title="Arrastrar para mover ventana"
+        title={tr('Arrastrar para mover ventana', 'Drag to move window')}
       >
         <div className="flex items-center gap-3">
           <GripHorizontal className="w-4 h-4 text-neutral-500 shrink-0" />
@@ -834,13 +852,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             <FileDown className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base font-semibold text-white">Exportar Documento</h2>
-            <p className="text-xs text-neutral-400">Salida de alta calidad con gestión ICC</p>
+            <h2 className="text-base font-semibold text-white">{tr('Exportar Documento', 'Export Document')}</h2>
+            <p className="text-xs text-neutral-400">{tr('Salida de alta calidad con gestión ICC', 'High-quality output with ICC management')}</p>
           </div>
         </div>
         <button
           onClick={onClose}
-          aria-label="Cerrar ventana"
+          aria-label={tr('Cerrar ventana', 'Close window')}
           className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition cursor-pointer"
         >
           <X className="w-5 h-5" />
@@ -852,7 +870,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         {exportScope !== 'multi-layers' && (
           <div>
             <label className="block text-xs font-medium text-neutral-300 mb-1">
-              Nombre del Archivo
+              {tr('Nombre del Archivo', 'File Name')}
             </label>
             <input
               type="text"
@@ -866,22 +884,22 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         {/* Format selection */}
         <div>
           <label className="block text-xs font-medium text-neutral-300 mb-1.5">
-            Formato de Salida
+            {tr('Formato de Salida', 'Output Format')}
           </label>
           <div className="grid grid-cols-3 gap-2">
             {[
               { id: 'png', label: 'PNG', sub: 'RGBA' },
-              { id: 'jpeg', label: 'JPG', sub: 'Foto' },
+              { id: 'jpeg', label: 'JPG', sub: tr('Foto', 'Photo') },
               { id: 'webp', label: 'WebP', sub: 'Web' },
               {
                 id: 'avif',
                 label: 'AVIF',
-                sub: avifSupported === false ? 'No sop.' : 'SDR Web',
+                sub: avifSupported === false ? tr('No sop.', 'Unsupp.') : 'SDR Web',
                 disabled: avifSupported === false,
               },
               { id: 'svg', label: 'SVG', sub: 'Vector' },
-              { id: 'pdf', label: 'PDF', sub: 'Imprimir' },
-              { id: 'psd', label: 'PSD', sub: 'Capas' },
+              { id: 'pdf', label: 'PDF', sub: tr('Imprimir', 'Print') },
+              { id: 'psd', label: 'PSD', sub: tr('Capas', 'Layers') },
               { id: 'tiff', label: 'TIFF', sub: '8/16/32b' },
               { id: 'exr', label: 'EXR', sub: 'HDR' },
             ].map(f => (
@@ -892,7 +910,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 data-testid={`export-format-${f.id}`}
                 title={
                   f.disabled
-                    ? 'La codificación AVIF nativa no está disponible en este navegador'
+                    ? tr('La codificación AVIF nativa no está disponible en este navegador', 'Native AVIF encoding is not available in this browser')
                     : undefined
                 }
                 onClick={() => {
@@ -915,7 +933,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             <div className="mt-2.5 pt-2.5 border-t border-neutral-800/80 space-y-1.5">
               <div className="flex items-center gap-1.5 text-[11px] text-neutral-400">
                 <Puzzle className="w-3 h-3 text-[var(--camaleon-accent)]" />
-                <span>Formatos de Plugins</span>
+                <span>{tr('Formatos de Plugins', 'Plugin Formats')}</span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {pluginExporters.map(item => {
@@ -959,7 +977,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         <div className="grid grid-cols-1 gap-3 bg-neutral-950/40 p-3 rounded-lg border border-neutral-800">
           <div>
             <label className="block text-[11px] font-medium text-neutral-300 mb-1.5">
-              Alcance
+              {tr('Alcance', 'Scope')}
             </label>
             <div className="grid grid-cols-3 gap-1.5">
               <button
@@ -972,7 +990,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
                 }`}
               >
-                Documento
+                {tr('Documento', 'Document')}
               </button>
               <button
                 type="button"
@@ -981,8 +999,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 onClick={() => setExportScope('active-layer')}
                 title={
                   activeLayerObj
-                    ? `Exportar solo "${activeLayerObj.name}"`
-                    : 'Selecciona una capa para exportar'
+                    ? tr(`Exportar solo "${activeLayerObj.name}"`, `Export only "${activeLayerObj.name}"`)
+                    : tr('Selecciona una capa para exportar', 'Select a layer to export')
                 }
                 className={`px-2 py-1.5 rounded border text-[11px] transition cursor-pointer disabled:opacity-40 whitespace-nowrap ${
                   exportScope === 'active-layer'
@@ -990,20 +1008,20 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
                 }`}
               >
-                Capa activa
+                {tr('Capa activa', 'Active layer')}
               </button>
               <button
                 type="button"
                 data-testid="export-scope-multi-layers"
                 onClick={() => setExportScope('multi-layers')}
-                title="Exportar varias capas o una carpeta como imágenes individuales"
+                title={tr('Exportar varias capas o una carpeta como imágenes individuales', 'Export multiple layers or a folder as individual images')}
                 className={`px-2 py-1.5 rounded border text-[11px] transition cursor-pointer whitespace-nowrap ${
                   exportScope === 'multi-layers'
                     ? 'border-[var(--camaleon-accent)] bg-[var(--camaleon-accent)]/10 text-white font-medium'
                     : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
                 }`}
               >
-                Varias capas
+                {tr('Varias capas', 'Multiple layers')}
               </button>
             </div>
           </div>
@@ -1011,7 +1029,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           {(format === 'png' || format === 'jpeg' || format === 'webp') && (
             <div>
               <label className="block text-[11px] font-medium text-neutral-300 mb-1.5">
-                Escala de Salida
+                {tr('Escala de Salida', 'Output Scale')}
               </label>
               <div className="grid grid-cols-4 gap-1.5">
                 {[0.5, 1, 2, 3].map(sc => (
@@ -1071,7 +1089,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         {!activePluginExporter && format === 'pdf' && (
           <div className="bg-neutral-950/40 p-3 rounded-lg border border-neutral-800 space-y-3">
             <div className="flex items-center justify-between text-xs text-neutral-300">
-              <span>Prensa y Modo PDF</span>
+              <span>{tr('Prensa y Modo PDF', 'Print & PDF Mode')}</span>
               <span className="text-[11px] font-mono text-neutral-400 tabular-nums">
                 {((pdfLayout.pageWidthPt / 72) * 25.4).toFixed(1)} ×{' '}
                 {((pdfLayout.pageHeightPt / 72) * 25.4).toFixed(1)} mm
@@ -1089,7 +1107,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
                 }`}
               >
-                Vectorial + Raster
+                {tr('Vectorial + Raster', 'Vector + Raster')}
               </button>
               <button
                 type="button"
@@ -1101,13 +1119,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
                 }`}
               >
-                Imagen Acoplada
+                {tr('Imagen Acoplada', 'Flattened Image')}
               </button>
             </div>
 
             <div className="grid grid-cols-2 gap-2 items-end">
               <div>
-                <label className="block text-[11px] text-neutral-400 mb-1">Sangrado (Bleed)</label>
+                <label className="block text-[11px] text-neutral-400 mb-1">{tr('Sangrado (Bleed)', 'Bleed')}</label>
                 <div className="grid grid-cols-3 gap-1">
                   {[0, 3, 5].map(mm => (
                     <button
@@ -1136,7 +1154,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     data-testid="pdf-crop-marks"
                     className="rounded accent-[var(--camaleon-accent)]"
                   />
-                  <span>Marcas de corte</span>
+                  <span>{tr('Marcas de corte', 'Crop marks')}</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer text-[11px] text-neutral-300">
                   <input
@@ -1146,7 +1164,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     data-testid="pdf-cmyk-mode"
                     className="rounded accent-[var(--camaleon-accent)]"
                   />
-                  <span>Vectores CMYK (Imprenta)</span>
+                  <span>{tr('Vectores CMYK (Imprenta)', 'CMYK Vectors (Print)')}</span>
                 </label>
               </div>
             </div>
@@ -1161,7 +1179,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
                 }`}
               >
-                Raster sin pérdida
+                {tr('Raster sin pérdida', 'Lossless raster')}
               </button>
               <button
                 type="button"
@@ -1172,7 +1190,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
                 }`}
               >
-                JPEG (Ligero)
+                {tr('JPEG (Ligero)', 'JPEG (Smaller)')}
               </button>
             </div>
           </div>
@@ -1185,8 +1203,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             className="bg-neutral-950/40 p-3 rounded-lg border border-neutral-800 space-y-2.5 text-xs text-neutral-300"
           >
             <div className="flex items-center justify-between">
-              <span className="font-medium text-neutral-200">Profundidad TIFF</span>
-              <span className="text-[11px] font-mono text-neutral-400">Sin pérdida</span>
+              <span className="font-medium text-neutral-200">{tr('Profundidad TIFF', 'TIFF Bit Depth')}</span>
+              <span className="text-[11px] font-mono text-neutral-400">{tr('Sin pérdida', 'Lossless')}</span>
             </div>
             <div className="grid grid-cols-3 gap-2">
               <button
@@ -1199,7 +1217,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
                 }`}
               >
-                8 bits
+                {tr('8 bits', '8-bit')}
               </button>
               <button
                 type="button"
@@ -1211,13 +1229,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
                 }`}
               >
-                16 bits
+                {tr('16 bits', '16-bit')}
               </button>
               <button type="button" data-testid="tiff-depth-32" onClick={()=>setTiffBitDepth(32)}
-                aria-pressed={tiffBitDepth===32} className="rounded border border-neutral-800 aria-pressed:border-[var(--camaleon-accent)]">32 bits · HDR</button>
+                aria-pressed={tiffBitDepth===32} className="rounded border border-neutral-800 aria-pressed:border-[var(--camaleon-accent)]">{tr('32 bits · HDR', '32-bit · HDR')}</button>
             </div>
             <label className="flex gap-2 items-center"><input type="checkbox" data-testid="tiff-deflate"
-              checked={deflate} onChange={e=>setDeflate(e.target.checked)}/>Compresión ZIP</label>
+              checked={deflate} onChange={e=>setDeflate(e.target.checked)}/>{tr('Compresión ZIP', 'ZIP compression')}</label>
           </div>
         )}
 
@@ -1228,7 +1246,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             className="bg-neutral-950/40 p-3 rounded-lg border border-neutral-800 space-y-2.5 text-xs text-neutral-300"
           >
             <div className="flex items-center justify-between">
-              <span className="font-medium text-neutral-200">Precisión OpenEXR (Lineal)</span>
+              <span className="font-medium text-neutral-200">{tr('Precisión OpenEXR (Lineal)', 'OpenEXR Precision (Linear)')}</span>
               <span className="text-[11px] font-mono text-neutral-400">PBR / VFX / HDR</span>
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -1266,8 +1284,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             <div className="flex items-start gap-2.5">
               <Layers className="w-4 h-4 text-[var(--camaleon-accent)] shrink-0 mt-0.5" />
               <p className="leading-snug text-neutral-300">
-                Exporta capas, carpetas, máscaras, estilos, texto editable (Type Tool) y perfil ICC
-                compatibles con Adobe Photoshop (.psd).
+                {tr(
+                  'Exporta capas, carpetas, máscaras, estilos, texto editable (Type Tool) y perfil ICC compatibles con Adobe Photoshop (.psd).',
+                  'Exports layers, folders, masks, styles, editable text (Type Tool), and ICC profile compatible with Adobe Photoshop (.psd).'
+                )}
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2 pt-1">
@@ -1293,7 +1313,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
                 }`}
               >
-                PSD CMYK (Prensa)
+                {tr('PSD CMYK (Prensa)', 'PSD CMYK (Print)')}
               </button>
             </div>
           </div>
@@ -1399,7 +1419,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             (format === 'pdf' && pdfCompression === 'jpeg')) && (
           <div className="bg-neutral-950/40 p-3 rounded-lg border border-neutral-800">
             <div className="flex items-center justify-between text-xs text-neutral-300 mb-1.5">
-              <span>Calidad de Compresión</span>
+              <span>{tr('Calidad de Compresión', 'Compression Quality')}</span>
               <span className="font-mono font-semibold text-[var(--camaleon-accent)] tabular-nums">
                 {quality}%
               </span>
@@ -1411,14 +1431,14 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               onChange={e => setQuality(Number(e.target.value))}
               unit="%"
               size="sm"
-              aria-label="Calidad de Compresión"
+              aria-label={tr('Calidad de Compresión', 'Compression Quality')}
             />
             <p className="text-[11px] text-neutral-400 mt-1">
               {quality > 85
-                ? 'Excelente calidad (archivo mayor)'
+                ? tr('Excelente calidad (archivo mayor)', 'Excellent quality (larger file)')
                 : quality > 60
-                ? 'Equilibrado para web'
-                : 'Compresión agresiva (menor tamaño)'}
+                ? tr('Equilibrado para web', 'Balanced for web')
+                : tr('Compresión agresiva (menor tamaño)', 'Aggressive compression (smaller size)')}
             </p>
           </div>
         )}
@@ -1429,10 +1449,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-semibold text-neutral-200">
                 <Palette className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-                <span>Espacio de Color e ICC</span>
+                <span>{tr('Espacio de Color e ICC', 'Color Space & ICC')}</span>
               </div>
               <span className="text-[11px] font-mono text-neutral-400">
-                Trabajo: {getProfileDisplayName(docWorkingProfile, document.workingProfileName)}
+                {tr('Trabajo:', 'Working:')} {getProfileDisplayName(docWorkingProfile, document.workingProfileName)}
               </span>
             </div>
 
@@ -1445,19 +1465,19 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   data-testid="export-convert-srgb"
                   className="rounded accent-[var(--camaleon-accent)]"
                 />
-                <span>Convertir a sRGB IEC61966-2.1 al exportar (recomendado web)</span>
+                <span>{tr('Convertir a sRGB IEC61966-2.1 al exportar (recomendado web)', 'Convert to sRGB IEC61966-2.1 on export (recommended for web)')}</span>
               </label>
 
               {!convertToSrgb && (
                 <div>
                   <label className="block text-[11px] text-neutral-400 mb-1">
-                    Perfil de Salida
+                    {tr('Perfil de Salida', 'Output Profile')}
                   </label>
                   <StyledSelect
                     value={outputProfile}
                     options={profileSelectOptions}
                     onChange={val => setOutputProfile(val as ColorProfileId)}
-                    ariaLabel="Perfil de Salida"
+                    ariaLabel={tr('Perfil de Salida', 'Output Profile')}
                     testId="export-profile-select"
                     className="w-full"
                   />
@@ -1467,12 +1487,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               {effectiveTargetProfile !== docWorkingProfile && (
                 <div className="grid grid-cols-2 gap-2 pt-1">
                   <div>
-                    <label className="block text-[11px] text-neutral-400 mb-1">Propósito</label>
+                    <label className="block text-[11px] text-neutral-400 mb-1">{tr('Propósito', 'Intent')}</label>
                     <StyledSelect
                       value={intent}
-                      options={INTENT_OPTIONS}
+                      options={intentOptions}
                       onChange={val => setIntent(val as RenderingIntent)}
-                      ariaLabel="Propósito de conversión"
+                      ariaLabel={tr('Propósito de conversión', 'Conversion intent')}
                       testId="export-intent-select"
                       className="w-full"
                     />
@@ -1484,7 +1504,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                       onChange={e => setBlackPointCompensation(e.target.checked)}
                       className="rounded accent-[var(--camaleon-accent)]"
                     />
-                    <span>Comp. punto negro</span>
+                    <span>{tr('Comp. punto negro', 'Black point comp.')}</span>
                   </label>
                 </div>
               )}
@@ -1499,7 +1519,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     className="rounded accent-[var(--camaleon-accent)]"
                   />
                   <span>
-                    Incrustar perfil ICC ({getProfileDisplayName(effectiveTargetProfile)})
+                    {tr('Incrustar perfil ICC', 'Embed ICC profile')} ({getProfileDisplayName(effectiveTargetProfile)})
                   </span>
                 </label>
               )}
@@ -1509,8 +1529,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               <div className="flex items-start gap-2 p-2 rounded bg-amber-950/40 border border-amber-800/60 text-[11px] text-amber-200">
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-400" />
                 <span>
-                  Exportar un espacio amplio ({getProfileDisplayName(effectiveTargetProfile)}) sin
-                  perfil ICC incrustado hará que otros visores lo interpreten como sRGB desaturado.
+                  {tr(
+                    `Exportar un espacio amplio (${getProfileDisplayName(effectiveTargetProfile)}) sin perfil ICC incrustado hará que otros visores lo interpreten como sRGB desaturado.`,
+                    `Exporting a wide gamut (${getProfileDisplayName(effectiveTargetProfile)}) without an embedded ICC profile may cause other viewers to display it as desaturated sRGB.`
+                  )}
                 </span>
               </div>
             )}
@@ -1527,14 +1549,14 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               data-testid="export-include-background"
               className="rounded accent-[var(--camaleon-accent)]"
             />
-            <span>Incluir fondo del documento ({effectiveBgColor})</span>
+            <span>{tr('Incluir fondo del documento', 'Include document background')} ({effectiveBgColor})</span>
           </label>
         )}
 
         {/* Summary */}
         <div className="p-3 bg-neutral-950/60 rounded-lg border border-neutral-800 text-xs text-neutral-400 space-y-1">
           <div className="flex justify-between">
-            <span>Resolución de salida:</span>
+            <span>{tr('Resolución de salida:', 'Output resolution:')}</span>
             <span className="text-neutral-200 font-mono tabular-nums">
               {format === 'png' || format === 'jpeg' || format === 'webp'
                 ? `${scaledWidthPx} × ${scaledHeightPx} px (@${exportScale}x)`
@@ -1542,41 +1564,42 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             </span>
           </div>
           <div className="flex justify-between">
-            <span>Resolución física (PPP):</span>
+            <span>{tr('Resolución física (PPP):', 'Print resolution (DPI):')}</span>
             <span className="text-neutral-200 font-mono tabular-nums">{document.dpi} DPI</span>
           </div>
           <div className="flex justify-between">
-            <span>Perfil de salida:</span>
+            <span>{tr('Perfil de salida:', 'Output profile:')}</span>
             <span className="text-neutral-200 font-mono">
               {format === 'svg'
                 ? 'SVG (sRGB CSS)'
                 : format === 'exr'
                 ? exrPixelType === 'float'
-                  ? 'OpenEXR 32-bit Float (Lineal)'
-                  : 'OpenEXR 16-bit Half (Lineal)'
+                  ? tr('OpenEXR 32-bit Float (Lineal)', 'OpenEXR 32-bit Float (Linear)')
+                  : tr('OpenEXR 16-bit Half (Lineal)', 'OpenEXR 16-bit Half (Linear)')
                 : format === 'tiff'
                 ? `TIFF ${tiffBitDepth}-bit (${getProfileDisplayName(effectiveTargetProfile)})`
                 : format === 'psd'
                 ? psdColorMode === 'cmyk'
-                  ? 'CMYK (4 canales + Alfa)'
+                  ? tr('CMYK (4 canales + Alfa)', 'CMYK (4 channels + Alpha)')
                   : getProfileDisplayName(docWorkingProfile, document.workingProfileName)
                 : format === 'pdf' && pdfCmykMode
-                ? 'CMYK Prensa + Vectores'
+                ? tr('CMYK Prensa + Vectores', 'CMYK Print + Vectors')
                 : getProfileDisplayName(effectiveTargetProfile)}
             </span>
           </div>
           <div className="flex justify-between">
-            <span>Capas a procesar:</span>
+            <span>{tr('Capas a procesar:', 'Layers to process:')}</span>
             <span className="text-neutral-200 tabular-nums">
               {exportScope === 'multi-layers'
                 ? batchDeliveryMode === 'zip'
-                  ? `${batchEntries.length} capas en 1 archivo .zip`
-                  : `${batchEntries.length} ${
-                      batchEntries.length === 1 ? 'archivo individual' : 'archivos individuales'
-                    }`
+                  ? tr(`${batchEntries.length} capas en 1 archivo .zip`, `${batchEntries.length} layers in 1 .zip file`)
+                  : tr(
+                      `${batchEntries.length} ${batchEntries.length === 1 ? 'archivo individual' : 'archivos individuales'}`,
+                      `${batchEntries.length} ${batchEntries.length === 1 ? 'individual file' : 'individual files'}`
+                    )
                 : format === 'psd'
-                ? `${scopedLayers.length} capas (árbol editable)`
-                : `${scopedLayers.filter(l => l.visible).length} capas visibles`}
+                ? tr(`${scopedLayers.length} capas (árbol editable)`, `${scopedLayers.length} layers (editable tree)`)
+                : tr(`${scopedLayers.filter(l => l.visible).length} capas visibles`, `${scopedLayers.filter(l => l.visible).length} visible layers`)}
             </span>
           </div>
         </div>
@@ -1587,9 +1610,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           className="p-3 bg-neutral-950/40 rounded-lg border border-neutral-800 flex items-center justify-between gap-3 text-xs"
         >
           <div className="min-w-0">
-            <div className="font-medium text-neutral-200">Hoja de Sprites (PNG + JSON)</div>
+            <div className="font-medium text-neutral-200">{tr('Hoja de Sprites (PNG + JSON)', 'Sprite Sheet (PNG + JSON)')}</div>
             <div className="text-[11px] text-neutral-400">
-              Empaqueta las capas visibles exportables en un atlas con coordenadas JSON.
+              {tr('Empaqueta las capas visibles exportables en un atlas con coordenadas JSON.', 'Packs visible exportable layers into an atlas with JSON coordinates.')}
             </div>
           </div>
           <button
@@ -1606,7 +1629,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     .filter(n => n.exportable && n.layer.visible)
                     .map(n => n.layer);
                   if (exportableVisible.length === 0) {
-                    throw new Error('No hay capas visibles exportables para la hoja de sprites.');
+                    throw new Error(tr('No hay capas visibles exportables para la hoja de sprites.', 'There are no visible exportable layers for the sprite sheet.'));
                   }
                   const frames = [];
                   for (const layer of exportableVisible) {
@@ -1639,7 +1662,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   sheetCanvas.width = packed.width;
                   sheetCanvas.height = packed.height;
                   const sCtx = sheetCanvas.getContext('2d');
-                  if (!sCtx) throw new Error('No se pudo generar el lienzo del sprite sheet.');
+                  if (!sCtx) throw new Error(tr('No se pudo generar el lienzo del sprite sheet.', 'Could not create the sprite sheet canvas.'));
                   sCtx.putImageData(
                     new ImageData(new Uint8ClampedArray(packed.rgba), packed.width, packed.height),
                     0,
@@ -1647,7 +1670,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   );
                   const pngBlob = await new Promise<Blob>((resolve, reject) => {
                     sheetCanvas.toBlob(
-                      b => (b ? resolve(b) : reject(new Error('Error codificando sprite sheet PNG.'))),
+                      b => (b ? resolve(b) : reject(new Error(tr('Error codificando sprite sheet PNG.', 'Error encoding sprite sheet PNG.')))),
                       'image/png'
                     );
                   });
@@ -1659,11 +1682,14 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   const zipBlob = await zip.generateAsync({ type: 'blob' });
                   triggerDownload(zipBlob, `${base}_spritesheet.zip`);
                   setExportSuccess(
-                    `Hoja de sprites exportada (${frames.length} frames, ${packed.width}×${packed.height}px).`
+                    tr(
+                      `Hoja de sprites exportada (${frames.length} frames, ${packed.width}×${packed.height}px).`,
+                      `Sprite sheet exported (${frames.length} frames, ${packed.width}×${packed.height}px).`
+                    )
                   );
                 } catch (err) {
                   setExportError(
-                    err instanceof Error ? err.message : 'No se pudo exportar la hoja de sprites.'
+                    err instanceof Error ? err.message : tr('No se pudo exportar la hoja de sprites.', 'Could not export the sprite sheet.')
                   );
                 } finally {
                   setIsExporting(false);
@@ -1672,7 +1698,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             }}
             className="px-3 py-1.5 rounded-lg border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-neutral-100 font-medium text-[11px] shrink-0 cursor-pointer disabled:opacity-40"
           >
-            Exportar atlas
+            {tr('Exportar atlas', 'Export atlas')}
           </button>
         </div>
 
@@ -1680,7 +1706,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         {batchProgress && (
           <div className="p-2.5 rounded-lg bg-neutral-900/90 border border-neutral-700/80 space-y-1.5">
             <div className="flex items-center justify-between text-[11px] text-neutral-200">
-              <span className="truncate pr-2">Exportando {batchProgress.filename}...</span>
+              <span className="truncate pr-2">{tr('Exportando', 'Exporting')} {batchProgress.filename}...</span>
               <span className="font-mono tabular-nums shrink-0 text-[var(--camaleon-accent)]">
                 {batchProgress.current} / {batchProgress.total}
               </span>
@@ -1734,7 +1760,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             }}
             className="px-3 py-1.5 text-[11px] font-medium bg-neutral-800 hover:bg-neutral-700 text-neutral-200 border border-neutral-700 rounded-lg transition cursor-pointer whitespace-nowrap"
           >
-            Pack PBR 3D (.zip 8/16b)...
+            {tr('Pack PBR 3D (.zip 8/16b)...', '3D PBR Pack (.zip 8/16b)...')}
           </button>
         ) : (
           <span />
@@ -1745,7 +1771,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             onClick={onClose}
             className="px-4 py-2 text-xs font-medium text-neutral-400 hover:text-white rounded-lg transition cursor-pointer whitespace-nowrap"
           >
-            Cancelar
+            {tr('Cancelar', 'Cancel')}
           </button>
           <button
             type="button"
@@ -1756,12 +1782,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           >
             <Download className="w-4 h-4" />
             {isExporting
-              ? 'Procesando...'
+              ? tr('Procesando...', 'Processing...')
               : exportScope === 'multi-layers'
               ? batchDeliveryMode === 'zip'
-                ? `Descargar ZIP (${batchEntries.length})`
-                : `Exportar (${batchEntries.length})`
-              : 'Descargar Archivo'}
+                ? tr(`Descargar ZIP (${batchEntries.length})`, `Download ZIP (${batchEntries.length})`)
+                : tr(`Exportar (${batchEntries.length})`, `Export (${batchEntries.length})`)
+              : tr('Descargar Archivo', 'Download File')}
           </button>
         </div>
       </div>

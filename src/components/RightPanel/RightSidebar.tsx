@@ -23,6 +23,7 @@ import { PropertiesPanel } from './PropertiesPanel';
 import type { HistoryEntry } from './HistoryPanel';
 import { ColorPaletteConfig } from '../../constants/palettes';
 import { Layers, Palette, Paintbrush, SlidersHorizontal, History, ChevronRight, ChevronLeft } from 'lucide-react';
+import { useI18n } from '../../i18n/useI18n';
 
 const ColorPanel = React.lazy(() =>
   import('./ColorPanel').then(m => ({ default: m.ColorPanel }))
@@ -355,6 +356,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
   onToggleDocumentCommentResolved,
   onDeleteDocumentComment,
 }) => {
+  const { t: i18n } = useI18n();
   // Top panel tab state: Properties, Color, Brushes, History
   const [topTab, setTopTab] = useState<'properties' | 'color' | 'brushes' | 'history'>('properties');
   const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
@@ -460,10 +462,10 @@ export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
     label: string;
     icon: React.ReactNode;
   }> = [
-    { id: 'properties', label: 'Propiedades', icon: <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" /> },
-    { id: 'color', label: 'Color', icon: <Palette className="w-3.5 h-3.5 shrink-0" /> },
-    { id: 'brushes', label: 'Pinceles', icon: <Paintbrush className="w-3.5 h-3.5 shrink-0" /> },
-    { id: 'history', label: 'Historial', icon: <History className="w-3.5 h-3.5 shrink-0" /> },
+    { id: 'properties', label: i18n.sidebar.properties, icon: <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" /> },
+    { id: 'color', label: i18n.sidebar.color, icon: <Palette className="w-3.5 h-3.5 shrink-0" /> },
+    { id: 'brushes', label: i18n.sidebar.brushes, icon: <Paintbrush className="w-3.5 h-3.5 shrink-0" /> },
+    { id: 'history', label: i18n.sidebar.history, icon: <History className="w-3.5 h-3.5 shrink-0" /> },
   ];
 
   if (isCollapsed) {
@@ -472,9 +474,9 @@ export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
         <button
           type="button"
           onClick={() => setIsCollapsed(false)}
-          aria-label="Expandir panel lateral"
+          aria-label={i18n.sidebar.expandSidebar}
           className="p-1.5 text-neutral-400 hover:text-white hover:bg-neutral-800 rounded transition"
-          title="Expandir panel lateral"
+          title={i18n.sidebar.expandSidebar}
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
@@ -500,9 +502,9 @@ export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
         <button
           type="button"
           onClick={() => setIsCollapsed(false)}
-          aria-label="Abrir panel de capas"
+          aria-label={i18n.sidebar.openLayers}
           className="p-2 text-neutral-400 hover:text-white rounded transition"
-          title="Capas"
+          title={i18n.sidebar.layers}
         >
           <Layers className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
         </button>
@@ -549,9 +551,9 @@ export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
           <button
             type="button"
             onClick={() => setIsCollapsed(true)}
-            aria-label="Contraer panel lateral"
+            aria-label={i18n.sidebar.collapseSidebar}
             className="p-1 text-neutral-400 hover:text-white hover:bg-neutral-800 rounded transition shrink-0"
-            title="Contraer panel lateral"
+            title={i18n.sidebar.collapseSidebar}
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -633,7 +635,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
           {topTab === 'color' && (
             <Suspense
               fallback={
-                <div className="p-4 text-[11px] text-neutral-400">Cargando panel de color...</div>
+                <div className="p-4 text-[11px] text-neutral-400">{i18n.sidebar.loadingColor}</div>
               }
             >
               <ColorPanel
@@ -659,7 +661,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
           {topTab === 'brushes' && (
             <Suspense
               fallback={
-                <div className="p-4 text-[11px] text-neutral-400">Cargando pinceles...</div>
+                <div className="p-4 text-[11px] text-neutral-400">{i18n.sidebar.loadingBrushes}</div>
               }
             >
               <CustomBrushesPanel
@@ -675,7 +677,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
           {topTab === 'history' && (
             <Suspense
               fallback={
-                <div className="p-4 text-[11px] text-neutral-400">Cargando historial...</div>
+                <div className="p-4 text-[11px] text-neutral-400">{i18n.sidebar.loadingHistory}</div>
               }
             >
               <HistoryPanel
@@ -705,8 +707,8 @@ export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
         className={`h-2.5 w-full bg-neutral-950 border-y border-neutral-800 flex items-center justify-center cursor-row-resize select-none shrink-0 transition-colors group ${
           isDraggingSplitter ? 'bg-[var(--camaleon-accent)]/20 border-[var(--camaleon-accent)]' : 'hover:bg-neutral-800/80 hover:border-neutral-700'
         }`}
-        title="Arrastra hacia arriba o abajo para ajustar el tamaño de los paneles"
-        aria-label="Separador de paneles"
+        title={i18n.sidebar.splitterTitle}
+        aria-label={i18n.sidebar.splitterAria}
       >
         <div
           className={`w-8 h-1 rounded-full transition-colors ${
@@ -721,12 +723,12 @@ export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
         <div className="h-8 border-b border-neutral-800 bg-neutral-950/80 flex items-center justify-between px-3 shrink-0">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-neutral-200">
             <Layers className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-            <span>Capas</span>
+            <span>{i18n.sidebar.layers}</span>
             <span className="text-[11px] text-neutral-400 font-mono bg-neutral-800/80 px-1.5 py-0.5 rounded-full border border-neutral-700/50">
               {layers.length}
             </span>
           </div>
-          <span className="text-[11px] text-neutral-500 uppercase tracking-wider font-medium">Panel Inferior</span>
+          <span className="text-[11px] text-neutral-500 uppercase tracking-wider font-medium">{i18n.sidebar.bottomPanel}</span>
         </div>
 
         {/* Layers Content */}

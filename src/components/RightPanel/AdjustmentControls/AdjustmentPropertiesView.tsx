@@ -19,6 +19,8 @@ import { ColorFillControl } from './ColorFillControl';
 import { GradientFillControl } from './GradientFillControl';
 import { AdjustmentIcon } from '../AdjustmentIcon';
 import { CornerDownRight } from 'lucide-react';
+import { useI18n } from '../../../i18n/useI18n';
+import { getLocalizedAdjustmentName } from '../../../i18n/domainLabels';
 
 interface Props {
   layer: Layer;
@@ -35,6 +37,7 @@ export const AdjustmentPropertiesView: React.FC<Props> = ({
   onUpdateLayer,
   onCommitHistory,
 }) => {
+  const { locale, tr } = useI18n();
   const data = layer.adjustmentData;
   const pendingActionRef = useRef<string | null>(null);
   const commitTimerRef = useRef<number | null>(null);
@@ -123,12 +126,12 @@ export const AdjustmentPropertiesView: React.FC<Props> = ({
             <div className="min-w-0 flex-1">
               <div
                 className="font-semibold text-neutral-100 text-[11px] leading-tight truncate"
-                title={getAdjustmentTypeName(data.type)}
+                title={getLocalizedAdjustmentName(data.type, locale)}
               >
-                {getAdjustmentTypeName(data.type)}
+                {getLocalizedAdjustmentName(data.type, locale)}
               </div>
               <div className="text-[11px] leading-tight text-neutral-400 font-mono truncate">
-                Capa de ajuste
+                {tr('Capa de ajuste', 'Adjustment layer')}
               </div>
             </div>
           </div>
@@ -142,10 +145,10 @@ export const AdjustmentPropertiesView: React.FC<Props> = ({
               onClick={() => onToggleClippingMask(layer.id)}
               title={
                 !canClip && !isClipped
-                  ? 'Necesitas una capa debajo para crear una máscara de recorte (Ctrl+Alt+G)'
+                  ? tr('Necesitas una capa debajo para crear una máscara de recorte (Ctrl+Alt+G)', 'Requires a layer below to create a clipping mask (Ctrl+Alt+G)')
                   : isClipped
-                  ? 'Soltar máscara de recorte (Ctrl+Alt+G)'
-                  : 'Recortar este ajuste solo a la capa inferior (Ctrl+Alt+G)'
+                  ? tr('Soltar máscara de recorte (Ctrl+Alt+G)', 'Release clipping mask (Ctrl+Alt+G)')
+                  : tr('Recortar este ajuste solo a la capa inferior (Ctrl+Alt+G)', 'Clip this adjustment to the layer below (Ctrl+Alt+G)')
               }
               className={`shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-medium whitespace-nowrap transition cursor-pointer ${
                 isClipped
@@ -155,7 +158,9 @@ export const AdjustmentPropertiesView: React.FC<Props> = ({
             >
               <CornerDownRight className="w-3 h-3 shrink-0" />
               <span>
-                {isClipped ? 'Soltar máscara de recorte' : 'Crear máscara de recorte'}
+                {isClipped
+                  ? tr('Soltar máscara de recorte', 'Release clipping mask')
+                  : tr('Crear máscara de recorte', 'Create clipping mask')}
               </span>
             </button>
           )}

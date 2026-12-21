@@ -3,6 +3,7 @@ import { Magnet, Check, X, Crop } from 'lucide-react';
 import type { ToolOptionsBarProps } from './types';
 import { StyledSelect } from '../Common/StyledSelect';
 import { NumberStepper } from '../Common/NumberStepper';
+import { useI18n } from '../../i18n/useI18n';
 
 type Props = Pick<ToolOptionsBarProps,
   'cropBox' | 'onUpdateCropBox' | 'onApplyCrop' | 'onCancelCrop' | 'snapConfig'
@@ -17,18 +18,19 @@ export function CropOptions({
   snapConfig,
   onUpdateSnapConfig,
 }: Props) {
+  const { tr } = useI18n();
   return (
     <div className="flex items-center gap-3 shrink-0">
       <div className="flex items-center gap-1.5 text-[var(--camaleon-accent)] font-semibold text-[11px]">
         <Crop className="w-3.5 h-3.5" />
-        <span>Recorte:</span>
+        <span>{tr('Recorte:', 'Crop:')}</span>
       </div>
 
       {/* Aspect ratio presets */}
       <div className="flex items-center gap-1.5">
-        <span className="text-[11px] text-neutral-400">Proporción:</span>
+        <span className="text-[11px] text-neutral-400">{tr('Proporción:', 'Aspect:')}</span>
         <StyledSelect
-          ariaLabel="Proporción de recorte"
+          ariaLabel={tr('Proporción de recorte', 'Crop aspect ratio')}
           testId="crop-aspect-ratio-select"
           size="xs"
           value={cropBox?.aspectRatio || 'free'}
@@ -60,11 +62,11 @@ export function CropOptions({
           minMenuWidth={185}
           className="w-[155px]"
           options={[
-            { value: 'free', label: 'Libre (Personalizada)' },
-            { value: '1:1', label: '1:1 (Cuadrado)' },
-            { value: '16:9', label: '16:9 (Panorámico)' },
-            { value: '4:3', label: '4:3 (Estándar)' },
-            { value: '9:16', label: '9:16 (Vertical / Stories)' },
+            { value: 'free', label: tr('Libre (Personalizada)', 'Free (Custom)') },
+            { value: '1:1', label: tr('1:1 (Cuadrado)', '1:1 (Square)') },
+            { value: '16:9', label: tr('16:9 (Panorámico)', '16:9 (Widescreen)') },
+            { value: '4:3', label: tr('4:3 (Estándar)', '4:3 (Standard)') },
+            { value: '9:16', label: tr('9:16 (Vertical / Stories)', '9:16 (Vertical / Stories)') },
           ]}
         />
       </div>
@@ -72,10 +74,10 @@ export function CropOptions({
       {/* Specific Resolution Inputs (Width x Height px) */}
       <div className="flex items-center gap-2 pl-2 border-l border-neutral-800">
         <div className="flex items-center gap-1.5">
-          <span className="text-[11px] text-neutral-400">Ancho:</span>
+          <span className="text-[11px] text-neutral-400">{tr('Ancho:', 'Width:')}</span>
           <NumberStepper
             size="xs"
-            ariaLabel="Ancho de recorte"
+            ariaLabel={tr('Ancho de recorte', 'Crop width')}
             min={20}
             max={10000}
             unit="px"
@@ -97,10 +99,10 @@ export function CropOptions({
         <span className="text-neutral-500 text-[11px]">×</span>
 
         <div className="flex items-center gap-1.5">
-          <span className="text-[11px] text-neutral-400">Alto:</span>
+          <span className="text-[11px] text-neutral-400">{tr('Alto:', 'Height:')}</span>
           <NumberStepper
             size="xs"
-            ariaLabel="Alto de recorte"
+            ariaLabel={tr('Alto de recorte', 'Crop height')}
             min={20}
             max={10000}
             unit="px"
@@ -125,21 +127,21 @@ export function CropOptions({
         <button
           onClick={() => onUpdateCropBox?.({ width: 1080, height: 1080, aspectRatio: '1:1' })}
           className="px-1.5 py-0.5 bg-neutral-800 hover:bg-neutral-700 rounded text-[11px] text-neutral-300"
-          title="Resolución 1080x1080 (Cuadrado)"
+          title={tr('Resolución 1080x1080 (Cuadrado)', '1080×1080 resolution (Square)')}
         >
           1080²
         </button>
         <button
           onClick={() => onUpdateCropBox?.({ width: 1920, height: 1080, aspectRatio: '16:9' })}
           className="px-1.5 py-0.5 bg-neutral-800 hover:bg-neutral-700 rounded text-[11px] text-neutral-300"
-          title="Resolución 1920x1080 (FHD)"
+          title={tr('Resolución 1920x1080 (FHD)', '1920×1080 resolution (FHD)')}
         >
           1920×1080
         </button>
         <button
           onClick={() => onUpdateCropBox?.({ width: 1080, height: 1920, aspectRatio: '9:16' })}
           className="px-1.5 py-0.5 bg-neutral-800 hover:bg-neutral-700 rounded text-[11px] text-neutral-300"
-          title="Resolución 1080x1920 (Vertical)"
+          title={tr('Resolución 1080x1920 (Vertical)', '1080×1920 resolution (Vertical)')}
         >
           1080×1920
         </button>
@@ -164,10 +166,10 @@ export function CropOptions({
                 ? 'bg-[var(--camaleon-accent)]/15 border-[var(--camaleon-accent)]/60 text-[var(--camaleon-accent)]'
                 : 'bg-neutral-800 border-neutral-700 text-neutral-400 hover:text-neutral-200'
             }`}
-            title="Ajustar recorte automáticamente a los bordes del lienzo, guías y objetos (Ctrl para omitir)"
+            title={tr('Ajustar recorte automáticamente a los bordes del lienzo, guías y objetos (Ctrl para omitir)', 'Snap crop automatically to canvas edges, guides, and objects (Ctrl to bypass)')}
           >
             <Magnet className="w-3.5 h-3.5" />
-            <span>Ajustar</span>
+            <span>{tr('Ajustar', 'Snap')}</span>
           </button>
         </div>
       )}
@@ -177,18 +179,18 @@ export function CropOptions({
         <button
           onClick={onApplyCrop}
           className="flex items-center gap-1 px-3 py-1 bg-[var(--camaleon-accent)] hover:brightness-110 text-[var(--camaleon-accent-contrast)] font-bold rounded text-[11px] shadow-sm transition active:scale-95"
-          title="Confirmar y recortar el lienzo"
+          title={tr('Confirmar y recortar el lienzo', 'Confirm and crop canvas')}
         >
           <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-          <span>Aplicar Recorte</span>
+          <span>{tr('Aplicar Recorte', 'Apply Crop')}</span>
         </button>
         <button
           onClick={onCancelCrop}
           className="flex items-center gap-1 px-2.5 py-1 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white rounded text-[11px] transition"
-          title="Cancelar modo de recorte"
+          title={tr('Cancelar modo de recorte', 'Cancel crop mode')}
         >
           <X className="w-3.5 h-3.5" />
-          <span>Cancelar</span>
+          <span>{tr('Cancelar', 'Cancel')}</span>
         </button>
       </div>
     </div>

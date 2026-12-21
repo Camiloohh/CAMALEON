@@ -35,7 +35,7 @@ export function FileMenu({
   onClearRecentProjects,
 }: NavbarProps & { saveKey: string }) {
   const closeMenu = useCloseMenu();
-  const { t } = useI18n();
+  const { t, tr, locale } = useI18n();
   const { handles, reopen } = useRecentFiles(recentProjects, onFileError);
   const projectFileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -78,33 +78,33 @@ export function FileMenu({
         className="hidden"
       />
       <Menu id="archivo" label={t.nav.file}>
-        <Item label="Nuevo archivo..." icon={<FilePlus2/>} shortcut="Ctrl+N" onSelect={onNewDocument}/>
-        <Item label="Abrir proyecto / PSD..." icon={<FolderOpen/>} shortcut="Ctrl+O" onSelect={openProjectPicker}/>
+        <Item label={tr('Nuevo archivo...', 'New file...')} icon={<FilePlus2/>} shortcut="Ctrl+N" onSelect={onNewDocument}/>
+        <Item label={tr('Abrir proyecto / PSD...', 'Open project / PSD...')} icon={<FolderOpen/>} shortcut="Ctrl+O" onSelect={openProjectPicker}/>
         <Submenu
           id="recent-projects"
           icon={<Clock className="w-3.5 h-3.5 text-amber-400" />}
-          label="Archivos recientes"
+          label={tr('Archivos recientes', 'Recent files')}
           count={recentProjects.length}
         >
           <div className="px-3 py-1 flex items-center justify-between">
             <span className="text-[11px] uppercase font-semibold text-neutral-500">
-              Archivos recientes
+              {tr('Archivos recientes', 'Recent files')}
             </span>
             {recentProjects.length > 0 && onClearRecentProjects && (
               <button
                 type="button"
-                title="Limpiar recientes y favoritos"
+                title={tr('Limpiar recientes y favoritos', 'Clear recent files and favorites')}
                 onClick={onClearRecentProjects}
                 className="text-[11px] text-neutral-500 hover:text-neutral-300"
               >
-                Limpiar
+                {t.common.clear}
               </button>
             )}
           </div>
 
           {recentProjects.length === 0 ? (
             <div className="px-3 py-2 text-[11px] text-neutral-500 italic">
-              Sin archivos recientes.
+              {tr('Sin archivos recientes.', 'No recent files.')}
             </div>
           ) : (
             recentProjects.map(item => {
@@ -137,11 +137,15 @@ export function FileMenu({
                       {item.width}×{item.height}px · {item.source.toUpperCase()}
                     </div>
                     <div className="text-[11px] text-neutral-300">
-                      {draft ? 'Restaurar borrador' : handle ? 'Abrir archivo' : 'Volver a elegir archivo'}
+                      {draft
+                        ? tr('Restaurar borrador', 'Restore draft')
+                        : handle
+                        ? tr('Abrir archivo', 'Open file')
+                        : tr('Volver a elegir archivo', 'Locate file again')}
                     </div>
                   </div>
                   <span className="text-[11px] text-neutral-500 shrink-0">
-                    {new Date(item.updatedAt).toLocaleDateString()}
+                    {new Date(item.updatedAt).toLocaleDateString(locale === 'en' ? 'en-US' : 'es-ES')}
                   </span>
                 </button>
               );
@@ -152,16 +156,16 @@ export function FileMenu({
         <Submenu
           id="recovery-files"
           icon={<RotateCcw className="w-3.5 h-3.5 text-emerald-400" />}
-          label="Recuperar archivos"
+          label={tr('Recuperar archivos', 'Recover files')}
           count={recoveryDrafts.length}
         >
           <div className="px-3 py-1 text-[11px] uppercase font-semibold text-emerald-400">
-            Borradores ({recoveryDrafts.length})
+            {tr('Borradores', 'Drafts')} ({recoveryDrafts.length})
           </div>
 
           {recoveryDrafts.length === 0 ? (
             <div className="px-3 py-2 text-[11px] text-neutral-500 italic">
-              Sin borradores.
+              {tr('Sin borradores.', 'No recovery drafts.')}
             </div>
           ) : (
             recoveryDrafts.map(draft => (
@@ -191,8 +195,8 @@ export function FileMenu({
                 {onDiscardDraft && (
                   <button
                     type="button"
-                    aria-label={`Descartar borrador ${draft.documentName}`}
-                    title="Descartar borrador"
+                    aria-label={`${tr('Descartar borrador', 'Discard draft')} ${draft.documentName}`}
+                    title={tr('Descartar borrador', 'Discard draft')}
                     onClick={e => {
                       e.stopPropagation();
                       onDiscardDraft(draft.sessionId);
@@ -207,15 +211,15 @@ export function FileMenu({
           )}
         </Submenu>
         <Divider/>
-        <Item label={linkedFileName ? 'Guardar (en disco)' : 'Guardar'} icon={<Save/>}
-          title={linkedFileName || 'Guardar proyecto .cami'} shortcut={'Ctrl+' + saveKey} onSelect={onSaveProject}/>
-        <Item label="Guardar como..." shortcut={'Ctrl+Shift+' + saveKey} onSelect={onSaveProjectAs}/>
-        <Item label="Guardar una copia" onSelect={onSaveProjectCopy}/>
+        <Item label={linkedFileName ? tr('Guardar (en disco)', 'Save (to disk)') : tr('Guardar', 'Save')} icon={<Save/>}
+          title={linkedFileName || tr('Guardar proyecto .cami', 'Save .cami project')} shortcut={'Ctrl+' + saveKey} onSelect={onSaveProject}/>
+        <Item label={tr('Guardar como...', 'Save as...')} shortcut={'Ctrl+Shift+' + saveKey} onSelect={onSaveProjectAs}/>
+        <Item label={tr('Guardar una copia', 'Save a copy')} onSelect={onSaveProjectCopy}/>
         <Divider/>
-        <Item label="Importar imágenes o SVG como capas..." icon={<ImagePlus/>} onSelect={() => imageInputRef.current?.click()}/>
+        <Item label={tr('Importar imágenes o SVG como capas...', 'Import images or SVG as layers...')} icon={<ImagePlus/>} onSelect={() => imageInputRef.current?.click()}/>
         <Divider/>
-        <Item label="Exportar como..." icon={<Download/>} onSelect={onOpenExportModal}/>
-        {onOpenPbrBatchExport && <Item testId="menu-archivo-pbr-pack" label="Exportar paquete PBR..."
+        <Item label={tr('Exportar como...', 'Export as...')} icon={<Download/>} onSelect={onOpenExportModal}/>
+        {onOpenPbrBatchExport && <Item testId="menu-archivo-pbr-pack" label={tr('Exportar paquete PBR...', 'Export PBR pack...')}
           icon={<Layers/>} shortcut="ZIP" onSelect={onOpenPbrBatchExport}/>}
       </Menu>
     </>

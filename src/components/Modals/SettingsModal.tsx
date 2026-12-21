@@ -54,6 +54,7 @@ import {
   Globe,
 } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
+import { getLocalizedAiModel } from '../../i18n/domainLabels';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 import {
   AIModelId,
@@ -101,67 +102,67 @@ interface SettingsModalProps {
   onClearPluginsState?: () => Promise<void> | void;
 }
 
-const shortcutLabels: Record<keyof KeyboardShortcutsConfig, { name: string; category: string; description: string }> = {
-  select: { name: 'Selección y Mover', category: 'Herramientas', description: 'Seleccionar, mover y transformar capas u objetos' },
-  directSelect: { name: 'Selección Directa (Nodos)', category: 'Herramientas', description: 'Editar puntos de ancla y manejadores' },
-  marquee: { name: 'Marco Rectangular / Elíptico', category: 'Selección', description: 'Trazar selecciones geométricas limpias (Shift+tecla alterna Rectángulo/Elipse)' },
-  magicWand: { name: 'Varita Mágica', category: 'Selección', description: 'Seleccionar áreas de color uniforme con un clic por tolerancia' },
-  selectBrush: { name: 'Pincel de Selección', category: 'Selección', description: 'Pintar directamente para definir áreas seleccionadas' },
-  lasso: { name: 'Herramienta Lazo', category: 'Selección', description: 'Dibujar selección a mano alzada' },
-  polyLasso: { name: 'Lazo Poligonal', category: 'Selección', description: 'Selección mediante segmentos rectos' },
-  magneticLasso: { name: 'Lazo Magnético', category: 'Selección', description: 'Ajuste inteligente automático a bordes de contraste' },
-  aiSelect: { name: 'Selección Inteligente (IA)', category: 'Selección', description: 'Detectar y aislar objetos con un clic o caja (SlimSAM / YOLOS)' },
-  brush: { name: 'Pincel de Pintura', category: 'Herramientas', description: 'Trazos libres rasterizados o en máscara' },
-  eraser: { name: 'Borrador', category: 'Herramientas', description: 'Borrar en capa raster o revelar en máscara' },
-  cloneStamp: { name: 'Tampón de Clonar', category: 'Herramientas', description: 'Alt+Clic fija origen y clona textura sobre capas raster' },
-  healingBrush: { name: 'Pincel Corrector', category: 'Herramientas', description: 'Corrige imperfecciones igualando tono y textura' },
-  fill: { name: 'Bote de Pintura', category: 'Herramientas', description: 'Relleno de área por tolerancia' },
-  gradient: { name: 'Degradado', category: 'Herramientas', description: 'Crear o editar degradados suaves o por bandas' },
-  eyedropper: { name: 'Cuentagotas', category: 'Herramientas', description: 'Muestrear color del lienzo' },
-  pen: { name: 'Pluma Bézier', category: 'Herramientas', description: 'Trazar curvas y polígonos vectoriales' },
-  shape: { name: 'Formas Vectoriales', category: 'Herramientas', description: 'Rectángulo, círculo, estrella, polígono' },
-  text: { name: 'Texto Vectorial', category: 'Herramientas', description: 'Insertar tipografía en lienzo' },
-  crop: { name: 'Recortar Lienzo', category: 'Herramientas', description: 'Ajustar límites del documento' },
-  hand: { name: 'Mano (Desplazar)', category: 'Herramientas', description: 'Panorámica del espacio' },
-  rotateView: { name: 'Rotar Lienzo', category: 'Herramientas', description: 'Rotar vista del lienzo temporalmente sin alterar píxeles' },
-  zoom: { name: 'Lupa (Zoom)', category: 'Herramientas', description: 'Acercar o alejar lienzo' },
-  brushSizeDecrease: { name: 'Reducir Tamaño (Pincel / Borrador / Sel.)', category: 'Pincel y Borrador', description: 'Disminuye el diámetro activo en Pincel, Borrador y Pincel de selección' },
-  brushSizeIncrease: { name: 'Aumentar Tamaño (Pincel / Borrador / Sel.)', category: 'Pincel y Borrador', description: 'Incrementa el diámetro activo en Pincel, Borrador y Pincel de selección' },
-  brushHardnessDecrease: { name: 'Reducir Dureza (Pincel / Borrador / Sel.)', category: 'Pincel y Borrador', description: 'Suaviza el borde activo en Pincel, Borrador y Pincel de selección' },
-  brushHardnessIncrease: { name: 'Aumentar Dureza (Pincel / Borrador / Sel.)', category: 'Pincel y Borrador', description: 'Endurece el borde activo en Pincel, Borrador y Pincel de selección' },
-  swapMaskColors: { name: 'Intercambiar Blanco / Negro (Máscara)', category: 'Máscaras de Capa', description: 'Alterna color frontal y de fondo al editar máscara' },
-  resetMaskColors: { name: 'Restablecer Blanco / Negro (Máscara)', category: 'Máscaras de Capa', description: 'Restaura negro frontal y blanco de fondo en máscara' },
-  mirror: { name: 'Modo Espejo', category: 'Simetría', description: 'Alternar línea de simetría' },
-  selectAll: { name: 'Seleccionar Todo (Ctrl + tecla)', category: 'Selección', description: 'Selecciona todo el lienzo activo' },
-  deselect: { name: 'Deseleccionar (Ctrl + tecla)', category: 'Selección', description: 'Limpia la selección activa' },
-  invertSelection: { name: 'Invertir Selección (Ctrl + Shift + tecla)', category: 'Selección', description: 'Invierte las áreas seleccionadas' },
-  undo: { name: 'Deshacer (Ctrl + tecla)', category: 'Comandos (Ctrl)', description: 'Revertir última acción' },
-  redo: { name: 'Rehacer (Ctrl + tecla)', category: 'Comandos (Ctrl)', description: 'Reaplicar acción' },
-  save: { name: 'Guardar .cami (Ctrl + tecla)', category: 'Comandos (Ctrl)', description: 'Descargar proyecto' },
-  transform: { name: 'Transformación Libre (Ctrl + tecla)', category: 'Comandos (Ctrl)', description: 'Escalar y rotar (también Alt + T en navegador)' },
-  duplicate: { name: 'Duplicar Capa / Selección (Ctrl + tecla)', category: 'Comandos (Ctrl)', description: 'Duplicar capa o contenido seleccionado' },
-  mergeLayers: { name: 'Combinar Capas (Ctrl + tecla)', category: 'Comandos (Ctrl)', description: 'Combinar capas seleccionadas hacia abajo' },
-  groupLayers: { name: 'Agrupar en Carpeta (Ctrl + tecla)', category: 'Comandos (Ctrl)', description: 'Crear grupo con las capas seleccionadas' },
-  curves: { name: 'Curvas Tonales (Ctrl + tecla)', category: 'Comandos (Ctrl)', description: 'Editor de curvas Bézier' },
-  invert: { name: 'Invertir Colores (Ctrl + tecla)', category: 'Comandos (Ctrl)', description: 'Invertir canales RGB' },
-  snapToggle: { name: 'Alternar Snap (Ctrl + tecla)', category: 'Vista y Guías (Ctrl)', description: 'Activar o desactivar ajuste magnético' },
-  smartGuides: { name: 'Guías Inteligentes (Ctrl + tecla)', category: 'Vista y Guías (Ctrl)', description: 'Mostrar u ocultar guías inteligentes' },
-  gridToggle: { name: 'Mostrar Cuadrícula (Ctrl + tecla)', category: 'Vista y Guías (Ctrl)', description: 'Mostrar u ocultar cuadrícula de lienzo' },
-  flipViewHorizontal: { name: 'Flipear Vista Horizontal', category: 'Vista y Guías', description: 'Espejar temporalmente la perspectiva horizontal del lienzo' },
-  flipViewVertical: { name: 'Flipear Vista Vertical (Shift + tecla)', category: 'Vista y Guías', description: 'Espejar temporalmente la perspectiva vertical del lienzo' },
-  resetView: { name: 'Restaurar Vista (0° / Normal)', category: 'Vista y Guías', description: 'Restablecer rotación y volteo temporal del lienzo' },
-  compositionGuideCycle: { name: 'Cambiar Guía de Composición (Ctrl + Shift + tecla)', category: 'Vista y Guías', description: 'Alternar entre Tercios, Fibonacci, Centrales, Diagonales y Triángulos' },
+const shortcutLabels: Record<keyof KeyboardShortcutsConfig, { name: string; nameEn: string; category: string; description: string; descriptionEn: string }> = {
+  select: { name: 'Selección y Mover', nameEn: 'Select & Move', category: 'Herramientas', description: 'Seleccionar, mover y transformar capas u objetos', descriptionEn: 'Select, move, and transform layers or objects' },
+  directSelect: { name: 'Selección Directa (Nodos)', nameEn: 'Direct Selection (Nodes)', category: 'Herramientas', description: 'Editar puntos de ancla y manejadores', descriptionEn: 'Edit anchor points and Bézier handles' },
+  marquee: { name: 'Marco Rectangular / Elíptico', nameEn: 'Rectangular / Elliptical Marquee', category: 'Selección', description: 'Trazar selecciones geométricas limpias (Shift+tecla alterna Rectángulo/Elipse)', descriptionEn: 'Draw clean geometric selections (Shift+key toggles Rectangle/Ellipse)' },
+  magicWand: { name: 'Varita Mágica', nameEn: 'Magic Wand', category: 'Selección', description: 'Seleccionar áreas de color uniforme con un clic por tolerancia', descriptionEn: 'Select uniform color areas in one click by tolerance' },
+  selectBrush: { name: 'Pincel de Selección', nameEn: 'Selection Brush', category: 'Selección', description: 'Pintar directamente para definir áreas seleccionadas', descriptionEn: 'Paint directly to define selected areas' },
+  lasso: { name: 'Herramienta Lazo', nameEn: 'Lasso Tool', category: 'Selección', description: 'Dibujar selección a mano alzada', descriptionEn: 'Draw a freehand selection' },
+  polyLasso: { name: 'Lazo Poligonal', nameEn: 'Polygonal Lasso', category: 'Selección', description: 'Selección mediante segmentos rectos', descriptionEn: 'Select using straight segments' },
+  magneticLasso: { name: 'Lazo Magnético', nameEn: 'Magnetic Lasso', category: 'Selección', description: 'Ajuste inteligente automático a bordes de contraste', descriptionEn: 'Automatically snap to contrast edges' },
+  aiSelect: { name: 'Selección Inteligente (IA)', nameEn: 'Smart Selection (AI)', category: 'Selección', description: 'Detectar y aislar objetos con un clic o caja (SlimSAM / YOLOS)', descriptionEn: 'Detect and isolate objects with a click or box (SlimSAM / YOLOS)' },
+  brush: { name: 'Pincel de Pintura', nameEn: 'Paint Brush', category: 'Herramientas', description: 'Trazos libres rasterizados o en máscara', descriptionEn: 'Freehand raster or mask strokes' },
+  eraser: { name: 'Borrador', nameEn: 'Eraser', category: 'Herramientas', description: 'Borrar en capa raster o revelar en máscara', descriptionEn: 'Erase on raster layer or reveal on mask' },
+  cloneStamp: { name: 'Tampón de Clonar', nameEn: 'Clone Stamp', category: 'Herramientas', description: 'Alt+Clic fija origen y clona textura sobre capas raster', descriptionEn: 'Alt+Click sets source and clones texture onto raster layers' },
+  healingBrush: { name: 'Pincel Corrector', nameEn: 'Healing Brush', category: 'Herramientas', description: 'Corrige imperfecciones igualando tono y textura', descriptionEn: 'Fix blemishes by matching tone and texture' },
+  fill: { name: 'Bote de Pintura', nameEn: 'Paint Bucket', category: 'Herramientas', description: 'Relleno de área por tolerancia', descriptionEn: 'Flood-fill area by color tolerance' },
+  gradient: { name: 'Degradado', nameEn: 'Gradient', category: 'Herramientas', description: 'Crear o editar degradados suaves o por bandas', descriptionEn: 'Create or edit smooth or stepped gradients' },
+  eyedropper: { name: 'Cuentagotas', nameEn: 'Eyedropper', category: 'Herramientas', description: 'Muestrear color del lienzo', descriptionEn: 'Sample color from the canvas' },
+  pen: { name: 'Pluma Bézier', nameEn: 'Bézier Pen', category: 'Herramientas', description: 'Trazar curvas y polígonos vectoriales', descriptionEn: 'Draw vector curves and polygons' },
+  shape: { name: 'Formas Vectoriales', nameEn: 'Vector Shapes', category: 'Herramientas', description: 'Rectángulo, círculo, estrella, polígono', descriptionEn: 'Rectangle, circle, star, polygon' },
+  text: { name: 'Texto Vectorial', nameEn: 'Vector Text', category: 'Herramientas', description: 'Insertar tipografía en lienzo', descriptionEn: 'Insert editable typography onto the canvas' },
+  crop: { name: 'Recortar Lienzo', nameEn: 'Crop Canvas', category: 'Herramientas', description: 'Ajustar límites del documento', descriptionEn: 'Adjust document bounds' },
+  hand: { name: 'Mano (Desplazar)', nameEn: 'Hand (Pan)', category: 'Herramientas', description: 'Panorámica del espacio', descriptionEn: 'Pan across the workspace' },
+  rotateView: { name: 'Rotar Lienzo', nameEn: 'Rotate View', category: 'Herramientas', description: 'Rotar vista del lienzo temporalmente sin alterar píxeles', descriptionEn: 'Temporarily rotate canvas view without altering pixels' },
+  zoom: { name: 'Lupa (Zoom)', nameEn: 'Zoom Tool', category: 'Herramientas', description: 'Acercar o alejar lienzo', descriptionEn: 'Zoom in or out of the canvas' },
+  brushSizeDecrease: { name: 'Reducir Tamaño (Pincel / Borrador / Sel.)', nameEn: 'Decrease Size (Brush / Eraser / Sel.)', category: 'Pincel y Borrador', description: 'Disminuye el diámetro activo en Pincel, Borrador y Pincel de selección', descriptionEn: 'Decreases active diameter for Brush, Eraser, and Selection Brush' },
+  brushSizeIncrease: { name: 'Aumentar Tamaño (Pincel / Borrador / Sel.)', nameEn: 'Increase Size (Brush / Eraser / Sel.)', category: 'Pincel y Borrador', description: 'Incrementa el diámetro activo en Pincel, Borrador y Pincel de selección', descriptionEn: 'Increases active diameter for Brush, Eraser, and Selection Brush' },
+  brushHardnessDecrease: { name: 'Reducir Dureza (Pincel / Borrador / Sel.)', nameEn: 'Decrease Hardness (Brush / Eraser / Sel.)', category: 'Pincel y Borrador', description: 'Suaviza el borde activo en Pincel, Borrador y Pincel de selección', descriptionEn: 'Softens active edge for Brush, Eraser, and Selection Brush' },
+  brushHardnessIncrease: { name: 'Aumentar Dureza (Pincel / Borrador / Sel.)', nameEn: 'Increase Hardness (Brush / Eraser / Sel.)', category: 'Pincel y Borrador', description: 'Endurece el borde activo en Pincel, Borrador y Pincel de selección', descriptionEn: 'Hardens active edge for Brush, Eraser, and Selection Brush' },
+  swapMaskColors: { name: 'Intercambiar Blanco / Negro (Máscara)', nameEn: 'Swap Black / White (Mask)', category: 'Máscaras de Capa', description: 'Alterna color frontal y de fondo al editar máscara', descriptionEn: 'Swaps foreground and background colors while editing a mask' },
+  resetMaskColors: { name: 'Restablecer Blanco / Negro (Máscara)', nameEn: 'Reset Black / White (Mask)', category: 'Máscaras de Capa', description: 'Restaura negro frontal y blanco de fondo en máscara', descriptionEn: 'Resets foreground black and background white on a mask' },
+  mirror: { name: 'Modo Espejo', nameEn: 'Mirror Mode', category: 'Simetría', description: 'Alternar línea de simetría', descriptionEn: 'Toggle symmetry axis' },
+  selectAll: { name: 'Seleccionar Todo (Ctrl + tecla)', nameEn: 'Select All (Ctrl + key)', category: 'Selección', description: 'Selecciona todo el lienzo activo', descriptionEn: 'Selects the entire active canvas' },
+  deselect: { name: 'Deseleccionar (Ctrl + tecla)', nameEn: 'Deselect (Ctrl + key)', category: 'Selección', description: 'Limpia la selección activa', descriptionEn: 'Clears the active selection' },
+  invertSelection: { name: 'Invertir Selección (Ctrl + Shift + tecla)', nameEn: 'Invert Selection (Ctrl + Shift + key)', category: 'Selección', description: 'Invierte las áreas seleccionadas', descriptionEn: 'Inverts selected areas' },
+  undo: { name: 'Deshacer (Ctrl + tecla)', nameEn: 'Undo (Ctrl + key)', category: 'Comandos (Ctrl)', description: 'Revertir última acción', descriptionEn: 'Revert last action' },
+  redo: { name: 'Rehacer (Ctrl + tecla)', nameEn: 'Redo (Ctrl + key)', category: 'Comandos (Ctrl)', description: 'Reaplicar acción', descriptionEn: 'Reapply undone action' },
+  save: { name: 'Guardar .cami (Ctrl + tecla)', nameEn: 'Save .cami (Ctrl + key)', category: 'Comandos (Ctrl)', description: 'Descargar proyecto', descriptionEn: 'Download project file' },
+  transform: { name: 'Transformación Libre (Ctrl + tecla)', nameEn: 'Free Transform (Ctrl + key)', category: 'Comandos (Ctrl)', description: 'Escalar y rotar (también Alt + T en navegador)', descriptionEn: 'Scale and rotate (also Alt + T in browser)' },
+  duplicate: { name: 'Duplicar Capa / Selección (Ctrl + tecla)', nameEn: 'Duplicate Layer / Selection (Ctrl + key)', category: 'Comandos (Ctrl)', description: 'Duplicar capa o contenido seleccionado', descriptionEn: 'Duplicate active layer or selected content' },
+  mergeLayers: { name: 'Combinar Capas (Ctrl + tecla)', nameEn: 'Merge Layers (Ctrl + key)', category: 'Comandos (Ctrl)', description: 'Combinar capas seleccionadas hacia abajo', descriptionEn: 'Merge selected layers downward' },
+  groupLayers: { name: 'Agrupar en Carpeta (Ctrl + tecla)', nameEn: 'Group Layers (Ctrl + key)', category: 'Comandos (Ctrl)', description: 'Crear grupo con las capas seleccionadas', descriptionEn: 'Create a folder group from selected layers' },
+  curves: { name: 'Curvas Tonales (Ctrl + tecla)', nameEn: 'Tone Curves (Ctrl + key)', category: 'Comandos (Ctrl)', description: 'Editor de curvas Bézier', descriptionEn: 'Bézier tone curves editor' },
+  invert: { name: 'Invertir Colores (Ctrl + tecla)', nameEn: 'Invert Colors (Ctrl + key)', category: 'Comandos (Ctrl)', description: 'Invertir canales RGB', descriptionEn: 'Invert RGB channels' },
+  snapToggle: { name: 'Alternar Snap (Ctrl + tecla)', nameEn: 'Toggle Snap (Ctrl + key)', category: 'Vista y Guías (Ctrl)', description: 'Activar o desactivar ajuste magnético', descriptionEn: 'Enable or disable magnetic snapping' },
+  smartGuides: { name: 'Guías Inteligentes (Ctrl + tecla)', nameEn: 'Smart Guides (Ctrl + key)', category: 'Vista y Guías (Ctrl)', description: 'Mostrar u ocultar guías inteligentes', descriptionEn: 'Show or hide smart alignment guides' },
+  gridToggle: { name: 'Mostrar Cuadrícula (Ctrl + tecla)', nameEn: 'Show Grid (Ctrl + key)', category: 'Vista y Guías (Ctrl)', description: 'Mostrar u ocultar cuadrícula de lienzo', descriptionEn: 'Show or hide canvas grid' },
+  flipViewHorizontal: { name: 'Flipear Vista Horizontal', nameEn: 'Flip View Horizontally', category: 'Vista y Guías', description: 'Espejar temporalmente la perspectiva horizontal del lienzo', descriptionEn: 'Temporarily mirror canvas horizontally' },
+  flipViewVertical: { name: 'Flipear Vista Vertical (Shift + tecla)', nameEn: 'Flip View Vertically (Shift + key)', category: 'Vista y Guías', description: 'Espejar temporalmente la perspectiva vertical del lienzo', descriptionEn: 'Temporarily mirror canvas vertically' },
+  resetView: { name: 'Restaurar Vista (0° / Normal)', nameEn: 'Reset View (0° / Normal)', category: 'Vista y Guías', description: 'Restablecer rotación y volteo temporal del lienzo', descriptionEn: 'Reset temporary canvas rotation and flip' },
+  compositionGuideCycle: { name: 'Cambiar Guía de Composición (Ctrl + Shift + tecla)', nameEn: 'Cycle Composition Guide (Ctrl + Shift + key)', category: 'Vista y Guías', description: 'Alternar entre Tercios, Fibonacci, Centrales, Diagonales y Triángulos', descriptionEn: 'Cycle between Thirds, Fibonacci, Center, Diagonals, and Triangles' },
 };
 
-const SHORTCUT_CATEGORIES: Array<{ id: string; hint?: string }> = [
-  { id: 'Selección', hint: 'Herramientas de selección rasterizada y comandos' },
-  { id: 'Pincel y Borrador', hint: 'Vinculados automáticamente a Pincel, Borrador y Pincel de selección' },
-  { id: 'Herramientas' },
-  { id: 'Máscaras de Capa' },
-  { id: 'Simetría' },
-  { id: 'Comandos (Ctrl)' },
-  { id: 'Vista y Guías', hint: 'Perspectiva temporal y guías de composición' },
-  { id: 'Vista y Guías (Ctrl)' },
+const SHORTCUT_CATEGORIES: Array<{ id: string; labelEn: string; hint?: string; hintEn?: string }> = [
+  { id: 'Selección', labelEn: 'Selection', hint: 'Herramientas de selección rasterizada y comandos', hintEn: 'Raster selection tools and commands' },
+  { id: 'Pincel y Borrador', labelEn: 'Brush & Eraser', hint: 'Vinculados automáticamente a Pincel, Borrador y Pincel de selección', hintEn: 'Automatically linked to Brush, Eraser, and Selection Brush' },
+  { id: 'Herramientas', labelEn: 'Tools' },
+  { id: 'Máscaras de Capa', labelEn: 'Layer Masks' },
+  { id: 'Simetría', labelEn: 'Symmetry' },
+  { id: 'Comandos (Ctrl)', labelEn: 'Commands (Ctrl)' },
+  { id: 'Vista y Guías', labelEn: 'View & Guides', hint: 'Perspectiva temporal y guías de composición', hintEn: 'Temporary perspective and composition guides' },
+  { id: 'Vista y Guías (Ctrl)', labelEn: 'View & Guides (Ctrl)' },
 ];
 
 const CTRL_COMMAND_KEYS = CTRL_SHORTCUT_KEYS;
@@ -169,26 +170,26 @@ const CTRL_SHIFT_COMMAND_KEYS = CTRL_SHIFT_SHORTCUT_KEYS;
 const SHIFT_COMMAND_KEYS = SHIFT_SHORTCUT_KEYS;
 
 const ACCENT_SWATCHES = [
-  { name: 'Lima Camaleón (Marca)', hex: '#90de4d' },
-  { name: 'Esmeralda', hex: '#10b981' },
-  { name: 'Cian', hex: '#06b6d4' },
-  { name: 'Azul', hex: '#3b82f6' },
-  { name: 'Violeta', hex: '#8b5cf6' },
-  { name: 'Rosa', hex: '#ec4899' },
-  { name: 'Naranja Blender', hex: '#ea7600' },
-  { name: 'Ámbar', hex: '#f59e0b' },
-  { name: 'Rojo', hex: '#ef4444' },
+  { name: 'Lima Camaleón (Marca)', nameEn: 'Camaleon Lime (Brand)', hex: '#90de4d' },
+  { name: 'Esmeralda', nameEn: 'Emerald', hex: '#10b981' },
+  { name: 'Cian', nameEn: 'Cyan', hex: '#06b6d4' },
+  { name: 'Azul', nameEn: 'Blue', hex: '#3b82f6' },
+  { name: 'Violeta', nameEn: 'Violet', hex: '#8b5cf6' },
+  { name: 'Rosa', nameEn: 'Pink', hex: '#ec4899' },
+  { name: 'Naranja Blender', nameEn: 'Blender Orange', hex: '#ea7600' },
+  { name: 'Ámbar', nameEn: 'Amber', hex: '#f59e0b' },
+  { name: 'Rojo', nameEn: 'Red', hex: '#ef4444' },
 ];
 
 const WORKSPACE_BG_SWATCHES = [
-  { name: 'Negro Puro', hex: '#09090b' },
-  { name: 'Carbón', hex: '#18181b' },
-  { name: 'Blender 4', hex: '#303030' },
-  { name: 'Grafito', hex: '#262626' },
-  { name: 'Medianoche', hex: '#0f172a' },
-  { name: 'Obsidiana', hex: '#14121d' },
-  { name: 'Gris Neutro', hex: '#475569' },
-  { name: 'Estudio Claro', hex: '#cbd5e1' },
+  { name: 'Negro Puro', nameEn: 'Pure Black', hex: '#09090b' },
+  { name: 'Carbón', nameEn: 'Charcoal', hex: '#18181b' },
+  { name: 'Blender 4', nameEn: 'Blender 4', hex: '#303030' },
+  { name: 'Grafito', nameEn: 'Graphite', hex: '#262626' },
+  { name: 'Medianoche', nameEn: 'Midnight', hex: '#0f172a' },
+  { name: 'Obsidiana', nameEn: 'Obsidian', hex: '#14121d' },
+  { name: 'Gris Neutro', nameEn: 'Neutral Gray', hex: '#475569' },
+  { name: 'Estudio Claro', nameEn: 'Light Studio', hex: '#cbd5e1' },
 ];
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -209,7 +210,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onClearCustomFontsState,
   onClearPluginsState,
 }) => {
-  const { locale, setLocale, t } = useI18n();
+  const { locale, setLocale, t, tr } = useI18n();
   const [activeTab, setActiveTab] = useState<'shortcuts' | 'general' | 'theme'>('general');
   const [localShortcuts, setLocalShortcuts] = useState<KeyboardShortcutsConfig>({ ...shortcuts });
   const [localHistorySteps, setLocalHistorySteps] = useState<number>(maxHistorySteps);
@@ -309,7 +310,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         keys.forEach(k => {
           conflicts[k] = keys
             .filter(other => other !== k)
-            .map(other => shortcutLabels[other]?.name || other);
+            .map(other => {
+              const info = shortcutLabels[other];
+              return info ? tr(info.name, info.nameEn) : other;
+            });
         });
       }
     });
@@ -326,7 +330,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     });
 
     return conflicts;
-  }, [localShortcuts]);
+  }, [localShortcuts, tr]);
 
   const hasConflicts = Object.keys(conflictsMap).length > 0;
 
@@ -354,7 +358,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       loadedBytes: 0,
       totalBytes: Math.round(AI_MODEL_REGISTRY[mid].estimatedMB * 1024 * 1024),
       percent: 0,
-      statusText: `Iniciando descarga de ${AI_MODEL_REGISTRY[mid].featureLabel}...`,
+      statusText: tr(
+        `Iniciando descarga de ${AI_MODEL_REGISTRY[mid].featureLabel}...`,
+        `Starting download for ${AI_MODEL_REGISTRY[mid].featureLabel}...`
+      ),
     });
     try {
       await downloadAiModelToCache(mid, info => {
@@ -363,7 +370,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       const next = await getAllModelsCacheStatus();
       setAiCacheStatus(next);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'No se pudo descargar el modelo.';
+      const msg = err instanceof Error ? err.message : tr('No se pudo descargar el modelo.', 'Could not download the model.');
       setModelDownloadError({ modelId: mid, message: msg });
     } finally {
       setDownloadingModelId(null);
@@ -392,7 +399,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         onClearCustomFontsState?.();
       }
       await refreshCacheInventory();
-      setCacheFeedback(`${label} limpiado correctamente.`);
+      setCacheFeedback(tr(`${label} limpiado correctamente.`, `${label} cleared successfully.`));
     } finally {
       setClearingCacheTarget(null);
     }
@@ -415,7 +422,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       onRefreshRecoveryDrafts?.();
       onClearCustomFontsState?.();
       await refreshCacheInventory();
-      setCacheFeedback('Todo el caché del estudio ha sido limpiado.');
+      setCacheFeedback(tr('Todo el caché del estudio ha sido limpiado.', 'All studio cache has been cleared.'));
     } finally {
       setClearingCacheTarget(null);
     }
@@ -481,7 +488,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       <div
         data-floating-drag-handle="true"
         className="flex items-center justify-between px-6 py-4 border-b border-neutral-800 bg-neutral-950/80 cursor-grab active:cursor-grabbing select-none"
-        title="Arrastrar para mover ventana"
+        title={tr('Arrastrar para mover ventana', 'Drag to move window')}
       >
         <div className="flex items-center gap-3">
           <GripHorizontal className="w-4 h-4 text-neutral-500 shrink-0" />
@@ -495,13 +502,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <Settings className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base font-semibold text-white">Configuración del Editor</h2>
-            <p className="text-xs text-neutral-400">Preferencias generales, atajos e interfaz personalizable</p>
+            <h2 className="text-base font-semibold text-white">{tr('Configuración del Editor', 'Editor Settings')}</h2>
+            <p className="text-xs text-neutral-400">{tr('Preferencias generales, atajos e interfaz personalizable', 'General preferences, shortcuts, and customizable UI')}</p>
           </div>
         </div>
         <button
           onClick={handleCancelAndClose}
-          aria-label="Cerrar"
+          aria-label={t.common.close}
           className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition cursor-pointer"
         >
           <X className="w-5 h-5" />
@@ -521,7 +528,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             style={activeTab === 'general' ? { borderColor: localTheme.accentColor, color: localTheme.accentColor } : {}}
           >
             <Sliders className="w-4 h-4" />
-            <span>Preferencias Generales</span>
+            <span>{tr('Preferencias Generales', 'General Preferences')}</span>
           </button>
 
           <button
@@ -535,7 +542,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             style={activeTab === 'theme' ? { borderColor: localTheme.accentColor, color: localTheme.accentColor } : {}}
           >
             <Palette className="w-4 h-4" />
-            <span>Personalización</span>
+            <span>{tr('Personalización', 'Appearance')}</span>
           </button>
 
           <button
@@ -549,7 +556,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             style={activeTab === 'shortcuts' ? { borderColor: localTheme.accentColor, color: localTheme.accentColor } : {}}
           >
             <Keyboard className="w-4 h-4" />
-            <span>Atajos de Teclado</span>
+            <span>{tr('Atajos de Teclado', 'Keyboard Shortcuts')}</span>
             {hasConflicts && (
               <span className="ml-1 px-1.5 py-0.2 bg-amber-500/20 border border-amber-500/50 text-amber-300 text-[11px] rounded-full font-bold">
                 !
@@ -565,14 +572,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="space-y-5">
               {/* Reset bar */}
               <div className="flex items-center justify-between bg-neutral-950/40 px-3 py-2 rounded-lg border border-neutral-800 text-xs">
-                <span className="text-neutral-400">Comportamiento del lienzo, historial y simetría</span>
+                <span className="text-neutral-400">{tr('Comportamiento del lienzo, historial y simetría', 'Canvas, history, and symmetry behavior')}</span>
                 <button
                   type="button"
                   onClick={handleResetGeneral}
                   className="flex items-center gap-1.5 px-2.5 py-1 text-xs text-neutral-400 hover:text-white bg-neutral-800 hover:bg-neutral-700 rounded transition cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Restablecer</span>
+                  <span>{tr('Restablecer', 'Reset')}</span>
                 </button>
               </div>
 
@@ -621,14 +628,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {/* Lienzo y Espacio de Trabajo */}
               <div className="p-4 bg-neutral-950/60 rounded-xl border border-neutral-800 space-y-3">
                 <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
-                  <h3 className="font-semibold text-white text-xs uppercase tracking-wider">Lienzo y Espacio de Trabajo</h3>
+                  <h3 className="font-semibold text-white text-xs uppercase tracking-wider">{tr('Lienzo y Espacio de Trabajo', 'Canvas & Workspace')}</h3>
                 </div>
 
                 <div className="space-y-2.5 pt-1">
                   <label className="flex items-center justify-between p-2 rounded-lg hover:bg-neutral-800/40 cursor-pointer transition">
                     <div>
-                      <div className="text-xs font-medium text-white">Mostrar reglas métricas</div>
-                      <div className="text-[11px] text-neutral-400">Regla superior y lateral con línea de cursor y marcas dinámicas en píxeles.</div>
+                      <div className="text-xs font-medium text-white">{tr('Mostrar reglas métricas', 'Show metric rulers')}</div>
+                      <div className="text-[11px] text-neutral-400">{tr('Regla superior y lateral con línea de cursor y marcas dinámicas en píxeles.', 'Top and side rulers with cursor tracker and dynamic pixel ticks.')}</div>
                     </div>
                     <input
                       type="checkbox"
@@ -641,8 +648,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                   <label className="flex items-center justify-between p-2 rounded-lg hover:bg-neutral-800/40 cursor-pointer transition">
                     <div>
-                      <div className="text-xs font-medium text-white">Ajustar a píxeles enteros (Pixel Snapping)</div>
-                      <div className="text-[11px] text-neutral-400">Redondea posiciones y dimensiones para bordes nítidos sin subpíxeles borrosos.</div>
+                      <div className="text-xs font-medium text-white">{tr('Ajustar a píxeles enteros (Pixel Snapping)', 'Snap to whole pixels (Pixel Snapping)')}</div>
+                      <div className="text-[11px] text-neutral-400">{tr('Redondea posiciones y dimensiones para bordes nítidos sin subpíxeles borrosos.', 'Rounds positions and sizes for crisp edges without blurry subpixels.')}</div>
                     </div>
                     <input
                       type="checkbox"
@@ -655,8 +662,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                   <label className="flex items-center justify-between p-2 rounded-lg hover:bg-neutral-800/40 cursor-pointer transition">
                     <div>
-                      <div className="text-xs font-medium text-white">Cuadrícula de transparencia (damero)</div>
-                      <div className="text-[11px] text-neutral-400">Patrón de cuadros para visualizar áreas transparentes en capas y lienzo.</div>
+                      <div className="text-xs font-medium text-white">{tr('Cuadrícula de transparencia (damero)', 'Transparency grid (checkerboard)')}</div>
+                      <div className="text-[11px] text-neutral-400">{tr('Patrón de cuadros para visualizar áreas transparentes en capas y lienzo.', 'Checkerboard pattern to visualize transparent areas on layers and canvas.')}</div>
                     </div>
                     <input
                       type="checkbox"
@@ -672,7 +679,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {/* Modo Espejo (Simetría) */}
               <div className="p-4 bg-neutral-950/60 rounded-xl border border-neutral-800 space-y-3">
                 <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
-                  <h3 className="font-semibold text-white text-xs uppercase tracking-wider">Modo Espejo (Simetría)</h3>
+                  <h3 className="font-semibold text-white text-xs uppercase tracking-wider">{tr('Modo Espejo (Simetría)', 'Mirror Mode (Symmetry)')}</h3>
                   <span
                     className="text-[11px] px-2 py-0.5 rounded font-mono font-medium"
                     style={{
@@ -680,15 +687,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       color: localPreferences.mirrorEnabled ? localTheme.mirrorColor : '#737373',
                     }}
                   >
-                    {localPreferences.mirrorEnabled ? 'Activo' : 'Desactivado'}
+                    {localPreferences.mirrorEnabled ? tr('Activo', 'On') : tr('Desactivado', 'Off')}
                   </span>
                 </div>
 
                 <div className="space-y-2.5 pt-1">
                   <label className="flex items-center justify-between p-2 rounded-lg hover:bg-neutral-800/40 cursor-pointer transition">
                     <div>
-                      <div className="text-xs font-medium text-white">Activar simetría en tiempo real</div>
-                      <div className="text-[11px] text-neutral-400">Duplica trazos de pincel y borrado automáticamente al otro lado del eje.</div>
+                      <div className="text-xs font-medium text-white">{tr('Activar simetría en tiempo real', 'Enable real-time symmetry')}</div>
+                      <div className="text-[11px] text-neutral-400">{tr('Duplica trazos de pincel y borrado automáticamente al otro lado del eje.', 'Automatically mirrors brush and eraser strokes across the axis.')}</div>
                     </div>
                     <input
                       type="checkbox"
@@ -701,8 +708,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                   <label className="flex items-center justify-between p-2 rounded-lg hover:bg-neutral-800/40 cursor-pointer transition">
                     <div>
-                      <div className="text-xs font-medium text-white">Mostrar línea guía del eje de simetría</div>
-                      <div className="text-[11px] text-neutral-400">Dibuja la línea vertical y el tirador superior de posición en el lienzo.</div>
+                      <div className="text-xs font-medium text-white">{tr('Mostrar línea guía del eje de simetría', 'Show symmetry axis guide line')}</div>
+                      <div className="text-[11px] text-neutral-400">{tr('Dibuja la línea vertical y el tirador superior de posición en el lienzo.', 'Draws the vertical line and top drag handle on the canvas.')}</div>
                     </div>
                     <input
                       type="checkbox"
@@ -721,8 +728,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <Unlock className="w-3.5 h-3.5 text-neutral-400" />
                       )}
                       <div>
-                        <div className="text-xs font-medium text-white">Bloquear posición del eje de simetría</div>
-                        <div className="text-[11px] text-neutral-400">Fija el eje en su coordenada actual y evita arrastres accidentales.</div>
+                        <div className="text-xs font-medium text-white">{tr('Bloquear posición del eje de simetría', 'Lock symmetry axis position')}</div>
+                        <div className="text-[11px] text-neutral-400">{tr('Fija el eje en su coordenada actual y evita arrastres accidentales.', 'Pins the axis at its current position to prevent accidental drags.')}</div>
                       </div>
                     </div>
                     <input
@@ -741,13 +748,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
                   <div className="flex items-center gap-2">
                     <History className="w-4 h-4 text-neutral-400" />
-                    <h3 className="font-semibold text-white text-xs uppercase tracking-wider">Historial de Operaciones (Ctrl + Z)</h3>
+                    <h3 className="font-semibold text-white text-xs uppercase tracking-wider">{tr('Historial de Operaciones (Ctrl + Z)', 'History Steps (Ctrl + Z)')}</h3>
                   </div>
                   <span
                     className="font-mono text-xs px-2.5 py-0.5 rounded-md bg-neutral-800 border border-neutral-700 font-bold"
                     style={{ color: localTheme.accentColor }}
                   >
-                    {localHistorySteps} pasos
+                    {localHistorySteps} {tr('pasos', 'steps')}
                   </span>
                 </div>
 
@@ -759,10 +766,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       step={5}
                       value={localHistorySteps}
                       onChange={e => setLocalHistorySteps(Number(e.target.value))}
-                      unit=" pasos"
+                      unit={tr(' pasos', ' steps')}
                       accentColor={localTheme.accentColor}
                       size="sm"
-                      aria-label="Límite de pasos del historial"
+                      aria-label={tr('Límite de pasos del historial', 'History step limit')}
                     />
                   </div>
                   <NumberStepper
@@ -770,26 +777,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     min={10}
                     max={300}
                     value={localHistorySteps}
-                    unit="pasos"
-                    ariaLabel="Límite de pasos del historial"
+                    unit={tr('pasos', 'steps')}
+                    ariaLabel={tr('Límite de pasos del historial', 'History step limit')}
                     onValueChange={v => setLocalHistorySteps(Math.max(10, Math.min(300, Math.round(v) || 10)))}
                     className="w-[128px] shrink-0"
                   />
                 </div>
 
                 <div className="flex items-center justify-between text-[11px] text-neutral-500">
-                  <span>Mínimo: 10</span>
-                  <span style={{ color: localTheme.accentColor }}>Recomendado: 40 - 60</span>
-                  <span>Máximo: 200</span>
+                  <span>{tr('Mínimo: 10', 'Min: 10')}</span>
+                  <span style={{ color: localTheme.accentColor }}>{tr('Recomendado: 40 - 60', 'Recommended: 40 - 60')}</span>
+                  <span>{tr('Máximo: 200', 'Max: 200')}</span>
                 </div>
 
                 {localHistorySteps > 100 && (
                   <div className="p-3 bg-amber-950/50 border border-amber-500/80 rounded-lg flex items-start gap-2.5 text-amber-300 text-xs mt-2 animate-in fade-in duration-150">
                     <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                     <div className="space-y-0.5">
-                      <span className="font-bold text-amber-200 block text-xs">Advertencia de consumo de memoria</span>
+                      <span className="font-bold text-amber-200 block text-xs">{tr('Advertencia de consumo de memoria', 'Memory usage warning')}</span>
                       <p className="text-[11px] text-amber-300/90 leading-relaxed">
-                        Configurado en <strong className="text-amber-100">{localHistorySteps} pasos</strong>. Más de 100 estados con capas en alta definición puede consumir memoria del navegador.
+                        {locale === 'en' ? (
+                          <>Set to <strong className="text-amber-100">{localHistorySteps} steps</strong>. Keeping over 100 states with high-res layers may use significant browser memory.</>
+                        ) : (
+                          <>Configurado en <strong className="text-amber-100">{localHistorySteps} pasos</strong>. Más de 100 estados con capas en alta definición puede consumir memoria del navegador.</>
+                        )}
                       </p>
                     </div>
                   </div>
@@ -803,9 +814,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <HardDrive className="w-4 h-4 text-[var(--camaleon-accent)]" />
                     <div>
                       <h3 className="font-semibold text-white text-xs uppercase tracking-wider">
-                        Modelos de IA Local (ONNX / WebGPU)
+                        {tr('Modelos de IA Local (ONNX / WebGPU)', 'Local AI Models (ONNX / WebGPU)')}
                       </h3>
-                      <p className="text-[11px] text-neutral-500">Descarga y guarda los modelos en caché para usarlos sin esperas.</p>
+                      <p className="text-[11px] text-neutral-500">{tr('Descarga y guarda los modelos en caché para usarlos sin esperas.', 'Download and cache models for instant offline use.')}</p>
                     </div>
                   </div>
                   <button
@@ -821,13 +832,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     className="px-2.5 py-1 bg-neutral-800 hover:bg-red-950/60 hover:text-red-300 border border-neutral-700 rounded-lg text-[11px] text-neutral-300 flex items-center gap-1 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
                   >
                     <Trash2 className="w-3 h-3" />
-                    <span>Limpiar caché IA</span>
+                    <span>{tr('Limpiar caché IA', 'Clear AI cache')}</span>
                   </button>
                 </div>
 
                 <div className="space-y-2 text-xs">
                   {(Object.keys(AI_MODEL_REGISTRY) as AIModelId[]).map(mid => {
                     const meta = AI_MODEL_REGISTRY[mid];
+                    const localizedMeta = getLocalizedAiModel(meta, locale);
                     const ready = aiCacheStatus[mid];
                     const isDownloading = downloadingModelId === mid;
                     const rowError = modelDownloadError?.modelId === mid ? modelDownloadError.message : null;
@@ -844,9 +856,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="min-w-0 pr-2">
-                            <div className="font-medium text-neutral-200 truncate">{meta.title}</div>
+                            <div className="font-medium text-neutral-200 truncate">{localizedMeta.title}</div>
                             <div className="text-[11px] text-neutral-500 font-mono">
-                              {meta.featureLabel} · ~{meta.estimatedMB.toFixed(1)} MB
+                              {localizedMeta.featureLabel} · ~{meta.estimatedMB.toFixed(1)} MB
                             </div>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
@@ -858,7 +870,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                   : 'bg-neutral-800 text-neutral-400 border border-neutral-700'
                               }`}
                             >
-                              {ready ? 'En caché' : 'Sin descargar'}
+                              {ready ? tr('En caché', 'Cached') : tr('Sin descargar', 'Not downloaded')}
                             </span>
                             {!ready && (
                               <button
@@ -872,12 +884,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 {isDownloading ? (
                                   <>
                                     <Loader2 className="w-3 h-3 animate-spin" />
-                                    <span>Descargando...</span>
+                                    <span>{tr('Descargando...', 'Downloading...')}</span>
                                   </>
                                 ) : (
                                   <>
                                     <Download className="w-3 h-3" />
-                                    <span>Descargar</span>
+                                    <span>{tr('Descargar', 'Download')}</span>
                                   </>
                                 )}
                               </button>
@@ -888,7 +900,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         {isDownloading && (
                           <div data-testid={`ai-model-progress-${mid}`} className="space-y-1 pt-0.5">
                             <div className="flex items-center justify-between text-[11px] text-neutral-400">
-                              <span className="truncate pr-2">{modelDownloadProgress?.statusText || 'Descargando modelo...'}</span>
+                              <span className="truncate pr-2">{modelDownloadProgress?.statusText || tr('Descargando modelo...', 'Downloading model...')}</span>
                               <span className="font-mono shrink-0">
                                 {loadedMB.toFixed(1)} / {totalMB.toFixed(1)} MB ({pct}%)
                               </span>
@@ -920,8 +932,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {/* Fuentes tipográficas */}
               <div className="p-4 bg-neutral-950/60 rounded-xl border border-neutral-800 flex items-center justify-between">
                 <div>
-                  <h3 className="font-semibold text-white text-xs uppercase tracking-wider">Fuentes Tipográficas</h3>
-                  <p className="text-neutral-400 text-xs mt-0.5">Instala archivos .ttf, .otf, .woff para textos vectoriales.</p>
+                  <h3 className="font-semibold text-white text-xs uppercase tracking-wider">{tr('Fuentes Tipográficas', 'Custom Fonts')}</h3>
+                  <p className="text-neutral-400 text-xs mt-0.5">{tr('Instala archivos .ttf, .otf, .woff para textos vectoriales.', 'Install .ttf, .otf, .woff files for vector typography.')}</p>
                 </div>
                 {onOpenFontsModal && (
                   <button
@@ -934,7 +946,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     style={{ backgroundColor: localTheme.accentColor, color: accentContrastText }}
                   >
                     <Type className="w-3.5 h-3.5" />
-                    <span>Gestor de Fuentes</span>
+                    <span>{tr('Gestor de Fuentes', 'Font Manager')}</span>
                   </button>
                 )}
               </div>
@@ -949,10 +961,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <Cpu className="w-4 h-4" style={{ color: localTheme.accentColor }} />
                     <div>
                       <h3 className="font-semibold text-white text-xs uppercase tracking-wider">
-                        Rendimiento, OPFS y GPU
+                        {tr('Rendimiento, OPFS y GPU', 'Performance, OPFS & GPU')}
                       </h3>
                       <p className="text-[11px] text-neutral-500">
-                        Descarga de tiles fríos a disco del navegador, backend gráfico y precisión lineal.
+                        {tr('Descarga de tiles fríos a disco del navegador, backend gráfico y precisión lineal.', 'Cold tile disk offloading, graphics backend, and linear precision.')}
                       </p>
                     </div>
                   </div>
@@ -966,16 +978,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       ? 'WebGL 2'
                       : 'Canvas 2D'}
                     {' · '}
-                    {opfsAvailable ? 'OPFS listo' : 'Fallback RAM'}
+                    {opfsAvailable ? tr('OPFS listo', 'OPFS ready') : tr('Fallback RAM', 'RAM fallback')}
                   </span>
                 </div>
 
                 <div className="space-y-2.5 text-xs">
                   <label className="flex items-center justify-between p-2 rounded-lg hover:bg-neutral-800/40 cursor-pointer transition">
                     <div>
-                      <div className="font-medium text-white">Swap de tiles fríos en OPFS</div>
+                      <div className="font-medium text-white">{tr('Swap de tiles fríos en OPFS', 'Cold tile swap on OPFS')}</div>
                       <div className="text-[11px] text-neutral-400">
-                        Mueve capas ocultas o antiguas fuera de la RAM para editar lienzos 8K con fluidez.
+                        {tr('Mueve capas ocultas o antiguas fuera de la RAM para editar lienzos 8K con fluidez.', 'Moves hidden or old tiles out of RAM to smoothly edit 8K canvases.')}
                       </div>
                     </div>
                     <input
@@ -990,9 +1002,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                   <label className="flex items-center justify-between p-2 rounded-lg hover:bg-neutral-800/40 cursor-pointer transition">
                     <div>
-                      <div className="font-medium text-white">Enviar historial profundo a OPFS</div>
+                      <div className="font-medium text-white">{tr('Enviar historial profundo a OPFS', 'Spill deep history to OPFS')}</div>
                       <div className="text-[11px] text-neutral-400">
-                        Descarga snapshots antiguos de Deshacer/Rehacer al almacenamiento privado del navegador.
+                        {tr('Descarga snapshots antiguos de Deshacer/Rehacer al almacenamiento privado del navegador.', 'Offloads older Undo/Redo snapshots to browser private storage.')}
                       </div>
                     </div>
                     <input
@@ -1007,9 +1019,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                   <label className="flex items-center justify-between p-2 rounded-lg hover:bg-neutral-800/40 cursor-pointer transition">
                     <div>
-                      <div className="font-medium text-white">Precisión lineal GPU (RGBA16F)</div>
+                      <div className="font-medium text-white">{tr('Precisión lineal GPU (RGBA16F)', 'Linear GPU precision (RGBA16F)')}</div>
                       <div className="text-[11px] text-neutral-400">
-                        Usa búferes de 16 bits por canal cuando la GPU lo soporta para reducir banding en degradados.
+                        {tr('Usa búferes de 16 bits por canal cuando la GPU lo soporta para reducir banding en degradados.', 'Uses 16-bit per channel buffers when supported to reduce gradient banding.')}
                       </div>
                     </div>
                     <input
@@ -1029,7 +1041,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     <div className="p-2.5 rounded-lg bg-neutral-900/70 border border-neutral-800/80 space-y-1.5">
                       <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-neutral-300">Presupuesto RAM de tiles</span>
+                        <span className="text-neutral-300">{tr('Presupuesto RAM de tiles', 'Tile RAM budget')}</span>
                         <span className="font-mono font-semibold" style={{ color: localTheme.accentColor }}>
                           {perfConfig.maxRamTilesMB} MB
                         </span>
@@ -1043,13 +1055,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         unit=" MB"
                         accentColor={localTheme.accentColor}
                         size="sm"
-                        aria-label="Presupuesto RAM de tiles"
+                        aria-label={tr('Presupuesto RAM de tiles', 'Tile RAM budget')}
                       />
                     </div>
 
                     <div className="p-2.5 rounded-lg bg-neutral-900/70 border border-neutral-800/80 space-y-1.5">
                       <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-neutral-300">Límite swap en OPFS</span>
+                        <span className="text-neutral-300">{tr('Límite swap en OPFS', 'OPFS swap limit')}</span>
                         <span className="font-mono font-semibold" style={{ color: localTheme.accentColor }}>
                           {perfConfig.maxOpfsSwapMB} MB
                         </span>
@@ -1063,14 +1075,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         unit=" MB"
                         accentColor={localTheme.accentColor}
                         size="sm"
-                        aria-label="Límite swap en OPFS"
+                        aria-label={tr('Límite swap en OPFS', 'OPFS swap limit')}
                       />
                     </div>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-neutral-400">
                     <span className="font-mono">
-                      RAM caliente: {swapStats.hotTileCount} ({(swapStats.hotBytes / (1024 * 1024)).toFixed(1)} MB) · Swap: {swapStats.swappedCount} ({(swapStats.swappedBytes / (1024 * 1024)).toFixed(1)} MB)
+                      {tr('RAM caliente', 'Hot RAM')}: {swapStats.hotTileCount} ({(swapStats.hotBytes / (1024 * 1024)).toFixed(1)} MB) · Swap: {swapStats.swappedCount} ({(swapStats.swappedBytes / (1024 * 1024)).toFixed(1)} MB)
                     </span>
                     <button
                       type="button"
@@ -1087,7 +1099,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       }}
                       className="px-2.5 py-1 bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 rounded-lg text-[11px] text-neutral-200 transition cursor-pointer disabled:opacity-40"
                     >
-                      {clearingOpfsSwap ? 'Vaciando...' : 'Vaciar swap OPFS'}
+                      {clearingOpfsSwap ? tr('Vaciando...', 'Clearing...') : tr('Vaciar swap OPFS', 'Clear OPFS swap')}
                     </button>
                   </div>
                 </div>
@@ -1103,10 +1115,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <Database className="w-4 h-4" style={{ color: localTheme.accentColor }} />
                     <div>
                       <h3 className="font-semibold text-white text-xs uppercase tracking-wider">
-                        Almacenamiento y Caché del Estudio
+                        {tr('Almacenamiento y Caché del Estudio', 'Studio Storage & Cache')}
                       </h3>
                       <p className="text-[11px] text-neutral-500">
-                        Libera espacio borrando proyectos recientes, borradores, fuentes instaladas o presets.
+                        {tr('Libera espacio borrando proyectos recientes, borradores, fuentes instaladas o presets.', 'Free space by clearing recent projects, drafts, installed fonts, or presets.')}
                       </p>
                     </div>
                   </div>
@@ -1120,7 +1132,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       className="px-2.5 py-1 bg-neutral-800 hover:bg-red-950/60 hover:text-red-300 border border-neutral-700 rounded-lg text-[11px] text-neutral-300 flex items-center gap-1 transition cursor-pointer disabled:opacity-40"
                     >
                       <Trash2 className="w-3 h-3" />
-                      <span>Limpiar todo el caché</span>
+                      <span>{tr('Limpiar todo el caché', 'Clear all cache')}</span>
                     </button>
                   ) : (
                     <div className="flex items-center gap-1.5">
@@ -1131,7 +1143,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onClick={() => void handleClearAllStudioCache()}
                         className="px-2.5 py-1 bg-red-600 hover:bg-red-500 text-white rounded-lg text-[11px] font-semibold transition cursor-pointer disabled:opacity-50"
                       >
-                        {clearingCacheTarget === 'all' ? 'Limpiando...' : 'Confirmar limpieza'}
+                        {clearingCacheTarget === 'all' ? tr('Limpiando...', 'Clearing...') : tr('Confirmar limpieza', 'Confirm clear')}
                       </button>
                       <button
                         type="button"
@@ -1140,7 +1152,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onClick={() => setConfirmClearAllCache(false)}
                         className="px-2 py-1 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 rounded-lg text-[11px] transition cursor-pointer"
                       >
-                        Cancelar
+                        {tr('Cancelar', 'Cancel')}
                       </button>
                     </div>
                   )}
@@ -1161,44 +1173,44 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     [
                       {
                         category: 'recent-projects' as StudioCacheCategory,
-                        label: 'Proyectos recientes',
-                        description: 'Historial y miniaturas de la lista de archivos recientes',
+                        label: tr('Proyectos recientes', 'Recent projects'),
+                        description: tr('Historial y miniaturas de la lista de archivos recientes', 'History and thumbnails in the recent files list'),
                         count: cacheInventory.recentProjectsCount,
-                        unitSingular: 'proyecto',
-                        unitPlural: 'proyectos',
+                        unitSingular: tr('proyecto', 'project'),
+                        unitPlural: tr('proyectos', 'projects'),
                         icon: FolderOpen,
                       },
                       {
                         category: 'recovery-drafts' as StudioCacheCategory,
-                        label: 'Borradores y recuperación',
-                        description: 'Copias de autoguardado y snapshots de recuperación local',
+                        label: tr('Borradores y recuperación', 'Drafts & recovery'),
+                        description: tr('Copias de autoguardado y snapshots de recuperación local', 'Autosave copies and local recovery snapshots'),
                         count: cacheInventory.recoveryDraftsCount,
-                        unitSingular: 'borrador',
-                        unitPlural: 'borradores',
+                        unitSingular: tr('borrador', 'draft'),
+                        unitPlural: tr('borradores', 'drafts'),
                         icon: Archive,
                       },
                       {
                         category: 'fonts' as StudioCacheCategory,
-                        label: 'Fuentes tipográficas instaladas',
-                        description: 'Archivos .ttf, .otf y .woff guardados en el navegador',
+                        label: tr('Fuentes tipográficas instaladas', 'Installed fonts'),
+                        description: tr('Archivos .ttf, .otf y .woff guardados en el navegador', '.ttf, .otf, and .woff files stored in browser'),
                         count: cacheInventory.customFontsCount,
-                        unitSingular: 'fuente',
-                        unitPlural: 'fuentes',
+                        unitSingular: tr('fuente', 'font'),
+                        unitPlural: tr('fuentes', 'fonts'),
                         icon: Type,
                       },
                       {
                         category: 'presets' as StudioCacheCategory,
-                        label: 'Pinceles, paletas y presets',
-                        description: 'Pinceles personalizados, degradados, filtros y colores recientes',
+                        label: tr('Pinceles, paletas y presets', 'Brushes, palettes & presets'),
+                        description: tr('Pinceles personalizados, degradados, filtros y colores recientes', 'Custom brushes, gradients, filters, and recent colors'),
                         count: cacheInventory.presetsItemCount,
-                        unitSingular: 'elemento',
-                        unitPlural: 'elementos',
+                        unitSingular: tr('elemento', 'item'),
+                        unitPlural: tr('elementos', 'items'),
                         icon: Brush,
                       },
                       {
                         category: 'plugins' as StudioCacheCategory,
-                        label: 'Plugins instalados',
-                        description: 'Extensiones locales registradas en el estudio',
+                        label: tr('Plugins instalados', 'Installed plugins'),
+                        description: tr('Extensiones locales registradas en el estudio', 'Local extensions registered in the studio'),
                         count: cacheInventory.pluginsCount,
                         unitSingular: 'plugin',
                         unitPlural: 'plugins',
@@ -1206,11 +1218,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       },
                       {
                         category: 'pwa-assets' as StudioCacheCategory,
-                        label: 'Caché offline y recursos PWA',
-                        description: 'Recursos estáticos en caché (conserva modelos de IA)',
+                        label: tr('Caché offline y recursos PWA', 'Offline cache & PWA assets'),
+                        description: tr('Recursos estáticos en caché (conserva modelos de IA)', 'Cached static assets (keeps AI models)'),
                         count: cacheInventory.pwaCacheBucketsCount,
-                        unitSingular: 'caché',
-                        unitPlural: 'cachés',
+                        unitSingular: tr('caché', 'cache'),
+                        unitPlural: tr('cachés', 'caches'),
                         icon: WifiOff,
                       },
                     ] as const
@@ -1219,7 +1231,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     const isClearing = clearingCacheTarget === item.category || clearingCacheTarget === 'all';
                     const countLabel =
                       item.count === 0
-                        ? 'Vacío'
+                        ? tr('Vacío', 'Empty')
                         : `${item.count} ${item.count === 1 ? item.unitSingular : item.unitPlural}`;
                     return (
                       <div
@@ -1252,7 +1264,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             onClick={() => void handleClearCacheCategory(item.category, item.label)}
                             className="px-2.5 py-1 bg-neutral-800 hover:bg-red-950/60 hover:text-red-300 border border-neutral-700 rounded-lg text-[11px] text-neutral-300 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                           >
-                            {isClearing ? 'Borrando...' : 'Borrar'}
+                            {isClearing ? tr('Borrando...', 'Clearing...') : tr('Borrar', 'Clear')}
                           </button>
                         </div>
                       </div>
@@ -1269,7 +1281,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {/* Reset bar + Live preview indicator */}
               <div className="flex items-center justify-between bg-neutral-950/40 px-3 py-2 rounded-lg border border-neutral-800 text-xs">
                 <span className="text-neutral-400">
-                  Vista previa en vivo activada · Personaliza cada capa visual del estudio
+                  {tr('Vista previa en vivo activada · Personaliza cada capa visual del estudio', 'Live preview enabled · Customize every visual layer of the studio')}
                 </span>
                 <button
                   type="button"
@@ -1277,7 +1289,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   className="flex items-center gap-1.5 px-2.5 py-1 text-xs text-neutral-400 hover:text-white bg-neutral-800 hover:bg-neutral-700 rounded transition cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Restablecer</span>
+                  <span>{tr('Restablecer', 'Reset')}</span>
                 </button>
               </div>
 
@@ -1286,9 +1298,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-neutral-400" />
-                    <h3 className="font-semibold text-white text-xs uppercase tracking-wider">Temas Preestablecidos</h3>
+                    <h3 className="font-semibold text-white text-xs uppercase tracking-wider">{tr('Temas Preestablecidos', 'Theme Presets')}</h3>
                   </div>
-                  <span className="text-[11px] text-neutral-400 font-mono">8 estilos oscuros y claros</span>
+                  <span className="text-[11px] text-neutral-400 font-mono">{tr('8 estilos oscuros y claros', '8 dark & light styles')}</span>
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 pt-1">
@@ -1312,16 +1324,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             {preset.name}
                           </span>
                           <span className="text-[11px] px-1 py-0.5 rounded bg-neutral-800/80 text-neutral-400 shrink-0">
-                            {preset.category}
+                            {preset.category === 'Claro' ? tr('Claro', 'Light') : tr('Oscuro', 'Dark')}
                           </span>
                         </div>
 
                         {/* Visual Palette Preview Bar */}
                         <div className="w-full h-4 rounded-md overflow-hidden flex border border-neutral-700/60 shadow-inner">
-                          <div className="w-1/4 h-full" style={{ backgroundColor: preset.preview.surface }} title="Superficie" />
-                          <div className="w-1/4 h-full" style={{ backgroundColor: preset.preview.panel }} title="Paneles" />
-                          <div className="w-1/4 h-full" style={{ backgroundColor: preset.preview.workspace }} title="Lienzo" />
-                          <div className="w-1/4 h-full" style={{ backgroundColor: preset.preview.accent }} title="Acento" />
+                          <div className="w-1/4 h-full" style={{ backgroundColor: preset.preview.surface }} title={tr('Superficie', 'Surface')} />
+                          <div className="w-1/4 h-full" style={{ backgroundColor: preset.preview.panel }} title={tr('Paneles', 'Panels')} />
+                          <div className="w-1/4 h-full" style={{ backgroundColor: preset.preview.workspace }} title={tr('Lienzo', 'Canvas')} />
+                          <div className="w-1/4 h-full" style={{ backgroundColor: preset.preview.accent }} title={tr('Acento', 'Accent')} />
                         </div>
                       </button>
                     );
@@ -1333,8 +1345,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="p-4 bg-neutral-950/60 rounded-xl border border-neutral-800 space-y-3.5">
                 <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
                   <div>
-                    <h3 className="font-semibold text-white text-xs uppercase tracking-wider">Acento de Marca y Selección</h3>
-                    <p className="text-[11px] text-neutral-400 mt-0.5">Define botones activos, sliders, reglas, cajas de transformación y guías de selección.</p>
+                    <h3 className="font-semibold text-white text-xs uppercase tracking-wider">{tr('Acento de Marca y Selección', 'Brand Accent & Selection')}</h3>
+                    <p className="text-[11px] text-neutral-400 mt-0.5">{tr('Define botones activos, sliders, reglas, cajas de transformación y guías de selección.', 'Defines active buttons, sliders, rulers, transform boxes, and selection guides.')}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <div
@@ -1367,17 +1379,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         }`}
                       >
                         <span className="w-3.5 h-3.5 rounded-full border border-black/20" style={{ backgroundColor: swatch.hex }} />
-                        <span className="text-[11px]">{swatch.name}</span>
+                        <span className="text-[11px]">{tr(swatch.name, swatch.nameEn)}</span>
                       </button>
                     );
                   })}
 
                   {/* Custom accent picker */}
                   <div className="flex items-center gap-1.5 ml-auto bg-neutral-950/50 px-2 py-1 rounded-lg border border-neutral-800">
-                    <span className="text-[11px] text-neutral-400">Acento:</span>
+                    <span className="text-[11px] text-neutral-400">{tr('Acento:', 'Accent:')}</span>
                     <input
                       type="color"
-                      aria-label="Color de acento personalizado"
+                      aria-label={tr('Color de acento personalizado', 'Custom accent color')}
                       value={/^#[0-9a-fA-F]{6}$/.test(localTheme.accentColor) ? localTheme.accentColor : '#90de4d'}
                       onChange={e =>
                         updateThemeField(prev => ({
@@ -1391,7 +1403,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <input
                       type="text"
                       maxLength={7}
-                      aria-label="Hexadecimal de color de acento"
+                      aria-label={tr('Hexadecimal de color de acento', 'Accent color hex')}
                       value={localTheme.accentColor}
                       onChange={e => {
                         const val = e.target.value;
@@ -1407,8 +1419,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {/* Selection Color row */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-neutral-800/80 text-xs">
                   <div>
-                    <div className="font-medium text-white">Color de Selección y Transformación</div>
-                    <div className="text-[11px] text-neutral-400">Marcos delimitadores, nodos vectoriales y contornos activos sobre el lienzo.</div>
+                    <div className="font-medium text-white">{tr('Color de Selección y Transformación', 'Selection & Transform Color')}</div>
+                    <div className="text-[11px] text-neutral-400">{tr('Marcos delimitadores, nodos vectoriales y contornos activos sobre el lienzo.', 'Bounding boxes, vector nodes, and active outlines on the canvas.')}</div>
                   </div>
                   <div className="flex items-center gap-1.5 bg-neutral-950/50 px-2 py-1 rounded-lg border border-neutral-800">
                     <button
@@ -1422,11 +1434,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       }
                       className="px-2 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-[11px] text-neutral-300 cursor-pointer"
                     >
-                      Igual al acento
+                      {tr('Igual al acento', 'Match accent')}
                     </button>
                     <input
                       type="color"
-                      aria-label="Color de selección y transformación"
+                      aria-label={tr('Color de selección y transformación', 'Selection and transform color')}
                       value={/^#[0-9a-fA-F]{6}$/.test(localTheme.selectionColor) ? localTheme.selectionColor : localTheme.accentColor}
                       onChange={e =>
                         updateThemeField(prev => ({
@@ -1440,7 +1452,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <input
                       type="text"
                       maxLength={7}
-                      aria-label="Hexadecimal de color de selección"
+                      aria-label={tr('Hexadecimal de color de selección', 'Selection color hex')}
                       value={localTheme.selectionColor}
                       onChange={e => {
                         const val = e.target.value;
@@ -1458,20 +1470,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="p-4 bg-neutral-950/60 rounded-xl border border-neutral-800 space-y-3">
                 <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
                   <div>
-                    <h3 className="font-semibold text-white text-xs uppercase tracking-wider">Estructura de Interfaz</h3>
-                    <p className="text-[11px] text-neutral-400 mt-0.5">Personaliza el fondo de barras, paneles, tarjetas, bordes, textos y rieles de sliders.</p>
+                    <h3 className="font-semibold text-white text-xs uppercase tracking-wider">{tr('Estructura de Interfaz', 'UI Surface Structure')}</h3>
+                    <p className="text-[11px] text-neutral-400 mt-0.5">{tr('Personaliza el fondo de barras, paneles, tarjetas, bordes, textos y rieles de sliders.', 'Customize bars, panels, cards, borders, text, and slider tracks.')}</p>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                   {(
                     [
-                      { key: 'surfaceColor', label: 'Barras y Cabecera', desc: 'Navbar, toolbar, pestañas y pie' },
-                      { key: 'panelColor', label: 'Paneles y Ventanas', desc: 'Capas, propiedades y modales' },
-                      { key: 'cardColor', label: 'Tarjetas e Inputs', desc: 'Campos, listas y botones sec.' },
-                      { key: 'borderColor', label: 'Bordes y Divisores', desc: 'Líneas separadoras de 1px' },
-                      { key: 'textPrimaryColor', label: 'Texto Principal', desc: 'Títulos y etiquetas activas' },
-                      { key: 'textMutedColor', label: 'Texto Secundario', desc: 'Subtítulos y atajos' },
+                      { key: 'surfaceColor', label: tr('Barras y Cabecera', 'Bars & Header'), desc: tr('Navbar, toolbar, pestañas y pie', 'Navbar, toolbar, tabs, and footer') },
+                      { key: 'panelColor', label: tr('Paneles y Ventanas', 'Panels & Windows'), desc: tr('Capas, propiedades y modales', 'Layers, properties, and modals') },
+                      { key: 'cardColor', label: tr('Tarjetas e Inputs', 'Cards & Inputs'), desc: tr('Campos, listas y botones sec.', 'Fields, lists, and secondary buttons') },
+                      { key: 'borderColor', label: tr('Bordes y Divisores', 'Borders & Dividers'), desc: tr('Líneas separadoras de 1px', '1px separator lines') },
+                      { key: 'textPrimaryColor', label: tr('Texto Principal', 'Primary Text'), desc: tr('Títulos y etiquetas activas', 'Headings and active labels') },
+                      { key: 'textMutedColor', label: tr('Texto Secundario', 'Muted Text'), desc: tr('Subtítulos y atajos', 'Subtitles and shortcuts') },
                     ] as const
                   ).map(item => {
                     const currentHex = localTheme[item.key];
@@ -1525,8 +1537,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {/* Slider Track Color */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-neutral-800/80 text-xs">
                   <div>
-                    <div className="font-medium text-white">Riel de Controles Deslizantes (Sliders)</div>
-                    <div className="text-[11px] text-neutral-400">Color de fondo de la barra inactiva de todos los sliders.</div>
+                    <div className="font-medium text-white">{tr('Riel de Controles Deslizantes (Sliders)', 'Slider Track Color')}</div>
+                    <div className="text-[11px] text-neutral-400">{tr('Color de fondo de la barra inactiva de todos los sliders.', 'Background color of inactive track on all sliders.')}</div>
                   </div>
                   <div className="flex items-center gap-2 bg-neutral-950/50 px-2.5 py-1 rounded-lg border border-neutral-800">
                     <button
@@ -1544,13 +1556,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           : 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700'
                       }`}
                     >
-                      {localTheme.sliderTrackColor === 'auto' ? 'Automático' : 'Personalizado'}
+                      {localTheme.sliderTrackColor === 'auto' ? tr('Automático', 'Auto') : tr('Personalizado', 'Custom')}
                     </button>
                     {localTheme.sliderTrackColor !== 'auto' && (
                       <>
                         <input
                           type="color"
-                          aria-label="Color del riel de sliders"
+                          aria-label={tr('Color del riel de sliders', 'Slider track color')}
                           value={
                             /^#[0-9a-fA-F]{6}$/.test(localTheme.sliderTrackColor)
                               ? localTheme.sliderTrackColor
@@ -1568,7 +1580,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <input
                           type="text"
                           maxLength={7}
-                          aria-label="Hexadecimal del riel de sliders"
+                          aria-label={tr('Hexadecimal del riel de sliders', 'Slider track hex')}
                           value={localTheme.sliderTrackColor}
                           onChange={e => {
                             const val = e.target.value;
@@ -1591,9 +1603,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="pt-3 border-t border-neutral-800/80 space-y-2.5 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <div className="font-medium text-white">Escala de Interfaz y Legibilidad</div>
+                      <div className="font-medium text-white">{tr('Escala de Interfaz y Legibilidad', 'UI Scale & Readability')}</div>
                       <div className="text-[11px] text-neutral-400">
-                        Amplía o reduce el tamaño de textos y controles del estudio sin alterar la escala del lienzo.
+                        {tr('Amplía o reduce el tamaño de textos y controles del estudio sin alterar la escala del lienzo.', 'Scales studio text and controls without changing canvas zoom.')}
                       </div>
                     </div>
                     <span
@@ -1607,11 +1619,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                   <div className="flex flex-wrap items-center gap-1.5">
                     {[
-                      { value: 0.95, label: '95% Compacto' },
-                      { value: 1, label: '100% Estándar' },
-                      { value: 1.1, label: '110% Cómodo' },
-                      { value: 1.2, label: '120% Grande' },
-                      { value: 1.3, label: '130% Accesible' },
+                      { value: 0.95, label: tr('95% Compacto', '95% Compact') },
+                      { value: 1, label: tr('100% Estándar', '100% Default') },
+                      { value: 1.1, label: tr('110% Cómodo', '110% Comfortable') },
+                      { value: 1.2, label: tr('120% Grande', '120% Large') },
+                      { value: 1.3, label: tr('130% Accesible', '130% Accessible') },
                     ].map(opt => {
                       const active = Math.abs(normalizeUiScale(localTheme.uiScale) - opt.value) < 0.01;
                       return (
@@ -1644,7 +1656,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         max={130}
                         step={5}
                         unit="%"
-                        aria-label="Escala de interfaz"
+                        aria-label={tr('Escala de interfaz', 'UI scale')}
                         accentColor={localTheme.accentColor}
                         size="sm"
                         value={Math.round(normalizeUiScale(localTheme.uiScale) * 100)}
@@ -1664,8 +1676,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="p-4 bg-neutral-950/60 rounded-xl border border-neutral-800 space-y-3">
                 <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
                   <div>
-                    <h3 className="font-semibold text-white text-xs uppercase tracking-wider">Color de la Simetría (Modo Espejo)</h3>
-                    <p className="text-[11px] text-neutral-400 mt-0.5">Color del eje guía de simetría y del tirador de desplazamiento en el lienzo.</p>
+                    <h3 className="font-semibold text-white text-xs uppercase tracking-wider">{tr('Color de la Simetría (Modo Espejo)', 'Symmetry Color (Mirror Mode)')}</h3>
+                    <p className="text-[11px] text-neutral-400 mt-0.5">{tr('Color del eje guía de simetría y del tirador de desplazamiento en el lienzo.', 'Color of the symmetry axis guide and drag handle on the canvas.')}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <div
@@ -1697,16 +1709,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         }`}
                       >
                         <span className="w-3.5 h-3.5 rounded-full border border-black/20" style={{ backgroundColor: swatch.hex }} />
-                        <span className="text-[11px]">{swatch.name}</span>
+                        <span className="text-[11px]">{tr(swatch.name, swatch.nameEn)}</span>
                       </button>
                     );
                   })}
 
                   <div className="flex items-center gap-1.5 ml-auto bg-neutral-950/50 px-2 py-1 rounded-lg border border-neutral-800">
-                    <span className="text-[11px] text-neutral-400">Personalizado:</span>
+                    <span className="text-[11px] text-neutral-400">{tr('Personalizado:', 'Custom:')}</span>
                     <input
                       type="color"
-                      aria-label="Color de simetría"
+                      aria-label={tr('Color de simetría', 'Symmetry color')}
                       value={/^#[0-9a-fA-F]{6}$/.test(localTheme.mirrorColor) ? localTheme.mirrorColor : '#90de4d'}
                       onChange={e =>
                         updateThemeField(prev => ({
@@ -1720,7 +1732,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <input
                       type="text"
                       maxLength={7}
-                      aria-label="Hexadecimal de simetría"
+                      aria-label={tr('Hexadecimal de simetría', 'Symmetry color hex')}
                       value={localTheme.mirrorColor}
                       onChange={e => {
                         const val = e.target.value;
@@ -1735,7 +1747,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 {/* Estilo de línea de simetría */}
                 <div className="flex items-center justify-between pt-2 border-t border-neutral-800/80 text-xs">
-                  <span className="text-neutral-300 font-medium">Estilo visual del eje de simetría:</span>
+                  <span className="text-neutral-300 font-medium">{tr('Estilo visual del eje de simetría:', 'Symmetry axis line style:')}</span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
@@ -1746,7 +1758,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           : 'bg-neutral-950/50 border-neutral-800 text-neutral-400 hover:text-white'
                       }`}
                     >
-                      Línea Sólida
+                      {tr('Línea Sólida', 'Solid Line')}
                     </button>
                     <button
                       type="button"
@@ -1757,7 +1769,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           : 'bg-neutral-950/50 border-neutral-800 text-neutral-400 hover:text-white'
                       }`}
                     >
-                      Línea Discontinua
+                      {tr('Línea Discontinua', 'Dashed Line')}
                     </button>
                   </div>
                 </div>
@@ -1767,8 +1779,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="p-4 bg-neutral-950/60 rounded-xl border border-neutral-800 space-y-3">
                 <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
                   <div>
-                    <h3 className="font-semibold text-white text-xs uppercase tracking-wider">Espacio de Trabajo y Lienzo</h3>
-                    <p className="text-[11px] text-neutral-400 mt-0.5">Fondo alrededor del documento, cuadrícula de puntos y borde del marco del lienzo.</p>
+                    <h3 className="font-semibold text-white text-xs uppercase tracking-wider">{tr('Espacio de Trabajo y Lienzo', 'Workspace & Canvas')}</h3>
+                    <p className="text-[11px] text-neutral-400 mt-0.5">{tr('Fondo alrededor del documento, cuadrícula de puntos y borde del marco del lienzo.', 'Background around the document, dot grid, and canvas frame border.')}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <div
@@ -1800,16 +1812,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         }`}
                       >
                         <span className="w-3.5 h-3.5 rounded-full border border-white/20 shadow-inner" style={{ backgroundColor: swatch.hex }} />
-                        <span className="text-[11px]">{swatch.name}</span>
+                        <span className="text-[11px]">{tr(swatch.name, swatch.nameEn)}</span>
                       </button>
                     );
                   })}
 
                   <div className="flex items-center gap-1.5 ml-auto bg-neutral-950/50 px-2 py-1 rounded-lg border border-neutral-800">
-                    <span className="text-[11px] text-neutral-400">Fondo:</span>
+                    <span className="text-[11px] text-neutral-400">{tr('Fondo:', 'Background:')}</span>
                     <input
                       type="color"
-                      aria-label="Color del fondo del espacio de trabajo"
+                      aria-label={tr('Color del fondo del espacio de trabajo', 'Workspace background color')}
                       value={/^#[0-9a-fA-F]{6}$/.test(localTheme.workspaceBackground) ? localTheme.workspaceBackground : '#18181b'}
                       onChange={e =>
                         updateThemeField(prev => ({
@@ -1823,7 +1835,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <input
                       type="text"
                       maxLength={7}
-                      aria-label="Hexadecimal del fondo del espacio de trabajo"
+                      aria-label={tr('Hexadecimal del fondo del espacio de trabajo', 'Workspace background hex')}
                       value={localTheme.workspaceBackground}
                       onChange={e => {
                         const val = e.target.value;
@@ -1850,13 +1862,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         style={{ accentColor: localTheme.accentColor }}
                       />
                       <Grid className="w-3.5 h-3.5 text-neutral-400" />
-                      <span className="text-neutral-200 font-medium">Puntos de fondo</span>
+                      <span className="text-neutral-200 font-medium">{tr('Puntos de fondo', 'Background dots')}</span>
                     </label>
                     {localTheme.workspaceGrid && (
                       <div className="flex items-center gap-1.5">
                         <input
                           type="color"
-                          aria-label="Color de puntos del espacio de trabajo"
+                          aria-label={tr('Color de puntos del espacio de trabajo', 'Workspace dot color')}
                           value={/^#[0-9a-fA-F]{6}$/.test(localTheme.workspaceGridColor) ? localTheme.workspaceGridColor : '#27272a'}
                           onChange={e =>
                             updateThemeField(prev => ({
@@ -1873,11 +1885,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
 
                   <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-neutral-900/60 border border-neutral-800">
-                    <span className="text-neutral-200 font-medium">Marco del lienzo</span>
+                    <span className="text-neutral-200 font-medium">{tr('Marco del lienzo', 'Canvas frame')}</span>
                     <div className="flex items-center gap-1.5">
                       <input
                         type="color"
-                        aria-label="Color del marco del lienzo"
+                        aria-label={tr('Color del marco del lienzo', 'Canvas frame color')}
                         value={/^#[0-9a-fA-F]{6}$/.test(localTheme.canvasBorderColor) ? localTheme.canvasBorderColor : '#3f3f46'}
                         onChange={e =>
                           updateThemeField(prev => ({
@@ -1891,7 +1903,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <input
                         type="text"
                         maxLength={7}
-                        aria-label="Hexadecimal del marco del lienzo"
+                        aria-label={tr('Hexadecimal del marco del lienzo', 'Canvas frame color hex')}
                         value={localTheme.canvasBorderColor}
                         onChange={e => {
                           const val = e.target.value;
@@ -1919,20 +1931,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="p-2.5 bg-amber-950/40 border border-amber-500/60 rounded-lg flex items-center justify-between text-amber-300 text-xs">
                   <div className="flex items-center gap-2">
                     <span>⚠️</span>
-                    <span>Hay teclas en conflicto. Asigna una tecla diferente antes de guardar.</span>
+                    <span>{tr('Hay teclas en conflicto. Asigna una tecla diferente antes de guardar.', 'There are shortcut conflicts. Assign a different key before saving.')}</span>
                   </div>
                 </div>
               )}
 
               <div className="flex items-center justify-between bg-neutral-950/50 px-3 py-2 rounded-lg border border-neutral-800 text-xs">
-                <span className="text-neutral-400 font-medium">Asignación de atajos de teclado rápidos</span>
+                <span className="text-neutral-400 font-medium">{tr('Asignación de atajos de teclado rápidos', 'Custom keyboard shortcut assignments')}</span>
                 <button
                   type="button"
                   onClick={handleResetShortcuts}
                   className="flex items-center gap-1 px-2.5 py-1 text-xs text-neutral-400 hover:text-white bg-neutral-800 hover:bg-neutral-700 rounded transition shrink-0 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Restablecer</span>
+                  <span>{tr('Restablecer', 'Reset')}</span>
                 </button>
               </div>
 
@@ -1947,15 +1959,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <div key={category.id} className="space-y-2">
                       <div className="flex items-center justify-between border-b border-neutral-800/80 pb-1">
                         <h4 className="text-[11px] font-semibold uppercase tracking-wider text-neutral-300">
-                          {category.id}
+                          {tr(category.id, category.labelEn)}
                         </h4>
                         {category.hint && (
-                          <span className="text-[11px] text-neutral-500">{category.hint}</span>
+                          <span className="text-[11px] text-neutral-500">{tr(category.hint, category.hintEn || category.hint)}</span>
                         )}
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                         {categoryKeys.map(key => {
                           const info = shortcutLabels[key];
+                          const infoName = tr(info.name, info.nameEn);
+                          const infoDesc = tr(info.description, info.descriptionEn);
                           const currentKey = localShortcuts[key] ?? DEFAULT_KEYBOARD_SHORTCUTS[key];
                           const conflicts = conflictsMap[key];
                           const hasConflict = Boolean(conflicts && conflicts.length > 0);
@@ -1972,9 +1986,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               <div className="flex items-center justify-between">
                                 <div className="min-w-0 pr-2">
                                   <div className={`text-xs font-medium truncate ${hasConflict ? 'text-amber-200' : 'text-white'}`}>
-                                    {info.name}
+                                    {infoName}
                                   </div>
-                                  <div className="text-[11px] text-neutral-400 truncate">{info.description}</div>
+                                  <div className="text-[11px] text-neutral-400 truncate">{infoDesc}</div>
                                 </div>
 
                                 <div className="flex items-center gap-1.5 shrink-0">
@@ -1996,7 +2010,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                   <input
                                     type="text"
                                     data-testid={`shortcut-input-${key}`}
-                                    aria-label={`Atajo para ${info.name}`}
+                                    aria-label={tr(`Atajo para ${infoName}`, `Shortcut for ${infoName}`)}
                                     value={currentKey.toUpperCase()}
                                     onFocus={e => e.target.select()}
                                     onKeyDown={e => {
@@ -2020,7 +2034,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                               {hasConflict && conflicts && (
                                 <div className="mt-1.5 pt-1.5 border-t border-amber-800/40 flex items-center gap-1 text-[11px] text-amber-300">
-                                  <span className="font-semibold">⚠️ En conflicto con:</span>
+                                  <span className="font-semibold">⚠️ {tr('En conflicto con:', 'Conflicts with:')}</span>
                                   <span className="truncate">{conflicts.join(', ')}</span>
                                 </div>
                               )}
@@ -2041,10 +2055,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div className="text-[11px] text-neutral-400">
             {hasConflicts ? (
               <span className="text-amber-400 font-medium flex items-center gap-1">
-                <span>⚠️</span> Hay conflictos de teclado pendientes por resolver.
+                <span>⚠️</span> {tr('Hay conflictos de teclado pendientes por resolver.', 'Resolve keyboard shortcut conflicts before saving.')}
               </span>
             ) : (
-              <span>Configuración lista para guardar y aplicar</span>
+              <span>{tr('Configuración lista para guardar y aplicar', 'Settings ready to save and apply')}</span>
             )}
           </div>
           <div className="flex items-center gap-2">
@@ -2053,7 +2067,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               onClick={handleCancelAndClose}
               className="px-4 py-2 text-xs font-medium text-neutral-400 hover:text-white rounded-lg transition cursor-pointer"
             >
-              Cancelar
+              {t.common.cancel}
             </button>
             <button
               type="button"
@@ -2071,7 +2085,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               }}
             >
               <Check className="w-4 h-4" />
-              <span>Guardar Cambios</span>
+              <span>{tr('Guardar Cambios', 'Save Changes')}</span>
             </button>
           </div>
         </div>

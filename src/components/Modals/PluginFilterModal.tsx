@@ -17,6 +17,7 @@ import type { DocumentSettings, Layer } from '../../types/editor';
 import { RangeSlider } from '../Common/RangeSlider';
 import { StyledSelect } from '../Common/StyledSelect';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
+import { useI18n } from '../../i18n/useI18n';
 
 interface PluginFilterModalProps {
   isOpen: boolean;
@@ -50,6 +51,7 @@ export const PluginFilterModal: React.FC<PluginFilterModalProps> = ({
   onApply,
   onClose,
 }) => {
+  const { tr } = useI18n();
   const [params, setParams] = useState<Record<string, PluginParamValue>>(() =>
     filter ? resolveFilterParams(filter.paramsSchema) : {}
   );
@@ -213,7 +215,9 @@ export const PluginFilterModal: React.FC<PluginFilterModalProps> = ({
       } catch (err) {
         if (!cancelled) {
           setPreviewError(
-            err instanceof Error ? err.message : 'Error generando vista previa del filtro.'
+            err instanceof Error
+              ? err.message
+              : tr('Error generando vista previa del filtro.', 'Error generating filter preview.')
           );
         }
       }
@@ -263,14 +267,14 @@ export const PluginFilterModal: React.FC<PluginFilterModalProps> = ({
             <h2 className="text-sm font-semibold text-white truncate">{filter.name}</h2>
             <p className="text-[11px] text-neutral-400 truncate font-mono tabular-nums">
               {plugin.manifest.name} · v{plugin.manifest.version}
-              {activeLayer ? ` · Capa: ${activeLayer.name}` : ''}
+              {activeLayer ? ` · ${tr('Capa', 'Layer')}: ${activeLayer.name}` : ''}
             </p>
           </div>
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar diálogo de filtro de plugin"
+          aria-label={tr('Cerrar diálogo de filtro de plugin', 'Close plugin filter dialog')}
           className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition cursor-pointer"
         >
           <X className="w-4 h-4" />
@@ -283,7 +287,7 @@ export const PluginFilterModal: React.FC<PluginFilterModalProps> = ({
         <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-2.5 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-medium text-neutral-400">
-              Vista previa en Worker aislado
+              {tr('Vista previa en Worker aislado', 'Preview in isolated Worker')}
             </span>
             <button
               type="button"
@@ -296,7 +300,7 @@ export const PluginFilterModal: React.FC<PluginFilterModalProps> = ({
               }`}
             >
               <Eye className="w-3 h-3" />
-              <span>{compareOriginal ? 'Viendo original' : 'Comparar original'}</span>
+              <span>{compareOriginal ? tr('Viendo original', 'Viewing original') : tr('Comparar original', 'Compare original')}</span>
             </button>
           </div>
 
@@ -326,7 +330,7 @@ export const PluginFilterModal: React.FC<PluginFilterModalProps> = ({
         <div className="rounded-lg border border-neutral-800 bg-neutral-950/60 p-3.5 space-y-3">
           <div className="flex items-center justify-between pb-1 border-b border-neutral-800/80">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-              Parámetros del filtro
+              {tr('Parámetros del filtro', 'Filter parameters')}
             </span>
             <button
               type="button"
@@ -334,7 +338,7 @@ export const PluginFilterModal: React.FC<PluginFilterModalProps> = ({
               className="text-[11px] text-neutral-400 hover:text-white inline-flex items-center gap-1 cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
-              <span>Restablecer</span>
+              <span>{tr('Restablecer', 'Reset')}</span>
             </button>
           </div>
 
@@ -447,7 +451,7 @@ export const PluginFilterModal: React.FC<PluginFilterModalProps> = ({
           onClick={onClose}
           className="px-3 py-1.5 rounded-md bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-xs transition cursor-pointer"
         >
-          Cancelar
+          {tr('Cancelar', 'Cancel')}
         </button>
         <button
           type="button"
@@ -457,7 +461,7 @@ export const PluginFilterModal: React.FC<PluginFilterModalProps> = ({
           className="px-4 py-1.5 rounded-md bg-[var(--camaleon-accent)] hover:brightness-110 text-[var(--camaleon-accent-contrast)] font-semibold text-xs inline-flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
         >
           <Sparkles className="w-3.5 h-3.5" />
-          <span>{isApplying ? 'Aplicando...' : 'Aplicar filtro'}</span>
+          <span>{isApplying ? tr('Aplicando...', 'Applying...') : tr('Aplicar filtro', 'Apply filter')}</span>
         </button>
       </div>
     </DraggableFloatingWindow>

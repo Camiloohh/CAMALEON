@@ -8,14 +8,16 @@ import { deleteUserFilterPreset, getPresetsForFilter, saveUserFilterPreset } fro
 import { MaskPanel, RawPanels } from './RawPanels';
 import { autoLight, type Source, useRawPreview } from './useRawPreview';
 import { Histogram, RawViewer } from './RawViewer';
+import { useI18n } from '../../../i18n/useI18n';
 import './raw.css';
 
 const Profiles = React.lazy(() => import('./Profiles'));
 
 type Props = Source & { consent: Consent; colorSettings: ColorManagementSettings; onCancel: () => void; onApply: (d: CameraRawData) => void };
-const tabs = [['Editar', SlidersHorizontal], ['Máscaras', CircleDashed], ['Ajustes preestablecidos', FolderHeart], ['Perfiles', Aperture]] as const;
+const tabs = [['Editar', 'Edit', SlidersHorizontal], ['Máscaras', 'Masks', CircleDashed], ['Ajustes preestablecidos', 'Presets', FolderHeart], ['Perfiles', 'Profiles', Aperture]] as const;
 
 export default function CameraRawModal(props: Props) {
+  const { tr, locale } = useI18n();
   const { doc, layers, layerId, filterId, onCancel, onApply } = props;
   const layer = layers.find(l => l.id === layerId);
   const existing = layer?.smartFilters?.find(f => f.id === filterId);
@@ -71,16 +73,16 @@ export default function CameraRawModal(props: Props) {
         <span className="raw-muted truncate ml-2 hidden md:inline">{layer?.name}</span>
       </div>
       <div className="flex items-center gap-1">
-        <button className="raw-btn" title="Deshacer" aria-label="Deshacer" disabled={!index} onClick={() => jump(index - 1)}><Undo2 size={15} /></button>
-        <button className="raw-btn" title="Rehacer" aria-label="Rehacer" disabled={index === stack.length - 1} onClick={() => jump(index + 1)}><Redo2 size={15} /></button>
-        <button className="raw-btn" title="Restablecer" aria-label="Restablecer" data-testid="raw-reset"
+        <button className="raw-btn" title={tr('Deshacer', 'Undo')} aria-label={tr('Deshacer', 'Undo')} disabled={!index} onClick={() => jump(index - 1)}><Undo2 size={15} /></button>
+        <button className="raw-btn" title={tr('Rehacer', 'Redo')} aria-label={tr('Rehacer', 'Redo')} disabled={index === stack.length - 1} onClick={() => jump(index + 1)}><Redo2 size={15} /></button>
+        <button className="raw-btn" title={tr('Restablecer', 'Reset')} aria-label={tr('Restablecer', 'Reset')} data-testid="raw-reset"
           onClick={() => { patch(rawSettings()); setClip(0); setPick(false); setOverlay(false); }}><RotateCcw size={15} /></button>
         <span className="raw-separator" />
-        <button className="raw-btn" title="Cerrar" aria-label="Cerrar" onClick={onCancel}><X size={17} /></button>
+        <button className="raw-btn" title={tr('Cerrar', 'Close')} aria-label={tr('Cerrar', 'Close')} onClick={onCancel}><X size={17} /></button>
       </div>
     </header>
     {ai.status && <div className="raw-task" role="status"><span>{ai.status}</span>
-      <button className="raw-btn" onClick={ai.cancel}>Cancelar</button></div>}
+      <button className="raw-btn" onClick={ai.cancel}>{tr('Cancelar', 'Cancel')}</button></div>}
     <div className="raw-content" inert={!!ai.status}>
       <RawViewer {...preview} lens={d.lensProfile} clip={clip} mask={mask} overlay={overlay} pick={pick}
         setWhite={(temperature, tint) => { patch(rawSettings({ ...d, temperature, tint })); setPick(false); }}
@@ -90,17 +92,20 @@ export default function CameraRawModal(props: Props) {
         <div className="raw-quick">
           <button className="raw-btn" disabled={!preview.base} data-testid="raw-auto" onClick={() => { if (preview.base) patch(autoLight(preview.base)); }}>
             <Sparkles size={14} />Auto</button>
-          <button className="raw-btn" aria-pressed={pick} title="Muestrear un gris neutro" onClick={() => setPick(!pick)}><Pipette size={14} />Balance</button>
-          <button className="raw-btn" aria-pressed={all} onClick={() => setAll(!all)} title="Mostrar el documento completo"><Layers size={14} />Todas las capas</button>
+          <button className="raw-btn" aria-pressed={pick} title={tr('Muestrear un gris neutro', 'Sample neutral gray')} onClick={() => setPick(!pick)}><Pipette size={14} />{tr('Balance', 'WB Pick')}</button>
+          <button className="raw-btn" aria-pressed={all} onClick={() => setAll(!all)} title={tr('Mostrar el documento completo', 'Show full document')}><Layers size={14} />{tr('Todas las capas', 'All layers')}</button>
         </div>
         <div className="raw-tabs">
-          {tabs.map(([title, Icon], i) => <button key={title} aria-pressed={tab === i} data-testid={'raw-tab-' + i} title={title} aria-label={title}
-            onClick={() => { setTab(i); setPick(false); }}><Icon size={14} />{i === 2 ? 'Presets' : title}</button>)}
+          {tabs.map(([titleEs, titleEn, Icon], i) => {
+            const title = locale === 'en' ? titleEn : titleEs;
+            return <button key={titleEs} aria-pressed={tab === i} data-testid={'raw-tab-' + i} title={title} aria-label={title}
+              onClick={() => { setTab(i); setPick(false); }}><Icon size={14} />{i === 2 ? 'Presets' : title}</button>;
+          })}
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain" key={tab}>
           {tab === 0 && <RawPanels d={d} patch={patch} />}
           {tab === 1 && <MaskPanel ai={ai} d={d} patch={patch} index={activeIndex} select={setMaskIndex} overlay={overlay} toggle={() => setOverlay(!overlay)} />}
-          {tab === 3 && <React.Suspense fallback={<span className="raw-muted p-4">Cargando perfiles…</span>}>
+          {tab === 3 && <React.Suspense fallback={<span className="raw-muted p-4">{tr('Cargando perfiles…', 'Loading profiles…')}</span>}>
             <Profiles surfaceId={layer?.surfaceId} workingIcc={doc.workingCustomIccBase64} d={d} patch={patch} info={layer?.colorProfileInfo} settings={props.colorSettings}
               working={doc.workingProfile || doc.colorSpace || 'srgb'} />
           </React.Suspense>}
@@ -114,9 +119,9 @@ export default function CameraRawModal(props: Props) {
               });
               setPresets(getPresetsForFilter('camera-raw')); setName('');
             }}>
-              <input className="min-w-0 flex-1" type="text" aria-label="Nombre del ajuste" value={name}
-                onChange={e => setName(e.target.value)} maxLength={50} placeholder="Nuevo ajuste" />
-              <button className="raw-btn" disabled={!name.trim()}>Guardar</button>
+              <input className="min-w-0 flex-1" type="text" aria-label={tr('Nombre del ajuste', 'Preset name')} value={name}
+                onChange={e => setName(e.target.value)} maxLength={50} placeholder={tr('Nuevo ajuste', 'New preset')} />
+              <button className="raw-btn" disabled={!name.trim()}>{tr('Guardar', 'Save')}</button>
             </form>
             {presets.map(p => <div className="flex items-center gap-1 mb-1" key={p.id}>
               <button className="raw-preset" data-testid={'preset-' + p.id} onClick={() => {
@@ -126,8 +131,8 @@ export default function CameraRawModal(props: Props) {
                 patch({ ...preset, masks: [...subjects, ...preset.masks].slice(0, 4) });
               }}
                 aria-pressed={JSON.stringify(p.data) === JSON.stringify(d)}><span className="truncate">{p.name}</span>
-                <span className="raw-muted">{p.builtIn ? '' : 'Personalizado'}</span></button>
-              {!p.builtIn && <button aria-label={'Eliminar ' + p.name} className="raw-btn" onClick={() => {
+                <span className="raw-muted">{p.builtIn ? '' : tr('Personalizado', 'Custom')}</span></button>
+              {!p.builtIn && <button aria-label={tr('Eliminar ', 'Delete ') + p.name} className="raw-btn" onClick={() => {
                 deleteUserFilterPreset('camera-raw', p.id); setPresets(getPresetsForFilter('camera-raw'));
               }}><Trash2 size={14} /></button>}
             </div>)}
@@ -136,13 +141,18 @@ export default function CameraRawModal(props: Props) {
       </aside>
     </div>
     <footer inert={!!ai.status}>
-      <span className="raw-muted min-w-0 truncate">{pick ? 'Selecciona un gris neutro' : existing?.enabled === false ? 'Filtro desactivado en la capa' :
-        layer?.type === 'smart_object' ? 'Filtro inteligente' : 'Se convertirá en objeto inteligente'}
+      <span className="raw-muted min-w-0 truncate">{pick
+        ? tr('Selecciona un gris neutro', 'Pick a neutral gray')
+        : existing?.enabled === false
+        ? tr('Filtro desactivado en la capa', 'Filter disabled on layer')
+        : layer?.type === 'smart_object'
+        ? tr('Filtro inteligente', 'Smart filter')
+        : tr('Se convertirá en objeto inteligente', 'Will convert to smart object')}
         <span className="hidden md:inline"> · {doc.width} × {doc.height} px</span></span>
       <div className="flex items-center shrink-0 gap-2">
-        <button className="raw-btn" data-testid="raw-cancel" onClick={onCancel}>Cancelar</button>
+        <button className="raw-btn" data-testid="raw-cancel" onClick={onCancel}>{tr('Cancelar', 'Cancel')}</button>
         <button className="raw-apply" data-testid="raw-apply" disabled={!changed || !preview.result || preview.error || !!filterId && !existing}
-          onClick={() => onApply(rawSettings(d))}><Check size={15} />Aplicar</button>
+          onClick={() => onApply(rawSettings(d))}><Check size={15} />{tr('Aplicar', 'Apply')}</button>
       </div>
     </footer>
   </Modal>;

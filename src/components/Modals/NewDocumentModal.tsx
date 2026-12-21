@@ -32,6 +32,8 @@ import {
 } from 'lucide-react';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 import { StyledSelect, StyledSelectOption } from '../Common/StyledSelect';
+import { useI18n } from '../../i18n/useI18n';
+import { getLocalizedDocumentPreset } from '../../i18n/domainLabels';
 
 interface NewDocumentModalProps {
   isOpen: boolean;
@@ -47,19 +49,6 @@ interface SelectedImageWorkspaceState {
   decoded: DecodedColorManagedResult;
   detectedProfileLabel: string;
 }
-
-const UNIT_OPTIONS: ReadonlyArray<StyledSelectOption<LengthUnit>> = [
-  { value: 'px', label: 'Píxeles (px)' },
-  { value: 'mm', label: 'Milímetros (mm)' },
-  { value: 'cm', label: 'Centímetros (cm)' },
-  { value: 'in', label: 'Pulgadas (in)' },
-];
-
-const DPI_OPTIONS: ReadonlyArray<StyledSelectOption<string>> = [
-  { value: '72', label: '72 DPI (Pantalla / Web)' },
-  { value: '150', label: '150 DPI (Borrador)' },
-  { value: '300', label: '300 DPI (Impresión Profesional)' },
-];
 
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -77,7 +66,8 @@ function readFileAsDataUrl(file: File): Promise<string> {
 }
 
 export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onClose, onCreate, preset: initialPreset, initialImage }) => {
-  const [name, setName] = useState('Sin Título-1');
+  const { tr, locale } = useI18n();
+  const [name, setName] = useState(tr('Sin Título-1', 'Untitled-1'));
   const [mode, setMode] = useState<DocumentMode>('hybrid');
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'social' | 'web' | 'print' | 'photo'>(initialPreset?.category ?? 'all');
   const [unit, setUnit] = useState<LengthUnit>(initialPreset?.unit ?? 'px');
@@ -104,16 +94,28 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
 
   const imageInputRef = useRef<HTMLInputElement>(null);
 
+  const unitOptions = useMemo<ReadonlyArray<StyledSelectOption<LengthUnit>>>(() => [
+    { value: 'px', label: tr('Píxeles (px)', 'Pixels (px)') },
+    { value: 'mm', label: tr('Milímetros (mm)', 'Millimeters (mm)') },
+    { value: 'cm', label: tr('Centímetros (cm)', 'Centimeters (cm)') },
+    { value: 'in', label: tr('Pulgadas (in)', 'Inches (in)') },
+  ], [tr]);
+
   const dpiOptions = useMemo<ReadonlyArray<StyledSelectOption<string>>>(() => {
+    const base: StyledSelectOption<string>[] = [
+      { value: '72', label: tr('72 DPI (Pantalla / Web)', '72 DPI (Screen / Web)') },
+      { value: '150', label: tr('150 DPI (Borrador)', '150 DPI (Draft)') },
+      { value: '300', label: tr('300 DPI (Impresión Profesional)', '300 DPI (Professional Print)') },
+    ];
     const strDpi = String(dpi);
-    if (DPI_OPTIONS.some(o => o.value === strDpi)) {
-      return DPI_OPTIONS;
+    if (base.some(o => o.value === strDpi)) {
+      return base;
     }
     return [
-      ...DPI_OPTIONS,
-      { value: strDpi, label: `${strDpi} DPI (Personalizado)` },
+      ...base,
+      { value: strDpi, label: tr(`${strDpi} DPI (Personalizado)`, `${strDpi} DPI (Custom)`) },
     ];
-  }, [dpi]);
+  }, [dpi, tr]);
 
 
   const commitDimensionExpression = (axis: 'width' | 'height', rawText?: string): number => {
@@ -324,7 +326,7 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
       <div
         data-floating-drag-handle="true"
         className="flex items-center justify-between px-6 py-4 border-b border-neutral-800 bg-neutral-950/50 cursor-grab active:cursor-grabbing select-none shrink-0"
-        title="Arrastrar para mover ventana"
+        title={tr('Arrastrar para mover ventana', 'Drag to move window')}
       >
         <div className="flex items-center gap-3">
           <GripHorizontal className="w-4 h-4 text-neutral-500 shrink-0" />
@@ -332,13 +334,13 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
             <Sparkles className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-white">Nuevo Documento</h2>
-            <p className="text-xs text-neutral-400">Configura el lienzo de trabajo para tu proyecto</p>
+            <h2 className="text-lg font-semibold text-white">{tr('Nuevo Documento', 'New Document')}</h2>
+            <p className="text-xs text-neutral-400">{tr('Configura el lienzo de trabajo para tu proyecto', 'Configure the working canvas for your project')}</p>
           </div>
         </div>
         <button
           onClick={onClose}
-          aria-label="Cerrar ventana"
+          aria-label={tr('Cerrar ventana', 'Close window')}
           className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition cursor-pointer"
         >
           <X className="w-5 h-5" />
@@ -352,7 +354,7 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
           <div className="md:absolute md:inset-0 flex flex-col gap-3.5 min-h-0">
             <div className="flex items-center justify-between gap-2 shrink-0">
               <span className="text-xs font-semibold text-neutral-300 uppercase tracking-wider">
-                Plantillas y Formatos
+                {tr('Plantillas y Formatos', 'Templates & Formats')}
               </span>
               <div className="flex gap-1 bg-neutral-800/80 p-0.5 rounded-lg text-xs">
                 {(['all', 'social', 'web', 'print', 'photo'] as const).map(cat => (
@@ -366,7 +368,13 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
                         : 'text-neutral-400 hover:text-neutral-200'
                     }`}
                   >
-                    {cat === 'all' ? 'Todos' : cat}
+                    {cat === 'all'
+                      ? tr('Todos', 'All')
+                      : cat === 'print'
+                      ? tr('Impresión', 'Print')
+                      : cat === 'photo'
+                      ? tr('Foto', 'Photo')
+                      : cat}
                   </button>
                 ))}
               </div>
@@ -427,15 +435,18 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold text-white">
                               {isLoadingImage
-                                ? 'Analizando imagen y perfil de color...'
-                                : 'Mesa de trabajo desde imagen'}
+                                ? tr('Analizando imagen y perfil de color...', 'Analyzing image and color profile...')
+                                : tr('Mesa de trabajo desde imagen', 'Artboard from image')}
                             </span>
                             <span className="text-[11px] px-1.5 py-0.5 rounded bg-neutral-700/70 text-neutral-200 shrink-0">
-                              1 capa
+                              {tr('1 capa', '1 layer')}
                             </span>
                           </div>
                           <p className="text-[11px] text-neutral-400 mt-0.5 truncate">
-                            Configura automáticamente píxeles, nombre, orientación y perfil de color
+                            {tr(
+                              'Configura automáticamente píxeles, nombre, orientación y perfil de color',
+                              'Automatically sets pixels, name, orientation, and color profile'
+                            )}
                           </p>
                         </div>
                       </button>
@@ -452,7 +463,7 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
                               {selectedImage.fileName}
                             </span>
                             <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--camaleon-accent)]/20 text-[var(--camaleon-accent)] font-semibold shrink-0">
-                              1 capa
+                              {tr('1 capa', '1 layer')}
                             </span>
                           </div>
                           <p className="text-[11px] text-neutral-300 font-mono mt-0.5 truncate">
@@ -464,7 +475,7 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
                           <button
                             type="button"
                             onClick={() => imageInputRef.current?.click()}
-                            title="Cambiar imagen"
+                            title={tr('Cambiar imagen', 'Change image')}
                             className="p-1.5 rounded-md text-neutral-300 hover:text-white hover:bg-neutral-700/70 transition cursor-pointer"
                           >
                             <RefreshCw className="w-3.5 h-3.5" />
@@ -472,7 +483,7 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
                           <button
                             type="button"
                             onClick={clearSelectedImage}
-                            title="Quitar imagen"
+                            title={tr('Quitar imagen', 'Remove image')}
                             className="p-1.5 rounded-md text-neutral-400 hover:text-red-400 hover:bg-neutral-700/70 transition cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -487,29 +498,32 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
                   </div>
                 )}
 
-                {filteredPresets.map(preset => (
-                  <button
-                    key={preset.name}
-                    type="button"
-                    onClick={() => handleApplyPreset(preset)}
-                    className="flex flex-col text-left p-3 rounded-lg border border-neutral-800 bg-neutral-800/40 hover:bg-neutral-800 hover:border-[var(--camaleon-accent)]/50 transition group cursor-pointer"
-                  >
-                    <div className="flex items-center justify-between w-full mb-1">
-                      <span className="text-xs font-semibold text-neutral-200 group-hover:text-[var(--camaleon-accent)] transition truncate">
-                        {preset.name}
+                {filteredPresets.map(preset => {
+                  const localizedPreset = getLocalizedDocumentPreset(preset, locale);
+                  return (
+                    <button
+                      key={preset.name}
+                      type="button"
+                      onClick={() => handleApplyPreset(preset)}
+                      className="flex flex-col text-left p-3 rounded-lg border border-neutral-800 bg-neutral-800/40 hover:bg-neutral-800 hover:border-[var(--camaleon-accent)]/50 transition group cursor-pointer"
+                    >
+                      <div className="flex items-center justify-between w-full mb-1">
+                        <span className="text-xs font-semibold text-neutral-200 group-hover:text-[var(--camaleon-accent)] transition truncate">
+                          {localizedPreset.name}
+                        </span>
+                        <span className="text-[11px] px-1.5 py-0.5 bg-neutral-700/60 rounded text-neutral-300 shrink-0">
+                          {preset.dpi} DPI
+                        </span>
+                      </div>
+                      <span className="text-xs text-neutral-400 font-mono">
+                        {preset.width} × {preset.height} {preset.unit}
                       </span>
-                      <span className="text-[11px] px-1.5 py-0.5 bg-neutral-700/60 rounded text-neutral-300 shrink-0">
-                        {preset.dpi} DPI
+                      <span className="text-[11px] text-neutral-400 mt-1 line-clamp-1">
+                        {localizedPreset.description}
                       </span>
-                    </div>
-                    <span className="text-xs text-neutral-400 font-mono">
-                      {preset.width} × {preset.height} {preset.unit}
-                    </span>
-                    <span className="text-[11px] text-neutral-400 mt-1 line-clamp-1">
-                      {preset.description}
-                    </span>
-                  </button>
-                ))}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -521,7 +535,7 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
           className="md:col-span-5 flex flex-col space-y-4 bg-neutral-950/40 p-4 rounded-xl border border-neutral-800/80"
         >
           <div>
-            <label className="block text-xs font-medium text-neutral-300 mb-1">Nombre del Proyecto</label>
+            <label className="block text-xs font-medium text-neutral-300 mb-1">{tr('Nombre del Proyecto', 'Project Name')}</label>
             <input
               type="text"
               value={name}
@@ -533,12 +547,12 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
 
           {/* Mode selection */}
           <div>
-            <label className="block text-xs font-medium text-neutral-300 mb-1.5">Modalidad de Proyecto</label>
+            <label className="block text-xs font-medium text-neutral-300 mb-1.5">{tr('Modalidad de Proyecto', 'Project Mode')}</label>
             <div className="grid grid-cols-3 gap-1.5">
               {[
-                { id: 'hybrid', label: 'Híbrido', desc: 'Vector + Raster' },
-                { id: 'raster', label: 'Rasterizado', desc: 'Píxeles/Foto' },
-                { id: 'vector', label: 'Vectorial', desc: 'Ilustración' },
+                { id: 'hybrid', label: tr('Híbrido', 'Hybrid'), desc: tr('Vector + Raster', 'Vector + Raster') },
+                { id: 'raster', label: tr('Rasterizado', 'Raster'), desc: tr('Píxeles/Foto', 'Pixels/Photo') },
+                { id: 'vector', label: tr('Vectorial', 'Vector'), desc: tr('Ilustración', 'Illustration') },
               ].map(m => (
                 <button
                   key={m.id}
@@ -562,7 +576,7 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor="new-doc-width" className="block text-xs font-medium text-neutral-300 mb-1">
-                  Anchura
+                  {tr('Anchura', 'Width')}
                 </label>
                 <input
                   id="new-doc-width"
@@ -572,14 +586,14 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
                   onChange={e => setWidthInput(e.target.value)}
                   onBlur={() => commitDimensionExpression('width')}
                   onKeyDown={e => handleDimensionKeyDown('width', e)}
-                  placeholder="Ej. 1080*2"
-                  title="Acepta operaciones matemáticas (+, -, *, /) y Enter o clic para calcular"
+                  placeholder={tr('Ej. 1080*2', 'e.g. 1080*2')}
+                  title={tr('Acepta operaciones matemáticas (+, -, *, /) y Enter o clic para calcular', 'Supports math expressions (+, -, *, /). Press Enter or click away to calculate')}
                   className="w-full px-3 py-1.5 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white font-mono focus:outline-none focus:border-[var(--camaleon-accent)]"
                 />
               </div>
               <div>
                 <label htmlFor="new-doc-height" className="block text-xs font-medium text-neutral-300 mb-1">
-                  Altura
+                  {tr('Altura', 'Height')}
                 </label>
                 <input
                   id="new-doc-height"
@@ -589,19 +603,19 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
                   onChange={e => setHeightInput(e.target.value)}
                   onBlur={() => commitDimensionExpression('height')}
                   onKeyDown={e => handleDimensionKeyDown('height', e)}
-                  placeholder="Ej. 1920/2"
-                  title="Acepta operaciones matemáticas (+, -, *, /) y Enter o clic para calcular"
+                  placeholder={tr('Ej. 1920/2', 'e.g. 1920/2')}
+                  title={tr('Acepta operaciones matemáticas (+, -, *, /) y Enter o clic para calcular', 'Supports math expressions (+, -, *, /). Press Enter or click away to calculate')}
                   className="w-full px-3 py-1.5 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-white font-mono focus:outline-none focus:border-[var(--camaleon-accent)]"
                 />
               </div>
             </div>
 
             <div>
-              <span className="block text-xs font-medium text-neutral-300 mb-1">Orientación</span>
+              <span className="block text-xs font-medium text-neutral-300 mb-1">{tr('Orientación', 'Orientation')}</span>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  aria-label="Orientación Vertical"
+                  aria-label={tr('Orientación Vertical', 'Portrait Orientation')}
                   aria-pressed={currentOrientation === 'portrait'}
                   onClick={() => handleSelectOrientation('portrait')}
                   className={`flex items-center justify-center gap-2 py-1.5 px-3 rounded-lg border text-xs transition cursor-pointer ${
@@ -611,11 +625,11 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
                   }`}
                 >
                   <RectangleVertical className="w-4 h-4" />
-                  <span>Vertical</span>
+                  <span>{tr('Vertical', 'Portrait')}</span>
                 </button>
                 <button
                   type="button"
-                  aria-label="Orientación Horizontal"
+                  aria-label={tr('Orientación Horizontal', 'Landscape Orientation')}
                   aria-pressed={currentOrientation === 'landscape'}
                   onClick={() => handleSelectOrientation('landscape')}
                   className={`flex items-center justify-center gap-2 py-1.5 px-3 rounded-lg border text-xs transition cursor-pointer ${
@@ -625,7 +639,7 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
                   }`}
                 >
                   <RectangleHorizontal className="w-4 h-4" />
-                  <span>Horizontal</span>
+                  <span>{tr('Horizontal', 'Landscape')}</span>
                 </button>
               </div>
             </div>
@@ -635,15 +649,15 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor="new-doc-unit" className="block text-xs font-medium text-neutral-300 mb-1">
-                Unidades
+                {tr('Unidades', 'Units')}
               </label>
               <StyledSelect<LengthUnit>
                 id="new-doc-unit"
                 testId="new-doc-unit"
-                ariaLabel="Unidades"
+                ariaLabel={tr('Unidades', 'Units')}
                 size="md"
                 value={unit}
-                options={UNIT_OPTIONS}
+                options={unitOptions}
                 onChange={v => setUnit(v)}
                 className="w-full"
                 minMenuWidth={180}
@@ -651,12 +665,12 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
             </div>
             <div>
               <label htmlFor="new-doc-dpi" className="block text-xs font-medium text-neutral-300 mb-1">
-                Resolución (PPP/DPI)
+                {tr('Resolución (PPP/DPI)', 'Resolution (PPI/DPI)')}
               </label>
               <StyledSelect<string>
                 id="new-doc-dpi"
                 testId="new-doc-dpi"
-                ariaLabel="Resolución (PPP/DPI)"
+                ariaLabel={tr('Resolución (PPP/DPI)', 'Resolution (PPI/DPI)')}
                 size="md"
                 value={String(dpi)}
                 options={dpiOptions}
@@ -673,12 +687,12 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
               htmlFor="new-doc-colorspace"
               className="block text-xs font-medium text-neutral-300 mb-1"
             >
-              Perfil de color
+              {tr('Perfil de color', 'Color Profile')}
             </label>
             <StyledSelect<string>
               id="new-doc-colorspace"
               testId="new-doc-colorspace"
-              ariaLabel="Perfil de color"
+              ariaLabel={tr('Perfil de color', 'Color Profile')}
               size="md"
               value={colorSpace}
               options={colorOptions}
@@ -689,14 +703,14 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
           </div>
 
           <div>
-            <label className="block text-xs text-neutral-300 mb-1">Bits por canal</label>
-            <StyledSelect value={String(depth)} ariaLabel="Bits por canal" testId="new-doc-depth"
-              options={['8','16','32'].map(v=>({value:v,label:v==='32'?'32 bits · HDR':v+' bits'}))}
+            <label className="block text-xs text-neutral-300 mb-1">{tr('Bits por canal', 'Bits per channel')}</label>
+            <StyledSelect value={String(depth)} ariaLabel={tr('Bits por canal', 'Bits per channel')} testId="new-doc-depth"
+              options={['8','16','32'].map(v=>({value:v,label:v==='32'?tr('32 bits · HDR','32-bit · HDR'):tr(v+' bits',v+'-bit')}))}
               onChange={v=>setDepth(Number(v) as 8|16|32)} className="w-full" />
           </div>
           {/* Background Color */}
           <div>
-            <label className="block text-xs font-medium text-neutral-300 mb-1.5">Fondo del Lienzo</label>
+            <label className="block text-xs font-medium text-neutral-300 mb-1.5">{tr('Fondo del Lienzo', 'Canvas Background')}</label>
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -707,7 +721,7 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
                     : 'border-neutral-800 bg-neutral-900 text-neutral-400'
                 }`}
               >
-                Blanco
+                {tr('Blanco', 'White')}
               </button>
               <button
                 type="button"
@@ -718,7 +732,7 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
                     : 'border-neutral-800 bg-neutral-900 text-neutral-400'
                 }`}
               >
-                Transparente
+                {tr('Transparente', 'Transparent')}
               </button>
               <button
                 type="button"
@@ -729,7 +743,7 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
                     : 'border-neutral-800 bg-neutral-900 text-neutral-400'
                 }`}
               >
-                Personalizado
+                {tr('Personalizado', 'Custom')}
               </button>
             </div>
 
@@ -758,14 +772,14 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
               onClick={onClose}
               className="px-4 py-2 text-xs font-medium text-neutral-400 hover:text-white rounded-lg transition cursor-pointer"
             >
-              Cancelar
+              {tr('Cancelar', 'Cancel')}
             </button>
             <button
               type="submit"
               disabled={isLoadingImage || isSubmitting}
               className="px-5 py-2 text-xs font-bold bg-[var(--camaleon-accent)] hover:brightness-110 text-[var(--camaleon-accent-contrast)] rounded-lg shadow-md transition flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
             >
-              {isSubmitting ? 'Creando...' : 'Crear Proyecto'}
+              {isSubmitting ? tr('Creando...', 'Creating...') : tr('Crear Proyecto', 'Create Project')}
             </button>
           </div>
         </form>

@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useCallback, useState } from 'react';
+import React, { useRef, useEffect, useCallback, useMemo, useState } from 'react';
 import { Layer } from '../../../types/editor';
 import {
   ProfessionalFilterData,
@@ -27,15 +27,13 @@ import { ArrowLeft, Eye, EyeOff, RotateCcw, Trash2 } from 'lucide-react';
 import { RangeSlider } from '../../Common/RangeSlider';
 import { StyledSelect, StyledSelectOption } from '../../Common/StyledSelect';
 import { NumberStepper } from '../../Common/NumberStepper';
-
-const SMART_FILTER_BLEND_OPTIONS: ReadonlyArray<StyledSelectOption<string>> = LAYER_BLEND_MODES.map(m => {
-  const grp = BLEND_MODE_GROUPS.find(g => g.key === m.group);
-  return {
-    value: m.id,
-    label: m.label,
-    group: grp?.title || undefined,
-  };
-});
+import { useI18n } from '../../../i18n/useI18n';
+import {
+  getLocalizedAdjustmentName,
+  getLocalizedBlendGroupTitle,
+  getLocalizedBlendModeLabel,
+  getLocalizedFilterName,
+} from '../../../i18n/domainLabels';
 
 interface SmartFilterPropertiesViewProps {
   layer: Layer;
@@ -71,11 +69,25 @@ export const SmartFilterPropertiesView: React.FC<SmartFilterPropertiesViewProps>
   availableLayers,
   onLocateBrightestFlare,
 }) => {
+  const { locale, tr } = useI18n();
   const pendingActionRef = useRef<string | null>(null);
   const commitTimerRef = useRef<number | null>(null);
   const isPointerDownInsideRef = useRef(false);
   const [opacityDraft, setOpacityDraft] = useState(String(Math.round((filter.opacity ?? 1) * 100)));
   const [isEditingOpacity, setIsEditingOpacity] = useState(false);
+
+  const smartFilterBlendOptions = useMemo<ReadonlyArray<StyledSelectOption<string>>>(
+    () =>
+      LAYER_BLEND_MODES.map(m => {
+        const grp = BLEND_MODE_GROUPS.find(g => g.key === m.group);
+        return {
+          value: m.id,
+          label: getLocalizedBlendModeLabel(m.id, m.label, locale),
+          group: grp ? getLocalizedBlendGroupTitle(grp.key, grp.title || undefined, locale) : undefined,
+        };
+      }),
+    [locale]
+  );
 
   const opacityPct = Math.max(0, Math.min(100, Math.round((filter.opacity ?? 1) * 100)));
 
@@ -114,6 +126,11 @@ export const SmartFilterPropertiesView: React.FC<SmartFilterPropertiesViewProps>
   }, [layer.id, filter.id, flushPendingCommit]);
 
   const displayName = filter.name || getSmartFilterEffectName(filter.type);
+  const localizedDisplayName = filter.name
+    ? filter.name
+    : isProfessionalFilterType(filter.type)
+    ? getLocalizedFilterName(filter.type, displayName, locale)
+    : getLocalizedAdjustmentName(filter.type, locale);
   const data = filter.data;
 
   const handleDataChange = (updates: any) => {
@@ -170,8 +187,8 @@ export const SmartFilterPropertiesView: React.FC<SmartFilterPropertiesViewProps>
             <button
               type="button"
               onClick={onBackToLayer}
-              title="Volver a propiedades de la capa"
-              aria-label="Volver a propiedades de la capa"
+              title={tr('Volver a propiedades de la capa', 'Back to layer properties')}
+              aria-label={tr('Volver a propiedades de la capa', 'Back to layer properties')}
               className="p-1 rounded bg-neutral-900 hover:bg-neutral-800 text-neutral-400 hover:text-white border border-neutral-800 transition shrink-0"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
@@ -180,12 +197,12 @@ export const SmartFilterPropertiesView: React.FC<SmartFilterPropertiesViewProps>
               <AdjustmentIcon type={filter.type} className="w-3.5 h-3.5" />
             </div>
             <div className="min-w-0 flex-1 overflow-hidden">
-              <div className="font-semibold text-neutral-100 text-xs truncate">{displayName}</div>
+              <div className="font-semibold text-neutral-100 text-xs truncate">{localizedDisplayName}</div>
               <div
                 className="text-[11px] text-purple-300/90 font-mono truncate"
-                title={`Filtro inteligente · ${layer.name}`}
+                title={`${tr('Filtro inteligente', 'Smart Filter')} · ${layer.name}`}
               >
-                Filtro · {layer.name}
+                {tr('Filtro', 'Filter')} · {layer.name}
               </div>
             </div>
           </div>
@@ -197,8 +214,12 @@ export const SmartFilterPropertiesView: React.FC<SmartFilterPropertiesViewProps>
               onClick={() =>
                 onUpdateFilter(layer.id, filter.id, { enabled: !filter.enabled })
               }
-              title={filter.enabled ? 'Desactivar filtro' : 'Activar filtro'}
-              aria-label={filter.enabled ? 'Desactivar filtro inteligente' : 'Activar filtro inteligente'}
+              title={filter.enabled ? tr('Desactivar filtro', 'Disable filter') : tr('Activar filtro', 'Enable filter')}
+              aria-label={
+                filter.enabled
+                  ? tr('Desactivar filtro inteligente', 'Disable smart filter')
+                  : tr('Activar filtro inteligente', 'Enable smart filter')
+              }
               className={`p-1.5 rounded border transition ${
                 filter.enabled
                   ? 'bg-[var(--camaleon-accent)]/15 border-[var(--camaleon-accent)]/40 text-[var(--camaleon-accent)]'
@@ -212,8 +233,8 @@ export const SmartFilterPropertiesView: React.FC<SmartFilterPropertiesViewProps>
               type="button"
               data-testid="smart-filter-props-reset"
               onClick={handleReset}
-              title="Restablecer filtro inteligente"
-              aria-label="Restablecer filtro inteligente"
+              title={tr('Restablecer filtro inteligente', 'Reset smart filter')}
+              aria-label={tr('Restablecer filtro inteligente', 'Reset smart filter')}
               className="p-1.5 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white border border-neutral-700 transition"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -223,8 +244,8 @@ export const SmartFilterPropertiesView: React.FC<SmartFilterPropertiesViewProps>
               type="button"
               data-testid="smart-filter-props-delete"
               onClick={() => onRemoveFilter(layer.id, filter.id)}
-              title="Eliminar filtro inteligente"
-              aria-label="Eliminar filtro inteligente"
+              title={tr('Eliminar filtro inteligente', 'Delete smart filter')}
+              aria-label={tr('Eliminar filtro inteligente', 'Delete smart filter')}
               className="p-1.5 rounded bg-neutral-800 hover:bg-red-950/60 text-neutral-400 hover:text-red-300 border border-neutral-700 hover:border-red-800/60 transition"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -236,14 +257,14 @@ export const SmartFilterPropertiesView: React.FC<SmartFilterPropertiesViewProps>
         <div className="pt-2 border-t border-neutral-800/80 grid grid-cols-1 gap-2">
           <div className="flex items-center justify-between gap-2">
             <label htmlFor="smart-filter-blend-mode" className="text-[11px] text-neutral-300 font-medium shrink-0">
-              Modo de fusión
+              {tr('Modo de fusión', 'Blend mode')}
             </label>
             <StyledSelect
               id="smart-filter-blend-mode"
               testId="smart-filter-blend-select"
-              ariaLabel="Modo de fusión del filtro inteligente"
+              ariaLabel={tr('Modo de fusión del filtro inteligente', 'Smart filter blend mode')}
               value={filter.blendMode || 'normal'}
-              options={SMART_FILTER_BLEND_OPTIONS}
+              options={smartFilterBlendOptions}
               onChange={val =>
                 onUpdateFilter(
                   layer.id,
@@ -259,11 +280,11 @@ export const SmartFilterPropertiesView: React.FC<SmartFilterPropertiesViewProps>
           <div className="space-y-1">
             <div className="flex items-center justify-between text-[11px]">
               <label htmlFor="smart-filter-opacity-slider" className="text-neutral-300 font-medium">
-                Opacidad del filtro
+                {tr('Opacidad del filtro', 'Filter opacity')}
               </label>
               <NumberStepper
                 size="xs"
-                ariaLabel="Opacidad del filtro (%)"
+                ariaLabel={tr('Opacidad del filtro (%)', 'Filter opacity (%)')}
                 dataTestId="smart-filter-opacity-input"
                 min={0}
                 max={100}
@@ -315,7 +336,7 @@ export const SmartFilterPropertiesView: React.FC<SmartFilterPropertiesViewProps>
             <RangeSlider
               id="smart-filter-opacity-slider"
               data-testid="smart-filter-opacity-slider"
-              aria-label="Deslizador de opacidad del filtro inteligente"
+              aria-label={tr('Deslizador de opacidad del filtro inteligente', 'Smart filter opacity slider')}
               min={0}
               max={100}
               value={opacityPct}
@@ -341,7 +362,7 @@ export const SmartFilterPropertiesView: React.FC<SmartFilterPropertiesViewProps>
         {data.type === 'camera-raw' ? (
           <button type="button" data-testid="raw-reopen" onClick={()=>onOpenCameraRaw?.(layer.id,filter.id)}
             className="w-full rounded bg-[var(--camaleon-accent)] text-[var(--camaleon-accent-contrast)] text-xs font-semibold py-2">
-            Editar en Camera Raw
+            {tr('Editar en Camera Raw', 'Edit in Camera Raw')}
           </button>
         ) : isProfessionalFilterType(data.type) ? (
           <ProfessionalFilterControls
@@ -386,7 +407,10 @@ export const SmartFilterPropertiesView: React.FC<SmartFilterPropertiesViewProps>
               <div className="space-y-2">
                 <InvertControl data={data} />
                 <p className="text-[11px] text-neutral-400">
-                  Ajusta el modo de fusión y la opacidad arriba o pinta en la Máscara de filtros para controlar dónde se aplica la inversión.
+                  {tr(
+                    'Ajusta el modo de fusión y la opacidad arriba o pinta en la Máscara de filtros para controlar dónde se aplica la inversión.',
+                    'Adjust the blend mode and opacity above or paint on the Filter Mask to control where the inversion is applied.'
+                  )}
                 </p>
               </div>
             )}

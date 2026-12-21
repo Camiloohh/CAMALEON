@@ -1,19 +1,13 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { LevelsData } from '../../../types/adjustments';
 import { RotateCcw } from 'lucide-react';
 import { RangeSlider } from '../../Common/RangeSlider';
 import { StyledSelect, StyledSelectOption } from '../../Common/StyledSelect';
 import { NumberStepper } from '../../Common/NumberStepper';
 import { HistogramSnapshot, useEditorUiSelector } from '../../../state/editorUiStore';
+import { useI18n } from '../../../i18n/useI18n';
 
 type LevelsChannel = 'rgb' | 'red' | 'green' | 'blue';
-
-const LEVELS_CHANNEL_OPTIONS: ReadonlyArray<StyledSelectOption<LevelsChannel>> = [
-  { value: 'rgb', label: 'RGB', dotColor: '#d4d4d8' },
-  { value: 'red', label: 'Rojo', dotColor: '#ef4444' },
-  { value: 'green', label: 'Verde', dotColor: '#22c55e' },
-  { value: 'blue', label: 'Azul', dotColor: '#3b82f6' },
-];
 
 interface Props {
   data: LevelsData;
@@ -23,9 +17,20 @@ interface Props {
 }
 
 export const LevelsControl: React.FC<Props> = ({ data, histogram, onChange, onReset }) => {
+  const { tr } = useI18n();
   const storeHistogram = useEditorUiSelector(s => s.histogram);
   const effectiveHistogram = histogram ?? storeHistogram;
   const channel = data.channel || 'rgb';
+
+  const channelOptions = useMemo<ReadonlyArray<StyledSelectOption<LevelsChannel>>>(
+    () => [
+      { value: 'rgb', label: 'RGB', dotColor: '#d4d4d8' },
+      { value: 'red', label: tr('Rojo', 'Red'), dotColor: '#ef4444' },
+      { value: 'green', label: tr('Verde', 'Green'), dotColor: '#22c55e' },
+      { value: 'blue', label: tr('Azul', 'Blue'), dotColor: '#3b82f6' },
+    ],
+    [tr]
+  );
 
   // Render SVG histogram
   const histData = effectiveHistogram
@@ -69,12 +74,12 @@ export const LevelsControl: React.FC<Props> = ({ data, histogram, onChange, onRe
     <div className="space-y-4">
       {/* Channel Selector */}
       <div className="flex items-center justify-between gap-2 text-[11px]">
-        <span className="text-neutral-400">Canal:</span>
+        <span className="text-neutral-400">{tr('Canal:', 'Channel:')}</span>
         <StyledSelect
-          ariaLabel="Canal de niveles"
+          ariaLabel={tr('Canal de niveles', 'Levels channel')}
           testId="levels-channel-select"
           value={channel}
-          options={LEVELS_CHANNEL_OPTIONS}
+          options={channelOptions}
           onChange={val => onChange({ channel: val })}
           className="min-w-[120px]"
         />
@@ -130,14 +135,14 @@ export const LevelsControl: React.FC<Props> = ({ data, histogram, onChange, onRe
       {/* Input Levels (Negros de entrada, Gamma, Blancos de entrada) */}
       <div className="space-y-2 bg-neutral-950/40 p-2.5 rounded border border-neutral-800/60">
         <div className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">
-          Niveles de Entrada
+          {tr('Niveles de Entrada', 'Input Levels')}
         </div>
         <div className="grid grid-cols-3 gap-1.5">
           <div className="min-w-0">
-            <label className="block text-[10px] text-neutral-400 mb-0.5 truncate" title="Punto Negro">Punto Negro</label>
+            <label className="block text-[10px] text-neutral-400 mb-0.5 truncate" title={tr('Punto Negro', 'Black Point')}>{tr('Punto Negro', 'Black Point')}</label>
             <NumberStepper
               size="xs"
-              ariaLabel="Punto negro de entrada"
+              ariaLabel={tr('Punto negro de entrada', 'Input black point')}
               min={0}
               max={safeInWhite - 2}
               value={safeInBlack}
@@ -150,7 +155,7 @@ export const LevelsControl: React.FC<Props> = ({ data, histogram, onChange, onRe
             <label className="block text-[10px] text-neutral-400 mb-0.5 truncate" title="Gamma">Gamma</label>
             <NumberStepper
               size="xs"
-              ariaLabel="Gamma de entrada"
+              ariaLabel={tr('Gamma de entrada', 'Input gamma')}
               step={0.05}
               min={0.1}
               max={9.99}
@@ -161,10 +166,10 @@ export const LevelsControl: React.FC<Props> = ({ data, histogram, onChange, onRe
             />
           </div>
           <div className="min-w-0">
-            <label className="block text-[10px] text-neutral-400 mb-0.5 truncate" title="Punto Blanco">Punto Blanco</label>
+            <label className="block text-[10px] text-neutral-400 mb-0.5 truncate" title={tr('Punto Blanco', 'White Point')}>{tr('Punto Blanco', 'White Point')}</label>
             <NumberStepper
               size="xs"
-              ariaLabel="Punto blanco de entrada"
+              ariaLabel={tr('Punto blanco de entrada', 'Input white point')}
               min={safeInBlack + 2}
               max={255}
               value={safeInWhite}
@@ -178,7 +183,7 @@ export const LevelsControl: React.FC<Props> = ({ data, histogram, onChange, onRe
         {/* Sliders for Input */}
         <div className="space-y-1.5 pt-1">
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-neutral-400 w-12">Negros:</span>
+            <span className="text-[11px] text-neutral-400 w-12">{tr('Negros:', 'Blacks:')}</span>
             <RangeSlider
               min={0}
               max={253}
@@ -202,7 +207,7 @@ export const LevelsControl: React.FC<Props> = ({ data, histogram, onChange, onRe
             />
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-neutral-400 w-12">Blancos:</span>
+            <span className="text-[11px] text-neutral-400 w-12">{tr('Blancos:', 'Whites:')}</span>
             <RangeSlider
               min={2}
               max={255}
@@ -218,14 +223,14 @@ export const LevelsControl: React.FC<Props> = ({ data, histogram, onChange, onRe
       {/* Output Levels (Salida de negros y blancos) */}
       <div className="space-y-2 bg-neutral-950/40 p-2.5 rounded border border-neutral-800/60">
         <div className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">
-          Niveles de Salida
+          {tr('Niveles de Salida', 'Output Levels')}
         </div>
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="block text-[11px] text-neutral-400 mb-0.5">Negros Salida</label>
+            <label className="block text-[11px] text-neutral-400 mb-0.5">{tr('Negros Salida', 'Output Blacks')}</label>
             <NumberStepper
               size="xs"
-              ariaLabel="Negros de salida"
+              ariaLabel={tr('Negros de salida', 'Output blacks')}
               min={0}
               max={255}
               value={data.outBlack}
@@ -234,10 +239,10 @@ export const LevelsControl: React.FC<Props> = ({ data, histogram, onChange, onRe
             />
           </div>
           <div>
-            <label className="block text-[11px] text-neutral-400 mb-0.5">Blancos Salida</label>
+            <label className="block text-[11px] text-neutral-400 mb-0.5">{tr('Blancos Salida', 'Output Whites')}</label>
             <NumberStepper
               size="xs"
-              ariaLabel="Blancos de salida"
+              ariaLabel={tr('Blancos de salida', 'Output whites')}
               min={0}
               max={255}
               value={data.outWhite}
@@ -249,7 +254,7 @@ export const LevelsControl: React.FC<Props> = ({ data, histogram, onChange, onRe
 
         <div className="space-y-1.5 pt-1">
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-neutral-400 w-12">Mín:</span>
+            <span className="text-[11px] text-neutral-400 w-12">{tr('Mín:', 'Min:')}</span>
             <RangeSlider
               min={0}
               max={255}
@@ -260,7 +265,7 @@ export const LevelsControl: React.FC<Props> = ({ data, histogram, onChange, onRe
             />
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-neutral-400 w-12">Máx:</span>
+            <span className="text-[11px] text-neutral-400 w-12">{tr('Máx:', 'Max:')}</span>
             <RangeSlider
               min={0}
               max={255}
@@ -279,7 +284,7 @@ export const LevelsControl: React.FC<Props> = ({ data, histogram, onChange, onRe
           className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] text-neutral-400 hover:text-white bg-neutral-800 hover:bg-neutral-700 rounded transition"
         >
           <RotateCcw className="w-3 h-3" />
-          Restablecer
+          {tr('Restablecer', 'Reset')}
         </button>
       </div>
     </div>

@@ -13,6 +13,8 @@ import {
 } from '../../state/layersPanelMachine';
 
 import { BLEND_MODE_OPTIONS_ES } from '../../utils/blendModes';
+import { useI18n } from '../../i18n/useI18n';
+import { getLocalizedBlendGroupTitle, getLocalizedBlendModeLabel } from '../../i18n/domainLabels';
 
 export const LAYER_BLEND_MODES = BLEND_MODE_OPTIONS_ES;
 
@@ -59,6 +61,7 @@ export const LayersHeaderControls: React.FC<LayersHeaderControlsProps> = ({
   onHeaderDragOver,
   onHeaderDrop,
 }) => {
+  const { locale, tr } = useI18n();
   const [blendMenuOpen, setBlendMenuOpen] = useState(false);
   const [previewSession, setPreviewSession] = useState<BlendModePreviewSession | null>(null);
   const previewSessionRef = useRef<BlendModePreviewSession | null>(null);
@@ -228,7 +231,7 @@ export const LayersHeaderControls: React.FC<LayersHeaderControlsProps> = ({
             ref={triggerRef}
             type="button"
             data-testid="blend-mode-trigger"
-            aria-label="Modo de Fusión"
+            aria-label={tr('Modo de Fusión', 'Blend Mode')}
             aria-haspopup="listbox"
             aria-expanded={blendMenuOpen}
             onClick={() => {
@@ -246,7 +249,7 @@ export const LayersHeaderControls: React.FC<LayersHeaderControlsProps> = ({
                 ? 'bg-neutral-800 border-[var(--camaleon-accent)]/70 text-white shadow-sm'
                 : 'bg-neutral-900 border-neutral-700/80 text-neutral-100 hover:bg-neutral-800/90 hover:border-neutral-600'
             }`}
-            title="Modo de fusión de capa"
+            title={tr('Modo de fusión de capa', 'Layer blend mode')}
           >
             <span className="flex items-center gap-1.5 min-w-0">
               <Layers
@@ -254,7 +257,9 @@ export const LayersHeaderControls: React.FC<LayersHeaderControlsProps> = ({
                   activeLayer.blendMode !== 'normal' ? 'text-[var(--camaleon-accent)]' : 'text-neutral-400'
                 }`}
               />
-              <span className="truncate whitespace-nowrap">{currentBlend.label}</span>
+              <span className="truncate whitespace-nowrap">
+                {getLocalizedBlendModeLabel(currentBlend.id, currentBlend.label, locale)}
+              </span>
             </span>
             <ChevronDown
               className={`w-3.5 h-3.5 shrink-0 text-neutral-400 transition-transform duration-150 ${
@@ -269,7 +274,7 @@ export const LayersHeaderControls: React.FC<LayersHeaderControlsProps> = ({
               <div
                 ref={menuRef}
                 role="listbox"
-                aria-label="Modos de Fusión"
+                aria-label={tr('Modos de Fusión', 'Blend Modes')}
                 data-testid="blend-mode-menu"
                 data-floating-window="true"
                 onMouseLeave={() => {
@@ -299,7 +304,7 @@ export const LayersHeaderControls: React.FC<LayersHeaderControlsProps> = ({
                     >
                       {grp.title && (
                         <div className="px-2.5 py-0.5 text-[11px] font-medium text-neutral-500">
-                          {grp.title}
+                          {getLocalizedBlendGroupTitle(grp.key, grp.title, locale)}
                         </div>
                       )}
                       {items.map(bm => {
@@ -347,7 +352,9 @@ export const LayersHeaderControls: React.FC<LayersHeaderControlsProps> = ({
                                 : 'text-neutral-200 hover:bg-neutral-800 hover:text-white cursor-pointer'
                             }`}
                           >
-                            <span className="truncate">{bm.label}</span>
+                            <span className="truncate">
+                              {getLocalizedBlendModeLabel(bm.id, bm.label, locale)}
+                            </span>
                             {isCommitted ? (
                               <Check className="w-3.5 h-3.5 text-[var(--camaleon-accent)] shrink-0" />
                             ) : needsWebgl ? (
@@ -367,14 +374,14 @@ export const LayersHeaderControls: React.FC<LayersHeaderControlsProps> = ({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          <span className="text-[11px] text-neutral-400 font-medium">Opac:</span>
+          <span className="text-[11px] text-neutral-400 font-medium">{tr('Opac:', 'Opac:')}</span>
           <NumberStepper
             size="xs"
             min={0}
             max={100}
             unit="%"
-            ariaLabel="Opacidad de capa (%)"
-            title="Haz clic para escribir o ajustar la opacidad (0-100)"
+            ariaLabel={tr('Opacidad de capa (%)', 'Layer opacity (%)')}
+            title={tr('Haz clic para escribir o ajustar la opacidad (0-100)', 'Click to type or adjust opacity (0–100)')}
             value={isEditingOpacity ? opacityInputStr : Math.round(activeLayer.opacity * 100)}
             onFocus={e => {
               onSetIsEditingOpacity(true);
@@ -431,8 +438,8 @@ export const LayersHeaderControls: React.FC<LayersHeaderControlsProps> = ({
             className={`p-1.5 rounded-md text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors cursor-pointer ${
               showOpacitySlider ? 'text-[var(--camaleon-accent)] bg-neutral-800' : ''
             }`}
-            title="Mostrar/ocultar deslizador de opacidad"
-            aria-label="Mostrar u ocultar deslizador de opacidad"
+            title={tr('Mostrar/ocultar deslizador de opacidad', 'Show/hide opacity slider')}
+            aria-label={tr('Mostrar u ocultar deslizador de opacidad', 'Show or hide opacity slider')}
           >
             <Sliders className="w-3 h-3" />
           </button>
@@ -442,7 +449,7 @@ export const LayersHeaderControls: React.FC<LayersHeaderControlsProps> = ({
       {showOpacitySlider && (
         <div className="mt-1.5 pt-1.5 border-t border-neutral-800/80 flex items-center gap-2 animate-in fade-in slide-in-from-top-1 duration-100">
           <RangeSlider
-            aria-label="Deslizador de opacidad de capa"
+            aria-label={tr('Deslizador de opacidad de capa', 'Layer opacity slider')}
             min={0}
             max={100}
             value={Math.round(activeLayer.opacity * 100)}

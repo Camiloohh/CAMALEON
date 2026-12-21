@@ -11,6 +11,12 @@ import { getSmartFilterEffectName } from '../../utils/smartFilterEngine';
 import { LayerEditTarget } from '../../state/editorMachines';
 import { ThumbnailPixelTarget, resolveThumbnailSelectionMode } from './LayerThumbnail';
 import { AdjustmentIcon } from './AdjustmentIcon';
+import { useI18n } from '../../i18n/useI18n';
+import {
+  getLocalizedAdjustmentName,
+  getLocalizedFilterCategoryLabel,
+  getLocalizedFilterName,
+} from '../../i18n/domainLabels';
 import {
   Copy,
   Eye,
@@ -147,6 +153,7 @@ export const SmartFiltersTree: React.FC<SmartFiltersTreeProps> = React.memo(({
   onSmartFilterTreeDragOver,
   onSmartFilterTreeDrop,
 }) => {
+  const { locale, tr } = useI18n();
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [draggedFilterId, setDraggedFilterId] = useState<string | null>(null);
   const [isDraggingStack, setIsDraggingStack] = useState(false);
@@ -284,11 +291,15 @@ export const SmartFiltersTree: React.FC<SmartFiltersTreeProps> = React.memo(({
             draggable={false}
             data-testid={`sf-master-eye-${layer.id}`}
             onClick={() => onToggleAllSmartFilters?.(layer.id)}
-            title={allEnabled ? 'Desactivar todos los filtros inteligentes' : 'Activar todos los filtros inteligentes'}
+            title={
+              allEnabled
+                ? tr('Desactivar todos los filtros inteligentes', 'Disable all Smart Filters')
+                : tr('Activar todos los filtros inteligentes', 'Enable all Smart Filters')
+            }
             aria-label={
               allEnabled
-                ? `Desactivar filtros inteligentes de ${layer.name}`
-                : `Activar filtros inteligentes de ${layer.name}`
+                ? tr(`Desactivar filtros inteligentes de ${layer.name}`, `Disable Smart Filters for ${layer.name}`)
+                : tr(`Activar filtros inteligentes de ${layer.name}`, `Enable Smart Filters for ${layer.name}`)
             }
             className="p-0.5 text-neutral-400 hover:text-white transition shrink-0"
           >
@@ -308,10 +319,13 @@ export const SmartFiltersTree: React.FC<SmartFiltersTreeProps> = React.memo(({
                   onClick={() => onToggleFilterMaskLink(layer.id)}
                   title={
                     filterMask.linked
-                      ? 'Máscara enlazada al Objeto Inteligente (clic para desenlazar)'
-                      : 'Máscara desenlazada (clic para enlazar)'
+                      ? tr(
+                          'Máscara enlazada al Objeto Inteligente (clic para desenlazar)',
+                          'Mask linked to Smart Object (click to unlink)'
+                        )
+                      : tr('Máscara desenlazada (clic para enlazar)', 'Mask unlinked (click to link)')
                   }
-                  aria-label="Alternar enlace de máscara de filtros"
+                  aria-label={tr('Alternar enlace de máscara de filtros', 'Toggle filter mask link')}
                   className="p-0.5 text-neutral-400 hover:text-white transition"
                 >
                   {filterMask.linked ? (
@@ -345,8 +359,11 @@ export const SmartFiltersTree: React.FC<SmartFiltersTreeProps> = React.memo(({
                     onSelectLayer(layer.id, { target: 'filter-mask' });
                   }
                 }}
-                title="Máscara de filtros (Clic: editar · Ctrl+Clic: seleccionar píxeles · Shift+Clic: activar/desactivar · Alt+Clic: ver escala de grises)"
-                aria-label={`Seleccionar máscara de filtros de ${layer.name}`}
+                title={tr(
+                  'Máscara de filtros (Clic: editar · Ctrl+Clic: seleccionar píxeles · Shift+Clic: activar/desactivar · Alt+Clic: ver escala de grises)',
+                  'Filter mask (Click: edit · Ctrl+Click: select pixels · Shift+Click: enable/disable · Alt+Click: view grayscale)'
+                )}
+                aria-label={tr(`Seleccionar máscara de filtros de ${layer.name}`, `Select filter mask for ${layer.name}`)}
                 className={`relative w-5 h-5 rounded border overflow-hidden shrink-0 transition ${
                   isFilterMaskSelected
                     ? 'ring-2 ring-[var(--camaleon-accent)] border-[var(--camaleon-accent)]'
@@ -356,7 +373,7 @@ export const SmartFiltersTree: React.FC<SmartFiltersTreeProps> = React.memo(({
                 {filterMask.thumbnailUrl || filterMask.imageDataUrl ? (
                   <img
                     src={filterMask.thumbnailUrl || filterMask.imageDataUrl}
-                    alt="Máscara de filtros"
+                    alt={tr('Máscara de filtros', 'Filter mask')}
                     className="w-full h-full object-cover"
                   />
                 ) : (
@@ -374,10 +391,10 @@ export const SmartFiltersTree: React.FC<SmartFiltersTreeProps> = React.memo(({
               type="button"
               data-testid={`add-filter-mask-btn-${layer.id}`}
               onClick={() => onAddFilterMask?.(layer.id)}
-              title="Crear máscara de filtros inteligentes"
+              title={tr('Crear máscara de filtros inteligentes', 'Create Smart Filter mask')}
               className="px-1 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-[11px] text-neutral-300 border border-neutral-700"
             >
-              + Máscara
+              {tr('+ Máscara', '+ Mask')}
             </button>
           )}
 
@@ -396,11 +413,14 @@ export const SmartFiltersTree: React.FC<SmartFiltersTreeProps> = React.memo(({
               }
             }}
             className="flex items-center gap-1 truncate text-left ml-0.5 flex-1 min-w-0"
-            title="Filtros inteligentes · Mantén Alt y arrastra hacia otra capa para duplicar todos"
+            title={tr(
+              'Filtros inteligentes · Mantén Alt y arrastra hacia otra capa para duplicar todos',
+              'Smart Filters · Hold Alt and drag to another layer to duplicate all'
+            )}
           >
             <Sparkles className="w-3 h-3 text-purple-400 shrink-0" />
             <span className="font-semibold text-[11px] text-purple-200 truncate">
-              Filtros inteligentes
+              {tr('Filtros inteligentes', 'Smart Filters')}
             </span>
           </div>
         </div>
@@ -411,8 +431,8 @@ export const SmartFiltersTree: React.FC<SmartFiltersTreeProps> = React.memo(({
             type="button"
             data-testid={`sf-add-btn-${layer.id}`}
             onClick={() => setAddMenuOpen(prev => !prev)}
-            title="Añadir filtro inteligente"
-            aria-label="Añadir filtro inteligente"
+            title={tr('Añadir filtro inteligente', 'Add Smart Filter')}
+            aria-label={tr('Añadir filtro inteligente', 'Add Smart Filter')}
             className="p-0.5 rounded text-neutral-400 hover:text-[var(--camaleon-accent)] hover:bg-neutral-800 transition"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -421,12 +441,12 @@ export const SmartFiltersTree: React.FC<SmartFiltersTreeProps> = React.memo(({
           {addMenuOpen && (
             <div className="absolute right-0 bottom-full mb-1 w-56 max-h-72 overflow-y-auto bg-neutral-900 border border-neutral-700 rounded-lg shadow-2xl py-1 z-[120] text-[11px]">
               <div className="px-2.5 py-1 text-[11px] uppercase tracking-wider text-purple-300 font-semibold border-b border-neutral-800">
-                Filtros profesionales
+                {tr('Filtros profesionales', 'Professional Filters')}
               </div>
               {FILTER_MENU_CATEGORIES.map(cat => (
                 <div key={cat.category} className="py-0.5">
                   <div className="px-2.5 py-0.5 text-[11px] uppercase tracking-wider text-neutral-500 font-semibold">
-                    {cat.label}
+                    {getLocalizedFilterCategoryLabel(cat.category, cat.label, locale)}
                   </div>
                   {cat.items.map(t => {
                     const desc = getFilterDescriptor(t);
@@ -441,14 +461,14 @@ export const SmartFiltersTree: React.FC<SmartFiltersTreeProps> = React.memo(({
                         className="w-full text-left px-2.5 py-1 flex items-center gap-2 hover:bg-neutral-800 text-neutral-200 hover:text-white transition"
                       >
                         <AdjustmentIcon type={t} className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate">{desc.name}</span>
+                        <span className="truncate">{getLocalizedFilterName(t, desc.name, locale)}</span>
                       </button>
                     );
                   })}
                 </div>
               ))}
               <div className="px-2.5 py-1 text-[11px] uppercase tracking-wider text-neutral-500 font-semibold border-y border-neutral-800 mt-1">
-                Ajustes de color
+                {tr('Ajustes de color', 'Color Adjustments')}
               </div>
               {PIXEL_ADJUSTMENT_TYPES.map(t => (
                 <button
@@ -461,7 +481,7 @@ export const SmartFiltersTree: React.FC<SmartFiltersTreeProps> = React.memo(({
                   className="w-full text-left px-2.5 py-1.5 flex items-center gap-2 hover:bg-neutral-800 text-neutral-200 hover:text-white transition"
                 >
                   <AdjustmentIcon type={t} className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">{getAdjustmentTypeName(t)}</span>
+                  <span className="truncate">{getLocalizedAdjustmentName(t, locale) || getAdjustmentTypeName(t)}</span>
                 </button>
               ))}
             </div>
@@ -601,8 +621,8 @@ export const SmartFiltersTree: React.FC<SmartFiltersTreeProps> = React.memo(({
                       e.stopPropagation();
                       onUpdateSmartFilter?.(layer.id, filter.id, { enabled: !filter.enabled });
                     }}
-                    title={filter.enabled ? 'Ocultar este filtro' : 'Mostrar este filtro'}
-                    aria-label={filter.enabled ? `Ocultar ${label}` : `Mostrar ${label}`}
+                    title={filter.enabled ? tr('Ocultar este filtro', 'Hide this filter') : tr('Mostrar este filtro', 'Show this filter')}
+                    aria-label={filter.enabled ? tr(`Ocultar ${label}`, `Hide ${label}`) : tr(`Mostrar ${label}`, `Show ${label}`)}
                     className="p-0.5 text-neutral-400 hover:text-white shrink-0"
                   >
                     {filter.enabled && allEnabled ? (
@@ -618,7 +638,10 @@ export const SmartFiltersTree: React.FC<SmartFiltersTreeProps> = React.memo(({
                     className={`truncate ${
                       !isActiveEffect ? 'line-through opacity-75' : 'font-medium'
                     }`}
-                    title="Clic para seleccionar · Doble clic para editar en Propiedades"
+                    title={tr(
+                      'Clic para seleccionar · Doble clic para editar en Propiedades',
+                      'Click to select · Double-click to edit in Properties'
+                    )}
                   >
                     {label}
                   </span>
@@ -637,8 +660,8 @@ export const SmartFiltersTree: React.FC<SmartFiltersTreeProps> = React.memo(({
                       e.stopPropagation();
                       onDuplicateSmartFilter?.(layer.id, filter.id);
                     }}
-                    title="Duplicar filtro inteligente"
-                    aria-label={`Duplicar ${label}`}
+                    title={tr('Duplicar filtro inteligente', 'Duplicate Smart Filter')}
+                    aria-label={tr(`Duplicar ${label}`, `Duplicate ${label}`)}
                     className="p-0.5 text-neutral-500 hover:text-white opacity-0 group-hover:opacity-100 focus:opacity-100 transition"
                   >
                     <Copy className="w-2.5 h-2.5" />
@@ -650,8 +673,8 @@ export const SmartFiltersTree: React.FC<SmartFiltersTreeProps> = React.memo(({
                       e.stopPropagation();
                       onRemoveSmartFilter?.(layer.id, filter.id);
                     }}
-                    title="Eliminar filtro inteligente"
-                    aria-label={`Eliminar ${label}`}
+                    title={tr('Eliminar filtro inteligente', 'Delete Smart Filter')}
+                    aria-label={tr(`Eliminar ${label}`, `Delete ${label}`)}
                     className="p-0.5 text-neutral-500 hover:text-red-400 opacity-0 group-hover:opacity-100 focus:opacity-100 transition"
                   >
                     <Trash2 className="w-2.5 h-2.5" />

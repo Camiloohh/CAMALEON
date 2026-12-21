@@ -11,6 +11,7 @@ import {
   recordRecentColorToStorage,
   subscribeRecentColors,
 } from '../../utils/recentColors';
+import { useI18n } from '../../i18n/useI18n';
 
 interface ColorPanelProps {
   currentColor: string;
@@ -68,6 +69,7 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
   onSwapMaskColors,
   onResetMaskColors,
 }) => {
+  const { tr } = useI18n();
   const effectiveColor = isMaskMode ? hexToGrayscaleHex(currentColor || '#000000') : (currentColor || '#90de4d');
   const effectiveBgGray = hexToGrayscaleHex(maskBackgroundColor || '#ffffff');
   const [initialColor] = useState(effectiveColor);
@@ -317,9 +319,9 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
         {/* Mask Mode Header */}
         <div className="bg-neutral-950/75 px-2.5 py-2 rounded-lg border border-neutral-800 flex items-center justify-between gap-2">
           <div>
-            <div className="text-[11px] font-semibold text-white">Escala de Grises (Máscara)</div>
+            <div className="text-[11px] font-semibold text-white">{tr('Escala de Grises (Máscara)', 'Grayscale (Mask)')}</div>
             <div className="text-[11px] text-neutral-400">
-              Negro oculta · Blanco revela · Grises atenúan
+              {tr('Negro oculta · Blanco revela · Grises atenúan', 'Black hides · White reveals · Grays fade')}
             </div>
           </div>
           <span className="text-[11px] font-mono tabular-nums text-neutral-300 bg-neutral-900 border border-neutral-700 px-1.5 py-0.5 rounded">
@@ -332,7 +334,7 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
           <div
             ref={grayBoxRef}
             data-testid="mask-grayscale-picker"
-            aria-label="Selector de luminosidad en escala de grises"
+            aria-label={tr('Selector de luminosidad en escala de grises', 'Grayscale luminance picker')}
             onMouseDown={e => {
               setIsDraggingGrayBox(true);
               handleGrayBoxMove(e.clientX);
@@ -344,9 +346,9 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
           >
             {/* Subtle checkered guide markers at 0%, 50%, 100% */}
             <div className="absolute inset-x-0 bottom-1.5 px-2 flex justify-between text-[11px] font-mono pointer-events-none">
-              <span className="text-neutral-300/80 bg-black/50 px-1 rounded">0% Ocultar</span>
+              <span className="text-neutral-300/80 bg-black/50 px-1 rounded">{tr('0% Ocultar', '0% Hide')}</span>
               <span className="text-neutral-200/80 bg-black/40 px-1 rounded">50%</span>
-              <span className="text-neutral-900/90 bg-white/75 px-1 rounded">100% Revelar</span>
+              <span className="text-neutral-900/90 bg-white/75 px-1 rounded">{tr('100% Revelar', '100% Reveal')}</span>
             </div>
 
             {/* Interactive thumb */}
@@ -362,7 +364,7 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
 
           <div className="flex items-center gap-2">
             <RangeSlider
-              aria-label="Luminosidad en escala de grises (%)"
+              aria-label={tr('Luminosidad en escala de grises (%)', 'Grayscale luminance (%)')}
               min={0}
               max={100}
               value={grayPct}
@@ -390,13 +392,13 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
                   onClick={() => onSwapMaskColors?.()}
                   style={{ backgroundColor: effectiveBgGray }}
                   className="w-6 h-6 rounded border border-neutral-500 absolute bottom-0 right-0 shadow transition hover:scale-105"
-                  title={`Color de fondo de máscara: ${effectiveBgGray.toUpperCase()} (clic para intercambiar)`}
-                  aria-label="Color de fondo de máscara"
+                  title={tr(`Color de fondo de máscara: ${effectiveBgGray.toUpperCase()} (clic para intercambiar)`, `Mask background color: ${effectiveBgGray.toUpperCase()} (click to swap)`)}
+                  aria-label={tr('Color de fondo de máscara', 'Mask background color')}
                 />
                 <div
                   style={{ backgroundColor: effectiveColor }}
                   className="w-7 h-7 rounded border-2 border-white absolute top-0 left-0 shadow-md ring-1 ring-black/50"
-                  title={`Color frontal de máscara: ${effectiveColor.toUpperCase()}`}
+                  title={tr(`Color frontal de máscara: ${effectiveColor.toUpperCase()}`, `Mask foreground color: ${effectiveColor.toUpperCase()}`)}
                 />
               </div>
 
@@ -407,8 +409,8 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
                     data-testid="swap-mask-fg-bg-btn"
                     onClick={onSwapMaskColors}
                     className="p-1 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white border border-neutral-700 transition"
-                    title="Intercambiar frontal y fondo (X)"
-                    aria-label="Intercambiar frontal y fondo"
+                    title={tr('Intercambiar frontal y fondo (X)', 'Swap foreground and background (X)')}
+                    aria-label={tr('Intercambiar frontal y fondo', 'Swap foreground and background')}
                   >
                     <ArrowLeftRight className="w-3 h-3" />
                   </button>
@@ -419,8 +421,8 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
                     data-testid="reset-mask-fg-bg-btn"
                     onClick={onResetMaskColors}
                     className="p-1 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white border border-neutral-700 transition"
-                    title="Restablecer frontal/fondo (Negro / Blanco · D)"
-                    aria-label="Restablecer colores de máscara por defecto"
+                    title={tr('Restablecer frontal/fondo (Negro / Blanco · D)', 'Reset foreground/background (Black / White · D)')}
+                    aria-label={tr('Restablecer colores de máscara por defecto', 'Reset default mask colors')}
                   >
                     <RotateCcw className="w-3 h-3" />
                   </button>
@@ -433,7 +435,7 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
               <span className="text-neutral-500 font-mono text-xs">#</span>
               <input
                 type="text"
-                aria-label="Código HEX en escala de grises"
+                aria-label={tr('Código HEX en escala de grises', 'Grayscale HEX code')}
                 value={hexDraft}
                 onFocus={e => {
                   setIsEditingHex(true);
@@ -463,8 +465,8 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
                 type="button"
                 onClick={handleCopyHex}
                 className="p-1 text-neutral-400 hover:text-white hover:bg-neutral-800 rounded transition shrink-0"
-                title="Copiar código HEX"
-                aria-label="Copiar código HEX"
+                title={tr('Copiar código HEX', 'Copy HEX code')}
+                aria-label={tr('Copiar código HEX', 'Copy HEX code')}
               >
                 {copied ? <Check className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" /> : <Copy className="w-3.5 h-3.5" />}
               </button>
@@ -491,12 +493,20 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
         {/* 3. Grayscale Swatches ONLY */}
         <div data-testid="mask-grayscale-swatches">
           <div className="text-[11px] uppercase font-bold tracking-wider text-neutral-400 mb-1.5 flex items-center justify-between">
-            <span>Tonos de Máscara</span>
-            <span className="text-[11px] text-neutral-500 font-normal">Solo grises</span>
+            <span>{tr('Tonos de Máscara', 'Mask Tones')}</span>
+            <span className="text-[11px] text-neutral-500 font-normal">{tr('Solo grises', 'Grays only')}</span>
           </div>
           <div className="grid grid-cols-6 gap-1.5">
             {MASK_GRAYSCALE_SWATCHES.map(swatch => {
               const isSelected = swatch.hex.toLowerCase() === effectiveColor.toLowerCase();
+              const labelText =
+                swatch.hex === '#000000'
+                  ? tr('0% (Negro · Oculta todo)', '0% (Black · Hide all)')
+                  : swatch.hex === '#808080'
+                  ? tr('50% (Gris medio)', '50% (Mid gray)')
+                  : swatch.hex === '#ffffff'
+                  ? tr('100% (Blanco · Revela todo)', '100% (White · Reveal all)')
+                  : swatch.label;
               return (
                 <button
                   key={swatch.hex}
@@ -508,8 +518,8 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
                       ? 'ring-2 ring-[var(--camaleon-accent)] border-white scale-105'
                       : 'border-neutral-700 hover:scale-105'
                   }`}
-                  title={swatch.label}
-                  aria-label={`Tono gris ${swatch.label}`}
+                  title={labelText}
+                  aria-label={tr(`Tono gris ${labelText}`, `Gray tone ${labelText}`)}
                 />
               );
             })}
@@ -518,7 +528,9 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
 
         {/* Mask Mode Notice */}
         <div className="p-2 bg-neutral-950/60 rounded border border-neutral-800 text-[11px] text-neutral-400 leading-relaxed">
-          Editando máscara de <strong className="text-neutral-200">{activeLayer?.name || 'capa'}</strong>. Selecciona la miniatura de la capa para volver al selector RGB.
+          {tr('Editando máscara de ', 'Editing mask of ')}
+          <strong className="text-neutral-200">{activeLayer?.name || tr('capa', 'layer')}</strong>
+          {tr('. Selecciona la miniatura de la capa para volver al selector RGB.', '. Select the layer thumbnail to return to the RGB picker.')}
         </div>
       </div>
     );
@@ -537,7 +549,7 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
       <div className="space-y-2">
         <div
           ref={satValRef}
-          aria-label="Selector de saturación y brillo"
+          aria-label={tr('Selector de saturación y brillo', 'Saturation and brightness picker')}
           onMouseDown={e => {
             setIsDraggingSatVal(true);
             handleSatValMove(e.clientX, e.clientY);
@@ -564,7 +576,7 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
         {/* 1D Hue Rainbow Slider Bar */}
         <div className="flex items-center gap-2">
           <RangeSlider
-            aria-label="Barra deslizante de tono arcoiris"
+            aria-label={tr('Barra deslizante de tono arcoiris', 'Hue slider')}
             min={0}
             max={360}
             value={Math.round(hsv.h)}
@@ -597,7 +609,7 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
             <div
               style={{ backgroundColor: currentColor }}
               className="w-9 h-9 rounded-md border border-neutral-700 shadow-inner shrink-0"
-              title="Color actual seleccionado"
+              title={tr('Color actual seleccionado', 'Current selected color')}
             />
             {initialColor && initialColor.toLowerCase() !== currentColor.toLowerCase() && (
               <button
@@ -605,8 +617,8 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
                 onClick={() => applyNewColor(initialColor)}
                 style={{ backgroundColor: initialColor }}
                 className="w-5 h-9 rounded-md border border-neutral-700 hover:ring-1 hover:ring-[var(--camaleon-accent)] transition shrink-0 opacity-80 hover:opacity-100"
-                title="Restablecer al color anterior"
-                aria-label="Restablecer al color anterior"
+                title={tr('Restablecer al color anterior', 'Reset to previous color')}
+                aria-label={tr('Restablecer al color anterior', 'Reset to previous color')}
               />
             )}
           </div>
@@ -616,7 +628,7 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
             <span className="text-neutral-500 font-mono text-xs">#</span>
             <input
               type="text"
-              aria-label="Código de color HEX"
+              aria-label={tr('Código de color HEX', 'HEX color code')}
               value={hexDraft}
               onFocus={e => {
                 setIsEditingHex(true);
@@ -648,8 +660,8 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
               type="button"
               onClick={handleCopyHex}
               className="p-1 text-neutral-400 hover:text-white hover:bg-neutral-800 rounded transition shrink-0"
-              title="Copiar código HEX"
-              aria-label="Copiar código HEX"
+              title={tr('Copiar código HEX', 'Copy HEX code')}
+              aria-label={tr('Copiar código HEX', 'Copy HEX code')}
             >
               {copied ? <Check className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
@@ -662,19 +674,19 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
                 type="button"
                 onClick={handleEyedropper}
                 className="p-1.5 text-neutral-300 hover:text-[var(--camaleon-accent)] hover:bg-neutral-800 rounded transition"
-                title="Cuentagotas de pantalla"
-                aria-label="Cuentagotas de pantalla"
+                title={tr('Cuentagotas de pantalla', 'Screen eyedropper')}
+                aria-label={tr('Cuentagotas de pantalla', 'Screen eyedropper')}
               >
                 <Pipette className="w-4 h-4" />
               </button>
             )}
             <label
               className="w-7 h-7 rounded border border-neutral-700 cursor-pointer overflow-hidden flex items-center justify-center hover:border-neutral-500 transition shrink-0"
-              title="Selector de color del sistema"
+              title={tr('Selector de color del sistema', 'System color picker')}
             >
               <input
                 type="color"
-                aria-label="Selector de color del sistema"
+                aria-label={tr('Selector de color del sistema', 'System color picker')}
                 value={currentColor.startsWith('#') && currentColor.length === 7 ? currentColor : '#90de4d'}
                 onChange={e => handleNativeColorChange(e.target.value)}
                 onBlur={flushNativeColorPicker}
@@ -711,8 +723,8 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
         {recentColors.length > 0 && (
           <div data-testid="recent-colors-section">
             <div className="text-[11px] uppercase font-bold tracking-wider text-neutral-400 mb-1.5 flex items-center justify-between">
-              <span>Colores Recientes</span>
-              <span className="text-[11px] text-neutral-500 font-normal">Últimos usados</span>
+              <span>{tr('Colores Recientes', 'Recent Colors')}</span>
+              <span className="text-[11px] text-neutral-500 font-normal">{tr('Últimos usados', 'Recently used')}</span>
             </div>
             <div className="flex flex-wrap gap-1">
               {recentColors.map((color, idx) => {
@@ -727,7 +739,7 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
                       isSelected ? 'ring-2 ring-[var(--camaleon-accent)] border-white scale-110' : 'border-neutral-700/80 hover:scale-105'
                     }`}
                     title={color.toUpperCase()}
-                    aria-label={`Color reciente ${color}`}
+                    aria-label={tr(`Color reciente ${color}`, `Recent color ${color}`)}
                   />
                 );
               })}
@@ -746,10 +758,10 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
                 type="button"
                 onClick={onOpenPaletteCustomizer}
                 className="px-2 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-[var(--camaleon-accent)] border border-neutral-700 hover:border-[var(--camaleon-accent)]/60 transition text-[11px] font-medium flex items-center gap-1 shrink-0"
-                title="Personalizar colores y nombres de las paletas"
+                title={tr('Personalizar colores y nombres de las paletas', 'Customize palette colors and names')}
               >
                 <SlidersHorizontal className="w-3 h-3" />
-                <span>Personalizar paleta</span>
+                <span>{tr('Personalizar paleta', 'Customize palette')}</span>
               </button>
             )}
           </div>
@@ -814,14 +826,16 @@ export const ColorPanel: React.FC<ColorPanelProps> = React.memo(({
       <div className="p-2 bg-neutral-950/60 rounded border border-neutral-800 text-[11px] text-neutral-400 leading-relaxed">
         {selectedObject ? (
           <span className="text-[var(--camaleon-accent)]">
-            Aplicando a objeto seleccionado: <strong>{selectedObject.type === 'shape' ? selectedObject.shapeType : 'texto'}</strong>
+            {tr('Aplicando a objeto seleccionado: ', 'Applying to selected object: ')}
+            <strong>{selectedObject.type === 'shape' ? selectedObject.shapeType : tr('texto', 'text')}</strong>
           </span>
         ) : activeLayer?.type === 'adjustment' && activeLayer.adjustmentData?.type === 'color-fill' ? (
           <span className="text-rose-400">
-            Aplicando a capa activa: <strong>{activeLayer.name}</strong>
+            {tr('Aplicando a capa activa: ', 'Applying to active layer: ')}
+            <strong>{activeLayer.name}</strong>
           </span>
         ) : (
-          <span>Se aplicará automáticamente a nuevas figuras, texto y herramientas de pintura.</span>
+          <span>{tr('Se aplicará automáticamente a nuevas figuras, texto y herramientas de pintura.', 'Will apply automatically to new shapes, text, and painting tools.')}</span>
         )}
       </div>
     </div>

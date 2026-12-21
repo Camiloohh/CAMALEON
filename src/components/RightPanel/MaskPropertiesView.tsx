@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { RangeSlider } from '../Common/RangeSlider';
 import { NumberStepper } from '../Common/NumberStepper';
+import { useI18n } from '../../i18n/useI18n';
 
 interface MaskPropertiesViewProps {
   layer: Layer;
@@ -53,6 +54,7 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
   onDeleteMask,
   onCommitHistory,
 }) => {
+  const { tr } = useI18n();
   const [densityDraft, setDensityDraft] = useState(String(Math.round(mask.density ?? 100)));
   const [featherDraft, setFeatherDraft] = useState(String(Math.round(mask.feather ?? 0)));
   const [expandDraft, setExpandDraft] = useState(String(Math.round(mask.expandContract ?? 0)));
@@ -150,10 +152,10 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
           </div>
           <div className="min-w-0">
             <h4 className="text-[11px] font-semibold text-white truncate">
-              {isFilterMask ? 'Máscara de Filtros Inteligentes' : 'Máscara de Capa'}
+              {isFilterMask ? tr('Máscara de Filtros Inteligentes', 'Smart Filter Mask') : tr('Máscara de Capa', 'Layer Mask')}
             </h4>
             <p className="text-[11px] text-neutral-400 truncate">
-              {isFilterMask ? `Solo afecta filtros · ${layer.name}` : layer.name}
+              {isFilterMask ? tr(`Solo afecta filtros · ${layer.name}`, `Filters only · ${layer.name}`) : layer.name}
             </p>
           </div>
         </div>
@@ -162,11 +164,11 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
           <button
             type="button"
             onClick={() => onToggleMaskLink(layer.id)}
-            aria-label={mask.linked ? 'Desenlazar máscara de la capa' : 'Enlazar máscara a la capa'}
+            aria-label={mask.linked ? tr('Desenlazar máscara de la capa', 'Unlink mask from layer') : tr('Enlazar máscara a la capa', 'Link mask to layer')}
             title={
               mask.linked
-                ? 'Enlazada: capa y máscara se transforman juntas (clic para desenlazar)'
-                : 'Desenlazada: mover/transformar afecta solo al elemento activo (clic para enlazar)'
+                ? tr('Enlazada: capa y máscara se transforman juntas (clic para desenlazar)', 'Linked: layer and mask transform together (click to unlink)')
+                : tr('Desenlazada: mover/transformar afecta solo al elemento activo (clic para enlazar)', 'Unlinked: move/transform affects only the active item (click to link)')
             }
             className={`px-1.5 py-1 rounded text-[11px] font-medium flex items-center gap-1 border transition ${
               mask.linked
@@ -175,7 +177,7 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
             }`}
           >
             {mask.linked ? <Link2 className="w-3 h-3" /> : <Link2Off className="w-3 h-3 text-amber-400" />}
-            <span>{mask.linked ? 'Enlazada' : 'Libre'}</span>
+            <span>{mask.linked ? tr('Enlazada', 'Linked') : tr('Libre', 'Unlinked')}</span>
           </button>
         </div>
       </div>
@@ -186,11 +188,11 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
         <div className="space-y-1">
           <div className="flex items-center justify-between text-[11px]">
             <label htmlFor="mask-density-slider" className="text-neutral-300 font-medium">
-              Densidad
+              {tr('Densidad', 'Density')}
             </label>
             <NumberStepper
               size="xs"
-              ariaLabel="Densidad de máscara (%)"
+              ariaLabel={tr('Densidad de máscara (%)', 'Mask density (%)')}
               dataTestId="mask-density-input"
               min={0}
               max={100}
@@ -229,7 +231,7 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
           </div>
           <RangeSlider
             id="mask-density-slider"
-            aria-label="Deslizador de densidad de máscara"
+            aria-label={tr('Deslizador de densidad de máscara', 'Mask density slider')}
             min={0}
             max={100}
             value={densityVal}
@@ -249,11 +251,11 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
         <div className="space-y-1">
           <div className="flex items-center justify-between text-[11px]">
             <label htmlFor="mask-feather-slider" className="text-neutral-300 font-medium">
-              Desvanecimiento (Feather)
+              {tr('Desvanecimiento (Feather)', 'Feather')}
             </label>
             <NumberStepper
               size="xs"
-              ariaLabel="Desvanecimiento de máscara (px)"
+              ariaLabel={tr('Desvanecimiento de máscara (px)', 'Mask feather (px)')}
               dataTestId="mask-feather-input"
               min={0}
               max={80}
@@ -292,7 +294,7 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
           </div>
           <RangeSlider
             id="mask-feather-slider"
-            aria-label="Deslizador de desvanecimiento de máscara"
+            aria-label={tr('Deslizador de desvanecimiento de máscara', 'Mask feather slider')}
             min={0}
             max={80}
             value={featherVal}
@@ -312,11 +314,11 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
         <div className="space-y-1.5 pt-1 border-t border-neutral-800/70">
           <div className="flex items-center justify-between text-[11px]">
             <label htmlFor="mask-expand-slider" className="text-neutral-300 font-medium">
-              Expandir / Contraer
+              {tr('Expandir / Contraer', 'Expand / Contract')}
             </label>
             <NumberStepper
               size="xs"
-              ariaLabel="Expandir o contraer máscara (px)"
+              ariaLabel={tr('Expandir o contraer máscara (px)', 'Expand or contract mask (px)')}
               dataTestId="mask-expand-input"
               min={-50}
               max={50}
@@ -384,7 +386,7 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
             <RangeSlider
               id="mask-expand-slider"
               data-testid="mask-expand-slider"
-              aria-label="Deslizador centrado de expandir o contraer máscara"
+              aria-label={tr('Deslizador centrado de expandir o contraer máscara', 'Mask expand/contract slider')}
               min={-50}
               max={50}
               step={1}
@@ -409,9 +411,9 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
               type="button"
               onClick={() => onUpdateMask(layer.id, { expandContract: -50 }, 'Contraer Máscara')}
               className="hover:text-amber-400 transition cursor-pointer"
-              title="Contraer hacia adentro (-50px)"
+              title={tr('Contraer hacia adentro (-50px)', 'Contract inward (-50px)')}
             >
-              Contraer (-50)
+              {tr('Contraer (-50)', 'Contract (-50)')}
             </button>
             <button
               type="button"
@@ -420,7 +422,7 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
               className={`px-1.5 rounded transition cursor-pointer ${
                 expandVal === 0 ? 'text-neutral-300 font-semibold' : 'text-neutral-400 hover:text-white'
               }`}
-              title="Restablecer pivote central (0)"
+              title={tr('Restablecer pivote central (0)', 'Reset center pivot (0)')}
             >
               0
             </button>
@@ -428,9 +430,9 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
               type="button"
               onClick={() => onUpdateMask(layer.id, { expandContract: 50 }, 'Expandir Máscara')}
               className="hover:text-[var(--camaleon-accent)] transition cursor-pointer"
-              title="Expandir hacia afuera (+50px)"
+              title={tr('Expandir hacia afuera (+50px)', 'Expand outward (+50px)')}
             >
-              Expandir (+50)
+              {tr('Expandir (+50)', 'Expand (+50)')}
             </button>
           </div>
         </div>
@@ -439,11 +441,11 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
         <div className="space-y-1">
           <div className="flex items-center justify-between text-[11px]">
             <label htmlFor="mask-smooth-slider" className="text-neutral-300 font-medium">
-              Redondear / Suavizar
+              {tr('Redondear / Suavizar', 'Round / Smooth')}
             </label>
             <NumberStepper
               size="xs"
-              ariaLabel="Redondear o suavizar bordes de máscara (px)"
+              ariaLabel={tr('Redondear o suavizar bordes de máscara (px)', 'Round or smooth mask edges (px)')}
               dataTestId="mask-smooth-input"
               min={0}
               max={40}
@@ -483,7 +485,7 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
           <RangeSlider
             id="mask-smooth-slider"
             data-testid="mask-smooth-slider"
-            aria-label="Deslizador de redondear o suavizar máscara"
+            aria-label={tr('Deslizador de redondear o suavizar máscara', 'Mask smooth slider')}
             min={0}
             max={40}
             value={smoothVal}
@@ -521,11 +523,11 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
               )}
               <span>
                 {maskViewMode === 'grayscale-preview'
-                  ? 'Salir de vista previa de máscara'
-                  : 'Ver máscara en lienzo'}
+                  ? tr('Salir de vista previa de máscara', 'Exit mask preview')
+                  : tr('Ver máscara en lienzo', 'Preview mask on canvas')}
               </span>
             </span>
-            <span className="text-[11px] font-mono opacity-75">Alt+Clic</span>
+            <span className="text-[11px] font-mono opacity-75">{tr('Alt+Clic', 'Alt+Click')}</span>
           </button>
         )}
 
@@ -537,7 +539,7 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
             className="py-1.5 px-2 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-[11px] font-medium flex items-center justify-center gap-1.5 border border-neutral-700/80 transition active:scale-95"
           >
             <FlipHorizontal className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Invertir</span>
+            <span>{tr('Invertir', 'Invert')}</span>
           </button>
 
           <button
@@ -551,7 +553,7 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
             }`}
           >
             {mask.enabled ? <EyeOff className="w-3.5 h-3.5 text-amber-400" /> : <Eye className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />}
-            <span>{mask.enabled ? 'Desactivar' : 'Activar'}</span>
+            <span>{mask.enabled ? tr('Desactivar', 'Disable') : tr('Activar', 'Enable')}</span>
           </button>
 
           <button
@@ -559,10 +561,10 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
             data-testid="reset-mask-white-btn"
             onClick={() => onResetMask(layer.id, 255)}
             className="py-1.5 px-2 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-[11px] font-medium flex items-center justify-center gap-1.5 border border-neutral-700/80 transition active:scale-95"
-            title="Restablecer máscara en blanco (revela todo)"
+            title={tr('Restablecer máscara en blanco (revela todo)', 'Reset mask to white (reveal all)')}
           >
             <RotateCcw className="w-3 h-3 text-neutral-300" />
-            <span>Reiniciar (Blanco)</span>
+            <span>{tr('Reiniciar (Blanco)', 'Reset (White)')}</span>
           </button>
 
           <button
@@ -570,10 +572,10 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
             data-testid="reset-mask-black-btn"
             onClick={() => onResetMask(layer.id, 0)}
             className="py-1.5 px-2 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-[11px] font-medium flex items-center justify-center gap-1.5 border border-neutral-700/80 transition active:scale-95"
-            title="Llenar máscara de negro (oculta todo)"
+            title={tr('Llenar máscara de negro (oculta todo)', 'Fill mask with black (hide all)')}
           >
             <RotateCcw className="w-3 h-3 text-neutral-500" />
-            <span>Ocultar (Negro)</span>
+            <span>{tr('Ocultar (Negro)', 'Hide (Black)')}</span>
           </button>
 
           {onCopyMask && (
@@ -584,7 +586,7 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
               className="py-1.5 px-2 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-[11px] font-medium flex items-center justify-center gap-1.5 border border-neutral-700/80 transition active:scale-95"
             >
               <Copy className="w-3 h-3 text-neutral-300" />
-              <span>Copiar</span>
+              <span>{tr('Copiar', 'Copy')}</span>
             </button>
           )}
 
@@ -597,7 +599,7 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
               className="py-1.5 px-2 rounded bg-neutral-800 hover:bg-neutral-700 disabled:opacity-35 disabled:hover:bg-neutral-800 text-neutral-200 text-[11px] font-medium flex items-center justify-center gap-1.5 border border-neutral-700/80 transition active:scale-95"
             >
               <Clipboard className="w-3 h-3 text-[var(--camaleon-accent)]" />
-              <span>Pegar</span>
+              <span>{tr('Pegar', 'Paste')}</span>
             </button>
           )}
         </div>
@@ -613,13 +615,13 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
             onClick={() => onRequestApplyMask(layer.id)}
             title={
               canApplyMask
-                ? 'Aplicar máscara de forma permanente sobre la capa'
-                : 'No disponible para carpetas o capas de ajuste'
+                ? tr('Aplicar máscara de forma permanente sobre la capa', 'Permanently apply mask to the layer')
+                : tr('No disponible para carpetas o capas de ajuste', 'Not available for groups or adjustment layers')
             }
             className="flex-1 py-1.5 px-2 rounded bg-neutral-800 hover:bg-[var(--camaleon-accent)]/20 hover:text-[var(--camaleon-accent)] hover:border-[var(--camaleon-accent)]/50 disabled:opacity-35 disabled:hover:bg-neutral-800 disabled:hover:text-neutral-400 text-neutral-200 text-[11px] font-medium flex items-center justify-center gap-1.5 border border-neutral-700 transition active:scale-95"
           >
             <Sparkles className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-            <span>Aplicar máscara</span>
+            <span>{tr('Aplicar máscara', 'Apply mask')}</span>
           </button>
         )}
 
@@ -630,7 +632,7 @@ export const MaskPropertiesView: React.FC<MaskPropertiesViewProps> = ({
           className="flex-1 py-1.5 px-2 rounded bg-neutral-800 hover:bg-red-950/50 hover:text-red-300 hover:border-red-800/60 text-neutral-300 text-[11px] font-medium flex items-center justify-center gap-1.5 border border-neutral-700 transition active:scale-95"
         >
           <Trash2 className="w-3.5 h-3.5 text-red-400" />
-          <span>Eliminar máscara</span>
+          <span>{tr('Eliminar máscara', 'Delete mask')}</span>
         </button>
       </div>
     </div>

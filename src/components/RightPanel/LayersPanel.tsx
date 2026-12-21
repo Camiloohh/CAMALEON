@@ -23,6 +23,7 @@ import { DEFAULT_FOLDER_COLOR, normalizeFolderColor } from '../../constants/fold
 import { canLayerBeClipped, isClippingBaseLayer } from '../../utils/clippingMasks';
 import { hasAnyLayerStyleConfigured } from '../../utils/layerStyles';
 import { canLayerReceiveSmartFilters } from '../../utils/smartFilterEngine';
+import { useI18n } from '../../i18n/useI18n';
 
 const CLIP_CURSOR_SVG = encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M5 10v6a2 2 0 0 0 2 2h4" fill="none" stroke="#000" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 15l3 3-3 3" fill="none" stroke="#000" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 10v6a2 2 0 0 0 2 2h4" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 15l3 3-3 3" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="11" y="4" width="9" height="9" rx="1.5" fill="#171717" stroke="#fff" stroke-width="1.5"/></svg>`
@@ -225,6 +226,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
   onPasteLayerStyle,
   onClearLayerStyles,
 }) => {
+  const { tr } = useI18n();
   const supportsMasks = rendererCapabilities?.supportsLayerMasks ?? true;
   const supportsAdjustments = rendererCapabilities?.supportsAdjustmentLayers ?? true;
   const supportsAdvancedBlend = rendererCapabilities?.supportsAdvancedBlendModes ?? true;
@@ -1190,8 +1192,11 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                   >
                     <span className="text-[11px] font-semibold tracking-wide">
                       {draggedFromThisFolderCount > 1
-                        ? `⇡ Soltar aquí para extraer (${draggedFromThisFolderCount} capas) de la carpeta`
-                        : '⇡ Soltar aquí para extraer de la carpeta'}
+                        ? tr(
+                            `⇡ Soltar aquí para extraer (${draggedFromThisFolderCount} capas) de la carpeta`,
+                            `⇡ Drop here to extract (${draggedFromThisFolderCount} layers) from folder`
+                          )
+                        : tr('⇡ Soltar aquí para extraer de la carpeta', '⇡ Drop here to extract from folder')}
                     </span>
                   </div>
                 )}
@@ -1295,7 +1300,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                   <div className="flex items-center gap-1 min-w-0 flex-1 mr-1">
                     <div
                       className="text-neutral-600 group-hover:text-neutral-400 cursor-grab active:cursor-grabbing p-0.5 shrink-0"
-                      title="Arrastrar para reordenar"
+                      title={tr('Arrastrar para reordenar', 'Drag to reorder')}
                     >
                       <GripVertical className="w-3 h-3" />
                     </div>
@@ -1303,7 +1308,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                     {isClipped && (
                       <CornerDownRight
                         className="w-3 h-3 text-[var(--camaleon-accent)] shrink-0"
-                        aria-label="Acoplada como máscara de recorte"
+                        aria-label={tr('Acoplada como máscara de recorte', 'Clipped as clipping mask')}
                       />
                     )}
 
@@ -1315,9 +1320,17 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                           toggleFolderCollapse(layer.id);
                         }}
                         aria-expanded={!layer.collapsed}
-                        aria-label={layer.collapsed ? `Expandir carpeta ${layer.name}` : `Colapsar carpeta ${layer.name}`}
+                        aria-label={
+                          layer.collapsed
+                            ? tr(`Expandir carpeta ${layer.name}`, `Expand folder ${layer.name}`)
+                            : tr(`Colapsar carpeta ${layer.name}`, `Collapse folder ${layer.name}`)
+                        }
                         className="text-neutral-400 hover:text-white transition p-0.5 shrink-0"
-                        title={layer.collapsed ? 'Expandir carpeta' : 'Colapsar carpeta'}
+                        title={
+                          layer.collapsed
+                            ? tr('Expandir carpeta', 'Expand folder')
+                            : tr('Colapsar carpeta', 'Collapse folder')
+                        }
                       >
                         {layer.collapsed ? (
                           <ChevronRight className="w-3 h-3" style={{ color: folderAccent }} />
@@ -1349,10 +1362,20 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                       className="text-neutral-400 hover:text-white transition p-0.5 shrink-0"
                       title={
                         layer.visible
-                          ? 'Clic o arrastrar: ocultar | Alt+Clic: aislar esta capa'
-                          : 'Clic o arrastrar: mostrar | Alt+Clic: aislar esta capa'
+                          ? tr(
+                              'Clic o arrastrar: ocultar | Alt+Clic: aislar esta capa',
+                              'Click or drag: hide | Alt+Click: isolate this layer'
+                            )
+                          : tr(
+                              'Clic o arrastrar: mostrar | Alt+Clic: aislar esta capa',
+                              'Click or drag: show | Alt+Click: isolate this layer'
+                            )
                       }
-                      aria-label={layer.visible ? `Ocultar ${layer.name}` : `Mostrar ${layer.name}`}
+                      aria-label={
+                        layer.visible
+                          ? tr(`Ocultar ${layer.name}`, `Hide ${layer.name}`)
+                          : tr(`Mostrar ${layer.name}`, `Show ${layer.name}`)
+                      }
                     >
                       {layer.visible ? (
                         <Eye className="w-3 h-3 text-neutral-300" />
@@ -1407,15 +1430,24 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                         } ${isClippingBase ? 'underline decoration-[var(--camaleon-accent)] decoration-2 underline-offset-2' : ''}`}
                         title={
                           isClippingBase
-                            ? 'Base de máscara de recorte · Doble clic para renombrar | Clic derecho para opciones'
-                            : 'Doble clic para renombrar | Clic derecho para opciones'
+                            ? tr(
+                                'Base de máscara de recorte · Doble clic para renombrar | Clic derecho para opciones',
+                                'Clipping mask base · Double-click to rename | Right-click for options'
+                              )
+                            : tr(
+                                'Doble clic para renombrar | Clic derecho para opciones',
+                                'Double-click to rename | Right-click for options'
+                              )
                         }
                       >
                         {layer.name}
                         {layer.technicalMapMeta && (
                           <span
                             className="text-[11px] bg-cyan-950/80 text-cyan-300 border border-cyan-700/50 px-1 py-0.2 rounded ml-1 font-mono"
-                            title={`Mapa técnico PBR (${layer.technicalMapMeta.bitDepth}-bit)`}
+                            title={tr(
+                              `Mapa técnico PBR (${layer.technicalMapMeta.bitDepth}-bit)`,
+                              `PBR technical map (${layer.technicalMapMeta.bitDepth}-bit)`
+                            )}
                           >
                             {layer.technicalMapMeta.bitDepth === 16 ? 'PBR·16b' : 'PBR'}
                           </span>
@@ -1439,8 +1471,8 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                           e.stopPropagation();
                           onOpenLayerStyles?.(layer.id);
                         }}
-                        title="Editar estilos de capa (fx)"
-                        aria-label={`Editar estilos de capa ${layer.name}`}
+                        title={tr('Editar estilos de capa (fx)', 'Edit layer styles (fx)')}
+                        aria-label={tr(`Editar estilos de capa ${layer.name}`, `Edit layer styles ${layer.name}`)}
                         className={`px-1 py-0.5 rounded text-[11px] font-bold italic leading-none border transition shrink-0 ${
                           layer.layerStyles?.enabled !== false
                             ? 'bg-[var(--camaleon-accent)]/15 text-[var(--camaleon-accent)] border-[var(--camaleon-accent)]/50 hover:bg-[var(--camaleon-accent)]/25'
@@ -1461,13 +1493,19 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                           }}
                           title={
                             layer.smartFiltersCollapsed
-                              ? 'Desplegar Filtros inteligentes y máscara de filtros'
-                              : 'Plegar Filtros inteligentes y máscara de filtros'
+                              ? tr(
+                                  'Desplegar Filtros inteligentes y máscara de filtros',
+                                  'Expand Smart Filters and filter mask'
+                                )
+                              : tr(
+                                  'Plegar Filtros inteligentes y máscara de filtros',
+                                  'Collapse Smart Filters and filter mask'
+                                )
                           }
                           aria-label={
                             layer.smartFiltersCollapsed
-                              ? 'Expandir Filtros inteligentes'
-                              : 'Contraer Filtros inteligentes'
+                              ? tr('Expandir Filtros inteligentes', 'Expand Smart Filters')
+                              : tr('Contraer Filtros inteligentes', 'Collapse Smart Filters')
                           }
                           className="p-0.5 text-purple-400 hover:text-purple-200 transition"
                         >
@@ -1484,8 +1522,12 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                         onToggleLock(layer.id);
                       }}
                       className="p-0.5 text-neutral-500 hover:text-white transition"
-                      title={layer.locked ? 'Desbloquear' : 'Bloquear'}
-                      aria-label={layer.locked ? `Desbloquear ${layer.name}` : `Bloquear ${layer.name}`}
+                      title={layer.locked ? tr('Desbloquear', 'Unlock') : tr('Bloquear', 'Lock')}
+                      aria-label={
+                        layer.locked
+                          ? tr(`Desbloquear ${layer.name}`, `Unlock ${layer.name}`)
+                          : tr(`Bloquear ${layer.name}`, `Lock ${layer.name}`)
+                      }
                     >
                       {layer.locked ? <Lock className="w-3 h-3 text-amber-400" /> : <Unlock className="w-3 h-3" />}
                     </button>
@@ -1522,8 +1564,8 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                       style={{ cursor: isClipped ? UNCLIP_CURSOR : CLIP_CURSOR }}
                       title={
                         isClipped
-                          ? 'Alt+Clic: soltar máscara de recorte'
-                          : 'Alt+Clic: crear máscara de recorte'
+                          ? tr('Alt+Clic: soltar máscara de recorte', 'Alt+Click: release clipping mask')
+                          : tr('Alt+Clic: crear máscara de recorte', 'Alt+Click: create clipping mask')
                       }
                     >
                       {altBoundaryUpperId === layer.id && (
@@ -1599,7 +1641,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                             : 'border-neutral-800 bg-neutral-950/30 text-neutral-600'
                         }`}
                       >
-                        <span>Carpeta vacía (soltar aquí para incluir)</span>
+                        <span>{tr('Carpeta vacía (soltar aquí para incluir)', 'Empty folder (drop here to include)')}</span>
                       </div>
                     ) : (
                       children
@@ -1726,8 +1768,8 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                                     style={{ cursor: isChildClipped ? UNCLIP_CURSOR : CLIP_CURSOR }}
                                     title={
                                       isChildClipped
-                                        ? 'Alt+Clic: soltar máscara de recorte'
-                                        : 'Alt+Clic: crear máscara de recorte'
+                                        ? tr('Alt+Clic: soltar máscara de recorte', 'Alt+Click: release clipping mask')
+                                        : tr('Alt+Clic: crear máscara de recorte', 'Alt+Click: create clipping mask')
                                     }
                                   >
                                     {altBoundaryUpperId === child.id && (
@@ -1748,7 +1790,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                                   {isChildClipped && (
                                     <CornerDownRight
                                       className="w-3 h-3 text-[var(--camaleon-accent)] shrink-0"
-                                      aria-label="Acoplada como máscara de recorte"
+                                      aria-label={tr('Acoplada como máscara de recorte', 'Clipped as clipping mask')}
                                     />
                                   )}
 
@@ -1774,10 +1816,20 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                                     className="text-neutral-400 hover:text-white p-0.5 shrink-0"
                                     title={
                                       child.visible
-                                        ? 'Clic o arrastrar: ocultar | Alt+Clic: aislar esta capa'
-                                        : 'Clic o arrastrar: mostrar | Alt+Clic: aislar esta capa'
+                                        ? tr(
+                                            'Clic o arrastrar: ocultar | Alt+Clic: aislar esta capa',
+                                            'Click or drag: hide | Alt+Click: isolate this layer'
+                                          )
+                                        : tr(
+                                            'Clic o arrastrar: mostrar | Alt+Clic: aislar esta capa',
+                                            'Click or drag: show | Alt+Click: isolate this layer'
+                                          )
                                     }
-                                    aria-label={child.visible ? `Ocultar ${child.name}` : `Mostrar ${child.name}`}
+                                    aria-label={
+                                      child.visible
+                                        ? tr(`Ocultar ${child.name}`, `Hide ${child.name}`)
+                                        : tr(`Mostrar ${child.name}`, `Show ${child.name}`)
+                                    }
                                   >
                                     {child.visible ? (
                                       <Eye className="w-3 h-3 text-neutral-300" />
@@ -1825,15 +1877,24 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                                       } ${isChildClippingBase ? 'underline decoration-[var(--camaleon-accent)] decoration-2 underline-offset-2' : ''}`}
                                       title={
                                         isChildClippingBase
-                                          ? 'Base de máscara de recorte · Doble clic para renombrar | Clic derecho para opciones'
-                                          : 'Doble clic para renombrar | Clic derecho para opciones'
+                                          ? tr(
+                                              'Base de máscara de recorte · Doble clic para renombrar | Clic derecho para opciones',
+                                              'Clipping mask base · Double-click to rename | Right-click for options'
+                                            )
+                                          : tr(
+                                              'Doble clic para renombrar | Clic derecho para opciones',
+                                              'Double-click to rename | Right-click for options'
+                                            )
                                       }
                                     >
                                       {child.name}
                                       {child.technicalMapMeta && (
                                         <span
                                           className="text-[11px] bg-cyan-950/80 text-cyan-300 border border-cyan-700/50 px-1 py-0.2 rounded ml-1 font-mono"
-                                          title={`Mapa técnico PBR (${child.technicalMapMeta.bitDepth}-bit)`}
+                                          title={tr(
+                                            `Mapa técnico PBR (${child.technicalMapMeta.bitDepth}-bit)`,
+                                            `PBR technical map (${child.technicalMapMeta.bitDepth}-bit)`
+                                          )}
                                         >
                                           {child.technicalMapMeta.bitDepth === 16 ? 'PBR·16b' : 'PBR'}
                                         </span>
@@ -1851,8 +1912,8 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                                         e.stopPropagation();
                                         onOpenLayerStyles?.(child.id);
                                       }}
-                                      title="Editar estilos de capa (fx)"
-                                      aria-label={`Editar estilos de capa ${child.name}`}
+                                      title={tr('Editar estilos de capa (fx)', 'Edit layer styles (fx)')}
+                                      aria-label={tr(`Editar estilos de capa ${child.name}`, `Edit layer styles ${child.name}`)}
                                       className={`px-1 py-0.5 rounded text-[11px] font-bold italic leading-none border transition shrink-0 ${
                                         child.layerStyles?.enabled !== false
                                           ? 'bg-[var(--camaleon-accent)]/15 text-[var(--camaleon-accent)] border-[var(--camaleon-accent)]/50 hover:bg-[var(--camaleon-accent)]/25'
@@ -1873,13 +1934,19 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                                         }}
                                         title={
                                           child.smartFiltersCollapsed
-                                            ? 'Desplegar Filtros inteligentes y máscara de filtros'
-                                            : 'Plegar Filtros inteligentes y máscara de filtros'
+                                            ? tr(
+                                                'Desplegar Filtros inteligentes y máscara de filtros',
+                                                'Expand Smart Filters and filter mask'
+                                              )
+                                            : tr(
+                                                'Plegar Filtros inteligentes y máscara de filtros',
+                                                'Collapse Smart Filters and filter mask'
+                                              )
                                         }
                                         aria-label={
                                           child.smartFiltersCollapsed
-                                            ? 'Expandir Filtros inteligentes'
-                                            : 'Contraer Filtros inteligentes'
+                                            ? tr('Expandir Filtros inteligentes', 'Expand Smart Filters')
+                                            : tr('Contraer Filtros inteligentes', 'Collapse Smart Filters')
                                         }
                                         className="p-0.5 text-purple-400 hover:text-purple-200 transition"
                                       >
@@ -1896,8 +1963,12 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                                       onToggleLock(child.id);
                                     }}
                                     className="p-0.5 text-neutral-500 hover:text-white"
-                                    title={child.locked ? 'Desbloquear' : 'Bloquear'}
-                                    aria-label={child.locked ? `Desbloquear ${child.name}` : `Bloquear ${child.name}`}
+                                    title={child.locked ? tr('Desbloquear', 'Unlock') : tr('Bloquear', 'Lock')}
+                                    aria-label={
+                                      child.locked
+                                        ? tr(`Desbloquear ${child.name}`, `Unlock ${child.name}`)
+                                        : tr(`Bloquear ${child.name}`, `Lock ${child.name}`)
+                                    }
                                   >
                                     {child.locked ? <Lock className="w-3 h-3 text-amber-400" /> : <Unlock className="w-3 h-3" />}
                                   </button>
@@ -1950,8 +2021,8 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
         <button
           onClick={handleCreateEmptyLayer}
           className="p-1 text-neutral-300 hover:text-[var(--camaleon-accent)] hover:bg-neutral-800 rounded transition flex items-center justify-center active:scale-95"
-          title="Capa nueva (vacía)"
-          aria-label="Capa nueva"
+          title={tr('Capa nueva (vacía)', 'New empty layer')}
+          aria-label={tr('Capa nueva', 'New layer')}
         >
           <FilePlus className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
         </button>
@@ -1959,8 +2030,8 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
         <button
           onClick={handleCreateFolder}
           className="p-1 text-neutral-300 hover:text-amber-400 hover:bg-neutral-800 rounded transition flex items-center justify-center active:scale-95"
-          title="Crear carpeta"
-          aria-label="Crear carpeta"
+          title={tr('Crear carpeta', 'Create folder')}
+          aria-label={tr('Crear carpeta', 'Create folder')}
         >
           <FolderPlus className="w-3.5 h-3.5 text-amber-400" />
         </button>
@@ -1976,8 +2047,8 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
               ? 'text-[var(--camaleon-accent)] bg-[var(--camaleon-accent)]/10 hover:bg-[var(--camaleon-accent)]/20'
               : 'text-neutral-300 hover:text-[var(--camaleon-accent)] hover:bg-neutral-800'
           }`}
-          title="Estilos de capa (fx)"
-          aria-label="Estilos de capa"
+          title={tr('Estilos de capa (fx)', 'Layer styles (fx)')}
+          aria-label={tr('Estilos de capa', 'Layer styles')}
         >
           fx
         </button>
@@ -1996,16 +2067,25 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
           className="p-1 text-neutral-200 hover:text-[var(--camaleon-accent)] hover:bg-neutral-800 rounded transition disabled:opacity-30 disabled:hover:text-neutral-400 disabled:hover:bg-transparent flex items-center justify-center active:scale-95"
           title={
             !supportsMasks
-              ? 'Requiere WebGL 2 para previsualización de máscaras en vivo'
+              ? tr(
+                  'Requiere WebGL 2 para previsualización de máscaras en vivo',
+                  'Requires WebGL 2 for live mask preview'
+                )
               : activeLayer?.mask
               ? hasSelection
-                ? 'Combinar o reemplazar máscara usando selección activa'
-                : 'Esta capa ya tiene una máscara'
+                ? tr(
+                    'Combinar o reemplazar máscara usando selección activa',
+                    'Combine or replace mask using active selection'
+                  )
+                : tr('Esta capa ya tiene una máscara', 'This layer already has a mask')
               : hasSelection
-              ? 'Crear máscara de capa desde selección activa'
-              : 'Añadir máscara de capa'
+              ? tr(
+                  'Crear máscara de capa desde selección activa',
+                  'Create layer mask from active selection'
+                )
+              : tr('Añadir máscara de capa', 'Add layer mask')
           }
-          aria-label="Añadir máscara de capa"
+          aria-label={tr('Añadir máscara de capa', 'Add layer mask')}
         >
           <LayerMaskIcon className="w-4 h-4" />
         </button>
@@ -2035,10 +2115,13 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
           }`}
           title={
             supportsAdjustments
-              ? 'Crear nueva capa de ajuste o de relleno'
-              : 'Requiere WebGL 2 para capas de ajuste en vivo'
+              ? tr('Crear nueva capa de ajuste o de relleno', 'Create new adjustment or fill layer')
+              : tr(
+                  'Requiere WebGL 2 para capas de ajuste en vivo',
+                  'Requires WebGL 2 for live adjustment layers'
+                )
           }
-          aria-label="Nueva capa de ajuste"
+          aria-label={tr('Nueva capa de ajuste', 'New adjustment layer')}
         >
           <AdjustmentLayerIcon className="w-4 h-4" />
         </button>
@@ -2054,8 +2137,15 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
             }
           }}
           className="p-1 text-neutral-300 hover:text-white hover:bg-neutral-800 rounded transition flex items-center justify-center active:scale-95"
-          title={currentSelectedIds.length > 1 ? `Duplicar ${currentSelectedIds.length} capas seleccionadas (Ctrl+J)` : "Duplicar capa activa"}
-          aria-label="Duplicar capa"
+          title={
+            currentSelectedIds.length > 1
+              ? tr(
+                  `Duplicar ${currentSelectedIds.length} capas seleccionadas (Ctrl+J)`,
+                  `Duplicate ${currentSelectedIds.length} selected layers (Ctrl+J)`
+                )
+              : tr('Duplicar capa activa', 'Duplicate active layer')
+          }
+          aria-label={tr('Duplicar capa', 'Duplicate layer')}
         >
           <Copy className="w-3.5 h-3.5" />
         </button>
@@ -2073,8 +2163,15 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
             }
           }}
           className="p-1 text-neutral-400 hover:text-red-400 hover:bg-neutral-800 rounded transition disabled:opacity-25 flex items-center justify-center active:scale-95"
-          title={currentSelectedIds.length > 1 ? `Eliminar ${currentSelectedIds.length} capas seleccionadas` : "Eliminar capa activa"}
-          aria-label="Eliminar capa"
+          title={
+            currentSelectedIds.length > 1
+              ? tr(
+                  `Eliminar ${currentSelectedIds.length} capas seleccionadas`,
+                  `Delete ${currentSelectedIds.length} selected layers`
+                )
+              : tr('Eliminar capa activa', 'Delete active layer')
+          }
+          aria-label={tr('Eliminar capa', 'Delete layer')}
         >
           <Trash2 className="w-3.5 h-3.5" />
         </button>

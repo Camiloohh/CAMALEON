@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { computeSteppedNumber, formatSteppedValueString } from './numberStepperUtils';
+import { useI18n } from '../../i18n/useI18n';
 
 export interface NumberStepperProps {
   value: number | string;
@@ -92,6 +93,7 @@ export const NumberStepper: React.FC<NumberStepperProps> = ({
   onKeyDown,
   onClick,
 }) => {
+  const { tr } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const styles = SIZE_STYLES[size];
   const resolvedAriaLabel = ariaLabelAttr ?? ariaLabel;
@@ -147,7 +149,7 @@ export const NumberStepper: React.FC<NumberStepperProps> = ({
         type="button"
         tabIndex={-1}
         disabled={disabled || readOnly || isAtMin}
-        aria-label={resolvedAriaLabel ? `Disminuir ${resolvedAriaLabel}` : 'Disminuir valor'}
+        aria-label={resolvedAriaLabel ? tr(`Disminuir ${resolvedAriaLabel}`, `Decrease ${resolvedAriaLabel}`) : tr('Disminuir valor', 'Decrease value')}
         data-testid={resolvedTestId ? `${resolvedTestId}-dec` : undefined}
         onMouseDown={e => e.preventDefault()}
         onClick={e => handleStep(-1, e)}
@@ -198,7 +200,7 @@ export const NumberStepper: React.FC<NumberStepperProps> = ({
         type="button"
         tabIndex={-1}
         disabled={disabled || readOnly || isAtMax}
-        aria-label={resolvedAriaLabel ? `Aumentar ${resolvedAriaLabel}` : 'Aumentar valor'}
+        aria-label={resolvedAriaLabel ? tr(`Aumentar ${resolvedAriaLabel}`, `Increase ${resolvedAriaLabel}`) : tr('Aumentar valor', 'Increase value')}
         data-testid={resolvedTestId ? `${resolvedTestId}-inc` : undefined}
         onMouseDown={e => e.preventDefault()}
         onClick={e => handleStep(1, e)}

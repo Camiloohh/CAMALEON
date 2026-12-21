@@ -3,6 +3,7 @@ import { BrushCategory, BrushPreset } from '../../types/brushes';
 import { generateProceduralTipMask } from '../../utils/brushEngine';
 import { abrSampleToTipDataUrl, imageFileToBrushTipDataUrl, parseAbrBuffer } from '../../utils/abrParser';
 import { Paintbrush, Plus, Trash2, Upload, Sparkles, Check } from 'lucide-react';
+import { useI18n } from '../../i18n/useI18n';
 
 interface CustomBrushesPanelProps {
   presets: BrushPreset[];
@@ -80,6 +81,7 @@ export const CustomBrushesPanel: React.FC<CustomBrushesPanelProps> = React.memo(
   onAddCustomBrushes,
   onDeleteCustomBrush,
 }) => {
+  const { tr } = useI18n();
   const [category, setCategory] = useState<'all' | BrushCategory>('all');
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -103,7 +105,7 @@ export const CustomBrushesPanel: React.FC<CustomBrushesPanelProps> = React.memo(
           const buf = await file.arrayBuffer();
           const parsed = parseAbrBuffer(buf, baseName);
           if (parsed.length === 0) {
-            errors.push(`${file.name}: sin puntas de pincel compatibles`);
+            errors.push(`${file.name}: ${tr('sin puntas de pincel compatibles', 'no compatible brush tips found')}`);
           } else {
             for (let j = 0; j < Math.min(parsed.length, 24); j++) {
               const sample = parsed[j];
@@ -153,10 +155,10 @@ export const CustomBrushesPanel: React.FC<CustomBrushesPanelProps> = React.memo(
             });
           }
         } else {
-          errors.push(`${file.name}: formato no soportado`);
+          errors.push(`${file.name}: ${tr('formato no soportado', 'unsupported format')}`);
         }
       } catch (err) {
-        errors.push(`${file.name}: ${err instanceof Error ? err.message : 'error al procesar'}`);
+        errors.push(`${file.name}: ${err instanceof Error ? err.message : tr('error al procesar', 'processing error')}`);
       }
     }
 
@@ -166,7 +168,7 @@ export const CustomBrushesPanel: React.FC<CustomBrushesPanelProps> = React.memo(
       setCategory('custom');
       setUploadStatus({
         type: 'ok',
-        text: `${added.length} ${added.length === 1 ? 'pincel agregado' : 'pinceles agregados'}`,
+        text: `${added.length} ${added.length === 1 ? tr('pincel agregado', 'brush added') : tr('pinceles agregados', 'brushes added')}`,
       });
     } else if (errors.length > 0) {
       setUploadStatus({ type: 'err', text: errors[0] });
@@ -174,11 +176,11 @@ export const CustomBrushesPanel: React.FC<CustomBrushesPanelProps> = React.memo(
   };
 
   const categories: Array<{ id: 'all' | BrushCategory; label: string }> = [
-    { id: 'all', label: 'Todos' },
-    { id: 'basic', label: 'Básicos' },
-    { id: 'artistic', label: 'Artísticos' },
-    { id: 'texture', label: 'Texturas' },
-    { id: 'custom', label: 'Míos' },
+    { id: 'all', label: tr('Todos', 'All') },
+    { id: 'basic', label: tr('Básicos', 'Basic') },
+    { id: 'artistic', label: tr('Artísticos', 'Artistic') },
+    { id: 'texture', label: tr('Texturas', 'Textures') },
+    { id: 'custom', label: tr('Míos', 'Custom') },
   ];
 
   return (
@@ -187,7 +189,7 @@ export const CustomBrushesPanel: React.FC<CustomBrushesPanelProps> = React.memo(
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-neutral-300">
           <Paintbrush className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-          <span>Pinceles Personalizados</span>
+          <span>{tr('Pinceles Personalizados', 'Custom Brushes')}</span>
         </div>
 
         <button
@@ -195,10 +197,10 @@ export const CustomBrushesPanel: React.FC<CustomBrushesPanelProps> = React.memo(
           onClick={() => fileInputRef.current?.click()}
           data-testid="upload-custom-brush-btn"
           className="flex items-center gap-1 px-2 py-1 rounded bg-[var(--camaleon-accent)] hover:brightness-110 text-[var(--camaleon-accent-contrast)] font-semibold text-[11px] transition cursor-pointer shrink-0"
-          title="Subir pincel (.png, .svg, .jpg, .webp, .abr)"
+          title={tr('Subir pincel (.png, .svg, .jpg, .webp, .abr)', 'Upload brush (.png, .svg, .jpg, .webp, .abr)')}
         >
           <Plus className="w-3 h-3" />
-          <span>Subir</span>
+          <span>{tr('Subir', 'Upload')}</span>
         </button>
 
         <input
@@ -235,7 +237,7 @@ export const CustomBrushesPanel: React.FC<CustomBrushesPanelProps> = React.memo(
         }`}
       >
         <Upload className="w-3 h-3 shrink-0" />
-        <span className="truncate">Arrastra o sube PNG, SVG, JPG o .ABR</span>
+        <span className="truncate">{tr('Arrastra o sube PNG, SVG, JPG o .ABR', 'Drag or upload PNG, SVG, JPG, or .ABR')}</span>
       </div>
 
       {uploadStatus && (
@@ -273,8 +275,8 @@ export const CustomBrushesPanel: React.FC<CustomBrushesPanelProps> = React.memo(
         {filteredPresets.length === 0 ? (
           <div className="py-6 text-center text-[11px] text-neutral-500 border border-neutral-800/70 rounded-lg bg-neutral-950/40">
             <Sparkles className="w-4 h-4 mx-auto mb-1 opacity-50" />
-            <p>Sin pinceles en esta categoría.</p>
-            <p className="text-[11px] text-neutral-600 mt-0.5">Sube una imagen o archivo .ABR arriba.</p>
+            <p>{tr('Sin pinceles en esta categoría.', 'No brushes in this category.')}</p>
+            <p className="text-[11px] text-neutral-600 mt-0.5">{tr('Sube una imagen o archivo .ABR arriba.', 'Upload an image or .ABR file above.')}</p>
           </div>
         ) : (
           filteredPresets.map(preset => {
@@ -298,9 +300,9 @@ export const CustomBrushesPanel: React.FC<CustomBrushesPanelProps> = React.memo(
                     {isSelected && <Check className="w-3 h-3 text-[var(--camaleon-accent)] shrink-0" />}
                   </div>
                   <div className="flex items-center gap-2 text-[11px] text-neutral-500 font-mono">
-                    <span>Dureza {preset.hardness}%</span>
+                    <span>{tr('Dureza', 'Hard')} {preset.hardness}%</span>
                     <span>·</span>
-                    <span>Esp {Math.round(preset.spacing * 100)}%</span>
+                    <span>{tr('Esp', 'Spc')} {Math.round(preset.spacing * 100)}%</span>
                   </div>
                 </div>
 
@@ -311,9 +313,9 @@ export const CustomBrushesPanel: React.FC<CustomBrushesPanelProps> = React.memo(
                       e.stopPropagation();
                       onDeleteCustomBrush(preset.id);
                     }}
-                    aria-label={`Eliminar pincel ${preset.name}`}
+                    aria-label={tr(`Eliminar pincel ${preset.name}`, `Delete brush ${preset.name}`)}
                     className="p-1 text-neutral-500 hover:text-red-400 rounded opacity-0 group-hover:opacity-100 transition"
-                    title="Eliminar pincel personalizado"
+                    title={tr('Eliminar pincel personalizado', 'Delete custom brush')}
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>

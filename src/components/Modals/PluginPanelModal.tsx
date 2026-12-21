@@ -15,6 +15,7 @@ import type {
 import { RangeSlider } from '../Common/RangeSlider';
 import { StyledSelect } from '../Common/StyledSelect';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
+import { useI18n } from '../../i18n/useI18n';
 
 interface PluginPanelModalProps {
   isOpen: boolean;
@@ -38,6 +39,7 @@ export const PluginPanelModal: React.FC<PluginPanelModalProps> = ({
   onExecuteAction,
   onClose,
 }) => {
+  const { tr } = useI18n();
   const [params, setParams] = useState<Record<string, PluginParamValue>>(() =>
     panel ? resolveFilterParams(panel.paramsSchema) : {}
   );
@@ -89,7 +91,11 @@ export const PluginPanelModal: React.FC<PluginPanelModalProps> = ({
       const nextBlocks = await onExecuteAction(plugin.id, panel.id, actionId, params);
       setBlocks(nextBlocks);
     } catch (err) {
-      setRunError(err instanceof Error ? err.message : 'Error ejecutando la acción del panel.');
+      setRunError(
+        err instanceof Error
+          ? err.message
+          : tr('Error ejecutando la acción del panel.', 'Error running panel action.')
+      );
     } finally {
       setIsRunning(false);
       setRunningActionId(null);
@@ -120,7 +126,7 @@ export const PluginPanelModal: React.FC<PluginPanelModalProps> = ({
             </div>
             <p className="text-[11px] text-neutral-400 truncate font-mono tabular-nums">
               {plugin.manifest.name} · v{plugin.manifest.version}
-              {activeLayerName ? ` · Capa: ${activeLayerName}` : ''}
+              {activeLayerName ? ` · ${tr('Capa', 'Layer')}: ${activeLayerName}` : ''}
             </p>
           </div>
         </div>
@@ -128,7 +134,7 @@ export const PluginPanelModal: React.FC<PluginPanelModalProps> = ({
           type="button"
           onClick={onClose}
           data-testid="plugin-panel-close-btn"
-          aria-label="Cerrar panel de plugin"
+          aria-label={tr('Cerrar panel de plugin', 'Close plugin panel')}
           className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition cursor-pointer"
         >
           <X className="w-4 h-4" />
@@ -256,7 +262,7 @@ export const PluginPanelModal: React.FC<PluginPanelModalProps> = ({
                 }`}
               >
                 <Play className="w-3.5 h-3.5" />
-                <span>{activeThis ? 'Ejecutando...' : action.label}</span>
+                <span>{activeThis ? tr('Ejecutando...', 'Running...') : action.label}</span>
               </button>
             );
           })}
@@ -275,7 +281,10 @@ export const PluginPanelModal: React.FC<PluginPanelModalProps> = ({
         {/* Output Blocks */}
         {blocks.length === 0 ? (
           <div className="rounded-lg border border-neutral-800/80 bg-neutral-950/40 p-4 text-center text-[11px] text-neutral-400">
-            Ejecuta una acción arriba para inspeccionar resultados o aplicar cambios en el lienzo.
+            {tr(
+              'Ejecuta una acción arriba para inspeccionar resultados o aplicar cambios en el lienzo.',
+              'Run an action above to inspect results or apply changes to the canvas.'
+            )}
           </div>
         ) : (
           <div className="space-y-3" data-testid="plugin-panel-output">
@@ -330,7 +339,7 @@ export const PluginPanelModal: React.FC<PluginPanelModalProps> = ({
                             key={copyId}
                             type="button"
                             onClick={() => void handleCopyText(c.hex.toUpperCase(), copyId)}
-                            title={`Copiar ${c.hex.toUpperCase()}`}
+                            title={tr(`Copiar ${c.hex.toUpperCase()}`, `Copy ${c.hex.toUpperCase()}`)}
                             className="group rounded border border-neutral-800 hover:border-neutral-600 bg-neutral-900 p-1.5 text-left transition cursor-pointer"
                           >
                             <div
@@ -339,7 +348,7 @@ export const PluginPanelModal: React.FC<PluginPanelModalProps> = ({
                             />
                             <div className="mt-1 flex items-center justify-between gap-1">
                               <span className="text-[10px] font-mono text-neutral-200 uppercase tabular-nums">
-                                {copiedKey === copyId ? 'Copiado' : c.hex}
+                                {copiedKey === copyId ? tr('Copiado', 'Copied') : c.hex}
                               </span>
                             </div>
                             {c.label && (
@@ -364,7 +373,7 @@ export const PluginPanelModal: React.FC<PluginPanelModalProps> = ({
                   >
                     <div className="flex items-center justify-between px-3 py-1.5 border-b border-neutral-800 bg-neutral-900/60">
                       <span className="text-[11px] font-medium text-neutral-300">
-                        {block.title || 'Salida'}
+                        {block.title || tr('Salida', 'Output')}
                       </span>
                       <button
                         type="button"
@@ -374,12 +383,12 @@ export const PluginPanelModal: React.FC<PluginPanelModalProps> = ({
                         {copiedKey === copyId ? (
                           <>
                             <Check className="w-3 h-3 text-[var(--camaleon-accent)]" />
-                            <span>Copiado</span>
+                            <span>{tr('Copiado', 'Copied')}</span>
                           </>
                         ) : (
                           <>
                             <Copy className="w-3 h-3" />
-                            <span>Copiar</span>
+                            <span>{tr('Copiar', 'Copy')}</span>
                           </>
                         )}
                       </button>
@@ -404,7 +413,7 @@ export const PluginPanelModal: React.FC<PluginPanelModalProps> = ({
           onClick={onClose}
           className="px-3 py-1.5 rounded-md bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-xs font-medium transition cursor-pointer"
         >
-          Cerrar
+          {tr('Cerrar', 'Close')}
         </button>
       </div>
     </DraggableFloatingWindow>

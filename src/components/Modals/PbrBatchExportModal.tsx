@@ -26,6 +26,7 @@ import { encodePng16Async, encodePng8Async } from '../../utils/png16';
 import { StyledSelect } from '../Common/StyledSelect';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 import { RangeSlider } from '../Common/RangeSlider';
+import { useI18n } from '../../i18n/useI18n';
 
 interface PbrBatchExportModalProps {
   isOpen: boolean;
@@ -60,6 +61,16 @@ const SLOT_DEFS: Array<{
   { key: 'curvature', label: 'Curvature Map', suffix: 'Curvature', roles: ['curvature'], isNonColor: true },
   { key: 'metallic', label: 'Metallic (Opcional)', suffix: 'Metallic', isNonColor: true },
 ];
+
+const SLOT_LABEL_EN: Record<PbrSlotKey, string> = {
+  baseColor: 'Base Color / Albedo',
+  normal: 'Normal Map',
+  height: 'Height / Displacement',
+  roughness: 'Roughness Map',
+  ao: 'Ambient Occlusion',
+  curvature: 'Curvature Map',
+  metallic: 'Metallic (Optional)',
+};
 
 function autoDetectSlots(layers: Layer[]): Record<PbrSlotKey, string> {
   const result: Record<PbrSlotKey, string> = {
@@ -215,6 +226,7 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
   document,
   layers,
 }) => {
+  const { locale, tr } = useI18n();
   const candidateLayers = useMemo(
     () => layers.filter(l => l.type !== 'group' && l.type !== 'empty'),
     [layers]
@@ -402,9 +414,14 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
       const cleanName = materialName.trim().replace(/[\\/:*?"<>|]/g, '_') || 'material_pbr';
       const bytes = await encodeLayerAsTechnicalPng(layer, exportBitDepth, def.isNonColor);
       triggerDownloadBlob(new Blob([bytes.buffer as ArrayBuffer], { type: 'image/png' }), `${cleanName}_${def.suffix}.png`);
-      setExportSuccess(`Exportado ${cleanName}_${def.suffix}.png (${exportBitDepth}-bit).`);
+      setExportSuccess(
+        tr(
+          `Exportado ${cleanName}_${def.suffix}.png (${exportBitDepth}-bit).`,
+          `Exported ${cleanName}_${def.suffix}.png (${exportBitDepth}-bit).`
+        )
+      );
     } catch (err) {
-      setExportError(err instanceof Error ? err.message : 'Error exportando mapa PBR.');
+      setExportError(err instanceof Error ? err.message : tr('Error exportando mapa PBR.', 'Error exporting PBR map.'));
     } finally {
       setIsExporting(false);
     }
@@ -438,16 +455,21 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
       }
 
       if (exportedCount === 0) {
-        setExportError('Selecciona al menos un mapa asignado para exportar.');
+        setExportError(tr('Selecciona al menos un mapa asignado para exportar.', 'Select at least one assigned map to export.'));
         setIsExporting(false);
         return;
       }
 
       const zipBlob = await zip.generateAsync({ type: 'blob' });
       triggerDownloadBlob(zipBlob, `${cleanName}_pbr_pack.zip`);
-      setExportSuccess(`Pack PBR generado con ${exportedCount} mapas (${exportBitDepth}-bit, sin ICC en mapas técnicos).`);
+      setExportSuccess(
+        tr(
+          `Pack PBR generado con ${exportedCount} mapas (${exportBitDepth}-bit, sin ICC en mapas técnicos).`,
+          `PBR pack generated with ${exportedCount} maps (${exportBitDepth}-bit, no ICC on technical maps).`
+        )
+      );
     } catch (err) {
-      setExportError(err instanceof Error ? err.message : 'Error generando el archivo .zip PBR.');
+      setExportError(err instanceof Error ? err.message : tr('Error generando el archivo .zip PBR.', 'Error generating PBR .zip file.'));
     } finally {
       setIsExporting(false);
     }
@@ -473,17 +495,20 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
           </div>
           <div>
             <h2 className="text-sm font-semibold text-white">
-              Material PBR 3D y Exportación por Lotes
+              {tr('Material PBR 3D y Exportación por Lotes', '3D PBR Material & Batch Export')}
             </h2>
             <p className="text-[11px] text-neutral-400">
-              Vista previa conjunta Cook-Torrance GGX + exportación PNG 8/16-bit lineal sin perfiles ICC en mapas técnicos
+              {tr(
+                'Vista previa conjunta Cook-Torrance GGX + exportación PNG 8/16-bit lineal sin perfiles ICC en mapas técnicos',
+                'Joint Cook-Torrance GGX preview + linear 8/16-bit PNG export without ICC profiles on technical maps'
+              )}
             </p>
           </div>
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar ventana"
+          aria-label={tr('Cerrar ventana', 'Close window')}
           className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition cursor-pointer"
         >
           <X className="w-4 h-4" />
@@ -497,7 +522,7 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-neutral-200 flex items-center gap-1.5">
               <Sun className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-              Vista Previa Material PBR
+              {tr('Vista Previa Material PBR', 'PBR Material Preview')}
             </span>
             <div className="flex items-center gap-1 bg-neutral-900 border border-neutral-800 rounded-lg p-0.5">
               <button
@@ -509,7 +534,7 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
                 }`}
               >
                 <Circle className="w-3 h-3" />
-                Esfera
+                {tr('Esfera', 'Sphere')}
               </button>
               <button
                 type="button"
@@ -520,7 +545,7 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
                 }`}
               >
                 <Box className="w-3 h-3" />
-                Plano
+                {tr('Plano', 'Plane')}
               </button>
             </div>
           </div>
@@ -539,10 +564,10 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
                 if (e.buttons === 1) updateLightFromPointer(e);
               }}
               className="w-full h-full object-contain cursor-crosshair touch-none"
-              title="Arrastra sobre la vista previa para mover la luz 3D"
+              title={tr('Arrastra sobre la vista previa para mover la luz 3D', 'Drag over the preview to move the 3D light')}
             />
             <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-neutral-950/80 border border-neutral-800 text-[11px] font-mono text-neutral-300 pointer-events-none">
-              Luz {azimuthDeg}° / {elevationDeg}° · Arrastra para rotar
+              {tr(`Luz ${azimuthDeg}° / ${elevationDeg}° · Arrastra para rotar`, `Light ${azimuthDeg}° / ${elevationDeg}° · Drag to rotate`)}
             </span>
           </div>
 
@@ -566,7 +591,7 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
               </label>
               <label className="space-y-1">
                 <div className="flex justify-between text-neutral-400">
-                  <span>Intensidad luz</span>
+                  <span>{tr('Intensidad luz', 'Light intensity')}</span>
                   <span className="font-mono text-neutral-200">{Math.round(intensity * 100)}%</span>
                 </div>
                 <RangeSlider
@@ -577,14 +602,14 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
                   onChange={e => setIntensity(parseFloat(e.target.value))}
                   formatValue={v => `${Math.round(v * 100)}%`}
                   size="sm"
-                  aria-label="Intensidad luz"
+                  aria-label={tr('Intensidad luz', 'Light intensity')}
                 />
               </label>
             </div>
             <div className="grid grid-cols-2 gap-2">
               <label className="space-y-1">
                 <div className="flex justify-between text-neutral-400">
-                  <span>Luz ambiente</span>
+                  <span>{tr('Luz ambiente', 'Ambient light')}</span>
                   <span className="font-mono text-neutral-200">{Math.round(ambient * 100)}%</span>
                 </div>
                 <RangeSlider
@@ -595,7 +620,7 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
                   onChange={e => setAmbient(parseFloat(e.target.value))}
                   formatValue={v => `${Math.round(v * 100)}%`}
                   size="sm"
-                  aria-label="Luz ambiente"
+                  aria-label={tr('Luz ambiente', 'Ambient light')}
                 />
               </label>
               <div className="flex flex-col justify-end gap-1">
@@ -632,7 +657,7 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
                 onChange={e => setRoughnessIsGlossiness(e.target.checked)}
                 className="accent-[var(--camaleon-accent)] rounded"
               />
-              <span>Interpretar slot Roughness como Glossiness (invertido)</span>
+              <span>{tr('Interpretar slot Roughness como Glossiness (invertido)', 'Interpret Roughness slot as Glossiness (inverted)')}</span>
             </label>
           </div>
         </div>
@@ -642,7 +667,7 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-[11px] font-medium text-neutral-300 mb-1">
-                Nombre base del material
+                {tr('Nombre base del material', 'Material base name')}
               </label>
               <input
                 type="text"
@@ -655,7 +680,7 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
 
             <div>
               <label className="block text-[11px] font-medium text-neutral-300 mb-1">
-                Profundidad de exportación
+                {tr('Profundidad de exportación', 'Export bit depth')}
               </label>
               <div className="grid grid-cols-2 gap-1.5">
                 <button
@@ -691,7 +716,7 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
             <div className="flex items-center justify-between text-[11px] text-neutral-300 pb-1 border-b border-neutral-800">
               <span className="font-semibold flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-                Asignación de Capas por Canal PBR
+                {tr('Asignación de Capas por Canal PBR', 'Layer Assignment per PBR Channel')}
               </span>
               <span className="text-[11px] text-neutral-500">
                 {document.width} × {document.height} px
@@ -699,6 +724,7 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
             </div>
 
             {SLOT_DEFS.map(def => {
+              const label = locale === 'en' ? SLOT_LABEL_EN[def.key] : def.label;
               const assignedLayer = layers.find(l => l.id === slots[def.key]);
               const isNative16 = assignedLayer && technicalMapStore.get(assignedLayer.id)?.bitDepth === 16;
               return (
@@ -716,20 +742,20 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
                       }
                       className="accent-[var(--camaleon-accent)] rounded"
                     />
-                    <span className="truncate" title={def.label}>
-                      {def.label}
+                    <span className="truncate" title={label}>
+                      {label}
                     </span>
                   </label>
 
                   <StyledSelect
-                    ariaLabel={`Capa asignada para ${def.label}`}
+                    ariaLabel={tr(`Capa asignada para ${def.label}`, `Assigned layer for ${label}`)}
                     testId={`pbr-slot-${def.key}`}
                     size="sm"
                     value={slots[def.key]}
                     onChange={val => setSlots(prev => ({ ...prev, [def.key]: val }))}
                     className="col-span-6 w-full"
                     options={[
-                      { value: '', label: '(Sin asignar)' },
+                      { value: '', label: tr('(Sin asignar)', '(Unassigned)') },
                       ...candidateLayers.map(l => ({
                         value: l.id,
                         label: `${l.name}${l.technicalMapMeta ? ` [${l.technicalMapMeta.role.toUpperCase()}]` : ''}`,
@@ -747,8 +773,8 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
                       type="button"
                       disabled={!assignedLayer || isExporting}
                       onClick={() => void handleDownloadSingleSlot(def.key)}
-                      aria-label={`Descargar ${def.suffix}.png`}
-                      title={`Descargar ${def.suffix}.png`}
+                      aria-label={tr(`Descargar ${def.suffix}.png`, `Download ${def.suffix}.png`)}
+                      title={tr(`Descargar ${def.suffix}.png`, `Download ${def.suffix}.png`)}
                       className="p-1 rounded bg-neutral-800 hover:bg-neutral-700 disabled:opacity-30 text-neutral-200 cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
@@ -770,7 +796,7 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
                   className="accent-[var(--camaleon-accent)] rounded"
                 />
                 <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-                <span>Generar mapa empaquetado adicional (ORM / RMA)</span>
+                <span>{tr('Generar mapa empaquetado adicional (ORM / RMA)', 'Generate extra packed map (ORM / RMA)')}</span>
               </label>
             </div>
             {includePacked && (
@@ -778,7 +804,7 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
                 {[
                   { id: 'orm' as PackMode, label: 'ORM (Unreal)', sub: 'R:AO G:Rough B:Metal' },
                   { id: 'rma' as PackMode, label: 'RMA', sub: 'R:Rough G:Metal B:AO' },
-                  { id: 'none' as PackMode, label: 'Omitir', sub: 'Solo individuales' },
+                  { id: 'none' as PackMode, label: tr('Omitir', 'Skip'), sub: tr('Solo individuales', 'Individual only') },
                 ].map(opt => (
                   <button
                     key={opt.id}
@@ -814,7 +840,10 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
       {/* Footer */}
       <div className="flex items-center justify-between px-5 py-3 border-t border-neutral-800 bg-neutral-950/50">
         <span className="text-[11px] text-neutral-500">
-          Mapas técnicos exportados en espacio numérico lineal (sin sRGB/gAMA/ICC).
+          {tr(
+            'Mapas técnicos exportados en espacio numérico lineal (sin sRGB/gAMA/ICC).',
+            'Technical maps exported in linear numerical space (no sRGB/gAMA/ICC).'
+          )}
         </span>
         <div className="flex items-center gap-2">
           <button
@@ -822,7 +851,7 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
             onClick={onClose}
             className="px-4 py-1.5 text-xs font-medium text-neutral-400 hover:text-white rounded-lg transition cursor-pointer"
           >
-            Cerrar
+            {tr('Cerrar', 'Close')}
           </button>
           <button
             type="button"
@@ -832,7 +861,7 @@ export const PbrBatchExportModal: React.FC<PbrBatchExportModalProps> = ({
             className="px-4 py-1.5 text-xs font-semibold bg-[var(--camaleon-accent)] hover:brightness-110 disabled:opacity-50 text-[var(--camaleon-accent-contrast)] rounded-lg transition flex items-center gap-1.5 cursor-pointer"
           >
             <FileArchive className="w-4 h-4" />
-            {isExporting ? 'Empaquetando...' : 'Exportar Pack PBR (.zip)'}
+            {isExporting ? tr('Empaquetando...', 'Packaging...') : tr('Exportar Pack PBR (.zip)', 'Export PBR Pack (.zip)')}
           </button>
         </div>
       </div>

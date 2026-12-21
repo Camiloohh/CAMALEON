@@ -83,11 +83,7 @@ import { RangeSlider } from '../Common/RangeSlider';
 import { NumberStepper } from '../Common/NumberStepper';
 import { StyledSelect, StyledSelectOption } from '../Common/StyledSelect';
 import { canLayerBeClipped } from '../../utils/clippingMasks';
-
-const EYEDROPPER_TARGET_OPTIONS: ReadonlyArray<StyledSelectOption<EyedropperSampleTarget>> = [
-  { value: 'composited', label: 'Compuesto' },
-  { value: 'layer-original', label: 'Capa original' },
-];
+import { useI18n } from '../../i18n/useI18n';
 
 interface PropertiesPanelProps {
   activeLayer?: Layer;
@@ -244,6 +240,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
   onConvertPathToSelection,
   onToggleClippingMask,
 }) => {
+  const { tr } = useI18n();
   const pendingActionRef = useRef<string | null>(null);
   const settleTimerRef = useRef<number | null>(null);
   const isPointerDownRef = useRef(false);
@@ -294,29 +291,29 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
   if (!activeLayer) {
     return (
       <div className="p-4 text-center text-neutral-500 text-xs">
-        No hay ninguna capa seleccionada.
+        {tr('No hay ninguna capa seleccionada.', 'No layer selected.')}
       </div>
     );
   }
 
   const shapeLabels: Record<string, string> = {
-    rect: 'Rectángulo',
-    ellipse: 'Elipse',
-    triangle: 'Triángulo',
-    star: 'Estrella',
-    polygon: 'Polígono',
-    line: 'Línea',
+    rect: tr('Rectángulo', 'Rectangle'),
+    ellipse: tr('Elipse', 'Ellipse'),
+    triangle: tr('Triángulo', 'Triangle'),
+    star: tr('Estrella', 'Star'),
+    polygon: tr('Polígono', 'Polygon'),
+    line: tr('Línea', 'Line'),
   };
 
   const objName = selectedObject
     ? selectedObject.type === 'text'
-      ? 'Texto'
+      ? tr('Texto', 'Text')
       : selectedObject.type === 'path'
-      ? 'Trazado Bézier'
+      ? tr('Trazado Bézier', 'Bézier Path')
       : selectedObject.shapeType
-      ? `Forma (${shapeLabels[selectedObject.shapeType] || selectedObject.shapeType})`
-      : 'Objeto'
-    : 'Objeto';
+      ? tr(`Forma (${shapeLabels[selectedObject.shapeType] || selectedObject.shapeType})`, `Shape (${shapeLabels[selectedObject.shapeType] || selectedObject.shapeType})`)
+      : tr('Objeto', 'Object')
+    : tr('Objeto', 'Object');
 
   const isEditingMask = activeEditTarget === 'mask' && Boolean(activeLayer.mask);
   const isEditingFilterMask =
@@ -345,14 +342,17 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
           >
             <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
             <span>
-              Previsualización en vivo no disponible sin WebGL 2. Los cambios en máscaras y ajustes se conservan al guardar .cami o exportar.
+              {tr(
+                'Previsualización en vivo no disponible sin WebGL 2. Los cambios en máscaras y ajustes se conservan al guardar .cami o exportar.',
+                'Live preview is unavailable without WebGL 2. Mask and adjustment changes are preserved when saving .cami or exporting.'
+              )}
             </span>
           </div>
         )}
 
       {/* Layer Mask Properties when mask thumbnail is selected */}
       {isEditingMask && activeLayer.mask && onUpdateMask && onToggleMaskEnabled && onToggleMaskLink && onInvertMask && onResetMask && onDeleteMask && (
-        <Suspense fallback={<div className="p-2 text-[11px] text-neutral-400">Cargando máscara...</div>}>
+        <Suspense fallback={<div className="p-2 text-[11px] text-neutral-400">{tr('Cargando máscara...', 'Loading mask...')}</div>}>
           <MaskPropertiesView
             layer={activeLayer}
             mask={activeLayer.mask}
@@ -382,7 +382,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
         onInvertFilterMask &&
         onResetFilterMask &&
         onDeleteFilterMask && (
-          <Suspense fallback={<div className="p-2 text-[11px] text-neutral-400">Cargando máscara de filtro...</div>}>
+          <Suspense fallback={<div className="p-2 text-[11px] text-neutral-400">{tr('Cargando máscara de filtro...', 'Loading filter mask...')}</div>}>
             <MaskPropertiesView
               isFilterMask
               layer={activeLayer}
@@ -409,7 +409,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
         selectedSmartFilter &&
         onUpdateSmartFilter &&
         onRemoveSmartFilter && (
-          <Suspense fallback={<div className="p-2 text-[11px] text-neutral-400">Cargando filtro inteligente...</div>}>
+          <Suspense fallback={<div className="p-2 text-[11px] text-neutral-400">{tr('Cargando filtro inteligente...', 'Loading smart filter...')}</div>}>
             <SmartFilterPropertiesView
               layer={activeLayer}
               filter={selectedSmartFilter}
@@ -435,7 +435,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
         !selectedSmartFilter &&
         activeLayer.specialEffectMeta &&
         onUpdateSpecialEffectLayer && (
-          <Suspense fallback={<div className="p-2 text-[11px] text-neutral-400">Cargando efecto...</div>}>
+          <Suspense fallback={<div className="p-2 text-[11px] text-neutral-400">{tr('Cargando efecto...', 'Loading effect...')}</div>}>
             <SpecialEffectPropertiesView
               layer={activeLayer}
               meta={activeLayer.specialEffectMeta}
@@ -455,7 +455,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
         activeLayer.technicalMapMeta &&
         onUpdateTechnicalLayer &&
         onForceRecomputeTechnicalLayer && (
-          <Suspense fallback={<div className="p-2 text-[11px] text-neutral-400">Cargando mapa técnico PBR...</div>}>
+          <Suspense fallback={<div className="p-2 text-[11px] text-neutral-400">{tr('Cargando mapa técnico PBR...', 'Loading PBR technical map...')}</div>}>
             <TechnicalMapPropertiesView
               layer={activeLayer}
               meta={activeLayer.technicalMapMeta}
@@ -469,7 +469,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
 
       {/* Adjustment Layer Properties */}
       {activeLayer.type === 'adjustment' && activeLayer.adjustmentData && onUpdateLayer && (
-        <Suspense fallback={<div className="p-2 text-[11px] text-neutral-400">Cargando ajustes...</div>}>
+        <Suspense fallback={<div className="p-2 text-[11px] text-neutral-400">{tr('Cargando ajustes...', 'Loading adjustments...')}</div>}>
           <AdjustmentPropertiesView
             layer={activeLayer}
             canClip={canLayerBeClipped(layers, activeLayer.id)}
@@ -486,7 +486,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
         activeLayer.type === 'gradient' &&
         activeLayer.gradientData &&
         onUpdateGradientLayer && (
-          <Suspense fallback={<div className="p-2 text-[11px] text-neutral-400">Cargando degradado...</div>}>
+          <Suspense fallback={<div className="p-2 text-[11px] text-neutral-400">{tr('Cargando degradado...', 'Loading gradient...')}</div>}>
             <GradientLayerPropertiesView
               key={activeLayer.id}
               locked={isLayerOrParentLocked(layers, activeLayer)}
@@ -510,9 +510,17 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
           <div className="w-8 h-8 rounded-full bg-[var(--camaleon-accent)]/10 border border-[var(--camaleon-accent)]/30 flex items-center justify-center mx-auto text-[var(--camaleon-accent)]">
             📄
           </div>
-          <p className="font-semibold text-neutral-200 text-xs">Capa Vacía</p>
+          <p className="font-semibold text-neutral-200 text-xs">{tr('Capa Vacía', 'Empty Layer')}</p>
           <p className="text-[11px] text-neutral-400 leading-relaxed">
-            Usa cualquier herramienta (Formas <span className="font-mono text-[var(--camaleon-accent)]">U</span>, Texto <span className="font-mono text-[var(--camaleon-accent)]">T</span>, Pluma <span className="font-mono text-[var(--camaleon-accent)]">P</span> o Pincel <span className="font-mono text-[var(--camaleon-accent)]">B</span>). Esta capa se convertirá automáticamente en el tipo correspondiente.
+            {tr('Usa cualquier herramienta (Formas ', 'Use any tool (Shapes ')}
+            <span className="font-mono text-[var(--camaleon-accent)]">U</span>
+            {tr(', Texto ', ', Text ')}
+            <span className="font-mono text-[var(--camaleon-accent)]">T</span>
+            {tr(', Pluma ', ', Pen ')}
+            <span className="font-mono text-[var(--camaleon-accent)]">P</span>
+            {tr(' o Pincel ', ' or Brush ')}
+            <span className="font-mono text-[var(--camaleon-accent)]">B</span>
+            {tr('). Esta capa se convertirá automáticamente en el tipo correspondiente.', '). This layer will automatically convert to that type.')}
           </p>
         </div>
       )}
@@ -521,13 +529,16 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
       {activeLayer.type === 'smart_object' && !isEditingMask && !isEditingFilterMask && !selectedSmartFilter && (
         <div className="bg-purple-950/30 p-3 rounded-lg border border-purple-800/40 space-y-2.5">
           <div className="flex items-center justify-between text-purple-300 font-semibold text-xs">
-            <span>Objeto Inteligente</span>
+            <span>{tr('Objeto Inteligente', 'Smart Object')}</span>
             <span className="text-[11px] font-mono bg-purple-900/60 px-1.5 py-0.5 rounded border border-purple-700/50">
-              No destructivo
+              {tr('No destructivo', 'Non-destructive')}
             </span>
           </div>
           <p className="text-[11px] text-neutral-300 leading-relaxed">
-            Preserva la resolución y los vectores originales al escalar, rotar o aplicar Filtros inteligentes.
+            {tr(
+              'Preserva la resolución y los vectores originales al escalar, rotar o aplicar Filtros inteligentes.',
+              'Preserves original resolution and vectors when scaling, rotating, or applying Smart Filters.'
+            )}
           </p>
           <div className="flex items-center gap-1.5 pt-1">
             {onOpenEditSmartObject && (
@@ -538,14 +549,14 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                 className="flex-1 py-1.5 px-2 rounded bg-purple-600/25 hover:bg-purple-600/40 text-purple-200 border border-purple-500/40 text-[11px] font-medium flex items-center justify-center gap-1.5 transition"
               >
                 <Edit2 className="w-3 h-3" />
-                <span>Editar contenido</span>
+                <span>{tr('Editar contenido', 'Edit content')}</span>
               </button>
             )}
             {onAddSmartFilter && (
               <Suspense
                 fallback={
                   <div className="flex-1 py-1.5 px-2 rounded bg-neutral-800 border border-neutral-700 text-[11px] text-neutral-400">
-                    + Añadir filtro...
+                    {tr('+ Añadir filtro...', '+ Add filter...')}
                   </div>
                 }
               >
@@ -567,7 +578,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
         >
           <div className="flex items-center justify-between">
             <span className="font-semibold text-[var(--camaleon-accent)] uppercase tracking-wider text-[11px]">
-              {activeLayer.type === 'group' ? 'Carpeta / Grupo' : 'Capa Rasterizada'}
+              {activeLayer.type === 'group' ? tr('Carpeta / Grupo', 'Folder / Group') : tr('Capa Rasterizada', 'Raster Layer')}
             </span>
             <span className="text-[11px] text-neutral-400 truncate max-w-[140px]">
               {activeLayer.name}
@@ -576,10 +587,10 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block text-[11px] text-neutral-400 mb-0.5">Posición X (px)</label>
+              <label className="block text-[11px] text-neutral-400 mb-0.5">{tr('Posición X (px)', 'Position X (px)')}</label>
               <NumberStepper
                 size="sm"
-                ariaLabel="Posición X de capa (px)"
+                ariaLabel={tr('Posición X de capa (px)', 'Layer X position (px)')}
                 value={Math.round(activeLayer.x || 0)}
                 onValueChange={val => {
                   onUpdateLayer(activeLayer.id, { x: val }, null);
@@ -593,10 +604,10 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
               />
             </div>
             <div>
-              <label className="block text-[11px] text-neutral-400 mb-0.5">Posición Y (px)</label>
+              <label className="block text-[11px] text-neutral-400 mb-0.5">{tr('Posición Y (px)', 'Position Y (px)')}</label>
               <NumberStepper
                 size="sm"
-                ariaLabel="Posición Y de capa (px)"
+                ariaLabel={tr('Posición Y de capa (px)', 'Layer Y position (px)')}
                 value={Math.round(activeLayer.y || 0)}
                 onValueChange={val => {
                   onUpdateLayer(activeLayer.id, { y: val }, null);
@@ -612,10 +623,10 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
             {activeLayer.type === 'raster' && (
               <>
                 <div>
-                  <label className="block text-[11px] text-neutral-400 mb-0.5">Ancho (px)</label>
+                  <label className="block text-[11px] text-neutral-400 mb-0.5">{tr('Ancho (px)', 'Width (px)')}</label>
                   <NumberStepper
                     size="sm"
-                    ariaLabel="Ancho de capa (px)"
+                    ariaLabel={tr('Ancho de capa (px)', 'Layer width (px)')}
                     min={1}
                     value={Math.round(activeLayer.width || 0)}
                     onValueChange={val => {
@@ -634,10 +645,10 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-neutral-400 mb-0.5">Alto (px)</label>
+                  <label className="block text-[11px] text-neutral-400 mb-0.5">{tr('Alto (px)', 'Height (px)')}</label>
                   <NumberStepper
                     size="sm"
-                    ariaLabel="Alto de capa (px)"
+                    ariaLabel={tr('Alto de capa (px)', 'Layer height (px)')}
                     min={1}
                     value={Math.round(activeLayer.height || 0)}
                     onValueChange={val => {
@@ -662,11 +673,11 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
           {activeLayer.type === 'raster' && (
             <div>
               <div className="flex justify-between text-[11px] text-neutral-400 mb-1">
-                <span>Rotación</span>
+                <span>{tr('Rotación', 'Rotation')}</span>
                 <span className="font-mono text-white">{Math.round(activeLayer.rotation || 0)}°</span>
               </div>
               <RangeSlider
-                aria-label="Rotación de capa"
+                aria-label={tr('Rotación de capa', 'Layer rotation')}
                 min={0}
                 max={360}
                 value={activeLayer.rotation || 0}
@@ -691,12 +702,12 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
           <div className="flex items-center justify-between">
             <span className="font-semibold text-[var(--camaleon-accent)] uppercase tracking-wider text-[11px]">
               {selectedObject.type === 'text'
-                ? 'Texto'
+                ? tr('Texto', 'Text')
                 : selectedObject.type === 'path'
-                ? 'Trazado Vectorial'
+                ? tr('Trazado Vectorial', 'Vector Path')
                 : selectedObject.type === 'shape'
-                ? `Forma: ${shapeLabels[selectedObject.shapeType || 'rect'] || selectedObject.shapeType}`
-                : `Objeto Vectorial: ${selectedObject.type}`}
+                ? tr(`Forma: ${shapeLabels[selectedObject.shapeType || 'rect'] || selectedObject.shapeType}`, `Shape: ${shapeLabels[selectedObject.shapeType || 'rect'] || selectedObject.shapeType}`)
+                : tr(`Objeto Vectorial: ${selectedObject.type}`, `Vector Object: ${selectedObject.type}`)}
             </span>
           </div>
 
@@ -704,7 +715,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
           {selectedObject.type === 'text' && (
             <div className="space-y-2.5 pb-2 border-b border-neutral-800">
               <div>
-                <label className="block text-[11px] text-neutral-400 mb-1">Contenido de Texto</label>
+                <label className="block text-[11px] text-neutral-400 mb-1">{tr('Contenido de Texto', 'Text Content')}</label>
                 <textarea
                   value={selectedObject.text || ''}
                   onChange={e => onUpdateObject(selectedObject.id, { text: e.target.value }, null)}
@@ -716,7 +727,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-[11px] text-neutral-400">Fuente Tipográfica</label>
+                  <label className="text-[11px] text-neutral-400">{tr('Fuente Tipográfica', 'Font Family')}</label>
                   {onOpenFontsModal && (
                     <button
                       type="button"
@@ -724,7 +735,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                       className="text-[11px] text-[var(--camaleon-accent)] hover:brightness-110 flex items-center gap-0.5 cursor-pointer"
                     >
                       <Type className="w-3 h-3" />
-                      <span>Gestionar</span>
+                      <span>{tr('Gestionar', 'Manage')}</span>
                     </button>
                   )}
                 </div>
@@ -741,7 +752,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
               </div>
 
               <div>
-                <label className="block text-[11px] text-neutral-400 mb-1">Peso Tipográfico</label>
+                <label className="block text-[11px] text-neutral-400 mb-1">{tr('Peso Tipográfico', 'Font Weight')}</label>
                 <FontWeightDropdown
                   variant="full"
                   testId="properties-font-weight-picker"
@@ -755,10 +766,10 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[11px] text-neutral-400 mb-1">Tamaño (px)</label>
+                  <label className="block text-[11px] text-neutral-400 mb-1">{tr('Tamaño (px)', 'Size (px)')}</label>
                   <NumberStepper
                     size="sm"
-                    ariaLabel="Tamaño de fuente (px)"
+                    ariaLabel={tr('Tamaño de fuente (px)', 'Font size (px)')}
                     min={8}
                     max={300}
                     value={selectedObject.fontSize || 32}
@@ -774,15 +785,21 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-neutral-400 mb-1">Alineación</label>
+                  <label className="block text-[11px] text-neutral-400 mb-1">{tr('Alineación', 'Alignment')}</label>
                   <div className="flex items-center bg-neutral-800 rounded p-0.5 h-[26px]">
                     {(['left', 'center', 'right'] as const).map(align => (
                       <button
                         key={align}
                         type="button"
-                        aria-label={`Alinear texto a la ${align === 'left' ? 'izquierda' : align === 'center' ? 'centro' : 'derecha'}`}
+                        aria-label={tr(
+                          `Alinear texto a la ${align === 'left' ? 'izquierda' : align === 'center' ? 'centro' : 'derecha'}`,
+                          `Align text ${align}`
+                        )}
                         aria-pressed={(selectedObject.textAlign || 'left') === align}
-                        title={`Alinear a la ${align === 'left' ? 'izquierda' : align === 'center' ? 'centro' : 'derecha'}`}
+                        title={tr(
+                          `Alinear a la ${align === 'left' ? 'izquierda' : align === 'center' ? 'centro' : 'derecha'}`,
+                          `Align ${align}`
+                        )}
                         onClick={() => onUpdateObject(selectedObject.id, { textAlign: align }, 'Alinear Texto')}
                         className={`flex-1 flex items-center justify-center py-1 rounded ${
                           (selectedObject.textAlign || 'left') === align
@@ -802,13 +819,13 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
               {/* Typography Spacing: Interletrado, Interlinaje, Espaciado entre palabras */}
               <div className="space-y-2 pt-2 border-t border-neutral-800/80">
                 <div className="flex items-center justify-between text-[11px] text-neutral-400">
-                  <span className="font-semibold text-neutral-300 uppercase tracking-wider text-[11px]">Espaciado Tipográfico</span>
+                  <span className="font-semibold text-neutral-300 uppercase tracking-wider text-[11px]">{tr('Espaciado Tipográfico', 'Typography Spacing')}</span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <div className="flex justify-between text-[11px] text-neutral-400 mb-0.5">
-                      <span>Interletrado</span>
+                      <span>{tr('Interletrado', 'Letter Spacing')}</span>
                       <span className="font-mono text-white">{selectedObject.letterSpacing ?? 0}px</span>
                     </div>
                     <RangeSlider
@@ -830,7 +847,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
 
                   <div>
                     <div className="flex justify-between text-[11px] text-neutral-400 mb-0.5">
-                      <span>Interlinaje</span>
+                      <span>{tr('Interlinaje', 'Line Height')}</span>
                       <span className="font-mono text-white">{(selectedObject.lineHeight ?? 1.25).toFixed(2)}×</span>
                     </div>
                     <RangeSlider
@@ -853,7 +870,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
 
                 <div>
                   <div className="flex justify-between text-[11px] text-neutral-400 mb-0.5">
-                    <span>Espaciado entre Palabras</span>
+                    <span>{tr('Espaciado entre Palabras', 'Word Spacing')}</span>
                     <span className="font-mono text-white">{selectedObject.wordSpacing ?? 0}px</span>
                   </div>
                   <RangeSlider
@@ -879,14 +896,14 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                   className="pt-2 border-t border-neutral-800/80 space-y-2"
                 >
                   <div className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
-                    OpenType y Trazado
+                    {tr('OpenType y Trazado', 'OpenType & Path')}
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block text-[11px] text-neutral-400">Texto sobre trazado</label>
+                    <label className="block text-[11px] text-neutral-400">{tr('Texto sobre trazado', 'Text on path')}</label>
                     <StyledSelect
                       size="xs"
-                      ariaLabel="Texto sobre trazado"
+                      ariaLabel={tr('Texto sobre trazado', 'Text on path')}
                       testId="text-on-path-select"
                       value={
                         TEXT_ON_PATH_PRESETS.find(p => p.pathData === (selectedObject.textPathData ?? ''))?.id ??
@@ -908,7 +925,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                   {selectedObject.textPathData && (
                     <div>
                       <div className="flex justify-between text-[11px] text-neutral-400 mb-0.5">
-                        <span>Desplazamiento en trazado</span>
+                        <span>{tr('Desplazamiento en trazado', 'Path offset')}</span>
                         <span className="font-mono text-white">{selectedObject.textPathOffset ?? 0}%</span>
                       </div>
                       <RangeSlider
@@ -947,7 +964,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                           : 'bg-neutral-900 border-neutral-700 text-neutral-400 hover:text-white'
                       }`}
                     >
-                      Ligaduras
+                      {tr('Ligaduras', 'Ligatures')}
                     </button>
                     <button
                       type="button"
@@ -966,7 +983,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                           : 'bg-neutral-900 border-neutral-700 text-neutral-400 hover:text-white'
                       }`}
                     >
-                      Estilísticas
+                      {tr('Estilísticas', 'Stylistic')}
                     </button>
                   </div>
 
@@ -974,13 +991,13 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                     <span className="text-[11px] text-neutral-400">Kerning</span>
                     <StyledSelect<'auto' | 'normal' | 'none'>
                       size="xs"
-                      ariaLabel="Modo de kerning"
+                      ariaLabel={tr('Modo de kerning', 'Kerning mode')}
                       testId="ot-kerning-select"
                       value={selectedObject.kerningMode ?? 'auto'}
                       options={[
-                        { value: 'auto', label: 'Automático' },
-                        { value: 'normal', label: 'Métrico (normal)' },
-                        { value: 'none', label: 'Desactivado' },
+                        { value: 'auto', label: tr('Automático', 'Auto') },
+                        { value: 'normal', label: tr('Métrico (normal)', 'Metric (normal)') },
+                        { value: 'none', label: tr('Desactivado', 'Off') },
                       ]}
                       onChange={kerningMode =>
                         onUpdateObject(selectedObject.id, { kerningMode }, 'Cambiar Kerning')
@@ -991,7 +1008,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
 
                   <div>
                     <div className="flex justify-between text-[11px] text-neutral-400 mb-0.5">
-                      <span>Eje variable Peso (wght)</span>
+                      <span>{tr('Eje variable Peso (wght)', 'Variable axis Weight (wght)')}</span>
                       <span className="font-mono text-white">
                         {selectedObject.variableAxes?.wght ?? Number(selectedObject.fontWeight || 400)}
                       </span>
@@ -1027,10 +1044,10 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
           {/* Coordinates & Size */}
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block text-[11px] text-neutral-400 mb-0.5">Posición X (px)</label>
+              <label className="block text-[11px] text-neutral-400 mb-0.5">{tr('Posición X (px)', 'Position X (px)')}</label>
               <NumberStepper
                 size="sm"
-                ariaLabel="Posición X del objeto (px)"
+                ariaLabel={tr('Posición X del objeto (px)', 'Object X position (px)')}
                 value={Math.round(selectedObject.x)}
                 onValueChange={val => {
                   onUpdateObject(selectedObject.id, { x: val }, null);
@@ -1044,10 +1061,10 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
               />
             </div>
             <div>
-              <label className="block text-[11px] text-neutral-400 mb-0.5">Posición Y (px)</label>
+              <label className="block text-[11px] text-neutral-400 mb-0.5">{tr('Posición Y (px)', 'Position Y (px)')}</label>
               <NumberStepper
                 size="sm"
-                ariaLabel="Posición Y del objeto (px)"
+                ariaLabel={tr('Posición Y del objeto (px)', 'Object Y position (px)')}
                 value={Math.round(selectedObject.y)}
                 onValueChange={val => {
                   onUpdateObject(selectedObject.id, { y: val }, null);
@@ -1061,10 +1078,10 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
               />
             </div>
             <div>
-              <label className="block text-[11px] text-neutral-400 mb-0.5">Ancho (px)</label>
+              <label className="block text-[11px] text-neutral-400 mb-0.5">{tr('Ancho (px)', 'Width (px)')}</label>
               <NumberStepper
                 size="sm"
-                ariaLabel="Ancho del objeto (px)"
+                ariaLabel={tr('Ancho del objeto (px)', 'Object width (px)')}
                 min={1}
                 value={Math.round(selectedObject.width)}
                 onValueChange={val => {
@@ -1079,10 +1096,10 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
               />
             </div>
             <div>
-              <label className="block text-[11px] text-neutral-400 mb-0.5">Alto (px)</label>
+              <label className="block text-[11px] text-neutral-400 mb-0.5">{tr('Alto (px)', 'Height (px)')}</label>
               <NumberStepper
                 size="sm"
-                ariaLabel="Alto del objeto (px)"
+                ariaLabel={tr('Alto del objeto (px)', 'Object height (px)')}
                 min={1}
                 value={Math.round(selectedObject.height)}
                 onValueChange={val => {
@@ -1101,11 +1118,11 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
           {/* Rotation with dedicated commit on release */}
           <div>
             <div className="flex justify-between text-[11px] text-neutral-400 mb-0.5">
-              <span>Rotación</span>
+              <span>{tr('Rotación', 'Rotation')}</span>
               <span className="font-mono">{Math.round(selectedObject.rotation || 0)}°</span>
             </div>
             <RangeSlider
-              aria-label="Rotación"
+              aria-label={tr('Rotación', 'Rotation')}
               min={0}
               max={360}
               value={selectedObject.rotation || 0}
@@ -1126,11 +1143,11 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
             (selectedObject.shapeType === 'polygon' || selectedObject.shapeType === 'star') && (
               <div className="pt-1 border-t border-neutral-800 space-y-1">
                 <div className="flex justify-between text-[11px] text-neutral-400">
-                  <span>{selectedObject.shapeType === 'star' ? 'Puntas de estrella' : 'Lados del polígono'}</span>
+                  <span>{selectedObject.shapeType === 'star' ? tr('Puntas de estrella', 'Star points') : tr('Lados del polígono', 'Polygon sides')}</span>
                   <span className="font-mono text-white">{selectedObject.sides || (selectedObject.shapeType === 'star' ? 5 : 6)}</span>
                 </div>
                 <RangeSlider
-                  aria-label="Lados o puntas"
+                  aria-label={tr('Lados o puntas', 'Sides or points')}
                   min={3}
                   max={24}
                   value={selectedObject.sides || (selectedObject.shapeType === 'star' ? 5 : 6)}
@@ -1224,7 +1241,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-medium text-neutral-300">
-                      Redondeado de Esquinas
+                      {tr('Redondeado de Esquinas', 'Corner Rounding')}
                     </span>
                     {hasCustomVertices && (
                       <button
@@ -1238,10 +1255,10 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                           )
                         }
                         className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] border bg-[var(--camaleon-accent)]/15 border-[var(--camaleon-accent)]/50 text-[var(--camaleon-accent)] hover:bg-[var(--camaleon-accent)]/25 transition cursor-pointer"
-                        title="Unificar esquinas editadas con Alt"
+                        title={tr('Unificar esquinas editadas con Alt', 'Unify corners edited with Alt')}
                       >
                         <Link2 className="w-3 h-3" />
-                        <span>Unificar</span>
+                        <span>{tr('Unificar', 'Unify')}</span>
                       </button>
                     )}
                   </div>
@@ -1249,12 +1266,12 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                   {/* Outer star tips */}
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-[11px] text-neutral-400">
-                      <span>Puntas exteriores</span>
-                      <span className="font-mono text-neutral-500">máx {outerMaxR} px</span>
+                      <span>{tr('Puntas exteriores', 'Outer tips')}</span>
+                      <span className="font-mono text-neutral-500">{tr('máx', 'max')} {outerMaxR} px</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <RangeSlider
-                        aria-label="Redondeado de puntas exteriores"
+                        aria-label={tr('Redondeado de puntas exteriores', 'Outer tips rounding')}
                         data-testid="star-outer-corner-slider"
                         min={0}
                         max={Math.max(0.5, outerMaxR)}
@@ -1269,7 +1286,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                       />
                       <NumberStepper
                         size="xs"
-                        ariaLabel="Redondeado de puntas exteriores (px)"
+                        ariaLabel={tr('Redondeado de puntas exteriores (px)', 'Outer tips rounding (px)')}
                         dataTestId="star-outer-corner-input"
                         min={0}
                         max={outerMaxR}
@@ -1292,12 +1309,12 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                   {/* Inner star angles */}
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-[11px] text-neutral-400">
-                      <span>Ángulos interiores</span>
-                      <span className="font-mono text-neutral-500">máx {innerMaxR} px</span>
+                      <span>{tr('Ángulos interiores', 'Inner angles')}</span>
+                      <span className="font-mono text-neutral-500">{tr('máx', 'max')} {innerMaxR} px</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <RangeSlider
-                        aria-label="Redondeado de ángulos interiores"
+                        aria-label={tr('Redondeado de ángulos interiores', 'Inner angles rounding')}
                         data-testid="star-inner-corner-slider"
                         min={0}
                         max={Math.max(0.5, innerMaxR)}
@@ -1312,7 +1329,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                       />
                       <NumberStepper
                         size="xs"
-                        ariaLabel="Redondeado de ángulos interiores (px)"
+                        ariaLabel={tr('Redondeado de ángulos interiores (px)', 'Inner angles rounding (px)')}
                         dataTestId="star-inner-corner-input"
                         min={0}
                         max={innerMaxR}
@@ -1356,10 +1373,10 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
 
             const cornerLabel =
               shapeType === 'rect'
-                ? 'Redondeado de Bordes'
+                ? tr('Redondeado de Bordes', 'Corner Rounding')
                 : shapeType === 'triangle'
-                ? 'Redondeado de Esquinas'
-                : 'Redondeado de Vértices';
+                ? tr('Redondeado de Esquinas', 'Corner Rounding')
+                : tr('Redondeado de Vértices', 'Vertex Rounding');
 
             const applyUniformCornerRadius = (rawVal: number, commitImmediate = false) => {
               const clamped = Math.max(0, Math.min(maxR, Number.isFinite(rawVal) ? rawVal : 0));
@@ -1430,7 +1447,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                           );
                         }
                       }}
-                      title={isLinked ? 'Editar cada esquina por separado' : 'Enlazar todas las esquinas'}
+                      title={isLinked ? tr('Editar cada esquina por separado', 'Edit each corner independently') : tr('Enlazar todas las esquinas', 'Link all corners')}
                       className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] border transition cursor-pointer ${
                         isLinked
                           ? 'bg-neutral-800 border-neutral-700 text-neutral-300 hover:text-white'
@@ -1438,7 +1455,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                       }`}
                     >
                       {isLinked ? <Link2 className="w-3 h-3" /> : <Unlink className="w-3 h-3" />}
-                      <span>{isLinked ? 'Enlazado' : 'Individual'}</span>
+                      <span>{isLinked ? tr('Enlazado', 'Linked') : tr('Individual', 'Individual')}</span>
                     </button>
                   ) : hasCustomVertices ? (
                     <button
@@ -1452,10 +1469,10 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                         )
                       }
                       className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] border bg-[var(--camaleon-accent)]/15 border-[var(--camaleon-accent)]/50 text-[var(--camaleon-accent)] hover:bg-[var(--camaleon-accent)]/25 transition cursor-pointer"
-                      title="Unificar esquinas editadas con Alt"
+                      title={tr('Unificar esquinas editadas con Alt', 'Unify corners edited with Alt')}
                     >
                       <Link2 className="w-3 h-3" />
-                      <span>Unificar</span>
+                      <span>{tr('Unificar', 'Unify')}</span>
                     </button>
                   ) : null}
                 </div>
@@ -1500,17 +1517,17 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                   <div className="grid grid-cols-2 gap-1.5">
                     {(
                       [
-                        { key: 'nw', label: 'Sup. Izq' },
-                        { key: 'ne', label: 'Sup. Der' },
-                        { key: 'sw', label: 'Inf. Izq' },
-                        { key: 'se', label: 'Inf. Der' },
+                        { key: 'nw', label: tr('Sup. Izq', 'Top Left') },
+                        { key: 'ne', label: tr('Sup. Der', 'Top Right') },
+                        { key: 'sw', label: tr('Inf. Izq', 'Bottom Left') },
+                        { key: 'se', label: tr('Inf. Der', 'Bottom Right') },
                       ] as const
                     ).map(c => (
                       <div key={c.key} className="bg-neutral-900/80 border border-neutral-800 rounded p-1.5 space-y-1">
                         <span className="block text-[10px] text-neutral-400">{c.label}</span>
                         <NumberStepper
                           size="xs"
-                          ariaLabel={`Radio esquina ${c.label}`}
+                          ariaLabel={tr(`Radio esquina ${c.label}`, `Corner radius ${c.label}`)}
                           dataTestId={`corner-radius-${c.key}`}
                           min={0}
                           max={maxR}
@@ -1534,11 +1551,11 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
           {selectedObject.type === 'shape' && selectedObject.shapeType === 'line' ? (
             <div data-testid="line-properties-section" className="pt-2 border-t border-neutral-800 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <label className="text-[11px] text-neutral-400">Color de línea</label>
+                <label className="text-[11px] text-neutral-400">{tr('Color de línea', 'Line color')}</label>
                 <div className="flex items-center gap-1.5">
                   <input
                     type="color"
-                    aria-label="Color de línea"
+                    aria-label={tr('Color de línea', 'Line color')}
                     value={selectedObject.stroke === 'none' ? '#000000' : selectedObject.stroke}
                     onChange={e => {
                       onUpdateObject(selectedObject.id, { stroke: e.target.value }, null);
@@ -1555,12 +1572,12 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
 
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-[11px] text-neutral-400">
-                  <span>Grosor</span>
+                  <span>{tr('Grosor', 'Thickness')}</span>
                   <span className="font-mono text-white">{Math.max(1, selectedObject.strokeWidth || 1)} px</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <RangeSlider
-                    aria-label="Grosor de línea"
+                    aria-label={tr('Grosor de línea', 'Line thickness')}
                     data-testid="line-thickness-slider"
                     min={1}
                     max={100}
@@ -1579,7 +1596,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                   />
                   <NumberStepper
                     size="xs"
-                    ariaLabel="Grosor de línea (px)"
+                    ariaLabel={tr('Grosor de línea (px)', 'Line thickness (px)')}
                     dataTestId="line-thickness-input"
                     min={1}
                     max={100}
@@ -1600,7 +1617,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
               </div>
 
               <div className="space-y-1">
-                <span className="block text-[11px] text-neutral-400">Puntas</span>
+                <span className="block text-[11px] text-neutral-400">{tr('Puntas', 'Line caps')}</span>
                 <div className="grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
@@ -1618,7 +1635,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                         : 'bg-neutral-800 border-neutral-700 text-neutral-300 hover:text-white'
                     }`}
                   >
-                    Redondas
+                    {tr('Redondas', 'Round')}
                   </button>
                   <button
                     type="button"
@@ -1636,7 +1653,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                         : 'bg-neutral-800 border-neutral-700 text-neutral-300 hover:text-white'
                     }`}
                   >
-                    Cuadradas
+                    {tr('Cuadradas', 'Square')}
                   </button>
                 </div>
               </div>
@@ -1653,18 +1670,18 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                 className="w-full py-1 px-2 rounded bg-neutral-800 hover:bg-neutral-750 border border-neutral-700 text-neutral-200 text-[11px] flex items-center justify-center gap-1.5 transition cursor-pointer"
               >
                 <ArrowLeftRight className="w-3 h-3 text-[var(--camaleon-accent)]" />
-                <span>Invertir orientación diagonal</span>
+                <span>{tr('Invertir orientación diagonal', 'Flip diagonal orientation')}</span>
               </button>
             </div>
           ) : (
             /* Stroke & Fill */
             <div className="grid grid-cols-2 gap-2 pt-1 border-t border-neutral-800">
               <div>
-                <label className="block text-[11px] text-neutral-400 mb-1">Relleno</label>
+                <label className="block text-[11px] text-neutral-400 mb-1">{tr('Relleno', 'Fill')}</label>
                 <div className="flex items-center gap-1.5">
                   <input
                     type="color"
-                    aria-label="Color de relleno"
+                    aria-label={tr('Color de relleno', 'Fill color')}
                     value={selectedObject.fill === 'none' ? '#ffffff' : selectedObject.fill}
                     onChange={e => {
                       onUpdateObject(selectedObject.id, { fill: e.target.value }, null);
@@ -1684,17 +1701,17 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                     }
                     className="text-[11px] text-neutral-400 hover:text-white"
                   >
-                    {selectedObject.fill === 'none' ? 'None' : 'Color'}
+                    {selectedObject.fill === 'none' ? tr('Ninguno', 'None') : 'Color'}
                   </button>
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] text-neutral-400 mb-1">Contorno</label>
+                <label className="block text-[11px] text-neutral-400 mb-1">{tr('Contorno', 'Stroke')}</label>
                 <div className="flex items-center gap-1.5">
                   <input
                     type="color"
-                    aria-label="Color de contorno"
+                    aria-label={tr('Color de contorno', 'Stroke color')}
                     value={selectedObject.stroke === 'none' ? '#000000' : selectedObject.stroke}
                     onChange={e => {
                       onUpdateObject(selectedObject.id, { stroke: e.target.value }, null);
@@ -1705,7 +1722,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                   />
                   <NumberStepper
                     size="sm"
-                    ariaLabel="Grosor de contorno"
+                    ariaLabel={tr('Grosor de contorno', 'Stroke width')}
                     min={0}
                     max={50}
                     unit="px"
@@ -1732,15 +1749,15 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                 className="pt-2 border-t border-neutral-800 space-y-1.5"
               >
                 <span className="block text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
-                  Operaciones Booleanas
+                  {tr('Operaciones Booleanas', 'Boolean Operations')}
                 </span>
                 <div className="grid grid-cols-4 gap-1">
                   {(
                     [
-                      ['union', 'Unir', 'Unión booleana (A ∪ B)'],
-                      ['subtract', 'Restar', 'Resta booleana (A \\ B)'],
-                      ['intersect', 'Intersec.', 'Intersección booleana (A ∩ B)'],
-                      ['exclude', 'Excluir', 'Exclusión XOR (A △ B)'],
+                      ['union', tr('Unir', 'Union'), tr('Unión booleana (A ∪ B)', 'Boolean union (A ∪ B)')],
+                      ['subtract', tr('Restar', 'Subtract'), tr('Resta booleana (A \\ B)', 'Boolean subtract (A \\ B)')],
+                      ['intersect', tr('Intersec.', 'Intersect'), tr('Intersección booleana (A ∩ B)', 'Boolean intersect (A ∩ B)')],
+                      ['exclude', tr('Excluir', 'Exclude'), tr('Exclusión XOR (A △ B)', 'Boolean XOR exclude (A △ B)')],
                     ] as Array<[VectorBooleanOp, string, string]>
                   ).map(([op, label, title]) => (
                     <button
@@ -1777,14 +1794,14 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
           {selectedObject.type === 'path' && (
             <div data-testid="path-properties-section" className="pt-2 border-t border-neutral-800 space-y-2.5">
               <div className="flex items-center justify-between text-[11px]">
-                <span className="text-neutral-400 font-medium">Nodos Bézier</span>
+                <span className="text-neutral-400 font-medium">{tr('Nodos Bézier', 'Bézier Nodes')}</span>
                 <span className="font-mono text-white" data-testid="path-node-count">
-                  {selectedObject.points?.length || 0} puntos
+                  {selectedObject.points?.length || 0} {tr('puntos', 'points')}
                 </span>
               </div>
 
               <div className="space-y-1">
-                <span className="block text-[11px] text-neutral-400">Estado del Trazado</span>
+                <span className="block text-[11px] text-neutral-400">{tr('Estado del Trazado', 'Path State')}</span>
                 <div className="grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
@@ -1802,7 +1819,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                         : 'bg-neutral-800 border-neutral-700 text-neutral-300 hover:text-white'
                     }`}
                   >
-                    Cerrado
+                    {tr('Cerrado', 'Closed')}
                   </button>
                   <button
                     type="button"
@@ -1820,14 +1837,14 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                         : 'bg-neutral-800 border-neutral-700 text-neutral-300 hover:text-white'
                     }`}
                   >
-                    Abierto
+                    {tr('Abierto', 'Open')}
                   </button>
                 </div>
               </div>
 
               {selectedObject.closed === false && (
                 <div className="space-y-1">
-                  <span className="block text-[11px] text-neutral-400">Puntas</span>
+                  <span className="block text-[11px] text-neutral-400">{tr('Puntas', 'Caps')}</span>
                   <div className="grid grid-cols-2 gap-1.5">
                     <button
                       type="button"
@@ -1845,7 +1862,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                           : 'bg-neutral-800 border-neutral-700 text-neutral-300 hover:text-white'
                       }`}
                     >
-                      Redondas
+                      {tr('Redondas', 'Round')}
                     </button>
                     <button
                       type="button"
@@ -1863,7 +1880,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                           : 'bg-neutral-800 border-neutral-700 text-neutral-300 hover:text-white'
                       }`}
                     >
-                      Cuadradas
+                      {tr('Cuadradas', 'Square')}
                     </button>
                   </div>
                 </div>
@@ -1878,7 +1895,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                     className="py-1.5 px-2 rounded bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-200 text-[11px] font-medium flex items-center justify-center gap-1 transition cursor-pointer"
                   >
                     <Crosshair className="w-3 h-3 text-[var(--camaleon-accent)]" />
-                    <span>Editar Nodos (A)</span>
+                    <span>{tr('Editar Nodos (A)', 'Edit Nodes (A)')}</span>
                   </button>
                 )}
                 {onConvertPathToSelection && (
@@ -1889,7 +1906,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                     className="py-1.5 px-2 rounded bg-[var(--camaleon-accent)]/15 hover:bg-[var(--camaleon-accent)]/25 border border-[var(--camaleon-accent)]/50 text-[var(--camaleon-accent)] text-[11px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer"
                   >
                     <Sparkles className="w-3 h-3" />
-                    <span>Convertir en Selección</span>
+                    <span>{tr('Convertir en Selección', 'Make Selection')}</span>
                   </button>
                 )}
               </div>
@@ -1907,7 +1924,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                   className="w-full py-1.5 px-2 rounded bg-[var(--camaleon-accent)]/15 hover:bg-[var(--camaleon-accent)]/25 border border-[var(--camaleon-accent)]/50 text-[var(--camaleon-accent)] text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
                 >
                   <Sparkles className="w-3 h-3" />
-                  <span>Convertir en Selección</span>
+                  <span>{tr('Convertir en Selección', 'Make Selection')}</span>
                 </button>
               </div>
             )}
@@ -1931,20 +1948,20 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 font-semibold text-neutral-300">
               <Palette className="w-3.5 h-3.5 text-[var(--camaleon-accent)]" />
-              <span>Gestión de Color</span>
+              <span>{tr('Gestión de Color', 'Color Management')}</span>
             </span>
             <button
               type="button"
               onClick={onOpenColorSettings}
               className="text-[11px] text-neutral-400 hover:text-white underline-offset-2 hover:underline cursor-pointer"
             >
-              Ajustes...
+              {tr('Ajustes...', 'Settings...')}
             </button>
           </div>
 
           <div className="space-y-1 text-neutral-400">
             <div className="flex items-center justify-between gap-2">
-              <span>Documento</span>
+              <span>{tr('Documento', 'Document')}</span>
               <span className="font-mono text-neutral-200 truncate">
                 {getProfileDisplayName(
                   doc.workingProfile || doc.colorSpace || 'srgb',
@@ -1953,16 +1970,16 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <span>Fusión</span>
+              <span>{tr('Fusión', 'Blending')}</span>
               <span className="font-mono text-neutral-300">
                 {(doc.blendColorPolicy || colorSettings?.blendColorPolicy) === 'linear-rgb'
-                  ? 'RGB Lineal (1.0)'
-                  : 'Gamma sRGB (2.2)'}
+                  ? tr('RGB Lineal (1.0)', 'Linear RGB (1.0)')
+                  : tr('Gamma sRGB (2.2)', 'sRGB Gamma (2.2)')}
               </span>
             </div>
             {activeLayer.colorProfileInfo && (
               <div className="flex items-center justify-between gap-2">
-                <span>Capa</span>
+                <span>{tr('Capa', 'Layer')}</span>
                 <span className="font-mono text-neutral-200 truncate">
                   {activeLayer.colorProfileInfo.profileName}
                 </span>
@@ -1985,7 +2002,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                 onClick={onConvertActiveLayerToWorking}
                 className="w-full py-1 px-2 rounded bg-neutral-800 hover:bg-neutral-750 border border-neutral-700 text-neutral-200 text-[11px] font-medium transition-colors"
               >
-                Convertir capa al espacio de trabajo
+                {tr('Convertir capa al espacio de trabajo', 'Convert layer to working space')}
               </button>
             )}
 
@@ -1995,27 +2012,30 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
               onClick={onOpenAssignProfile}
               className="flex-1 py-1 px-2 rounded bg-neutral-950 hover:bg-neutral-800 border border-neutral-800 text-neutral-300 text-[11px] transition-colors"
             >
-              Asignar...
+              {tr('Asignar...', 'Assign...')}
             </button>
             <button
               type="button"
               onClick={onOpenConvertProfile}
               className="flex-1 py-1 px-2 rounded bg-neutral-950 hover:bg-neutral-800 border border-neutral-800 text-neutral-300 text-[11px] transition-colors"
             >
-              Convertir...
+              {tr('Convertir...', 'Convert...')}
             </button>
           </div>
 
           {colorSettings && onChangeEyedropperTarget && (
             <div className="pt-1 border-t border-neutral-800/70 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-neutral-400">Cuentagotas</span>
+                <span className="text-neutral-400">{tr('Cuentagotas', 'Eyedropper')}</span>
                 <StyledSelect
                   size="xs"
-                  ariaLabel="Modo de muestreo de cuentagotas"
+                  ariaLabel={tr('Modo de muestreo de cuentagotas', 'Eyedropper sampling mode')}
                   testId="eyedropper-target-select"
                   value={colorSettings.eyedropperTarget}
-                  options={EYEDROPPER_TARGET_OPTIONS}
+                  options={[
+                    { value: 'composited', label: tr('Compuesto', 'Composited') },
+                    { value: 'layer-original', label: tr('Capa original', 'Original layer') },
+                  ] as ReadonlyArray<StyledSelectOption<EyedropperSampleTarget>>}
                   onChange={val => onChangeEyedropperTarget(val)}
                   className="min-w-[120px]"
                 />

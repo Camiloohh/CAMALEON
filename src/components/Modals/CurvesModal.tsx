@@ -8,6 +8,7 @@ import {
   insertOrSelectCurvePoint,
   mapPointerToCurvePoint,
 } from '../RightPanel/AdjustmentControls/curvesInteraction';
+import { useI18n } from '../../i18n/useI18n';
 
 interface CurvesModalProps {
   isOpen: boolean;
@@ -21,6 +22,7 @@ const DEFAULT_LINEAR_POINTS: CurvePoint[] = [
 ];
 
 export const CurvesModal: React.FC<CurvesModalProps> = ({ isOpen, onClose, onApply }) => {
+  const { tr } = useI18n();
   const [points, setPoints] = useState<CurvePoint[]>(DEFAULT_LINEAR_POINTS);
   const [draggingIdx, setDraggingIdx] = useState<number | null>(null);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
@@ -153,19 +155,19 @@ export const CurvesModal: React.FC<CurvesModalProps> = ({ isOpen, onClose, onApp
       <div
         data-floating-drag-handle="true"
         className="flex items-center justify-between px-5 py-3.5 border-b border-neutral-800 bg-neutral-950/50 cursor-grab active:cursor-grabbing select-none"
-        title="Arrastrar para mover ventana"
+        title={tr('Arrastrar para mover ventana', 'Drag to move window')}
       >
         <div className="flex items-center gap-2.5">
           <GripHorizontal className="w-4 h-4 text-neutral-500 shrink-0" />
           <Sliders className="w-5 h-5 text-[var(--camaleon-accent)]" />
           <div>
-            <h2 className="text-sm font-semibold text-white">Curvas de Tono</h2>
-            <p className="text-[11px] text-neutral-400">Ajuste tonal profesional RGB</p>
+            <h2 className="text-sm font-semibold text-white">{tr('Curvas de Tono', 'Tone Curves')}</h2>
+            <p className="text-[11px] text-neutral-400">{tr('Ajuste tonal profesional RGB', 'Professional RGB tone adjustment')}</p>
           </div>
         </div>
         <button
           onClick={onClose}
-          aria-label="Cerrar"
+          aria-label={tr('Cerrar', 'Close')}
           className="p-1 rounded text-neutral-400 hover:text-white hover:bg-neutral-800 transition cursor-pointer"
         >
           <X className="w-4 h-4" />
@@ -180,31 +182,31 @@ export const CurvesModal: React.FC<CurvesModalProps> = ({ isOpen, onClose, onApp
               onClick={() => applyPreset('linear')}
               className="px-2 py-1 bg-neutral-800 hover:bg-neutral-700 rounded text-[11px] text-neutral-300"
             >
-              Lineal
+              {tr('Lineal', 'Linear')}
             </button>
             <button
               onClick={() => applyPreset('contrast')}
               className="px-2 py-1 bg-neutral-800 hover:bg-neutral-700 rounded text-[11px] text-neutral-300"
             >
-              Curva S (Contraste)
+              {tr('Curva S (Contraste)', 'S-Curve (Contrast)')}
             </button>
             <button
               onClick={() => applyPreset('lighten')}
               className="px-2 py-1 bg-neutral-800 hover:bg-neutral-700 rounded text-[11px] text-neutral-300"
             >
-              Aclarar
+              {tr('Aclarar', 'Lighten')}
             </button>
             <button
               onClick={() => applyPreset('darken')}
               className="px-2 py-1 bg-neutral-800 hover:bg-neutral-700 rounded text-[11px] text-neutral-300"
             >
-              Oscurecer
+              {tr('Oscurecer', 'Darken')}
             </button>
             <button
               onClick={() => applyPreset('invert')}
               className="px-2 py-1 bg-neutral-800 hover:bg-neutral-700 rounded text-[11px] text-neutral-300"
             >
-              Invertir
+              {tr('Invertir', 'Invert')}
             </button>
           </div>
 
@@ -286,23 +288,28 @@ export const CurvesModal: React.FC<CurvesModalProps> = ({ isOpen, onClose, onApp
 
           <div className="mt-2.5 flex items-center justify-between w-64 text-[11px] text-neutral-400">
             <span className="font-mono">
-              {selectedPoint ? `E: ${selectedPoint.x} · S: ${selectedPoint.y}` : 'E: — · S: —'}
+              {selectedPoint
+                ? `${tr('E', 'In')}: ${selectedPoint.x} · ${tr('S', 'Out')}: ${selectedPoint.y}`
+                : `${tr('E', 'In')}: — · ${tr('S', 'Out')}: —`}
             </span>
             {canDeleteSelected && (
               <button
                 type="button"
                 onClick={handleDeleteSelected}
                 className="flex items-center gap-1 text-red-400 hover:text-red-300 transition"
-                aria-label="Eliminar punto de curva"
+                aria-label={tr('Eliminar punto de curva', 'Delete curve point')}
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Eliminar punto</span>
+                <span>{tr('Eliminar punto', 'Delete point')}</span>
               </button>
             )}
           </div>
 
           <p className="text-[11px] text-neutral-400 mt-1.5 text-center">
-            Haz clic sobre la gráfica para añadir puntos, arrastra o haz doble clic en un punto interior para eliminarlo.
+            {tr(
+              'Haz clic sobre la gráfica para añadir puntos, arrastra o haz doble clic en un punto interior para eliminarlo.',
+              'Click the graph to add points, drag to adjust, or double-click an interior point to remove it.'
+            )}
           </p>
         </div>
 
@@ -313,21 +320,21 @@ export const CurvesModal: React.FC<CurvesModalProps> = ({ isOpen, onClose, onApp
             className="flex items-center gap-1 text-xs text-neutral-400 hover:text-white"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            Restablecer
+            {tr('Restablecer', 'Reset')}
           </button>
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
               className="px-3 py-1.5 text-xs text-neutral-400 hover:text-white"
             >
-              Cancelar
+              {tr('Cancelar', 'Cancel')}
             </button>
             <button
               onClick={handleConfirm}
               className="px-4 py-1.5 text-xs font-bold bg-[var(--camaleon-accent)] hover:brightness-110 text-[var(--camaleon-accent-contrast)] rounded-lg flex items-center gap-1.5"
             >
               <Check className="w-4 h-4" />
-              Aplicar Curva
+              {tr('Aplicar Curva', 'Apply Curve')}
             </button>
           </div>
         </div>

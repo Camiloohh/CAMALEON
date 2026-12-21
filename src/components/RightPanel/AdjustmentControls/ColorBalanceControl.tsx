@@ -2,6 +2,7 @@ import React from 'react';
 import { ColorBalanceData } from '../../../types/adjustments';
 import { RotateCcw } from 'lucide-react';
 import { RangeSlider } from '../../Common/RangeSlider';
+import { useI18n } from '../../../i18n/useI18n';
 
 interface Props {
   data: ColorBalanceData;
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export const ColorBalanceControl: React.FC<Props> = ({ data, onChange, onReset }) => {
+  const { tr } = useI18n();
   const activeTone = data.activeTone || 'midtones';
   const toneData = data[activeTone] || { cyanRed: 0, magentaGreen: 0, yellowBlue: 0 };
 
@@ -27,14 +29,14 @@ export const ColorBalanceControl: React.FC<Props> = ({ data, onChange, onReset }
       {/* Tonal Range Selector (Sombras / Medios tonos / Altas luces) */}
       <div className="space-y-1.5">
         <label className="text-[11px] text-neutral-400 font-semibold uppercase tracking-wider block">
-          Tono
+          {tr('Tono', 'Tone')}
         </label>
         <div className="grid grid-cols-3 gap-1 bg-neutral-950 p-1 rounded border border-neutral-800">
           {(
             [
-              { id: 'shadows', label: 'Sombras' },
-              { id: 'midtones', label: 'Medios tonos' },
-              { id: 'highlights', label: 'Altas luces' },
+              { id: 'shadows', label: tr('Sombras', 'Shadows') },
+              { id: 'midtones', label: tr('Medios tonos', 'Midtones') },
+              { id: 'highlights', label: tr('Altas luces', 'Highlights') },
             ] as const
           ).map(t => (
             <button
@@ -55,9 +57,9 @@ export const ColorBalanceControl: React.FC<Props> = ({ data, onChange, onReset }
       {/* Cyan <--> Red */}
       <div className="space-y-1">
         <div className="flex justify-between items-center text-[11px]">
-          <span className="text-cyan-400 font-medium">Cian</span>
+          <span className="text-cyan-400 font-medium">{tr('Cian', 'Cyan')}</span>
           <span className="font-mono text-neutral-300">{toneData.cyanRed > 0 ? `+${toneData.cyanRed}` : toneData.cyanRed}</span>
-          <span className="text-red-400 font-medium">Rojo</span>
+          <span className="text-red-400 font-medium">{tr('Rojo', 'Red')}</span>
         </div>
         <RangeSlider
           min={-100}
@@ -74,9 +76,9 @@ export const ColorBalanceControl: React.FC<Props> = ({ data, onChange, onReset }
       {/* Magenta <--> Green */}
       <div className="space-y-1">
         <div className="flex justify-between items-center text-[11px]">
-          <span className="text-fuchsia-400 font-medium">Magenta</span>
+          <span className="text-fuchsia-400 font-medium">{tr('Magenta', 'Magenta')}</span>
           <span className="font-mono text-neutral-300">{toneData.magentaGreen > 0 ? `+${toneData.magentaGreen}` : toneData.magentaGreen}</span>
-          <span className="text-emerald-400 font-medium">Verde</span>
+          <span className="text-emerald-400 font-medium">{tr('Verde', 'Green')}</span>
         </div>
         <RangeSlider
           min={-100}
@@ -93,9 +95,9 @@ export const ColorBalanceControl: React.FC<Props> = ({ data, onChange, onReset }
       {/* Yellow <--> Blue */}
       <div className="space-y-1">
         <div className="flex justify-between items-center text-[11px]">
-          <span className="text-amber-300 font-medium">Amarillo</span>
+          <span className="text-amber-300 font-medium">{tr('Amarillo', 'Yellow')}</span>
           <span className="font-mono text-neutral-300">{toneData.yellowBlue > 0 ? `+${toneData.yellowBlue}` : toneData.yellowBlue}</span>
-          <span className="text-blue-400 font-medium">Azul</span>
+          <span className="text-blue-400 font-medium">{tr('Azul', 'Blue')}</span>
         </div>
         <RangeSlider
           min={-100}
@@ -117,7 +119,7 @@ export const ColorBalanceControl: React.FC<Props> = ({ data, onChange, onReset }
           onChange={e => onChange({ preserveLuminosity: e.target.checked })}
           className="rounded border-neutral-700 bg-neutral-950 text-[var(--camaleon-accent)] accent-[var(--camaleon-accent)] focus:ring-0 focus:ring-offset-0"
         />
-        <span>Preservar luminosidad</span>
+        <span>{tr('Preservar luminosidad', 'Preserve luminosity')}</span>
       </label>
 
       <div className="pt-2 flex justify-end">
@@ -126,7 +128,7 @@ export const ColorBalanceControl: React.FC<Props> = ({ data, onChange, onReset }
           className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] text-neutral-400 hover:text-white bg-neutral-800 hover:bg-neutral-700 rounded transition"
         >
           <RotateCcw className="w-3 h-3" />
-          Restablecer
+          {tr('Restablecer', 'Reset')}
         </button>
       </div>
     </div>

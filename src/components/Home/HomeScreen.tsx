@@ -15,6 +15,12 @@ import { useRecentFiles } from '../../hooks/useRecentFiles';
 import { FAVORITES_KEY } from '../../utils/recentProjects';
 import { StyledSelect } from '../Common/StyledSelect';
 import { HomeArtwork } from './HomeArtwork';
+import { useI18n } from '../../i18n/useI18n';
+import {
+  getLocalizedDocumentPreset,
+  getLocalizedPresetCategory,
+  getLocalizedStarterTemplate,
+} from '../../i18n/domainLabels';
 import './home.css';
 
 interface HomeProps {
@@ -28,23 +34,13 @@ interface HomeProps {
   onError: (message: string) => void;
 }
 
-const sections = [
-  { id: 'recent', name: 'Inicio', title: 'Proyectos recientes', icon: House },
-  { id: 'favorites', name: 'Favoritos', title: 'Favoritos', icon: Star },
-  { id: 'drafts', name: 'Borradores', title: 'Borradores', icon: History },
+const sectionDefs = [
+  { id: 'recent', icon: House },
+  { id: 'favorites', icon: Star },
+  { id: 'drafts', icon: History },
 ] as const;
-const categories = [
-  { value: 'featured', label: 'Destacados' },
-  { value: 'social', label: 'Redes sociales' },
-  { value: 'web', label: 'Pantallas' },
-  { value: 'print', label: 'Impresión' },
-  { value: 'photo', label: 'Fotografía' },
-] as const;
-const sortOptions = [
-  { value: 'recent', label: 'Más recientes' },
-  { value: 'name', label: 'Nombre (A–Z)' },
-  { value: 'old', label: 'Más antiguos' },
-] as const;
+
+const categoryValues = ['featured', 'social', 'web', 'print', 'photo'] as const;
 const imageTypes = '.jpg,.jpeg,.png,.webp,.gif,.avif,.bmp,.tif,.tiff,.exr';
 
 function loadFavorites(): string[] {
@@ -56,79 +52,112 @@ function loadFavorites(): string[] {
 }
 
 function QuickStart({ onNew }: Pick<HomeProps, 'onNew'>) {
+  const { tr, locale } = useI18n();
   const [category, setCategory] = useState<string>('featured');
+  const categories = categoryValues.map(value => ({
+    value,
+    label: getLocalizedPresetCategory(
+      value,
+      value === 'featured' ? 'Destacados'
+        : value === 'social' ? 'Redes sociales'
+        : value === 'web' ? 'Pantallas'
+        : value === 'print' ? 'Impresión'
+        : 'Fotografía',
+      locale
+    ),
+  }));
   const presets = category === 'featured'
     ? DOCUMENT_PRESETS.filter(p => p.featuredOrder).sort((a, b) => (a.featuredOrder ?? 0) - (b.featuredOrder ?? 0))
     : DOCUMENT_PRESETS.filter(p => p.category === category);
   return (
     <section className="home-quick">
       <div className="home-heading">
-        <h2>Creación rápida</h2>
+        <h2>{tr('Creación rápida', 'Quick start')}</h2>
         <StyledSelect value={category} options={categories} onChange={setCategory}
-          ariaLabel="Categoría de formatos" className="home-select" size="md" testId="home-category" />
+          ariaLabel={tr('Categoría de formatos', 'Format category')} className="home-select" size="md" testId="home-category" />
       </div>
       <div className="home-presets">
-        {presets.map(p => (
-          <button key={p.name} onClick={() => onNew(p)} title={p.name}>
-            <span className="home-format" aria-hidden="true">
-              <span style={{ aspectRatio: p.width / p.height, width: p.width >= p.height ? '2em' : 'auto',
-                height: p.height > p.width ? '2em' : 'auto' }} />
-            </span>
-            <span className="home-meta">
-              <strong>{p.shortName}</strong>
-              <small>{p.width} × {p.height} {p.unit}</small>
-            </span>
-          </button>
-        ))}
+        {presets.map(p => {
+          const localizedPreset = getLocalizedDocumentPreset(p, locale);
+          return (
+            <button key={p.name} onClick={() => onNew(p)} title={localizedPreset.name}>
+              <span className="home-format" aria-hidden="true">
+                <span style={{ aspectRatio: p.width / p.height, width: p.width >= p.height ? '2em' : 'auto',
+                  height: p.height > p.width ? '2em' : 'auto' }} />
+              </span>
+              <span className="home-meta">
+                <strong>{localizedPreset.shortName}</strong>
+                <small>{p.width} × {p.height} {p.unit}</small>
+              </span>
+            </button>
+          );
+        })}
       </div>
     </section>
   );
 }
 
 function StarterTemplates({ onOpenTemplate }: { onOpenTemplate: (id: string) => void }) {
+  const { tr, locale } = useI18n();
   return (
     <section className="home-templates" data-testid="home-templates">
       <div className="home-heading">
-        <h2>Plantillas de proyecto</h2>
+        <h2>{tr('Plantillas de proyecto', 'Project templates')}</h2>
       </div>
       <div className="home-templates-grid">
-        {PROJECT_STARTER_TEMPLATES.map(tpl => (
-          <button
-            key={tpl.id}
-            type="button"
-            className="home-template-card"
-            data-testid={`home-template-${tpl.id}`}
-            onClick={() => onOpenTemplate(tpl.id)}
-            title={`${tpl.name} · ${tpl.subtitle}`}
-          >
-            <span
-              className="home-template-swatch"
-              style={{ ['--tpl-accent' as string]: tpl.accentColor }}
-              aria-hidden="true"
+        {PROJECT_STARTER_TEMPLATES.map(tpl => {
+          const localized = getLocalizedStarterTemplate(tpl, locale);
+          return (
+            <button
+              key={tpl.id}
+              type="button"
+              className="home-template-card"
+              data-testid={`home-template-${tpl.id}`}
+              onClick={() => onOpenTemplate(tpl.id)}
+              title={`${localized.name} · ${localized.subtitle}`}
             >
-              <span />
-              <i />
-            </span>
-            <span className="home-meta">
-              <strong>{tpl.name}</strong>
-              <small>{tpl.width} × {tpl.height} · {tpl.colorLabel}</small>
-            </span>
-          </button>
-        ))}
+              <span
+                className="home-template-swatch"
+                style={{ ['--tpl-accent' as string]: tpl.accentColor }}
+                aria-hidden="true"
+              >
+                <span />
+                <i />
+              </span>
+              <span className="home-meta">
+                <strong>{localized.name}</strong>
+                <small>{tpl.width} × {tpl.height} · {tpl.colorLabel}</small>
+              </span>
+            </button>
+          );
+        })}
       </div>
     </section>
   );
 }
 
 export function HomeScreen({ projects, workspace, modalOpen, onNew, onOpenTemplate, onReturn, onSettings, onError }: HomeProps) {
+  const { t, tr, locale } = useI18n();
   const { recentProjects, recoveryDrafts } = projects;
   const { tabs, activeTabId } = workspace;
-  const [section, setSection] = useState<typeof sections[number]>(sections[0]);
+  const [sectionId, setSectionId] = useState<'recent' | 'favorites' | 'drafts'>('recent');
   const [favorites, setFavorites] = useState(loadFavorites);
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<string>('recent');
   const [list, setList] = useState(false);
   const { handles, reopen } = useRecentFiles(recentProjects, onError);
+
+  const sections = sectionDefs.map(s => ({
+    ...s,
+    name: s.id === 'recent' ? t.nav.home : s.id === 'favorites' ? tr('Favoritos', 'Favorites') : tr('Borradores', 'Drafts'),
+    title: s.id === 'recent' ? tr('Proyectos recientes', 'Recent projects') : s.id === 'favorites' ? tr('Favoritos', 'Favorites') : tr('Borradores', 'Drafts'),
+  }));
+  const section = sections.find(s => s.id === sectionId) ?? sections[0];
+  const sortOptions = [
+    { value: 'recent', label: tr('Más recientes', 'Most recent') },
+    { value: 'name', label: tr('Nombre (A–Z)', 'Name (A–Z)') },
+    { value: 'old', label: tr('Más antiguos', 'Oldest first') },
+  ];
 
   const [dragging, setDragging] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -141,7 +170,7 @@ export function HomeScreen({ projects, workspace, modalOpen, onNew, onOpenTempla
     } else if (imageTypes.split(',').some(ext => file.name.toLowerCase().endsWith(ext))) {
       onNew(undefined, file);
     } else {
-      onError('Formato no compatible. Elige un proyecto CAMI, un PSD o una imagen.');
+      onError(tr('Formato no compatible. Elige un proyecto CAMI, un PSD o una imagen.', 'Unsupported format. Choose a CAMI project, PSD, or image file.'));
     }
   };
   const reopenProject = async (handle: LocalFileHandle) => {
@@ -188,7 +217,7 @@ export function HomeScreen({ projects, workspace, modalOpen, onNew, onOpenTempla
     return section.id !== 'favorites' || favorites.includes(id);
   });
   const results = entries.filter(r => r.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))
-    .sort((a, b) => sort === 'name' ? a.name.localeCompare(b.name, 'es', { numeric: true })
+    .sort((a, b) => sort === 'name' ? a.name.localeCompare(b.name, locale === 'en' ? 'en' : 'es', { numeric: true })
       : sort === 'old' ? a.updatedAt - b.updatedAt : b.updatedAt - a.updatedAt);
 
   return (
@@ -204,7 +233,7 @@ export function HomeScreen({ projects, workspace, modalOpen, onNew, onOpenTempla
       onDrop={e => {
         e.preventDefault();
         setDragging(false);
-        if (e.dataTransfer.files.length > 1) onError('Abre un archivo a la vez.');
+        if (e.dataTransfer.files.length > 1) onError(tr('Abre un archivo a la vez.', 'Open one file at a time.'));
         else if (e.dataTransfer.files[0]) openFile(e.dataTransfer.files[0]);
       }}>
       <input hidden ref={input} type="file" data-testid="home-file" accept={'.cami,.camaleon,.psd,' + imageTypes}
@@ -215,10 +244,10 @@ export function HomeScreen({ projects, workspace, modalOpen, onNew, onOpenTempla
         }} />
       <aside>
         <div className="home-brand"><span aria-hidden="true" />Camaleon</div>
-        <nav aria-label="Proyectos">
+        <nav aria-label={tr('Proyectos', 'Projects')}>
           {sections.map(item => (
             <button key={item.id} aria-current={section.id === item.id ? 'page' : undefined}
-              onClick={() => { setSection(item); setSearch(''); scroll.current?.scrollTo(0, 0); }}>
+              onClick={() => { setSectionId(item.id); setSearch(''); scroll.current?.scrollTo(0, 0); }}>
               <item.icon />{item.name}
               {item.id === 'drafts' && recoveryDrafts.length > 0 && <small>{recoveryDrafts.length}</small>}
             </button>
@@ -226,18 +255,25 @@ export function HomeScreen({ projects, workspace, modalOpen, onNew, onOpenTempla
         </nav>
         {tabs.length > 0 && (
           <details open>
-            <summary><ChevronDown />Abiertos ({tabs.length})</summary>
+            <summary><ChevronDown />{tr('Abiertos', 'Open')} ({tabs.length})</summary>
             {tabs.map(tab => (
               <button key={tab.tabId} onClick={() => onReturn(tab.tabId)} title={tab.doc.name}>
-                <FileImage /><span>{tab.doc.name}</span>{tab.historyState.hasUnsavedChanges && <i title="Sin guardar" />}
+                <FileImage /><span>{tab.doc.name}</span>{tab.historyState.hasUnsavedChanges && <i title={tr('Sin guardar', 'Unsaved')} />}
               </button>
             ))}
           </details>
         )}
         <div className="home-footer">
-          {tabs.length ? <button title="Volver al editor" onClick={() => onReturn(activeTabId)}><ArrowLeft />Volver al editor</button>
-            : <button title="Abrir ejemplo" data-testid="home-example" onClick={workspace.openExample}><Shapes />Abrir ejemplo</button>}
-          <button onClick={onSettings} title="Configuración"><Settings2 />Configuración</button>
+          {tabs.length ? (
+            <button title={tr('Volver al editor', 'Back to editor')} onClick={() => onReturn(activeTabId)}>
+              <ArrowLeft />{tr('Volver al editor', 'Back to editor')}
+            </button>
+          ) : (
+            <button title={tr('Abrir ejemplo', 'Open example')} data-testid="home-example" onClick={workspace.openExample}>
+              <Shapes />{tr('Abrir ejemplo', 'Open example')}
+            </button>
+          )}
+          <button onClick={onSettings} title={t.nav.settings}><Settings2 />{t.nav.settings}</button>
         </div>
       </aside>
       <main ref={scroll}>
@@ -245,10 +281,10 @@ export function HomeScreen({ projects, workspace, modalOpen, onNew, onOpenTempla
           <header>
             <HomeArtwork />
             <div className="home-intro">
-              <h1>¿Qué vas a crear?</h1>
+              <h1>{tr('¿Qué vas a crear?', 'What will you create?')}</h1>
               <div className="home-actions">
-                <button onClick={() => onNew()}><Plus />Nuevo proyecto</button>
-                <button ref={openButton} onClick={pick}><FolderOpen />Abrir archivo</button>
+                <button onClick={() => onNew()}><Plus />{tr('Nuevo proyecto', 'New project')}</button>
+                <button ref={openButton} onClick={pick}><FolderOpen />{tr('Abrir archivo', 'Open file')}</button>
               </div>
             </div>
           </header>
@@ -263,15 +299,15 @@ export function HomeScreen({ projects, workspace, modalOpen, onNew, onOpenTempla
               <h2>{section.title}</h2>
               {entries.length > 0 && (
                 <div className="home-tools">
-                  <label><Search /><input type="search" placeholder="Buscar" aria-label="Buscar proyectos"
+                  <label><Search /><input type="search" placeholder={t.common.search} aria-label={tr('Buscar proyectos', 'Search projects')}
                     value={search} onChange={e => setSearch(e.target.value)} />
-                    {search && <button aria-label="Limpiar búsqueda" onClick={() => setSearch('')}><X /></button>}
+                    {search && <button aria-label={tr('Limpiar búsqueda', 'Clear search')} onClick={() => setSearch('')}><X /></button>}
                   </label>
                   <StyledSelect value={sort} options={sortOptions} onChange={setSort} className="home-select"
-                    size="md" ariaLabel="Ordenar proyectos" testId="home-order" />
-                  <div role="group" aria-label="Vista">
-                    <button aria-pressed={!list} aria-label="Cuadrícula" title="Cuadrícula" onClick={() => setList(false)}><LayoutGrid /></button>
-                    <button aria-pressed={list} aria-label="Lista" title="Lista" onClick={() => setList(true)}><List /></button>
+                    size="md" ariaLabel={tr('Ordenar proyectos', 'Sort projects')} testId="home-order" />
+                  <div role="group" aria-label={tr('Vista', 'View')}>
+                    <button aria-pressed={!list} aria-label={tr('Cuadrícula', 'Grid')} title={tr('Cuadrícula', 'Grid')} onClick={() => setList(false)}><LayoutGrid /></button>
+                    <button aria-pressed={list} aria-label={tr('Lista', 'List')} title={tr('Lista', 'List')} onClick={() => setList(true)}><List /></button>
                   </div>
                 </div>
               )}
@@ -281,11 +317,17 @@ export function HomeScreen({ projects, workspace, modalOpen, onNew, onOpenTempla
                 {results.map(item => {
                   const key = item.docId || item.id;
                   const favorite = favorites.includes(key);
-                  const tab = tabs.find(t => item.sessionId === makeWorkspaceTabRecoverySessionId(getTabRecoverySessionId(), t.tabId))
-                    ?? tabs.find(t => t.doc.id === item.docId);
+                  const tab = tabs.find(wsTab => item.sessionId === makeWorkspaceTabRecoverySessionId(getTabRecoverySessionId(), wsTab.tabId))
+                    ?? tabs.find(wsTab => wsTab.doc.id === item.docId);
                   const draft = recoveryDrafts.find(d => d.sessionId === item.sessionId);
                   const handle = 'fileKey' in item && item.fileKey ? handles.get(item.fileKey) : undefined;
-                  const status = tab ? 'Abierto' : draft ? 'Borrador' : handle ? 'Abrir .cami' : 'Volver a elegir archivo';
+                  const status = tab
+                    ? tr('Abierto', 'Open')
+                    : draft
+                    ? tr('Borrador', 'Draft')
+                    : handle
+                    ? tr('Abrir .cami', 'Open .cami')
+                    : tr('Volver a elegir archivo', 'Locate file again');
                   return (
                     <article key={key} data-testid="home-project">
                       <button title={item.name + ' · ' + status} onClick={() => {
@@ -302,10 +344,18 @@ export function HomeScreen({ projects, workspace, modalOpen, onNew, onOpenTempla
                           <small>{tab?.doc.width ?? item.width} × {tab?.doc.height ?? item.height} px</small>
                         </span>
                         <span className="home-status">{status}</span>
-                        <time>{new Date(item.updatedAt).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })}</time>
+                        <time>{new Date(item.updatedAt).toLocaleDateString(locale === 'en' ? 'en-US' : 'es-CO', { day: 'numeric', month: 'short', year: 'numeric' })}</time>
                       </button>
-                      {!drafts && <button className="home-star" aria-label={favorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}
-                        aria-pressed={favorite} onClick={() => toggleFavorite(key)}><Star /></button>}
+                      {!drafts && (
+                        <button
+                          className="home-star"
+                          aria-label={favorite ? tr('Quitar de favoritos', 'Remove from favorites') : tr('Añadir a favoritos', 'Add to favorites')}
+                          aria-pressed={favorite}
+                          onClick={() => toggleFavorite(key)}
+                        >
+                          <Star />
+                        </button>
+                      )}
                     </article>
                   );
                 })}
@@ -313,18 +363,22 @@ export function HomeScreen({ projects, workspace, modalOpen, onNew, onOpenTempla
             ) : section.id === 'recent' && !entries.length ? (
               <button className="home-empty" onClick={pick}>
                 <span><ImagePlus /></span>
-                <strong>Arrastra un archivo aquí</strong>
+                <strong>{tr('Arrastra un archivo aquí', 'Drop a file here')}</strong>
                 <small>CAMI · PSD · PNG · JPG · WebP</small>
               </button>
             ) : (
               <div className="home-empty"><span>{search ? <Search /> : drafts ? <History /> : <Star />}</span>
-                {search ? 'Sin resultados' : drafts ? 'No hay borradores' : 'Aún no tienes favoritos'}
+                {search
+                  ? tr('Sin resultados', 'No results')
+                  : drafts
+                  ? tr('No hay borradores', 'No recovery drafts')
+                  : tr('Aún no tienes favoritos', 'No favorites yet')}
               </div>
             )}
           </section>
         </div>
       </main>
-      {dragging && <div className="home-drop"><Files />Suelta el archivo para abrirlo</div>}
+      {dragging && <div className="home-drop"><Files />{tr('Suelta el archivo para abrirlo', 'Drop the file to open it')}</div>}
     </div>
   );
 }

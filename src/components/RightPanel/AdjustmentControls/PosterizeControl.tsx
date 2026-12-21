@@ -3,6 +3,7 @@ import { PosterizeData } from '../../../types/adjustments';
 import { RotateCcw } from 'lucide-react';
 import { RangeSlider } from '../../Common/RangeSlider';
 import { NumberStepper } from '../../Common/NumberStepper';
+import { useI18n } from '../../../i18n/useI18n';
 
 interface Props {
   data: PosterizeData;
@@ -11,14 +12,15 @@ interface Props {
 }
 
 export const PosterizeControl: React.FC<Props> = ({ data, onChange, onReset }) => {
+  const { tr } = useI18n();
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
         <div className="flex justify-between items-center text-[11px]">
-          <span className="text-neutral-300 font-medium">Niveles de posterización</span>
+          <span className="text-neutral-300 font-medium">{tr('Niveles de posterización', 'Posterize levels')}</span>
           <NumberStepper
             size="xs"
-            ariaLabel="Niveles de posterización"
+            ariaLabel={tr('Niveles de posterización', 'Posterize levels')}
             min={2}
             max={255}
             value={data.levels}
@@ -34,9 +36,9 @@ export const PosterizeControl: React.FC<Props> = ({ data, onChange, onReset }) =
           onValueChange={val => onChange({ levels: val })}
         />
         <div className="flex justify-between text-[11px] text-neutral-500 font-mono">
-          <span>2 (Máx. contraste)</span>
+          <span>{tr('2 (Máx. contraste)', '2 (Max contrast)')}</span>
           <span>128</span>
-          <span>255 (Suave)</span>
+          <span>{tr('255 (Suave)', '255 (Smooth)')}</span>
         </div>
       </div>
 
@@ -46,7 +48,7 @@ export const PosterizeControl: React.FC<Props> = ({ data, onChange, onReset }) =
           className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] text-neutral-400 hover:text-white bg-neutral-800 hover:bg-neutral-700 rounded transition"
         >
           <RotateCcw className="w-3 h-3" />
-          Restablecer
+          {tr('Restablecer', 'Reset')}
         </button>
       </div>
     </div>

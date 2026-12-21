@@ -1,20 +1,35 @@
-# Camaleon Studio
+<p align="center">
+  <img src="public/icon.svg" alt="Camaleon Studio Logo" width="112" height="112" />
+</p>
 
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/T3S02CFG1E)
+<h1 align="center">Camaleon Studio</h1>
 
-Editor gráfico profesional en el navegador construido con **React**, **TypeScript**, **Tailwind CSS** y un compositor **WebGL 2 por tiles** (con respaldo automático en Canvas 2D), diseñado para edición no destructiva rasterizada, vectorial, de materiales PBR, vista previa 3D PBR, IA local y un ecosistema extensible mediante **Plugins SDK v2**.
+<p align="center">
+  Editor gráfico profesional en el navegador con compositor <strong>WebGL 2 / WebGPU</strong> por tiles, gestión de color <strong>ICC/DCP/HDR</strong>, <strong>Camera Raw</strong>, vista previa <strong>3D PBR</strong>, IA local y ecosistema de <strong>Plugins SDK v2</strong>.
+</p>
 
-> **English summary:** **Camaleon Studio** is an open-source, browser-first graphics & PBR texture editor built with React, TypeScript, Tailwind CSS, a tiled WebGL2/WebGPU-ready compositor (with Canvas 2D fallback), lazy-loaded Three.js 3D PBR preview, local ONNX AI tools, `.cami`/PSD/PDF/TIFF/EXR/AVIF workflows, headless command automation, macros & batch processing, and a sandboxed Web Worker Plugin SDK v2. See [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/CAMI_SPEC.md`](docs/CAMI_SPEC.md), [`docs/PLUGIN_SDK.md`](docs/PLUGIN_SDK.md), [`docs/CREATE_PLUGIN_GUIDE.md`](docs/CREATE_PLUGIN_GUIDE.md), [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md), and [`CHANGELOG.md`](CHANGELOG.md).
+<p align="center">
+  <a href="https://ko-fi.com/T3S02CFG1E"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support on Ko-fi" /></a>
+  <img src="https://img.shields.io/badge/License-Apache--2.0-90de4d" alt="Apache-2.0 License" />
+  <img src="https://img.shields.io/badge/Stack-React%2019%20%7C%20TypeScript%20%7C%20WebGL2%20%7C%20WebGPU-0f172a" alt="Tech Stack" />
+  <img src="https://img.shields.io/badge/i18n-ES%20%7C%20EN-3b82f6" alt="Languages: ES / EN" />
+</p>
+
+> **English summary:** **Camaleon Studio** is an open-source, browser-first graphics, photo & PBR texture editor built with React 19, TypeScript, Tailwind CSS, a tiled WebGL 2 / WebGPU-ready compositor (with automatic Canvas 2D fallback), linear high-precision `RGBA16F` processing, **Camera Raw** with DCP/LCP/HDR camera & lens profiles, full ICC color management (LittleCMS WASM), lazy-loaded **Three.js 3D PBR preview**, local ONNX AI tools (selection, detection, inpainting & super-resolution), `.cami`/PSD/PDF/TIFF/EXR/RAW/AVIF workflows, headless command automation, macros & batch processing, Spanish/English interface (`es` / `en`), and a sandboxed Web Worker **Plugin SDK v2**.
+
+---
 
 ## Características principales
 
-- **Compositor GPU WebGL 2 por tiles (`256×256 px`)**: arquitectura modular (`src/engine/webgl/`) con renderizado incremental de escenas, caché por capas y grupos, modos de fusión W3C, gestión de color con LUTs 3D (LittleCMS WASM), vista previa interactiva adaptable y respaldo automático en Canvas 2D.
-- **Capas y edición no destructiva**: capas rasterizadas, vectoriales/formas, texto con fuentes personalizadas, grupos anidados, objetos inteligentes (raster y SVG) con **Filtros Inteligentes** apilables (incluyendo **Licuar** interactivo en vivo), estilos de capa (`Drop Shadow`, `Outer/Inner Glow`, `Stroke`), capas de ajuste, capas de degradado y máscaras de capa/filtro con morfología y vista previa.
-- **Ecosistema de Plugins Open Source (SDK v2)**: Web Workers aislados (`src/plugins/`), Puerta de Revisión de Permisos, filtros raster con vista previa en vivo, comandos de documento, paneles flotantes interactivos, exportadores personalizados, instalación por archivo `.zip`/`.cplug`/`.js` o URL HTTPS, directorio comunitario integrado y consola de logs en vivo.
-- **Pipeline de mapas PBR y exportación por lotes**: generación enlazada por grafo de dependencias (`src/pbr/`) para mapas `height`, `normal`, `roughness`, `ao`, `curvature`, `seamless` y `packed` (empaquetado ORM/channel-packed), con soporte de precisión de **16 bits** en archivos `.cami` y exportación por lotes.
-- **IA local 100% en navegador (ONNX Runtime Web / WebGPU + WASM)**: Web Worker dedicado (`src/ai/`) con verificación de hashes SHA-256 y caché en navegador para **SlimSAM** (selección interactiva por puntos/cajas), **YOLOS-tiny** (detección de objetos) y **LaMa INT4/INT8** (inpainting de Fourier).
-- **Espacio de trabajo multipestaña y recuperación local**: pestañas de documentos simultáneos (`DocumentTabsBar`), recuperación automática por pestaña en IndexedDB y proyectos recientes.
-- **Formato `.cami`, PSD, PDF e instalación PWA**: serialización ZIP con validación estricta de integridad, importación/exportación **Adobe Photoshop (`.psd`)**, exportación **PDF** híbrida/vectorial con sangrado, marcas de corte y modo **CMYK**, exportación PNG/JPEG/SVG/WebP, y soporte **PWA offline** con cabeceras COOP/COEP para multihilo WASM.
+- **Compositor GPU por tiles (`256×256 px`) y backend adaptable**: arquitectura modular (`src/engine/webgl/`, `src/engine/webgpu/`) con selector de backend (**WebGPU / WebGL 2 / Canvas 2D**), pipeline lineal `RGBA16F`, swap LRU en **OPFS** (`src/engine/opfsTileSwap.ts`), 22 modos de fusión W3C (incluyendo modos HSL), caché por capas y grupos y respaldo automático en Canvas 2D.
+- **Capas y edición no destructiva**: capas rasterizadas, vectoriales/formas con operaciones booleanas, texto con soporte OpenType/trazado y fuentes personalizadas, grupos anidados, objetos inteligentes (raster y SVG) con **Filtros Inteligentes** apilables (incluyendo **Licuar** interactivo y **Camera Raw**), estilos de capa (`Drop Shadow`, `Outer/Inner Glow`, `Stroke`), capas de ajuste, capas de degradado, máscaras de capa/filtro con morfología y vista previa.
+- **Camera Raw y gestión de color profesional**: revelador local (`src/components/Modals/CameraRaw/`) con perfiles de cámara **ICC/ICM** (LittleCMS WASM) y **DCP** (1, 2 o 3 iluminantes, LUTs HSV y modo **HDR** flotante con compresión suave de luces SDR), perfiles ópticos **LCP**, Soft Proofing con simulación de daltonismo, advertencia de gama y comparador interactivo **Antes / Después**. Consulta [`docs/CAMERA_RAW_PROFILES.md`](docs/CAMERA_RAW_PROFILES.md) y [`docs/COLOR_MANAGEMENT.md`](docs/COLOR_MANAGEMENT.md).
+- **Pipeline PBR y vista previa 3D en tiempo real**: generación enlazada por grafo de dependencias (`src/pbr/`) para mapas `height`, `normal`, `roughness`, `ao`, `curvature`, `seamless` y `packed` (ORM), visor interactivo **Three.js / WebGL 2** de carga diferida (`Pbr3dPreviewModal`) con iluminación de estudio procedural, mallas primitivas o importación `.obj`/`.glb`/`.gltf`, controles UV/rugosidad/metálico/relieve y exportación por lotes de 16 bits.
+- **Códecs profesionales y exportación moderna**: formato nativo `.cami` v2.0.0 (ZIP con validación estricta de integridad y migraciones versionadas), importación/exportación **Adobe Photoshop (`.psd`)**, **PDF** híbrido/vectorial con sangrado, marcas de corte y CMYK, **TIFF** (con compresión y perfil ICC incrustado), **OpenEXR** lineal HDR, **RAW/DNG**, **AVIF** con detección de capacidad nativa, **PNG/JPEG/SVG/WebP** y empaquetador de **Hojas de Sprites (PNG + JSON)**.
+- **Ecosistema de Plugins Open Source (SDK v2)**: Web Workers aislados (`src/plugins/`), puerta de revisión de permisos, filtros raster con vista previa en vivo, comandos de documento, paneles flotantes, exportadores personalizados, instalación por `.zip`/`.cplug`/`.js` o URL HTTPS, 6 plugins starter oficiales + 2 comunitarios y consola de logs en vivo.
+- **Automatización headless, Macros y Lotes**: núcleo desacoplado sin React (`src/core/`) con `CommandRegistry`, puente de automatización local y modal **Macros y lotes** para aplicar acciones repetibles sobre múltiples archivos.
+- **IA local 100 % en navegador (ONNX Runtime Web / WebGPU + WASM)**: Web Worker dedicado (`src/ai/`) con verificación SHA-256 y caché local para **SlimSAM** (selección por puntos/cajas), **YOLOS-tiny** (detección de objetos), **LaMa INT4/INT8** (inpainting) y **Superresolución** local.
+- **Espacio de trabajo multipestaña, plantillas e idiomas (`ES` / `EN`)**: pestañas simultáneas (`DocumentTabsBar`), recuperación automática en IndexedDB, historial con **Pasos**, **Versiones (snapshots)** y **Notas**, 5 **plantillas de proyecto** en Inicio, dinámica de stylus (`tilt`/`twist`), soporte **PWA offline** e interfaz completa bilingüe **Español / English** configurable desde *Configuración → Preferencias Generales*.
 
 ## Movimiento y trazos rectos
 
@@ -30,36 +45,52 @@ En **Imagen → Tamaño de imagen → Superresolución IA**, elige una capa rast
 | [Sub-Pixel CNN ×3](https://huggingface.co/onnxmodelzoo/super-resolution-10) | 0,24 MB | Reconstruye la luminancia e interpola el color. |
 | [Swin2SR Lightweight ×2](https://huggingface.co/caidas/swin2SR-lightweight-x2-64) · [ONNX](https://huggingface.co/Xenova/swin2SR-lightweight-x2-64) | 8,08 MB | Reconstruye los tres canales RGB. Puede tardar varios minutos en CPU. |
 
-Ambos modelos tienen licencia Apache 2.0. El navegador descarga el modelo elegido y el motor de inferencia, verifica el SHA-256 del modelo y guarda los pesos en caché cuando está disponible. La imagen permanece en el dispositivo. El procesamiento usa bloques con márgenes compartidos y conserva la transparencia mediante interpolación del canal alfa.
+Ambos modelos tienen licencia Apache 2.0. El navegador descarga el modelo elegido y el motor de inferencia, verifica el SHA-256 del modelo y guarda los pesos en caché cuando está disponible. La imagen permanece en el dispositivo.
 
 ## Estructura del proyecto
 
 ```text
 docs/
-├── CAMI_SPEC.md        # Especificación pública y versionada del formato .cami v2.0.0
-├── PLUGIN_SDK.md       # Referencia técnica completa para creadores de plugins (SDK v2)
-└── ROADMAP.md          # Plan de acción y hoja de ruta técnica de Camaleon Studio
+├── BENCHMARKS.md           # Línea base de rendimiento y lazy-loading (Fase 3)
+├── CAMERA_RAW_PROFILES.md  # Perfiles ICC/DCP/LCP, 3 iluminantes y modo HDR
+├── CAMI_SPEC.md            # Especificación pública del formato .cami v2.0.0
+├── COLOR_MANAGEMENT.md     # Auditoría y políticas de gestión de color
+├── CREATE_PLUGIN_GUIDE.md  # Guía rápida para crear tu primer plugin SDK v2
+├── PLUGIN_SDK.md           # Referencia técnica completa de Plugins SDK v2
+└── ROADMAP.md              # Plan de acción y estado de las 5 fases
 examples/
-└── plugins/            # Plugins open-source oficiales listos para probar y empaquetar
+└── plugins/                # Plugins open-source oficiales listos para empaquetar
+public/
+└── icon.svg                # Logotipo oficial de Camaleon Studio
 scripts/
-├── run-tests.mjs       # Descubrimiento y ejecución de pruebas unitarias
-├── validate-plugin.mjs # Validador CLI de manifiestos, permisos y paquetes .cplug/.zip
-└── pack-plugin.mjs     # Empaquetador CLI a formato .cplug con checksum SHA-256
+├── build-lens-catalog.py   # Generador del catálogo de lentes para Camera Raw
+├── generate-golden-fixtures.ts # Generación de fixtures golden (.cami / .psd)
+├── run-tests.mjs           # Descubrimiento y ejecución de pruebas unitarias
+├── validate-plugin.mjs     # Validador CLI de manifiestos y paquetes .cplug/.zip
+└── pack-plugin.mjs         # Empaquetador CLI a formato .cplug con SHA-256
 src/
-├── ai/                 # Web Worker de inferencia local (ONNX/WebGPU), gestión y verificación de modelos
-├── components/         # UI principal, barra superior, pestañas, paneles laterales, modales
-│   └── canvas/         # Subsistema de lienzo y manejadores modulares por herramienta (tools/)
-├── constants/          # Atajos de teclado sin conflictos, temas configurables, presets y constantes
-├── engine/             # Compositor WebGL2, pases modulares (webgl/), TiledSurface, SurfaceStore, Workers
-├── filters/            # Filtros profesionales, campo de desplazamiento de Licuar y shaders/CPU
-├── hooks/              # Ciclo de vida .cami, pestañas, atajos globales y operaciones de capa (layerOps/)
-├── pbr/                # Grafo de dependencias PBR, motores de normal/roughness/AO/tiling y empaquetado 16-bit
-├── plugins/            # Runtime sandboxed de plugins SDK v2, catálogo comunitario y puente de estado
-├── state/              # Máquinas de estado explícitas (historial con deltas comprimidos, modales, UI store)
-├── types/              # Tipos TypeScript estrictos del editor, ajustes, degradados y extensiones globales
-└── utils/              # Geometría, color ICC/LittleCMS, puente PSD, exportador PDF, sanitización SVG y .cami
+├── ai/                     # Web Worker ONNX/WebGPU y verificación SHA-256 de modelos
+├── components/             # UI principal, navbar, pestañas, barra de herramientas, paneles y modales
+│   ├── canvas/             # Lienzo interactivo y manejadores por herramienta (tools/)
+│   ├── Home/               # Pantalla de inicio, recientes, favoritos y plantillas
+│   ├── Modals/             # Camera Raw, PBR 3D, Exportar, Macros, Plugins, Configuración...
+│   ├── navbar/             # Menús superiores y submenús
+│   ├── RightPanel/         # Capas, Propiedades, Color, Pinceles e Historial
+│   └── toolOptions/        # Barra contextual de opciones por herramienta
+├── constants/              # Atajos, temas, presets y plantillas starter
+├── core/                   # Núcleo headless sin React (CommandRegistry y automatización)
+├── engine/                 # Compositor WebGL2, WebGPU, OPFS swap, TiledSurface y Workers
+├── filters/                # Filtros pro, Camera Raw, DCP/LCP/HDR y campo de Licuar
+├── hooks/                  # Ciclo de vida .cami, pestañas, atajos y operaciones de capa
+├── i18n/                   # Sistema de internacionalización bilingüe (es / en)
+├── pbr/                    # Grafo PBR, configuración 3D y empaquetado 16-bit
+├── plugins/                # Runtime sandboxed SDK v2, pack starter oficial y catálogo
+├── state/                  # Máquinas de estado explícitas (historial, modales, UI store)
+├── types/                  # Tipos TypeScript estrictos del editor
+└── utils/                  # Códecs (TIFF/EXR/RAW/AVIF), ICC/LittleCMS, PSD, PDF, SVG y .cami
 tests/
-└── e2e/                # Pruebas E2E en navegador real con @playwright/test
+├── e2e/                    # Pruebas E2E en navegador real con @playwright/test
+└── fixtures/               # Escenas golden v1/v2 (.cami / .psd)
 ```
 
 ## Requisitos
@@ -73,23 +104,24 @@ bun install
 bun run dev
 ```
 
-La aplicación se sirve en `http://localhost:3000` (con cabeceras `Cross-Origin-Opener-Policy` y `Cross-Origin-Embedder-Policy` habilitadas).
+La aplicación se sirve en `http://localhost:3000` (con cabeceras `Cross-Origin-Opener-Policy` y `Cross-Origin-Embedder-Policy` habilitadas para multihilo WASM).
 
 ## Scripts disponibles
 
 | Script | Descripción |
 | :--- | :--- |
 | `bun run dev` | Inicia el servidor de desarrollo Vite en el puerto `3000`. |
-| `bun run build` | Compila el bundle de producción en `dist/` con separación automática de chunks. |
+| `bun run build` | Compila el bundle de producción en `dist/` con chunks diferidos. |
 | `bun run preview` | Previsualiza el build de producción generado. |
 | `bun run typecheck` | Ejecuta `tsc --noEmit` con modo estricto (`strict: true`). |
-| `bun run lint` | Ejecuta `oxlint .`. La comprobación de tipos se ejecuta por separado con `bun run typecheck`. |
+| `bun run lint` | Ejecuta `oxlint .`. |
 | `bun run test` | Descubre y ejecuta todos los archivos `*.test.ts` bajo `src/`. |
 | `bun run test:e2e` | Ejecuta la suite E2E de navegador con `@playwright/test`. |
 | `bun run bench:brush` | Mide la pintura, la preparación de texturas y los bytes enviados por trazo. |
 | `bun run bench:editor` | Mide el arranque, el primer trazo y las reservas de memoria en Chromium. |
 | `bun run plugin:validate -- <ruta>` | Valida un directorio de plugin, `.js` o paquete `.cplug`/`.zip` contra SDK v2. |
-| `bun run plugin:pack -- <dir> [salida.cplug]` | Empaqueta un plugin validado a formato distribuible `.cplug` con SHA-256. |
+| `bun run plugin:pack -- <dir> [salida.cplug]` | Empaqueta un plugin validado a `.cplug` con checksum SHA-256. |
+| `bun run fixtures:golden` | Regenera los fixtures binarios de regresión `.cami` y `.psd`. |
 | `bun run clean` | Elimina artefactos generados (`dist`). |
 
 ## Medir el rendimiento del editor
@@ -100,13 +132,7 @@ bun run build
 bun run bench:editor --soak > rendimiento.json
 ```
 
-El script abre tres perfiles temporales de 1440 × 900. En cada uno compara la primera visita con otra tras activar el service worker. Crea una capa, elige el pincel y realiza un trazo. `firstStrokeMs` va desde el inicio de la navegación hasta dos fotogramas después de detectar nuevos bloques. Incluye la automatización. `strokeMs` mide desde justo antes de presionar el botón. Compara medianas en el mismo equipo, con el mismo motor gráfico y sin otras pruebas en paralelo. Comprueba `controlled` para saber si el service worker controló cada carga.
-
-- `build` indica el tamaño publicado. `precache` suma los cuerpos almacenados por Workbox. `resourceBytes` suma los bytes transferidos de recursos del mismo origen observados por la página y excluye la navegación principal y las peticiones internas de los workers.
-- `compositor.vramBytes` estima las reservas WebGL. `surfaceStore.ramBytes` cuenta los bloques de píxeles en CPU. `heap.usedSize` es una muestra del heap de JavaScript sin forzar la recolección de basura. `renderer` identifica si Chromium usa aceleración física o software.
-- Con `--soak` se añade un perfil para observar los cambios de fecha de los borradores en IndexedDB durante 60 segundos de reposo y 60 de pinceladas. `finalSave` indica si hubo otra actualización en los 6,5 segundos posteriores. Durante la edición se solicita un autoguardado tras 4,5 segundos de pausa o 15 segundos de cambios continuos.
-
-Puedes cambiar `BENCH_RUNS` para ajustar el número de pares de visitas, `BENCH_DIST` para probar otra compilación y `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` para elegir el ejecutable de Chromium.
+Consulta [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) para ver la línea base medida (bundle principal, chunks diferidos de códecs TIFF/EXR/RAW y benchmarks de pincel). Puedes cambiar `BENCH_RUNS`, `BENCH_DIST` y `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` para ajustar el entorno de prueba.
 
 ### Comparar pinceles y borrador
 
@@ -115,14 +141,17 @@ bun run bench:brush 2048 1147
 bun run bench:brush 4096 4096
 ```
 
-Cada prueba repite la misma curva en 32 pasos sobre una capa opaca. Tras una pasada de calentamiento, informa la mediana de cinco repeticiones para pintar (`paintMs`) y preparar las texturas (`packMs`). `uploadBytes` cuenta los bytes que recibiría WebGL y `pixels` identifica el contenido final de los bloques modificados. El controlador gráfico y la presentación en pantalla quedan fuera de esta medición.
+Cada prueba repite la misma curva en 32 pasos sobre una capa opaca y reporta la mediana de cinco repeticiones (`paintMs`, `packMs`, `uploadBytes`).
 
-Para usar píxeles propios, añade como tercer argumento la ruta a un archivo RGBA8 sin cabecera ni compresión, con cuatro bytes por píxel. Mantén iguales las dimensiones y la entrada al comparar versiones.
+## Documentación y comunidad
 
-## Contribuir y Ecosistema Open Source
-
-Consulta [`docs/CAMI_SPEC.md`](docs/CAMI_SPEC.md) para la especificación del formato `.cami`, [`docs/PLUGIN_SDK.md`](docs/PLUGIN_SDK.md) y [`docs/CREATE_PLUGIN_GUIDE.md`](docs/CREATE_PLUGIN_GUIDE.md) para crear plugins SDK v2, [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) para resultados de rendimiento, [`CHANGELOG.md`](CHANGELOG.md) para el historial de versiones y [`docs/ROADMAP.md`](docs/ROADMAP.md) para la hoja de ruta del proyecto.
-
-Lee [`CONTRIBUTING.md`](CONTRIBUTING.md) para consultar la guía de desarrollo y creación de plugins, [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) para las normas de convivencia y [`SECURITY.md`](SECURITY.md) para el modelo de aislamiento y reporte de vulnerabilidades.
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) — Hoja de ruta y estado de las 5 fases.
+- [`docs/CAMI_SPEC.md`](docs/CAMI_SPEC.md) — Especificación del formato `.cami` v2.0.0.
+- [`docs/CAMERA_RAW_PROFILES.md`](docs/CAMERA_RAW_PROFILES.md) — Perfiles DCP/LCP, tres iluminantes y flujo HDR.
+- [`docs/COLOR_MANAGEMENT.md`](docs/COLOR_MANAGEMENT.md) — Auditoría y políticas de gestión de color.
+- [`docs/PLUGIN_SDK.md`](docs/PLUGIN_SDK.md) y [`docs/CREATE_PLUGIN_GUIDE.md`](docs/CREATE_PLUGIN_GUIDE.md) — Referencia y guía rápida de Plugins SDK v2.
+- [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) — Métricas de rendimiento y carga diferida.
+- [`CHANGELOG.md`](CHANGELOG.md) — Historial de versiones.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) y [`SECURITY.md`](SECURITY.md) — Guías de contribución, convivencia y seguridad.
 
 Distribuido bajo licencia **Apache-2.0** (`LICENSE`).

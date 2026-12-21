@@ -8,6 +8,7 @@ import {
 import { Type, Upload, Trash2, X, Check, AlertCircle, FileText, GripHorizontal } from 'lucide-react';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 import { RangeSlider } from '../Common/RangeSlider';
+import { useI18n } from '../../i18n/useI18n';
 
 interface FontsModalProps {
   isOpen: boolean;
@@ -24,8 +25,9 @@ export const FontsModal: React.FC<FontsModalProps> = ({
   onFontsUpdated,
   onSelectFont,
 }) => {
+  const { tr } = useI18n();
   const [isDragging, setIsDragging] = useState(false);
-  const [previewText, setPreviewText] = useState('Camaleon Studio — Tipografía Personalizada 1234567890');
+  const [previewText, setPreviewText] = useState(() => tr('Camaleon Studio — Tipografía Personalizada 1234567890', 'Camaleon Studio — Custom Typography 1234567890'));
   const [previewSize, setPreviewSize] = useState(24);
   const [statusMessage, setStatusMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -47,7 +49,7 @@ export const FontsModal: React.FC<FontsModalProps> = ({
         await installFontFile(file);
         installedCount++;
       } catch (err: any) {
-        errors.push(`${file.name}: ${err?.message || 'Error desconocido'}`);
+        errors.push(`${file.name}: ${err?.message || tr('Error desconocido', 'Unknown error')}`);
       }
     }
 
@@ -61,18 +63,24 @@ export const FontsModal: React.FC<FontsModalProps> = ({
 
       if (errors.length === 0) {
         setStatusMessage({
-          text: `Se ${installedCount === 1 ? 'ha instalado 1 fuente' : `han instalado ${installedCount} fuentes`} correctamente.`,
+          text: tr(
+            `Se ${installedCount === 1 ? 'ha instalado 1 fuente' : `han instalado ${installedCount} fuentes`} correctamente.`,
+            `Successfully installed ${installedCount === 1 ? '1 font' : `${installedCount} fonts`}.`
+          ),
           type: 'success',
         });
       } else {
         setStatusMessage({
-          text: `Instaladas ${installedCount} fuentes. Errores: ${errors.join(', ')}`,
+          text: tr(
+            `Instaladas ${installedCount} fuentes. Errores: ${errors.join(', ')}`,
+            `Installed ${installedCount} fonts. Errors: ${errors.join(', ')}`
+          ),
           type: 'error',
         });
       }
     } else if (errors.length > 0) {
       setStatusMessage({
-        text: `Error al instalar: ${errors.join(', ')}`,
+        text: tr(`Error al instalar: ${errors.join(', ')}`, `Install failed: ${errors.join(', ')}`),
         type: 'error',
       });
     }
@@ -83,11 +91,11 @@ export const FontsModal: React.FC<FontsModalProps> = ({
   };
 
   const handleDelete = async (id: string, name: string) => {
-    if (confirm(`¿Desinstalar la fuente "${name}"?`)) {
+    if (confirm(tr(`¿Desinstalar la fuente "${name}"?`, `Uninstall font "${name}"?`))) {
       const remaining = await uninstallCustomFont(id);
       onFontsUpdated(remaining);
       setStatusMessage({
-        text: `Fuente "${name}" desinstalada.`,
+        text: tr(`Fuente "${name}" desinstalada.`, `Font "${name}" uninstalled.`),
         type: 'success',
       });
     }
@@ -105,7 +113,7 @@ export const FontsModal: React.FC<FontsModalProps> = ({
       <div
         data-floating-drag-handle="true"
         className="flex items-center justify-between px-6 py-4 border-b border-neutral-800 bg-neutral-950/70 shrink-0 cursor-grab active:cursor-grabbing select-none"
-        title="Arrastrar para mover ventana"
+        title={tr('Arrastrar para mover ventana', 'Drag to move window')}
       >
         <div className="flex items-center gap-3">
           <GripHorizontal className="w-4 h-4 text-neutral-500 shrink-0" />
@@ -113,15 +121,15 @@ export const FontsModal: React.FC<FontsModalProps> = ({
             <Type className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base font-semibold text-white">Instalar y Gestionar Fuentes</h2>
+            <h2 className="text-base font-semibold text-white">{tr('Instalar y Gestionar Fuentes', 'Install & Manage Fonts')}</h2>
             <p className="text-xs text-neutral-400">
-              Soporta todos los formatos tipográficos: .TTF, .OTF, .WOFF, .WOFF2
+              {tr('Soporta todos los formatos tipográficos: .TTF, .OTF, .WOFF, .WOFF2', 'Supports all font formats: .TTF, .OTF, .WOFF, .WOFF2')}
             </p>
           </div>
         </div>
         <button
           onClick={onClose}
-          aria-label="Cerrar"
+          aria-label={tr('Cerrar', 'Close')}
           className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition cursor-pointer"
         >
           <X className="w-5 h-5" />
@@ -180,10 +188,10 @@ export const FontsModal: React.FC<FontsModalProps> = ({
             </div>
             <div>
               <p className="text-sm font-semibold text-white">
-                {isProcessing ? 'Instalando fuente...' : 'Haz clic o arrastra archivos de fuente aquí'}
+                {isProcessing ? tr('Instalando fuente...', 'Installing font...') : tr('Haz clic o arrastra archivos de fuente aquí', 'Click or drop font files here')}
               </p>
               <p className="text-xs text-neutral-400 mt-0.5">
-                Archivos compatibles: TrueType (.ttf), OpenType (.otf), Web Fonts (.woff, .woff2)
+                {tr('Archivos compatibles: TrueType (.ttf), OpenType (.otf), Web Fonts (.woff, .woff2)', 'Supported files: TrueType (.ttf), OpenType (.otf), Web Fonts (.woff, .woff2)')}
               </p>
             </div>
           </div>
@@ -193,7 +201,7 @@ export const FontsModal: React.FC<FontsModalProps> = ({
             <div className="flex items-center justify-between gap-3 p-3 bg-neutral-950/50 rounded-lg border border-neutral-800 text-xs">
               <div className="flex-1">
                 <label className="block text-[11px] text-neutral-400 uppercase font-semibold mb-1">
-                  Texto de Muestra
+                  {tr('Texto de Muestra', 'Sample Text')}
                 </label>
                 <input
                   type="text"
@@ -204,7 +212,7 @@ export const FontsModal: React.FC<FontsModalProps> = ({
               </div>
               <div className="w-28 shrink-0">
                 <label className="block text-[11px] text-neutral-400 uppercase font-semibold mb-1">
-                  Tamaño: {previewSize}px
+                  {tr('Tamaño:', 'Size:')} {previewSize}px
                 </label>
                 <RangeSlider
                   min={14}
@@ -213,7 +221,7 @@ export const FontsModal: React.FC<FontsModalProps> = ({
                   onChange={e => setPreviewSize(Number(e.target.value))}
                   unit="px"
                   size="sm"
-                  aria-label="Tamaño de muestra"
+                  aria-label={tr('Tamaño de muestra', 'Sample size')}
                 />
               </div>
             </div>
@@ -223,16 +231,16 @@ export const FontsModal: React.FC<FontsModalProps> = ({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-                Fuentes Instaladas ({customFonts.length})
+                {tr('Fuentes Instaladas', 'Installed Fonts')} ({customFonts.length})
               </span>
             </div>
 
             {customFonts.length === 0 ? (
               <div className="p-8 border border-neutral-800 rounded-xl text-center text-neutral-500 space-y-2">
                 <FileText className="w-8 h-8 mx-auto text-neutral-600 opacity-60" />
-                <p className="text-sm font-medium">Aún no has instalado fuentes personalizadas</p>
+                <p className="text-sm font-medium">{tr('Aún no has instalado fuentes personalizadas', 'No custom fonts installed yet')}</p>
                 <p className="text-xs text-neutral-500 max-w-sm mx-auto">
-                  Sube cualquier archivo de fuente para utilizarlo en tus capas de texto y diseños en Camaleon.
+                  {tr('Sube cualquier archivo de fuente para utilizarlo en tus capas de texto y diseños en Camaleon.', 'Upload any font file to use it in your text layers and designs in Camaleon.')}
                 </p>
               </div>
             ) : (
@@ -262,17 +270,17 @@ export const FontsModal: React.FC<FontsModalProps> = ({
                               onClose();
                             }}
                             className="px-2.5 py-1 bg-[var(--camaleon-accent)] hover:brightness-110 text-[var(--camaleon-accent-contrast)] rounded text-xs font-bold transition"
-                            title="Usar esta fuente en la herramienta de texto"
+                            title={tr('Usar esta fuente en la herramienta de texto', 'Use this font in the text tool')}
                           >
-                            Usar Fuente
+                            {tr('Usar Fuente', 'Use Font')}
                           </button>
                         )}
                         <button
                           type="button"
                           onClick={() => handleDelete(font.id, font.name)}
-                          aria-label={`Desinstalar fuente ${font.name}`}
+                          aria-label={tr(`Desinstalar fuente ${font.name}`, `Uninstall font ${font.name}`)}
                           className="p-1 text-neutral-500 hover:text-red-400 hover:bg-red-950/40 rounded transition"
-                          title="Desinstalar fuente"
+                          title={tr('Desinstalar fuente', 'Uninstall font')}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -302,7 +310,7 @@ export const FontsModal: React.FC<FontsModalProps> = ({
             onClick={onClose}
             className="px-4 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 rounded-lg text-xs font-medium transition"
           >
-            Listo / Cerrar
+            {tr('Listo / Cerrar', 'Done / Close')}
           </button>
         </div>
     </DraggableFloatingWindow>

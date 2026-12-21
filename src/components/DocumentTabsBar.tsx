@@ -1,6 +1,7 @@
 import React from 'react';
 import { Plus, X, FileImage, Loader2 } from 'lucide-react';
 import { WorkspaceDocumentTab } from '../state/workspaceDocuments';
+import { useI18n } from '../i18n/useI18n';
 
 export interface DocumentTabsBarProps {
   tabs: WorkspaceDocumentTab[];
@@ -31,6 +32,7 @@ export const DocumentTabsBar: React.FC<DocumentTabsBarProps> = ({
   onCloseTab,
   onNewTab,
 }) => {
+  const { t } = useI18n();
   return (
     <div
       data-testid="document-tabs-bar"
@@ -71,13 +73,13 @@ export const DocumentTabsBar: React.FC<DocumentTabsBarProps> = ({
                   ? 'bg-neutral-900 text-neutral-100 font-medium border-x border-t border-neutral-800/90'
                   : 'bg-neutral-950/70 text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900/60 border-b-transparent'
               }`}
-              title={`${displayName} (${displayW}×${displayH} px)${isSaving ? ` · Guardando ${savingPct}%` : ''}`}
+              title={`${displayName} (${displayW}×${displayH} px)${isSaving ? ` · ${t.tabs.saving} ${savingPct}%` : ''}`}
             >
               <FileImage
                 className="w-3 h-3 shrink-0"
                 style={{ color: isActive ? accentColor || 'var(--camaleon-accent)' : undefined }}
               />
-              <span className="truncate max-w-[125px]">{displayName || 'Sin título'}</span>
+              <span className="truncate max-w-[125px]">{displayName || t.tabs.untitled}</span>
               <span className="text-[11px] text-neutral-500 font-mono hidden sm:inline shrink-0">
                 {displayW}×{displayH}
               </span>
@@ -86,7 +88,7 @@ export const DocumentTabsBar: React.FC<DocumentTabsBarProps> = ({
                   data-testid={`doc-tab-saving-${tab.tabId}`}
                   className="inline-flex items-center gap-1 text-[11px] font-mono font-medium shrink-0"
                   style={{ color: accentColor || 'var(--camaleon-accent)' }}
-                  title={`Guardando archivo .cami (${savingPct}%)`}
+                  title={`${t.tabs.savingFile} (${savingPct}%)`}
                 >
                   <Loader2 className="w-3 h-3 animate-spin shrink-0" />
                   <span>{savingPct}%</span>
@@ -94,7 +96,7 @@ export const DocumentTabsBar: React.FC<DocumentTabsBarProps> = ({
               )}
               {hasUnsaved && (
                 <span
-                  title="Cambios sin guardar"
+                  title={t.tabs.unsaved}
                   className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"
                 />
               )}
@@ -102,7 +104,7 @@ export const DocumentTabsBar: React.FC<DocumentTabsBarProps> = ({
                 <button
                   type="button"
                   data-testid={`close-doc-tab-${tab.tabId}`}
-                  aria-label={`Cerrar pestaña ${displayName}`}
+                  aria-label={`${t.tabs.closeTab} ${displayName}`}
                   onClick={e => {
                     e.stopPropagation();
                     onCloseTab(tab.tabId);
@@ -121,8 +123,8 @@ export const DocumentTabsBar: React.FC<DocumentTabsBarProps> = ({
         type="button"
         data-testid="new-doc-tab-btn"
         onClick={onNewTab}
-        aria-label="Abrir nuevo documento en pestaña nueva"
-        title="Abrir nuevo documento en pestaña nueva (Ctrl+N)"
+        aria-label={t.tabs.newTab}
+        title={t.tabs.newTabTitle}
         className="flex items-center justify-center w-6 h-6 rounded hover:bg-neutral-800 text-neutral-400 hover:text-white transition shrink-0 ml-0.5 cursor-pointer"
       >
         <Plus className="w-3.5 h-3.5" />

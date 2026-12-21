@@ -6,18 +6,20 @@ import type { RawMask } from '../../../filters/cameraRaw';
 import type { Preview } from './useRawPreview';
 import { pixelLuma } from '../../../utils/adjustmentEngine';
 import { srgbChannelToLinear } from '../../../utils/imageColorManagement';
+import { useI18n } from '../../../i18n/useI18n';
 
 export function Histogram({ frame, clip, toggle }: { frame?: Preview; clip: number; toggle: (v: number) => void }) {
+  const { tr } = useI18n();
   const hist = frame?.hist;
   const top = hist ? Math.max(1, ...hist.red, ...hist.green, ...hist.blue) : 1;
   return <div className="raw-hist" data-testid="raw-histogram">
-    <svg viewBox="0 0 256 76" preserveAspectRatio="none" className="w-full h-full" role="img" aria-label="Histograma RGB">
+    <svg viewBox="0 0 256 76" preserveAspectRatio="none" className="w-full h-full" role="img" aria-label={tr('Histograma RGB', 'RGB Histogram')}>
       {[64, 128, 192].map(x => <path key={x} d={'M' + x + ' 0V76'} stroke="#ffffff25" strokeWidth=".75" />)}
       {hist && [hist.red, hist.green, hist.blue].map((values, i) =>
         <path key={i} d={'M0 76 ' + values.map((n, x) => 'L' + x + ' ' + (75 - 73 * Math.log1p(n) / Math.log1p(top)).toFixed(1)).join(' ') + ' V76 Z'}
           style={{ mixBlendMode: 'screen' }} opacity={.75} fill={['#fb4646', '#39cd78', '#427aff'][i]} />)}
     </svg>
-    {['Sombras recortadas', 'Luces recortadas'].map((title, i) => <button key={title} title={title} aria-label={title}
+    {[tr('Sombras recortadas', 'Clipped shadows'), tr('Luces recortadas', 'Clipped highlights')].map((title, i) => <button key={i} title={title} aria-label={title}
       onClick={() => toggle(clip ^ (1 << i))} aria-pressed={!!(clip & (1 << i))}
       className={'absolute top-1 p-1 text-neutral-400 hover:text-white aria-pressed:text-white ' + (i ? 'right-1' : 'left-1')}>
       <Triangle size={11} fill={clip & (1 << i) ? (i ? '#ff5858' : '#558bff') : 'none'} />
@@ -36,6 +38,7 @@ function pixelIndex(x: number, y: number, width: number, height: number) {
 }
 
 export function RawViewer({ lens, base, result, clip, mask, overlay, pick, setWhite, moveMask, error, busy }: Props) {
+  const { tr } = useI18n();
   const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLDivElement>(null);
   const [size, resize] = useState([1, 1]);
   const [zoom, setZoom] = useState(1);
@@ -151,20 +154,20 @@ width: width * scale, height: height * scale, transform: 'translate(' + pan.x + 
         {mode === 'split' && <div className="raw-divider" style={{ left: split * 100 + '%' }} />}
         {pin && mode === 'after' && <span className="raw-pin" style={{ left: (bounds.x + pin.x * bounds.width) * 100 + '%', top: (bounds.y + pin.y * bounds.height) * 100 + '%' }} />}
       </div>}
-      {error ? <div role="alert" className="raw-status">No se pudo generar la vista previa.</div> :
-        !view ? <span className="raw-muted">Preparando imagen…</span> :
-          busy ? <span className="raw-status">Actualizando…</span> : null}
+      {error ? <div role="alert" className="raw-status">{tr('No se pudo generar la vista previa.', 'Could not generate preview.')}</div> :
+        !view ? <span className="raw-muted">{tr('Preparando imagen…', 'Preparing image…')}</span> :
+          busy ? <span className="raw-status">{tr('Actualizando…', 'Updating…')}</span> : null}
     </div>
     <div className="raw-viewbar">
       <div className="flex gap-1 items-center">
-        <button className="raw-btn" title="Alejar" aria-label="Alejar" disabled={zoom <= 1} onClick={() => zoomTo(zoom / 1.4)}><Minus size={15} /></button>
+        <button className="raw-btn" title={tr('Alejar', 'Zoom out')} aria-label={tr('Alejar', 'Zoom out')} disabled={zoom <= 1} onClick={() => zoomTo(zoom / 1.4)}><Minus size={15} /></button>
         <span className="font-mono tabular-nums text-center w-11">{Math.round(scale * (view?.pixelScale ?? 1) * 100)}%</span>
-        <button className="raw-btn" title="Acercar" aria-label="Acercar" disabled={zoom >= 8} onClick={() => zoomTo(zoom * 1.4)}><Plus size={15} /></button>
-        <button className="raw-btn" title="Ajustar a ventana" aria-label="Ajustar a ventana" onClick={() => zoomTo(1)}><Maximize2 size={14} /></button>
+        <button className="raw-btn" title={tr('Acercar', 'Zoom in')} aria-label={tr('Acercar', 'Zoom in')} disabled={zoom >= 8} onClick={() => zoomTo(zoom * 1.4)}><Plus size={15} /></button>
+        <button className="raw-btn" title={tr('Ajustar a ventana', 'Fit to window')} aria-label={tr('Ajustar a ventana', 'Fit to window')} onClick={() => zoomTo(1)}><Maximize2 size={14} /></button>
       </div>
       <div className="flex items-center gap-1">
-        <button className="raw-btn" data-testid="raw-before" aria-pressed={mode === 'before'} onClick={() => show(mode === 'before' ? 'after' : 'before')}><Eye size={14} />Antes</button>
-        <button className="raw-btn" data-testid="raw-split" aria-pressed={mode === 'split'} onClick={() => show(mode === 'split' ? 'after' : 'split')}><Columns2 size={14} />Comparar</button>
+        <button className="raw-btn" data-testid="raw-before" aria-pressed={mode === 'before'} onClick={() => show(mode === 'before' ? 'after' : 'before')}><Eye size={14} />{tr('Antes', 'Before')}</button>
+        <button className="raw-btn" data-testid="raw-split" aria-pressed={mode === 'split'} onClick={() => show(mode === 'split' ? 'after' : 'split')}><Columns2 size={14} />{tr('Comparar', 'Compare')}</button>
       </div>
     </div>
   </div>;

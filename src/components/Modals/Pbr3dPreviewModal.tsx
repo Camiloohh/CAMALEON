@@ -36,6 +36,7 @@ import {
 } from '../../pbr/pbrPreviewConfig';
 import { RangeSlider } from '../Common/RangeSlider';
 import { StyledSelect } from '../Common/StyledSelect';
+import { useI18n } from '../../i18n/useI18n';
 
 interface Pbr3dPreviewModalProps {
   isOpen: boolean;
@@ -60,6 +61,21 @@ const LIGHTING_LIST: PbrPreviewLightingPreset[] = [
   'cool-overcast',
   'dramatic-rim',
 ];
+
+const MESH_EN_MAP: Record<PbrPreviewMeshType, string> = {
+  sphere: 'Sphere',
+  cube: 'Cube',
+  cylinder: 'Cylinder',
+  plane: 'Plane',
+  torus: 'Torus',
+};
+
+const LIGHTING_EN_MAP: Record<PbrPreviewLightingPreset, string> = {
+  studio: 'Studio',
+  'warm-sunset': 'Sunset',
+  'cool-overcast': 'Overcast',
+  'dramatic-rim': 'Dramatic Rim',
+};
 
 function detectSoftwareGl(gl: WebGLRenderingContext | WebGL2RenderingContext): boolean {
   try {
@@ -179,6 +195,7 @@ export const Pbr3dPreviewModal: React.FC<Pbr3dPreviewModalProps> = ({
   layers,
   activeLayerId,
 }) => {
+  const { locale, tr } = useI18n();
   const mountRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [params, setParams] = useState<PbrPreviewParams>(DEFAULT_PBR_PREVIEW_PARAMS);
@@ -214,12 +231,12 @@ export const Pbr3dPreviewModal: React.FC<Pbr3dPreviewModalProps> = ({
 
   const layerOptions = useMemo(
     () => [
-      { value: '__none__', label: 'Ninguna' },
+      { value: '__none__', label: tr('Ninguna', 'None') },
       ...layers
         .filter(l => l.type !== 'group' && l.type !== 'empty')
         .map(l => ({ value: l.id, label: l.name })),
     ],
-    [layers]
+    [layers, tr]
   );
 
   // Refs for Three.js live scene graph (isolated from React render tree)
@@ -285,7 +302,7 @@ export const Pbr3dPreviewModal: React.FC<Pbr3dPreviewModalProps> = ({
         alpha: false,
       });
     } catch {
-      setGlError('WebGL2 no está disponible en este dispositivo.');
+      setGlError(tr('WebGL2 no está disponible en este dispositivo.', 'WebGL2 is not available on this device.'));
       return;
     }
 
@@ -416,7 +433,7 @@ export const Pbr3dPreviewModal: React.FC<Pbr3dPreviewModalProps> = ({
 
     const onContextLost = (e: Event) => {
       e.preventDefault();
-      setGlError('Se perdió el contexto WebGL del visor 3D.');
+      setGlError(tr('Se perdió el contexto WebGL del visor 3D.', 'Lost the 3D viewer WebGL context.'));
     };
     renderer.domElement.addEventListener('webglcontextlost', onContextLost);
 
@@ -629,7 +646,7 @@ export const Pbr3dPreviewModal: React.FC<Pbr3dPreviewModalProps> = ({
         const gltf = await new GLTFLoader().parseAsync(buf, '');
         root = gltf.scene;
       } else {
-        setLoadError('Formato no soportado. Usa archivos .obj, .glb o .gltf.');
+        setLoadError(tr('Formato no soportado. Usa archivos .obj, .glb o .gltf.', 'Unsupported format. Use .obj, .glb, or .gltf files.'));
         return;
       }
 
@@ -668,9 +685,9 @@ export const Pbr3dPreviewModal: React.FC<Pbr3dPreviewModalProps> = ({
       setCustomModelName(file.name);
       ctx.requestRender();
     } catch {
-      setLoadError('No se pudo cargar el modelo 3D. Comprueba que el archivo sea válido.');
+      setLoadError(tr('No se pudo cargar el modelo 3D. Comprueba que el archivo sea válido.', 'Could not load the 3D model. Verify the file is valid.'));
     }
-  }, []);
+  }, [tr]);
 
   if (!isOpen) return null;
 
@@ -681,7 +698,7 @@ export const Pbr3dPreviewModal: React.FC<Pbr3dPreviewModalProps> = ({
       className="fixed inset-0 z-[120] flex flex-col bg-[#14171c] text-neutral-100 select-none"
       role="dialog"
       aria-modal="true"
-      aria-label="Vista previa 3D PBR"
+      aria-label={tr('Vista previa 3D PBR', '3D PBR Preview')}
       data-testid="pbr-3d-modal"
     >
       {/* Slim top bar — opaque solid chrome (zero backdrop-filter over WebGL) */}
@@ -689,10 +706,10 @@ export const Pbr3dPreviewModal: React.FC<Pbr3dPreviewModalProps> = ({
         <div className="flex items-center gap-2.5 min-w-0">
           <Box className="w-4 h-4 text-[var(--camaleon-accent)] shrink-0" />
           <h2 className="text-sm font-semibold tracking-tight truncate">
-            Vista previa 3D PBR
+            {tr('Vista previa 3D PBR', '3D PBR Preview')}
           </h2>
           <span className="text-xs text-neutral-400 truncate hidden sm:inline">
-            {doc.name} · {activeSlotCount} mapas enlazados
+            {doc.name} · {activeSlotCount} {tr('mapas enlazados', 'linked maps')}
           </span>
         </div>
 
@@ -704,11 +721,11 @@ export const Pbr3dPreviewModal: React.FC<Pbr3dPreviewModalProps> = ({
               setRefreshTick(t => t + 1);
             }}
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium bg-white/8 hover:bg-white/14 text-neutral-100 transition-colors cursor-pointer whitespace-nowrap"
-            title="Actualizar texturas desde las capas"
+            title={tr('Actualizar texturas desde las capas', 'Refresh textures from layers')}
             data-testid="pbr-3d-refresh"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            Sincronizar
+            {tr('Sincronizar', 'Sync')}
           </button>
           <button
             type="button"
@@ -721,16 +738,16 @@ export const Pbr3dPreviewModal: React.FC<Pbr3dPreviewModalProps> = ({
               ctx.requestRender();
             }}
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium bg-white/8 hover:bg-white/14 text-neutral-100 transition-colors cursor-pointer whitespace-nowrap"
-            title="Restablecer cámara (R)"
+            title={tr('Restablecer cámara (R)', 'Reset camera (R)')}
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            Cámara
+            {tr('Cámara', 'Camera')}
           </button>
           <button
             type="button"
             onClick={onClose}
             className="p-1.5 rounded-md hover:bg-white/12 text-neutral-300 hover:text-white transition-colors cursor-pointer"
-            aria-label="Cerrar vista previa 3D"
+            aria-label={tr('Cerrar vista previa 3D', 'Close 3D preview')}
             data-testid="pbr-3d-close"
           >
             <X className="w-4 h-4" />
@@ -761,10 +778,10 @@ export const Pbr3dPreviewModal: React.FC<Pbr3dPreviewModalProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <SlidersHorizontal className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
             <span className="text-xs font-medium text-neutral-200 whitespace-nowrap">
-              Controles del visor
+              {tr('Controles del visor', 'Viewer controls')}
             </span>
             <span className="text-[11px] text-neutral-400 hidden md:inline whitespace-nowrap">
-              Arrastra para orbitar · Rueda para zoom · H para contraer
+              {tr('Arrastra para orbitar · Rueda para zoom · H para contraer', 'Drag to orbit · Scroll to zoom · H to collapse')}
             </span>
           </div>
           <button
@@ -775,7 +792,7 @@ export const Pbr3dPreviewModal: React.FC<Pbr3dPreviewModalProps> = ({
             aria-expanded={dockOpen}
           >
             {dockOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
-            {dockOpen ? 'Ocultar' : 'Mostrar'}
+            {dockOpen ? tr('Ocultar', 'Hide') : tr('Mostrar', 'Show')}
           </button>
         </div>
 
@@ -785,7 +802,7 @@ export const Pbr3dPreviewModal: React.FC<Pbr3dPreviewModalProps> = ({
             <div className="flex flex-col gap-2.5 min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] uppercase tracking-wider text-neutral-400 w-16 shrink-0">
-                  Malla
+                  {tr('Malla', 'Mesh')}
                 </span>
                 {PBR_MESH_OPTIONS.map(opt => {
                   const active = !customModelName && params.mesh === opt.id;
@@ -805,7 +822,7 @@ export const Pbr3dPreviewModal: React.FC<Pbr3dPreviewModalProps> = ({
                       }`}
                     >
                       {opt.id === 'sphere' ? <Circle className="w-3 h-3" /> : null}
-                      {opt.label}
+                      {locale === 'en' ? MESH_EN_MAP[opt.id] : opt.label}
                     </button>
                   );
                 })}
@@ -824,7 +841,7 @@ export const Pbr3dPreviewModal: React.FC<Pbr3dPreviewModalProps> = ({
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-white/8 text-neutral-200 hover:bg-white/14 cursor-pointer whitespace-nowrap"
-                  title="Importar modelo .obj, .glb o .gltf"
+                  title={tr('Importar modelo .obj, .glb o .gltf', 'Import .obj, .glb, or .gltf model')}
                 >
                   <Upload className="w-3 h-3" />
                   {customModelName ? customModelName.slice(0, 14) : '.obj / .glb'}
@@ -833,7 +850,7 @@ export const Pbr3dPreviewModal: React.FC<Pbr3dPreviewModalProps> = ({
 
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] uppercase tracking-wider text-neutral-400 w-16 shrink-0">
-                  Luz
+                  {tr('Luz', 'Light')}
                 </span>
                 {LIGHTING_LIST.map(id => {
                   const rig = PBR_LIGHTING_RIGS[id];
@@ -850,7 +867,7 @@ export const Pbr3dPreviewModal: React.FC<Pbr3dPreviewModalProps> = ({
                           : 'bg-white/8 text-neutral-200 hover:bg-white/14'
                       }`}
                     >
-                      {rig.label}
+                      {locale === 'en' ? LIGHTING_EN_MAP[id] : rig.label}
                     </button>
                   );
                 })}
@@ -861,7 +878,7 @@ export const Pbr3dPreviewModal: React.FC<Pbr3dPreviewModalProps> = ({
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-2.5 items-center min-w-0">
               <div className="space-y-1 min-w-[112px]">
                 <div className="flex items-center justify-between gap-2 text-[11px] text-neutral-300 whitespace-nowrap">
-                  <span>Escala UV</span>
+                  <span>{tr('Escala UV', 'UV Scale')}</span>
                   <span className="tabular-nums text-neutral-400">{params.uvScale.toFixed(1)}×</span>
                 </div>
                 <RangeSlider
@@ -874,7 +891,7 @@ export const Pbr3dPreviewModal: React.FC<Pbr3dPreviewModalProps> = ({
               </div>
               <div className="space-y-1 min-w-[112px]">
                 <div className="flex items-center justify-between gap-2 text-[11px] text-neutral-300 whitespace-nowrap">
-                  <span>Rugosidad</span>
+                  <span>{tr('Rugosidad', 'Roughness')}</span>
                   <span className="tabular-nums text-neutral-400">{params.roughnessScale.toFixed(2)}</span>
                 </div>
                 <RangeSlider
@@ -887,7 +904,7 @@ export const Pbr3dPreviewModal: React.FC<Pbr3dPreviewModalProps> = ({
               </div>
               <div className="space-y-1 min-w-[112px]">
                 <div className="flex items-center justify-between gap-2 text-[11px] text-neutral-300 whitespace-nowrap">
-                  <span>Metálico</span>
+                  <span>{tr('Metálico', 'Metallic')}</span>
                   <span className="tabular-nums text-neutral-400">{params.metalness.toFixed(2)}</span>
                 </div>
                 <RangeSlider
@@ -913,7 +930,7 @@ export const Pbr3dPreviewModal: React.FC<Pbr3dPreviewModalProps> = ({
               </div>
               <div className="space-y-1 min-w-[112px]">
                 <div className="flex items-center justify-between gap-2 text-[11px] text-neutral-300 whitespace-nowrap">
-                  <span>Relieve</span>
+                  <span>{tr('Relieve', 'Displacement')}</span>
                   <span className="tabular-nums text-neutral-400">{params.displacementScale.toFixed(2)}</span>
                 </div>
                 <RangeSlider
@@ -937,7 +954,7 @@ export const Pbr3dPreviewModal: React.FC<Pbr3dPreviewModalProps> = ({
                     size="sm"
                     value={effectiveSlots[key] ?? '__none__'}
                     options={layerOptions}
-                    ariaLabel={`Capa para ${SLOT_LABELS[key]}`}
+                    ariaLabel={tr(`Capa para ${SLOT_LABELS[key]}`, `Layer for ${SLOT_LABELS[key]}`)}
                     onChange={value => setSlotOverrides(prev => ({ ...prev, [key]: value }))}
                   />
                 </div>

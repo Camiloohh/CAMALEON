@@ -3,7 +3,7 @@ import type { CurvePoint } from '../../../types/editor';
 import { CurvesData } from '../../../types/adjustments';
 import { buildCurveLut } from '../../../utils/adjustmentEngine';
 import { RotateCcw, Trash2 } from 'lucide-react';
-import { StyledSelect, StyledSelectOption } from '../../Common/StyledSelect';
+import { StyledSelect } from '../../Common/StyledSelect';
 import { NumberStepper } from '../../Common/NumberStepper';
 import {
   clampDraggedCurvePoint,
@@ -11,6 +11,7 @@ import {
   insertOrSelectCurvePoint,
   mapPointerToCurvePoint,
 } from './curvesInteraction';
+import { useI18n } from '../../../i18n/useI18n';
 
 interface Props {
   data: CurvesData;
@@ -20,14 +21,8 @@ interface Props {
 
 type CurveChannel = 'rgb' | 'red' | 'green' | 'blue';
 
-const CURVE_CHANNEL_OPTIONS: ReadonlyArray<StyledSelectOption<CurveChannel>> = [
-  { value: 'rgb', label: 'RGB Compuesto', dotColor: '#d4d4d8' },
-  { value: 'red', label: 'Rojo', dotColor: '#ef4444' },
-  { value: 'green', label: 'Verde', dotColor: '#22c55e' },
-  { value: 'blue', label: 'Azul', dotColor: '#3b82f6' },
-];
-
 export const CurvesControl: React.FC<Props> = ({ data, onChange, onReset }) => {
+  const { tr } = useI18n();
   const channel: CurveChannel = data.activeChannel || 'rgb';
   const propPoints = data[channel] || [
     { x: 0, y: 0 },
@@ -192,12 +187,17 @@ export const CurvesControl: React.FC<Props> = ({ data, onChange, onReset }) => {
     <div className="space-y-4">
       {/* Channel Selector */}
       <div className="flex items-center justify-between gap-2 text-[11px]">
-        <span className="text-neutral-400">Canal:</span>
+        <span className="text-neutral-400">{tr('Canal:', 'Channel:')}</span>
         <StyledSelect
-          ariaLabel="Canal de curvas"
+          ariaLabel={tr('Canal de curvas', 'Curves channel')}
           testId="curves-channel-select"
           value={channel}
-          options={CURVE_CHANNEL_OPTIONS}
+          options={[
+            { value: 'rgb', label: tr('RGB Compuesto', 'RGB Composite'), dotColor: '#d4d4d8' },
+            { value: 'red', label: tr('Rojo', 'Red'), dotColor: '#ef4444' },
+            { value: 'green', label: tr('Verde', 'Green'), dotColor: '#22c55e' },
+            { value: 'blue', label: tr('Azul', 'Blue'), dotColor: '#3b82f6' },
+          ]}
           onChange={val => {
             onChange({ activeChannel: val });
             setSelectedPointIndex(null);
@@ -287,9 +287,9 @@ export const CurvesControl: React.FC<Props> = ({ data, onChange, onReset }) => {
         </svg>
 
         <div className="flex justify-between items-center text-[11px] text-neutral-500 font-mono pt-1.5 px-1">
-          <span>0 (Sombras)</span>
-          <span>128 (Medios)</span>
-          <span>255 (Luces)</span>
+          <span>{tr('0 (Sombras)', '0 (Shadows)')}</span>
+          <span>{tr('128 (Medios)', '128 (Midtones)')}</span>
+          <span>{tr('255 (Luces)', '255 (Highlights)')}</span>
         </div>
       </div>
 
@@ -298,10 +298,10 @@ export const CurvesControl: React.FC<Props> = ({ data, onChange, onReset }) => {
         <div className="flex items-center justify-between gap-2 bg-neutral-950/60 p-2 rounded border border-neutral-800 text-[11px]">
           <div className="grid grid-cols-2 gap-2 flex-1 min-w-0">
             <div className="space-y-1 min-w-0">
-              <span className="block text-neutral-400">Entrada</span>
+              <span className="block text-neutral-400">{tr('Entrada', 'Input')}</span>
               <NumberStepper
                 size="xs"
-                ariaLabel="Entrada del punto seleccionado"
+                ariaLabel={tr('Entrada del punto seleccionado', 'Selected point input')}
                 min={minSelectedX}
                 max={maxSelectedX}
                 disabled={selectedPointIndex === 0 || selectedPointIndex === points.length - 1}
@@ -321,10 +321,10 @@ export const CurvesControl: React.FC<Props> = ({ data, onChange, onReset }) => {
               />
             </div>
             <div className="space-y-1 min-w-0">
-              <span className="block text-neutral-400">Salida</span>
+              <span className="block text-neutral-400">{tr('Salida', 'Output')}</span>
               <NumberStepper
                 size="xs"
-                ariaLabel="Salida del punto seleccionado"
+                ariaLabel={tr('Salida del punto seleccionado', 'Selected point output')}
                 min={0}
                 max={255}
                 value={selectedPoint.y}
@@ -348,9 +348,9 @@ export const CurvesControl: React.FC<Props> = ({ data, onChange, onReset }) => {
             <button
               type="button"
               onClick={handleDeleteSelected}
-              aria-label="Eliminar punto de curva seleccionado"
+              aria-label={tr('Eliminar punto de curva seleccionado', 'Delete selected curve point')}
               className="p-1 text-neutral-400 hover:text-red-400 hover:bg-neutral-800 rounded transition"
-              title="Eliminar punto"
+              title={tr('Eliminar punto', 'Delete point')}
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -364,7 +364,7 @@ export const CurvesControl: React.FC<Props> = ({ data, onChange, onReset }) => {
           className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] text-neutral-400 hover:text-white bg-neutral-800 hover:bg-neutral-700 rounded transition"
         >
           <RotateCcw className="w-3 h-3" />
-          Restablecer
+          {tr('Restablecer', 'Reset')}
         </button>
       </div>
     </div>

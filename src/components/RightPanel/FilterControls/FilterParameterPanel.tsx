@@ -9,6 +9,7 @@ import {
 import { RangeSlider } from '../../Common/RangeSlider';
 import { StyledSelect } from '../../Common/StyledSelect';
 import { NumberStepper } from '../../Common/NumberStepper';
+import { useI18n } from '../../../i18n/useI18n';
 
 interface FilterSliderFieldProps {
   label: string;
@@ -33,6 +34,7 @@ export const FilterSliderField: React.FC<FilterSliderFieldProps> = ({
   testId,
   onChange,
 }) => {
+  const { tr } = useI18n();
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(() =>
     precision > 0 ? value.toFixed(precision) : String(Math.round(value))
@@ -90,7 +92,7 @@ export const FilterSliderField: React.FC<FilterSliderFieldProps> = ({
         />
       </div>
       <RangeSlider
-        aria-label={`${label} (deslizador)`}
+        aria-label={`${label} (${tr('deslizador', 'slider')})`}
         data-testid={testId ? `${testId}-slider` : undefined}
         min={min}
         max={max}
@@ -173,6 +175,7 @@ export function FilterToolbarHeader<T extends ProfessionalFilterData>({
   compareOriginal,
   onCompareOriginalChange,
 }: FilterToolbarHeaderProps<T>) {
+  const { tr } = useI18n();
   const [presets, setPresets] = useState<FilterPresetItem[]>(() => getPresetsForFilter(filterType));
   const [selectedPresetId, setSelectedPresetId] = useState('');
   const [isSavingPreset, setIsSavingPreset] = useState(false);
@@ -210,10 +213,10 @@ export function FilterToolbarHeader<T extends ProfessionalFilterData>({
                 ? 'bg-[var(--camaleon-accent)]/15 border-[var(--camaleon-accent)]/50 text-[var(--camaleon-accent)]'
                 : 'bg-neutral-900 border-neutral-700 text-neutral-400 hover:text-white'
             }`}
-            title="Activar o desactivar previsualización en vivo"
+            title={tr('Activar o desactivar previsualización en vivo', 'Toggle live preview')}
           >
             <Eye className="w-3 h-3" />
-            <span>Previsualizar</span>
+            <span>{tr('Previsualizar', 'Preview')}</span>
           </button>
         )}
 
@@ -232,10 +235,10 @@ export function FilterToolbarHeader<T extends ProfessionalFilterData>({
                 ? 'bg-amber-500/20 border-amber-400 text-amber-200'
                 : 'bg-neutral-900 border-neutral-700 text-neutral-300 hover:bg-neutral-800 hover:text-white'
             }`}
-            title="Mantén pulsado para comparar Antes / Después"
+            title={tr('Mantén pulsado para comparar Antes / Después', 'Hold to compare Before / After')}
           >
             <Split className="w-3 h-3" />
-            <span>{compareOriginal ? 'Viendo original' : 'Antes / Después'}</span>
+            <span>{compareOriginal ? tr('Viendo original', 'Viewing original') : tr('Antes / Después', 'Before / After')}</span>
           </button>
         )}
 
@@ -244,23 +247,23 @@ export function FilterToolbarHeader<T extends ProfessionalFilterData>({
           data-testid="filter-reset-params-btn"
           onClick={onReset}
           className="px-2 py-1 rounded text-[11px] font-medium bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-300 hover:text-white flex items-center gap-1 transition cursor-pointer ml-auto"
-          title="Restablecer parámetros de fábrica"
+          title={tr('Restablecer parámetros de fábrica', 'Reset parameters to defaults')}
         >
           <RotateCcw className="w-3 h-3" />
-          <span>Restablecer</span>
+          <span>{tr('Restablecer', 'Reset')}</span>
         </button>
       </div>
 
       {presets.length > 0 || !isSavingPreset ? (
         <div className="flex items-center gap-1.5">
           <StyledSelect
-            ariaLabel="Preajustes del filtro"
+            ariaLabel={tr('Preajustes del filtro', 'Filter presets')}
             testId="filter-preset-select"
             size="sm"
             value={selectedPresetId}
-            placeholder="Preajustes..."
+            placeholder={tr('Preajustes...', 'Presets...')}
             options={[
-              { value: '', label: 'Preajustes...' },
+              { value: '', label: tr('Preajustes...', 'Presets...') },
               ...presets.map(p => ({
                 value: p.id,
                 label: p.builtIn ? p.name : `★ ${p.name}`,
@@ -278,8 +281,8 @@ export function FilterToolbarHeader<T extends ProfessionalFilterData>({
             type="button"
             data-testid="filter-save-preset-btn"
             onClick={() => setIsSavingPreset(v => !v)}
-            aria-label="Guardar ajuste como preajuste"
-            title="Guardar ajuste como preajuste"
+            aria-label={tr('Guardar ajuste como preajuste', 'Save setting as preset')}
+            title={tr('Guardar ajuste como preajuste', 'Save setting as preset')}
             className="p-1.5 rounded bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-300 hover:text-[var(--camaleon-accent)] transition cursor-pointer shrink-0"
           >
             <BookmarkPlus className="w-3.5 h-3.5" />
@@ -294,8 +297,8 @@ export function FilterToolbarHeader<T extends ProfessionalFilterData>({
                 setPresets(getPresetsForFilter(filterType));
                 setSelectedPresetId('');
               }}
-              aria-label={`Eliminar preajuste ${activePreset.name}`}
-              title="Eliminar preajuste guardado"
+              aria-label={tr(`Eliminar preajuste ${activePreset.name}`, `Delete preset ${activePreset.name}`)}
+              title={tr('Eliminar preajuste guardado', 'Delete saved preset')}
               className="p-1.5 rounded bg-neutral-900 hover:bg-red-950/50 border border-neutral-700 text-neutral-400 hover:text-red-300 transition cursor-pointer shrink-0"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -315,7 +318,7 @@ export function FilterToolbarHeader<T extends ProfessionalFilterData>({
               if (e.key === 'Enter') handleSavePreset();
               if (e.key === 'Escape') setIsSavingPreset(false);
             }}
-            placeholder="Nombre del preajuste..."
+            placeholder={tr('Nombre del preajuste...', 'Preset name...')}
             className="flex-1 min-w-0 px-2 py-1 rounded bg-neutral-900 border border-neutral-700 text-[11px] text-white focus:outline-none focus:border-[var(--camaleon-accent)]"
             autoFocus
           />
@@ -325,7 +328,7 @@ export function FilterToolbarHeader<T extends ProfessionalFilterData>({
             onClick={handleSavePreset}
             className="px-2 py-1 rounded bg-[var(--camaleon-accent)] text-[var(--camaleon-accent-contrast)] text-[11px] font-semibold cursor-pointer"
           >
-            Guardar
+            {tr('Guardar', 'Save')}
           </button>
         </div>
       )}

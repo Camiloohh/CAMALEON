@@ -11,6 +11,8 @@ import {
 } from '../../filters/registry';
 import { AdjustmentIcon } from '../RightPanel/AdjustmentIcon';
 import { ProfessionalFilterControls } from '../RightPanel/FilterControls/ProfessionalFilterControls';
+import { useI18n } from '../../i18n/useI18n';
+import { getLocalizedFilterName } from '../../i18n/domainLabels';
 
 interface FilterConfirmModalProps {
   isOpen: boolean;
@@ -53,6 +55,7 @@ export const FilterConfirmModal: React.FC<FilterConfirmModalProps> = ({
   onConfirm,
   onCancel,
 }) => {
+  const { locale, tr } = useI18n();
   const [data, setData] = useState<ProfessionalFilterData>(() =>
     initialData ?? createDefaultFilterData(filterType)
   );
@@ -146,16 +149,18 @@ export const FilterConfirmModal: React.FC<FilterConfirmModalProps> = ({
             <AdjustmentIcon type={filterType} className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-white">{descriptor.name}</h2>
+            <h2 className="text-sm font-semibold text-white">
+              {getLocalizedFilterName(filterType, descriptor.name, locale)}
+            </h2>
             <p className="text-[11px] text-neutral-400">
-              Capa destino: <span className="text-neutral-200 font-medium">{layerName}</span> ({layerType})
+              {tr('Capa destino:', 'Target layer:')} <span className="text-neutral-200 font-medium">{layerName}</span> ({layerType})
             </p>
           </div>
         </div>
         <button
           type="button"
           onClick={onCancel}
-          aria-label="Cerrar diálogo de filtro"
+          aria-label={tr('Cerrar diálogo de filtro', 'Close filter dialog')}
           className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition cursor-pointer"
         >
           <X className="w-4 h-4" />
@@ -169,13 +174,19 @@ export const FilterConfirmModal: React.FC<FilterConfirmModalProps> = ({
             <div className="space-y-0.5 leading-relaxed">
               <p className="font-semibold text-sky-200">
                 {filterType === 'lens-flare'
-                  ? 'Capa especial de destello óptico'
-                  : 'Capa especial de cristal Glassmorphism'}
+                  ? tr('Capa especial de destello óptico', 'Special optical lens flare layer')
+                  : tr('Capa especial de cristal Glassmorphism', 'Special Glassmorphism glass layer')}
               </p>
               <p className="text-[11px] text-sky-100/85">
                 {filterType === 'lens-flare'
-                  ? 'Crea una capa especial independiente y 100% editable (puedes arrastrar el origen y objetivo en el lienzo), o aplícalo directamente sobre la capa actual.'
-                  : 'Crea una tarjeta de cristal flotante independiente sobre tu escena o aplica Glassmorphism directamente a la capa seleccionada.'}
+                  ? tr(
+                      'Crea una capa especial independiente y 100% editable (puedes arrastrar el origen y objetivo en el lienzo), o aplícalo directamente sobre la capa actual.',
+                      'Creates an independent, 100% editable special layer (drag source and target handles on the canvas), or apply it directly to the current layer.'
+                    )
+                  : tr(
+                      'Crea una tarjeta de cristal flotante independiente sobre tu escena o aplica Glassmorphism directamente a la capa seleccionada.',
+                      'Creates an independent floating glass card over your scene or applies Glassmorphism directly to the selected layer.'
+                    )}
               </p>
             </div>
           </div>
@@ -186,10 +197,18 @@ export const FilterConfirmModal: React.FC<FilterConfirmModalProps> = ({
             <Link2 className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
             <div className="space-y-0.5 leading-relaxed">
               <p className="font-semibold text-cyan-200">
-                Flujo de mapa técnico PBR
+                {tr('Flujo de mapa técnico PBR', 'PBR technical map workflow')}
               </p>
               <p className="text-[11px] text-cyan-100/85">
-                Puedes generar una <strong>capa técnica vinculada</strong> (se recalcula si cambias la fuente y admite pintura directa), añadirlo como Filtro Inteligente o aplicarlo destructivamente.
+                {tr(
+                  'Puedes generar una ',
+                  'You can create a '
+                )}
+                <strong>{tr('capa técnica vinculada', 'linked technical layer')}</strong>
+                {tr(
+                  ' (se recalcula si cambias la fuente y admite pintura directa), añadirlo como Filtro Inteligente o aplicarlo destructivamente.',
+                  ' (recomputes when the source changes and supports direct painting), add it as a Smart Filter, or apply it destructively.'
+                )}
               </p>
             </div>
           </div>
@@ -218,7 +237,7 @@ export const FilterConfirmModal: React.FC<FilterConfirmModalProps> = ({
           onClick={onCancel}
           className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 transition cursor-pointer text-xs"
         >
-          Cancelar
+          {tr('Cancelar', 'Cancel')}
         </button>
 
         {layerType !== 'smart_object' && layerType !== 'empty' && (
@@ -230,7 +249,7 @@ export const FilterConfirmModal: React.FC<FilterConfirmModalProps> = ({
             className="px-3.5 py-1.5 rounded-lg bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/50 text-amber-200 font-medium flex items-center gap-1.5 transition disabled:opacity-50 cursor-pointer text-xs"
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>Aplicar destructivamente</span>
+            <span>{tr('Aplicar destructivamente', 'Apply destructively')}</span>
           </button>
         )}
 
@@ -245,8 +264,8 @@ export const FilterConfirmModal: React.FC<FilterConfirmModalProps> = ({
             <Component className="w-3.5 h-3.5" />
             <span>
               {layerType === 'smart_object'
-                ? 'Añadir Filtro Inteligente'
-                : 'Convertir a Objeto Inteligente'}
+                ? tr('Añadir Filtro Inteligente', 'Add Smart Filter')
+                : tr('Convertir a Objeto Inteligente', 'Convert to Smart Object')}
             </span>
           </button>
         )}
@@ -260,7 +279,7 @@ export const FilterConfirmModal: React.FC<FilterConfirmModalProps> = ({
             className="px-4 py-1.5 rounded-lg bg-[var(--camaleon-accent)] hover:brightness-110 text-[var(--camaleon-accent-contrast)] font-semibold flex items-center gap-1.5 transition shadow-sm disabled:opacity-50 cursor-pointer text-xs"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Crear capa especial editable</span>
+            <span>{tr('Crear capa especial editable', 'Create editable special layer')}</span>
           </button>
         )}
 
@@ -273,7 +292,7 @@ export const FilterConfirmModal: React.FC<FilterConfirmModalProps> = ({
             className="px-4 py-1.5 rounded-lg bg-[var(--camaleon-accent)] hover:brightness-110 text-[var(--camaleon-accent-contrast)] font-semibold flex items-center gap-1.5 transition shadow-sm disabled:opacity-50 cursor-pointer text-xs"
           >
             <Link2 className="w-3.5 h-3.5" />
-            <span>Crear capa técnica vinculada (No destructivo)</span>
+            <span>{tr('Crear capa técnica vinculada (No destructivo)', 'Create linked technical layer (Non-destructive)')}</span>
           </button>
         )}
       </div>

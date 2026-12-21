@@ -13,29 +13,25 @@ import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 import { RangeSlider } from '../Common/RangeSlider';
 import { StyledSelect } from '../Common/StyledSelect';
 import { NumberStepper } from '../Common/NumberStepper';
+import { useI18n } from '../../i18n/useI18n';
+import { getLocalizedBlendModeLabel } from '../../i18n/domainLabels';
+import { BLEND_MODE_OPTIONS_ES } from '../../utils/blendModes';
 
 type StyleTabKey = 'dropShadow' | 'outerGlow' | 'innerGlow' | 'stroke';
 
-const STYLE_TABS: Array<{ key: StyleTabKey; label: string; hint: string }> = [
-  { key: 'dropShadow', label: 'Sombra paralela', hint: 'Drop Shadow' },
-  { key: 'outerGlow', label: 'Resplandor exterior', hint: 'Outer Glow' },
-  { key: 'innerGlow', label: 'Resplandor interior', hint: 'Inner Glow' },
-  { key: 'stroke', label: 'Trazo', hint: 'Stroke' },
+const STYLE_TABS: Array<{ key: StyleTabKey; es: string; en: string; hintEs: string; hintEn: string }> = [
+  { key: 'dropShadow', es: 'Sombra paralela', en: 'Drop Shadow', hintEs: 'Sombra', hintEn: 'Shadow' },
+  { key: 'outerGlow', es: 'Resplandor exterior', en: 'Outer Glow', hintEs: 'Halo exterior', hintEn: 'Outer halo' },
+  { key: 'innerGlow', es: 'Resplandor interior', en: 'Inner Glow', hintEs: 'Halo interior', hintEn: 'Inner halo' },
+  { key: 'stroke', es: 'Trazo', en: 'Stroke', hintEs: 'Contorno', hintEn: 'Outline' },
 ];
-
-import { BLEND_MODE_OPTIONS_ES } from '../../utils/blendModes';
-
-const BLEND_MODE_OPTIONS: Array<{ value: BlendMode; label: string }> = BLEND_MODE_OPTIONS_ES.map(m => ({
-  value: m.id,
-  label: m.label,
-}));
 
 const COLOR_SWATCHES = ['#000000', '#ffffff', '#90de4d', '#38bdf8', '#f59e0b', '#ef4444'];
 
-const STROKE_POSITIONS: Array<{ id: StrokePosition; label: string }> = [
-  { id: 'outside', label: 'Exterior' },
-  { id: 'center', label: 'Centro' },
-  { id: 'inside', label: 'Interior' },
+const STROKE_POSITIONS: Array<{ id: StrokePosition; es: string; en: string }> = [
+  { id: 'outside', es: 'Exterior', en: 'Outside' },
+  { id: 'center', es: 'Centro', en: 'Center' },
+  { id: 'inside', es: 'Interior', en: 'Inside' },
 ];
 
 interface LayerStylesModalProps {
@@ -61,6 +57,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
   onPreviewLayerStyles,
   onCommitLayerStyles,
 }) => {
+  const { locale, tr } = useI18n();
   const [draft, setDraft] = useState<LayerStylesConfig>(() => createDefaultLayerStyles());
   const draftRef = useRef<LayerStylesConfig>(draft);
   draftRef.current = draft;
@@ -197,19 +194,19 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
       <div
         data-floating-drag-handle="true"
         className="flex items-center justify-between px-4 py-3 border-b border-neutral-800 bg-neutral-950/75 cursor-grab active:cursor-grabbing select-none"
-        title="Arrastrar para mover ventana"
+        title={tr('Arrastrar para mover ventana', 'Drag to move window')}
       >
         <div className="flex items-center gap-2 min-w-0">
           <GripHorizontal className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
           <Sparkles className="w-4 h-4 text-[var(--camaleon-accent)] shrink-0" />
           <h2 id="layer-styles-modal-title" className="text-sm font-semibold text-neutral-100 truncate">
-            Estilos de capa — {layer.name}
+            {tr('Estilos de capa', 'Layer Styles')} — {layer.name}
           </h2>
         </div>
         <button
           type="button"
           onClick={handleCancel}
-          aria-label="Cerrar estilos de capa"
+          aria-label={tr('Cerrar estilos de capa', 'Close layer styles')}
           className="p-1 text-neutral-400 hover:text-white rounded hover:bg-neutral-800 cursor-pointer"
         >
           <X className="w-4 h-4" />
@@ -230,7 +227,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
               }
               className="accent-[var(--camaleon-accent)] rounded"
             />
-            <span className="font-medium">Efectos visibles</span>
+            <span className="font-medium">{tr('Efectos visibles', 'Effects visible')}</span>
           </label>
 
           <div className="my-0.5 border-t border-neutral-800/80" />
@@ -251,7 +248,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
                   <input
                     type="checkbox"
                     data-testid={`style-enable-${tab.key}`}
-                    aria-label={`Activar ${tab.label}`}
+                    aria-label={tr(`Activar ${tab.es}`, `Enable ${tab.en}`)}
                     checked={eff.enabled}
                     onChange={e => {
                       const nextEnabled = e.target.checked;
@@ -270,7 +267,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
                     onClick={() => setActiveTab(tab.key)}
                     className="flex-1 text-left text-xs font-medium truncate cursor-pointer"
                   >
-                    {tab.label}
+                    {tr(tab.es, tab.en)}
                   </button>
                 </div>
               );
@@ -283,10 +280,16 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
           <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
             <div>
               <div className="text-sm font-semibold text-white">
-                {STYLE_TABS.find(t => t.key === activeTab)?.label}
+                {(() => {
+                  const found = STYLE_TABS.find(t => t.key === activeTab);
+                  return found ? tr(found.es, found.en) : '';
+                })()}
               </div>
               <div className="text-[11px] text-neutral-400">
-                {STYLE_TABS.find(t => t.key === activeTab)?.hint} — Vista previa en vivo
+                {(() => {
+                  const found = STYLE_TABS.find(t => t.key === activeTab);
+                  return found ? `${tr(found.hintEs, found.hintEn)} — ${tr('Vista previa en vivo', 'Live preview')}` : '';
+                })()}
               </div>
             </div>
             <label className="flex items-center gap-1.5 text-xs text-neutral-300 cursor-pointer">
@@ -302,7 +305,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
                 }
                 className="accent-[var(--camaleon-accent)]"
               />
-              <span>Activo</span>
+              <span>{tr('Activo', 'Enabled')}</span>
             </label>
           </div>
 
@@ -314,7 +317,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
                 <input
                   type="color"
                   data-testid="style-color-picker"
-                  aria-label="Color del efecto"
+                  aria-label={tr('Color del efecto', 'Effect color')}
                   value={currentEffect.color}
                   onChange={e =>
                     applyDraft(prev => ({
@@ -327,7 +330,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
                 <input
                   type="text"
                   data-testid="style-color-hex"
-                  aria-label="Código hexadecimal de color"
+                  aria-label={tr('Código hexadecimal de color', 'Hex color code')}
                   value={currentEffect.color}
                   onChange={e => {
                     const val = e.target.value;
@@ -355,7 +358,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
                   <button
                     key={hex}
                     type="button"
-                    aria-label={`Usar color ${hex}`}
+                    aria-label={tr(`Usar color ${hex}`, `Use color ${hex}`)}
                     onClick={() =>
                       applyDraft(prev => ({
                         ...prev,
@@ -378,11 +381,11 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
                 htmlFor="style-blend-mode"
                 className="block text-[11px] font-medium text-neutral-300"
               >
-                Modo de fusión
+                {tr('Modo de fusión', 'Blend mode')}
               </label>
               <StyledSelect<BlendMode>
                 id="style-blend-mode"
-                ariaLabel="Modo de fusión"
+                ariaLabel={tr('Modo de fusión', 'Blend mode')}
                 testId="style-blend-mode"
                 size="md"
                 value={currentEffect.blendMode}
@@ -397,9 +400,9 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
                   }))
                 }
                 className="w-full"
-                options={BLEND_MODE_OPTIONS.map(opt => ({
-                  value: opt.value,
-                  label: opt.label,
+                options={BLEND_MODE_OPTIONS_ES.map(opt => ({
+                  value: opt.id,
+                  label: getLocalizedBlendModeLabel(opt.id, opt.label, locale),
                 }))}
               />
             </div>
@@ -409,7 +412,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
           <div className="space-y-1">
             <div className="flex items-center justify-between text-[11px]">
               <label htmlFor="style-opacity" className="font-medium text-neutral-300">
-                Opacidad
+                {tr('Opacidad', 'Opacity')}
               </label>
               <span className="font-mono text-neutral-200">{Math.round(currentEffect.opacity)}%</span>
             </div>
@@ -431,7 +434,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
               }
               unit="%"
               size="sm"
-              aria-label="Opacidad"
+              aria-label={tr('Opacidad', 'Opacity')}
             />
           </div>
 
@@ -440,7 +443,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
             <div className="space-y-3 pt-1 border-t border-neutral-800/80">
               <div className="flex items-center gap-4">
                 <div className="space-y-1">
-                  <span className="block text-[11px] font-medium text-neutral-300">Ángulo</span>
+                  <span className="block text-[11px] font-medium text-neutral-300">{tr('Ángulo', 'Angle')}</span>
                   <div className="flex items-center gap-2.5">
                     <svg
                       ref={angleDialRef}
@@ -476,7 +479,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
                     <NumberStepper
                       size="sm"
                       dataTestId="drop-shadow-angle-input"
-                      ariaLabel="Ángulo de sombra"
+                      ariaLabel={tr('Ángulo de sombra', 'Shadow angle')}
                       min={-180}
                       max={180}
                       unit="°"
@@ -499,7 +502,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
                 <div className="flex-1 space-y-1">
                   <div className="flex items-center justify-between text-[11px]">
                     <label htmlFor="ds-distance" className="font-medium text-neutral-300">
-                      Distancia
+                      {tr('Distancia', 'Distance')}
                     </label>
                     <span className="font-mono text-neutral-200">{Math.round(draft.dropShadow.distance)} px</span>
                   </div>
@@ -529,7 +532,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-[11px]">
                     <label htmlFor="ds-spread" className="font-medium text-neutral-300">
-                      Extensión
+                      {tr('Extensión', 'Spread')}
                     </label>
                     <span className="font-mono text-neutral-200">{Math.round(draft.dropShadow.spread)}%</span>
                   </div>
@@ -557,7 +560,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-[11px]">
                     <label htmlFor="ds-size" className="font-medium text-neutral-300">
-                      Tamaño
+                      {tr('Tamaño', 'Size')}
                     </label>
                     <span className="font-mono text-neutral-200">{Math.round(draft.dropShadow.size)} px</span>
                   </div>
@@ -591,7 +594,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-[11px]">
                   <label htmlFor="glow-spread" className="font-medium text-neutral-300">
-                    Extensión
+                    {tr('Extensión', 'Spread')}
                   </label>
                   <span className="font-mono text-neutral-200">
                     {Math.round(draft[activeTab].spread)}%
@@ -621,7 +624,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-[11px]">
                   <label htmlFor="glow-size" className="font-medium text-neutral-300">
-                    Tamaño
+                    {tr('Tamaño', 'Size')}
                   </label>
                   <span className="font-mono text-neutral-200">
                     {Math.round(draft[activeTab].size)} px
@@ -656,7 +659,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-[11px]">
                   <label htmlFor="stroke-size" className="font-medium text-neutral-300">
-                    Tamaño del trazo
+                    {tr('Tamaño del trazo', 'Stroke size')}
                   </label>
                   <span className="font-mono text-neutral-200">{Math.round(draft.stroke.size)} px</span>
                 </div>
@@ -682,7 +685,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <span className="block text-[11px] font-medium text-neutral-300">Posición</span>
+                <span className="block text-[11px] font-medium text-neutral-300">{tr('Posición', 'Position')}</span>
                 <div className="grid grid-cols-3 gap-1.5">
                   {STROKE_POSITIONS.map(pos => (
                     <button
@@ -701,7 +704,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
                           : 'bg-neutral-950 border-neutral-800 text-neutral-300 hover:bg-neutral-800'
                       }`}
                     >
-                      {pos.label}
+                      {tr(pos.es, pos.en)}
                     </button>
                   ))}
                 </div>
@@ -720,7 +723,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
           className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-neutral-700 text-neutral-300 hover:text-white hover:bg-neutral-800 transition cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" />
-          <span>Restablecer</span>
+          <span>{tr('Restablecer', 'Reset')}</span>
         </button>
 
         <div className="flex items-center gap-2">
@@ -730,7 +733,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
             onClick={handleCancel}
             className="px-3 py-1.5 rounded-md border border-neutral-700 text-neutral-300 hover:text-white hover:bg-neutral-800 transition cursor-pointer"
           >
-            Cancelar
+            {tr('Cancelar', 'Cancel')}
           </button>
           <button
             type="button"
@@ -738,7 +741,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
             onClick={handleAccept}
             className="px-4 py-1.5 rounded-md bg-[var(--camaleon-accent)] hover:brightness-110 text-[var(--camaleon-accent-contrast)] font-semibold transition cursor-pointer"
           >
-            Aceptar
+            {tr('Aceptar', 'Apply')}
           </button>
         </div>
       </div>

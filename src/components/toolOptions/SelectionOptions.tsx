@@ -4,6 +4,7 @@ import { X, SlidersHorizontal, Sparkles, ScanSearch } from 'lucide-react';
 import type { ToolOptionsBarProps } from './types';
 import { CompactSliderControl } from './CompactSliderControl';
 import { NumberStepper } from '../Common/NumberStepper';
+import { useI18n } from '../../i18n/useI18n';
 
 type Props = Pick<ToolOptionsBarProps,
   'activeTool' | 'selectionSettings' | 'onUpdateSelectionSettings'
@@ -26,6 +27,7 @@ export function SelectionOptions({
   onClearDetectedObjects,
   isAiBusy = false,
 }: Props) {
+  const { tr } = useI18n();
   if (!selectionSettings || !onUpdateSelectionSettings) return null;
   return (
     <div className="flex items-center gap-2.5 shrink-0" data-testid="selection-options-bar">
@@ -33,10 +35,10 @@ export function SelectionOptions({
       <div className="flex items-center bg-neutral-800/90 border border-neutral-700/80 rounded overflow-hidden">
         {(
           [
-            { id: 'new', label: 'Nueva', title: 'Nueva selección' },
-            { id: 'add', label: 'Añadir', title: 'Añadir a selección (Shift)' },
-            { id: 'subtract', label: 'Restar', title: 'Restar de selección (Alt)' },
-            { id: 'intersect', label: 'Intersecar', title: 'Intersecar con selección (Shift+Alt)' },
+            { id: 'new', label: tr('Nueva', 'New'), title: tr('Nueva selección', 'New selection') },
+            { id: 'add', label: tr('Añadir', 'Add'), title: tr('Añadir a selección (Shift)', 'Add to selection (Shift)') },
+            { id: 'subtract', label: tr('Restar', 'Subtract'), title: tr('Restar de selección (Alt)', 'Subtract from selection (Alt)') },
+            { id: 'intersect', label: tr('Intersecar', 'Intersect'), title: tr('Intersecar con selección (Shift+Alt)', 'Intersect with selection (Shift+Alt)') },
           ] as Array<{ id: SelectionMode; label: string; title: string }>
         ).map(m => {
           const active = selectionSettings.mode === m.id;
@@ -64,7 +66,7 @@ export function SelectionOptions({
       {activeTool === 'select-brush' && (
         <>
           <CompactSliderControl
-            label="Tamaño"
+            label={tr('Tamaño', 'Size')}
             testId="sel-brush-size-input"
             value={selectionSettings.brushSize}
             min={1}
@@ -73,7 +75,7 @@ export function SelectionOptions({
             onChange={val => onUpdateSelectionSettings({ brushSize: val })}
           />
           <CompactSliderControl
-            label="Dureza"
+            label={tr('Dureza', 'Hardness')}
             testId="sel-brush-hardness-input"
             value={selectionSettings.brushHardness}
             min={0}
@@ -88,7 +90,7 @@ export function SelectionOptions({
       {activeTool !== 'select-brush' && (
         <>
           <CompactSliderControl
-            label="Desvanecer"
+            label={tr('Desvanecer', 'Feather')}
             testId="sel-feather-input"
             value={selectionSettings.feather}
             min={0}
@@ -103,7 +105,7 @@ export function SelectionOptions({
               onChange={e => onUpdateSelectionSettings({ antialias: e.target.checked })}
               className="w-3.5 h-3.5 accent-[var(--camaleon-accent)] rounded cursor-pointer"
             />
-            <span>Suavizado</span>
+            <span>{tr('Suavizado', 'Anti-alias')}</span>
           </label>
         </>
       )}
@@ -112,13 +114,13 @@ export function SelectionOptions({
         <>
           <div className="h-4 w-px bg-neutral-800 shrink-0" />
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="text-[11px] text-neutral-400">Proporción:</span>
+            <span className="text-[11px] text-neutral-400">{tr('Proporción:', 'Aspect:')}</span>
             <div className="flex items-center bg-neutral-800/90 border border-neutral-700/80 rounded overflow-hidden">
               {(
                 [
-                  { id: 'free', label: 'Libre', title: 'Proporción libre (Shift bloquea 1:1)' },
-                  { id: '1:1', label: '1:1', title: 'Cuadrado o círculo perfecto' },
-                  { id: 'fixed-size', label: 'Tamaño fijo', title: 'Aplicar rectángulo o elipse de tamaño fijo al hacer clic' },
+                  { id: 'free', label: tr('Libre', 'Free'), title: tr('Proporción libre (Shift bloquea 1:1)', 'Free aspect ratio (Shift locks 1:1)') },
+                  { id: '1:1', label: '1:1', title: tr('Cuadrado o círculo perfecto', 'Perfect square or circle') },
+                  { id: 'fixed-size', label: tr('Tamaño fijo', 'Fixed size'), title: tr('Aplicar rectángulo o elipse de tamaño fijo al hacer clic', 'Place a fixed-size rectangle or ellipse on click') },
                 ] as Array<{ id: MarqueeProportionMode; label: string; title: string }>
               ).map(opt => {
                 const currentMode = selectionSettings.marqueeMode ?? 'free';
@@ -146,14 +148,14 @@ export function SelectionOptions({
           {(selectionSettings.marqueeMode ?? 'free') === 'fixed-size' && (
             <div className="flex items-center gap-1.5 shrink-0">
               <div className="flex items-center gap-1 text-[11px] text-neutral-400">
-                <span>An:</span>
+                <span>{tr('An:', 'W:')}</span>
                 <NumberStepper
                   size="xs"
                   min={1}
                   max={16000}
                   unit="px"
                   dataTestId="marquee-width-input"
-                  ariaLabel="Ancho fijo de marco en píxeles"
+                  ariaLabel={tr('Ancho fijo de marco en píxeles', 'Fixed marquee width in pixels')}
                   value={selectionSettings.marqueeWidth ?? 200}
                   onChange={e =>
                     onUpdateSelectionSettings({
@@ -164,14 +166,14 @@ export function SelectionOptions({
                 />
               </div>
               <div className="flex items-center gap-1 text-[11px] text-neutral-400">
-                <span>Al:</span>
+                <span>{tr('Al:', 'H:')}</span>
                 <NumberStepper
                   size="xs"
                   min={1}
                   max={16000}
                   unit="px"
                   dataTestId="marquee-height-input"
-                  ariaLabel="Alto fijo de marco en píxeles"
+                  ariaLabel={tr('Alto fijo de marco en píxeles', 'Fixed marquee height in pixels')}
                   value={selectionSettings.marqueeHeight ?? 200}
                   onChange={e =>
                     onUpdateSelectionSettings({
@@ -190,7 +192,7 @@ export function SelectionOptions({
         <>
           <div className="h-4 w-px bg-neutral-800 shrink-0" />
           <CompactSliderControl
-            label="Tolerancia"
+            label={tr('Tolerancia', 'Tolerance')}
             testId="wand-tolerance-input"
             value={selectionSettings.wandTolerance ?? 32}
             min={0}
@@ -206,7 +208,7 @@ export function SelectionOptions({
               onChange={e => onUpdateSelectionSettings({ wandContiguous: e.target.checked })}
               className="w-3.5 h-3.5 accent-[var(--camaleon-accent)] rounded cursor-pointer"
             />
-            <span>Contiguo</span>
+            <span>{tr('Contiguo', 'Contiguous')}</span>
           </label>
           <label className="flex items-center gap-1.5 text-[11px] text-neutral-300 cursor-pointer shrink-0">
             <input
@@ -216,7 +218,7 @@ export function SelectionOptions({
               onChange={e => onUpdateSelectionSettings({ wandSampleAllLayers: e.target.checked })}
               className="w-3.5 h-3.5 accent-[var(--camaleon-accent)] rounded cursor-pointer"
             />
-            <span>Todas las capas</span>
+            <span>{tr('Todas las capas', 'All layers')}</span>
           </label>
         </>
       )}
@@ -225,7 +227,7 @@ export function SelectionOptions({
         <>
           <div className="h-4 w-px bg-neutral-800 shrink-0" />
           <CompactSliderControl
-            label="Anchura"
+            label={tr('Anchura', 'Width')}
             testId="magnetic-width-input"
             value={selectionSettings.magneticWidth}
             min={1}
@@ -234,7 +236,7 @@ export function SelectionOptions({
             onChange={val => onUpdateSelectionSettings({ magneticWidth: val })}
           />
           <CompactSliderControl
-            label="Contraste"
+            label={tr('Contraste', 'Contrast')}
             testId="magnetic-contrast-input"
             value={selectionSettings.magneticContrast}
             min={1}
@@ -243,7 +245,7 @@ export function SelectionOptions({
             onChange={val => onUpdateSelectionSettings({ magneticContrast: val })}
           />
           <CompactSliderControl
-            label="Frecuencia"
+            label={tr('Frecuencia', 'Frequency')}
             testId="magnetic-frequency-input"
             value={selectionSettings.magneticFrequency}
             min={10}
@@ -263,10 +265,10 @@ export function SelectionOptions({
             disabled={isAiBusy}
             onClick={onAiDetectObjects}
             className="flex items-center gap-1.5 px-2.5 py-1 bg-[var(--camaleon-accent)]/15 hover:bg-[var(--camaleon-accent)]/25 border border-[var(--camaleon-accent)]/45 rounded text-[11px] text-[var(--camaleon-accent)] font-semibold disabled:opacity-50 transition cursor-pointer"
-            title="Detectar automáticamente objetos visibles en el lienzo (YOLOS ~9.5 MB)"
+            title={tr('Detectar automáticamente objetos visibles en el lienzo (YOLOS ~9.5 MB)', 'Automatically detect visible objects on canvas (YOLOS ~9.5 MB)')}
           >
             <ScanSearch className="w-3.5 h-3.5" />
-            <span>Detectar Objetos</span>
+            <span>{tr('Detectar Objetos', 'Detect Objects')}</span>
           </button>
           {detectedObjectsCount > 0 && (
             <button
@@ -274,14 +276,14 @@ export function SelectionOptions({
               data-testid="ai-clear-detected-btn"
               onClick={onClearDetectedObjects}
               className="flex items-center gap-1 px-2 py-1 bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 rounded text-[11px] text-neutral-300 cursor-pointer"
-              title="Ocultar regiones detectadas"
+              title={tr('Ocultar regiones detectadas', 'Hide detected regions')}
             >
               <X className="w-3 h-3" />
-              <span>Limpiar ({detectedObjectsCount})</span>
+              <span>{tr('Limpiar', 'Clear')} ({detectedObjectsCount})</span>
             </button>
           )}
           <span className="text-[11px] text-neutral-400 hidden lg:inline">
-            Arrastra una zona o haz clic sobre un objeto para enmarcar su figura (IA)
+            {tr('Arrastra una zona o haz clic sobre un objeto para enmarcar su figura (IA)', 'Drag a region or click an object to trace its shape (AI)')}
           </span>
         </>
       )}
@@ -295,38 +297,38 @@ export function SelectionOptions({
             disabled={isAiBusy}
             onClick={onAiRemoveSelectedObject}
             className="flex items-center gap-1 px-2.5 py-1 bg-[var(--camaleon-accent)] hover:brightness-110 disabled:opacity-50 rounded text-[11px] text-[var(--camaleon-accent-contrast)] font-bold shadow cursor-pointer"
-            title="Eliminar objeto seleccionado y reconstruir fondo localmente con LaMa ONNX"
+            title={tr('Eliminar objeto seleccionado y reconstruir fondo localmente con LaMa ONNX', 'Remove selected object and fill background locally with LaMa ONNX')}
           >
             <Sparkles className="w-3 h-3" />
-            <span>Eliminar con IA (LaMa)</span>
+            <span>{tr('Eliminar con IA (LaMa)', 'AI Remove (LaMa)')}</span>
           </button>
           <button
             type="button"
             data-testid="sel-bar-invert-btn"
             onClick={onInvertSelection}
             className="px-2 py-1 bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 rounded text-[11px] text-neutral-200 cursor-pointer"
-            title="Invertir selección (Ctrl+Shift+I)"
+            title={tr('Invertir selección (Ctrl+Shift+I)', 'Invert selection (Ctrl+Shift+I)')}
           >
-            Invertir
+            {tr('Invertir', 'Invert')}
           </button>
           <button
             type="button"
             data-testid="sel-bar-modify-btn"
             onClick={onOpenModifySelection}
             className="flex items-center gap-1 px-2 py-1 bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 rounded text-[11px] text-neutral-200 cursor-pointer"
-            title="Expandir, contraer, suavizar o desvanecer"
+            title={tr('Expandir, contraer, suavizar o desvanecer', 'Expand, contract, smooth, or feather')}
           >
             <SlidersHorizontal className="w-3 h-3 text-[var(--camaleon-accent)]" />
-            <span>Modificar...</span>
+            <span>{tr('Modificar...', 'Modify...')}</span>
           </button>
           <button
             type="button"
             data-testid="sel-bar-deselect-btn"
             onClick={onDeselect}
             className="px-2 py-1 bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 rounded text-[11px] text-neutral-300 hover:text-white cursor-pointer"
-            title="Deseleccionar (Ctrl+D)"
+            title={tr('Deseleccionar (Ctrl+D)', 'Deselect (Ctrl+D)')}
           >
-            Deseleccionar
+            {tr('Deseleccionar', 'Deselect')}
           </button>
         </>
       )}
