@@ -675,6 +675,8 @@ class ImageWorkerClient {
     limits: CtilDimensionLimits,
     label = surfaceId
   ): Promise<TiledSurface> {
+    // The v1 worker protocol only returns 8-bit previews. CTIL v2 carries native samples.
+    if (bytes[4] === 2) return decodeTiledSurfaceBinary(bytes, surfaceId, limits, label);
     const pool = this.ensurePool();
     if (pool.length > 0) {
       try {

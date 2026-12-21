@@ -123,6 +123,10 @@ export async function renderDocumentToRgbaSmart(
   store: SurfaceStore,
   options: SmartRenderOptions = {}
 ): Promise<Uint8ClampedArray> {
+  if(doc.bitDepth===16||doc.bitDepth===32){
+    const native=await import('./linearComposite');
+    return native.renderPreview(doc,layers,store,options);
+  }
   const docW = Math.max(1, Math.round(doc.width));
   const docH = Math.max(1, Math.round(doc.height));
   const comp = getRegisteredGpuExporterCompositor();
@@ -142,6 +146,17 @@ export async function renderDocumentToRgbaSmart(
   return new Uint8ClampedArray(ctx.getImageData(0, 0, docW, docH, canvasPixelOptions(ctx)).data);
 }
 
+// Exposure belongs to the document. Baking it into a merged layer would apply it twice.
+export async function renderEditablePixels(doc:DocumentSettings,layers:Layer[],store:SurfaceStore,options:SmartRenderOptions={}) {
+  if(doc.bitDepth!==16 && doc.bitDepth!==32)return renderDocumentToRgbaSmart(doc,layers,store,options);
+  const {renderLinear}=await import('./linearComposite');
+  const {convertSamples}=await import('./highPrecision');
+  const {normalizeBuiltinProfileId}=await import('../utils/colorManagement/iccProfiles');
+  const space=normalizeBuiltinProfileId(doc.workingProfile??doc.colorSpace);
+  const linear=await renderLinear({...doc,exposureEV:0},layers,store,options);
+  return convertSamples(linear,doc.bitDepth,space,space);
+}
+
 /**
  * Renders the document at full resolution directly into a new or existing `TiledSurface`.
  */
@@ -154,9 +169,10 @@ export async function renderDocumentToSurfaceSmart(
 ): Promise<TiledSurface> {
   const docW = Math.max(1, Math.round(doc.width));
   const docH = Math.max(1, Math.round(doc.height));
-  const rgba = await renderDocumentToRgbaSmart(doc, layers, store, options);
+  const rgba = await renderEditablePixels(doc, layers, store, options);
   const surf = store.create(surfaceId, docW, docH, [0, 0, 0, 0]);
-  surf.loadFromFullRgba(rgba);
+  if(rgba instanceof Uint8ClampedArray)surf.loadFromFullRgba(rgba);
+  else (await import('./highPrecision')).loadSamples(surf,rgba,doc.workingProfile??doc.colorSpace);
   return surf;
 }
 
@@ -169,6 +185,10 @@ export async function renderDocumentToCanvasSmart(
   store: SurfaceStore,
   options: SmartRenderOptions = {}
 ): Promise<HTMLCanvasElement> {
+  if(doc.bitDepth===16||doc.bitDepth===32){
+    const native=await import('./linearComposite');
+    return native.previewCanvas(doc,layers,store,options);
+  }
   const docW = Math.max(1, Math.round(doc.width));
   const docH = Math.max(1, Math.round(doc.height));
   const comp = getRegisteredGpuExporterCompositor();
@@ -203,6 +223,15 @@ export async function renderDocumentThumbnailCanvasSmart(
     blendColorPolicy?: BlendColorPolicy;
   } = {}
 ): Promise<HTMLCanvasElement> {
+  if (doc.bitDepth === 16 || doc.bitDepth === 32) {
+    const ratio = Math.min(1, (options.maxSize ?? 256) / Math.max(doc.width, doc.height));
+    const native = await import('./linearComposite');
+    return native.previewCanvas(doc, layers, store, {
+      ...options,
+      width: Math.max(1, Math.round(doc.width * ratio)),
+      height: Math.max(1, Math.round(doc.height * ratio)),
+    });
+  }
   const maxSize = Math.max(32, Math.round(options.maxSize ?? 256));
   const comp = getRegisteredGpuExporterCompositor();
   if (comp) {

@@ -43,7 +43,7 @@ export function isRasterBackedLayer(layer: {
  * Uses 32-bit integer array reading for near-instant sub-millisecond execution.
  */
 export function getRawDataContentBounds(
-  data: Uint8ClampedArray | Uint8Array,
+  data: Uint8ClampedArray | Uint8Array | Uint16Array | Float32Array,
   width: number,
   height: number,
   alphaThreshold = 2
@@ -111,16 +111,14 @@ export function getRawDataContentBounds(
  * Crops a full-document straight-RGBA pixel buffer to its minimal non-transparent
  * bounding rectangle (`alpha > alphaThreshold`). Returns null when completely transparent.
  */
-export function trimRgbaToTightBounds(
-  rgba: Uint8ClampedArray | Uint8Array,
-  width: number,
-  height: number,
-  alphaThreshold = 0
-): { bounds: BoundingRect; croppedRgba: Uint8ClampedArray } | null {
+export function trimRgbaToTightBounds<T extends Uint8ClampedArray | Uint8Array | Uint16Array | Float32Array>(
+  rgba: T, width: number, height: number, alphaThreshold = 0
+): { bounds: BoundingRect; croppedRgba: T extends Uint16Array | Float32Array ? T : Uint8ClampedArray } | null {
   const bounds = getRawDataContentBounds(rgba, width, height, alphaThreshold);
   if (!bounds) return null;
 
-  const croppedRgba = new Uint8ClampedArray(bounds.width * bounds.height * 4);
+  const BufferType = rgba instanceof Uint16Array ? Uint16Array : rgba instanceof Float32Array ? Float32Array : Uint8ClampedArray;
+  const croppedRgba = new BufferType(bounds.width * bounds.height * 4) as T extends Uint16Array | Float32Array ? T : Uint8ClampedArray;
   const srcStride = width * 4;
   const dstStride = bounds.width * 4;
   for (let row = 0; row < bounds.height; row++) {

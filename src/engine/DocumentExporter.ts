@@ -822,6 +822,10 @@ export async function renderFullDocumentToCanvas(
     onProgress?: (progress01: number) => void;
   } = {}
 ): Promise<HTMLCanvasElement> {
+  if(doc.bitDepth===16||doc.bitDepth===32){
+    const {previewCanvas}=await import('./linearComposite');
+    return previewCanvas(doc,layers,store,options);
+  }
   const docW = Math.max(1, Math.round(doc.width));
   const docH = Math.max(1, Math.round(doc.height));
   const docSpace: WorkingColorSpace = doc.colorSpace === 'display-p3' ? 'display-p3' : 'srgb';

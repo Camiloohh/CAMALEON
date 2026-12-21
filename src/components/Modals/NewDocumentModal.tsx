@@ -91,6 +91,7 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
   const [preferences] = useState(loadColorManagementSettings);
   const profiles = preferences.customProfiles.filter(p => p.colorSpace === 'RGB');
   const colorOptions = [...BUILTIN_PROFILE_OPTIONS, ...profiles].map(p => ({value:p.id, label:p.name}));
+  const [depth,setDepth] = useState<8|16|32>(8);
   const [colorSpace, setColorSpace] = useState<string>(() =>
     colorOptions.some(p => p.value === preferences.workingRgbProfile) ? preferences.workingRgbProfile : 'srgb'
   );
@@ -151,7 +152,7 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
 
   const handleImageFilePicked = async (file: File | null | undefined) => {
     if (!file) return;
-    if (!file.type.startsWith('image/') && !/\.(png|jpe?g|webp|gif|avif|bmp|ico|tiff?)$/i.test(file.name)) {
+    if (!file.type.startsWith('image/') && !/\.(png|jpe?g|webp|gif|avif|bmp|ico|exr|tiff?)$/i.test(file.name)) {
       setImageError('Selecciona un archivo de imagen válido (PNG, JPG, WebP, etc.).');
       return;
     }
@@ -159,13 +160,13 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
     setIsLoadingImage(true);
     setImageError(null);
     try {
-      const tiff = /\.tiff?$/i.test(file.name) || file.type === 'image/tiff';
+      const binary = /\.(tiff?|exr)$/i.test(file.name) || file.type === 'image/tiff';
       const inspected = await decodeImageBlobWithColorAudit(file, 0, 0, {
         skipColorConversion: true,
         missingProfilePolicy: 'treat-as-srgb',
       });
 
-      const dataUrl = tiff
+      const dataUrl = binary
         ? (await import('../../engine/SurfaceStore')).encodeRgbaToUncompressedPngDataUrl(
             inspected.rgba, inspected.width, inspected.height)
         : await readFileAsDataUrl(file);
@@ -177,6 +178,7 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
         detectedSourceProfileId: inspected.detectedSourceProfileId,
       });
 
+      setDepth(inspected.samples instanceof Float32Array?32:inspected.samples?16:8);
       setName(derived.name);
       setUnit(derived.unit);
       setDpi(72);
@@ -261,6 +263,7 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
       dpi,
       backgroundColor: selectedImage ? 'transparent' : backgroundColor,
       colorSpace: toCanvasWorkingColorSpace(colorSpace),
+      bitDepth:depth,
       workingProfile: colorSpace,
       workingProfileName: custom?.name,
       workingCustomIccBase64: custom?.base64,
@@ -284,8 +287,7 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
         cicpBt709Treatment: preferences.cicpBt709Treatment,
         intent: preferences.renderingIntent,
         blackPointCompensation: preferences.blackPointCompensation,
-      });
-
+      }, depth > 8 ? selectedImage.decoded.samples : undefined);
       onCreate(docSettings, {
         fileName: selectedImage.fileName,
         dataUrl: selectedImage.dataUrl,
@@ -402,7 +404,7 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
                     <input
                       ref={imageInputRef}
                       type="file"
-                      accept="image/*"
+                      accept="image/*,.exr,.tif,.tiff"
                       data-testid="new-doc-from-image-input"
                       onChange={e => {
                         void handleImageFilePicked(e.target.files?.[0]);
@@ -686,6 +688,12 @@ export const NewDocumentModal: React.FC<NewDocumentModalProps> = ({ isOpen, onCl
             />
           </div>
 
+          <div>
+            <label className="block text-xs text-neutral-300 mb-1">Bits por canal</label>
+            <StyledSelect value={String(depth)} ariaLabel="Bits por canal" testId="new-doc-depth"
+              options={['8','16','32'].map(v=>({value:v,label:v==='32'?'32 bits · HDR':v+' bits'}))}
+              onChange={v=>setDepth(Number(v) as 8|16|32)} className="w-full" />
+          </div>
           {/* Background Color */}
           <div>
             <label className="block text-xs font-medium text-neutral-300 mb-1.5">Fondo del Lienzo</label>

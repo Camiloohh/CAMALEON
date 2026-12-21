@@ -1,3 +1,5 @@
+import {nativeTone} from './nativeTone';
+import {linearAt,putLinear} from './highPrecision';
 /**
  * Tile-native, multi-worker-pool destructive image adjustments and LUT curves.
  * Processes only touched 256x256 tiles via zero-copy Transferable ArrayBuffers,
@@ -275,6 +277,52 @@ export async function applyImageAdjustmentsTiled(
   });
 }
 
+function applyNativeTone(
+  surface: TiledSurface,
+  tone: (v: number, c: number) => number,
+  selection?: SelectionClipContext
+) {
+  const plane = surface.precision!;
+  const step =
+    selection &&
+    createSelectionDocStepper({ ...selection, surfWidth: surface.width, surfHeight: surface.height });
+  const delta = surface.beginDelta();
+  for (const key of collectActiveTileKeys(surface, 0, true)) {
+    const { x, y, width, height } = surface.getTileCoordsByKey(key);
+    const existing = surface.getTile(key) ?? null;
+    const before = plane.resolve(
+      surface,
+      key,
+      existing ?? surface.createFilledTileBuffer(width, height, surface.defaultFill)
+    );
+    const after = before.slice();
+    for (let i = 0; i < after.length; i += 4) {
+      if (!before[i + 3]) continue;
+      const u = x + ((i / 4) % width),
+        v = y + Math.floor(i / 4 / width);
+      const mix = step
+        ? (step.uniformAlpha ??
+            getSelectionAlphaAt(
+              step.selSurface,
+              step.originDocX + u * step.dDocX_dx + v * step.dDocX_dy,
+              step.originDocY + u * step.dDocY_dx + v * step.dDocY_dy
+            )) / 255
+        : 1;
+      if (!mix) continue;
+      for (let c = 0; c < 3; c++) {
+        const source = linearAt(before, i, c, plane.profile);
+        putLinear(after, i, c, source + mix * (tone(source, c) - source), plane.profile);
+      }
+    }
+    if (!after.some((value, i) => value !== before[i])) continue;
+    markTileBufferShared(existing);
+    delta.beforeTiles.push([key, existing]);
+    (delta.nativeChanges ??= []).push({ key, before: existing ? before : undefined, after });
+    plane.install(surface, key, after);
+  }
+  return delta.beforeTiles.length ? surface.commitDelta(delta) : null;
+}
+
 export async function applyAdjustmentLayerTiled(
   surface: TiledSurface,
   adjustment: AdjustmentLayerData,
@@ -282,6 +330,10 @@ export async function applyAdjustmentLayerTiled(
     selectionClip?: SelectionClipContext;
   }
 ): Promise<TileSurfaceDelta | null> {
+  if(surface.precision){
+    const tone=nativeTone(adjustment,surface.precision.profile);
+    if(tone)return applyNativeTone(surface,tone,options?.selectionClip);
+  }
   return applyTileOperation(surface, {
     selectionClip: options?.selectionClip,
     haloPx: 0,

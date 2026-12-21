@@ -165,21 +165,24 @@ function requireBuiltin(spec: ProfileSpec): BuiltinColorProfileId {
  * inside LittleCMS (avoiding lcms-wasm's upstream `T_EXTRA(inputFormat)` channel bug),
  * then re-attaches original alpha untouched.
  */
-export async function transformRgbaBuffer(
-  srcRgba: Uint8ClampedArray,
+export async function transformRgbaBuffer<T extends Uint8ClampedArray | Uint16Array>(
+  srcRgba: T,
   width: number,
   height: number,
   srcSpec: ProfileSpec,
   dstSpec: ProfileSpec,
   options: TransformColorOptions = {}
-): Promise<Uint8ClampedArray> {
+): Promise<T> {
+  const native = srcRgba instanceof Uint16Array;
+  const scale = native ? 1 : 257;
+  const allocate = (size: number) => (native ? new Uint16Array(size) : new Uint8ClampedArray(size)) as T;
   const pixelCount = Math.max(0, width * height);
   if (pixelCount === 0 || srcRgba.length < pixelCount * 4) {
-    return new Uint8ClampedArray(srcRgba);
+    return srcRgba.slice() as T;
   }
 
   // Exact fast-path identity: never distort pixel bytes when source == destination profile
-  if (sameColorProfile(srcSpec, dstSpec)) return new Uint8ClampedArray(srcRgba);
+  if (sameColorProfile(srcSpec, dstSpec)) return srcRgba.slice() as T;
 
   const intent: RenderingIntent = options.intent ?? 'relative-colorimetric';
   const useBpc = options.blackPointCompensation ?? true;
@@ -209,7 +212,7 @@ export async function transformRgbaBuffer(
         );
 
         if (xform) {
-          const out = new Uint8ClampedArray(pixelCount * 4);
+          const out = allocate(pixelCount * 4);
           const CHUNK_PIXELS = 65536;
           const srcRgb16 = new Uint16Array(Math.min(pixelCount, CHUNK_PIXELS) * 3);
 
@@ -219,18 +222,18 @@ export async function transformRgbaBuffer(
             for (let p = 0; p < count; p++) {
               const sIdx = (start + p) * 4;
               const dIdx = p * 3;
-              slice[dIdx] = srcRgba[sIdx] * 257;
-              slice[dIdx + 1] = srcRgba[sIdx + 1] * 257;
-              slice[dIdx + 2] = srcRgba[sIdx + 2] * 257;
+              slice[dIdx] = srcRgba[sIdx] * scale;
+              slice[dIdx + 1] = srcRgba[sIdx + 1] * scale;
+              slice[dIdx + 2] = srcRgba[sIdx + 2] * scale;
             }
             const dstRgb16 = lcms.cmsDoTransform(xform, slice, count) as Uint16Array;
             for (let p = 0; p < count; p++) {
               const sIdx = (start + p) * 4;
               const dIdx = p * 3;
               const a = srcRgba[sIdx + 3];
-              out[sIdx] = Math.min(255, Math.round(dstRgb16[dIdx] / 257));
-              out[sIdx + 1] = Math.min(255, Math.round(dstRgb16[dIdx + 1] / 257));
-              out[sIdx + 2] = Math.min(255, Math.round(dstRgb16[dIdx + 2] / 257));
+              out[sIdx] = Math.min(65535 / scale, Math.round(dstRgb16[dIdx] / scale));
+              out[sIdx + 1] = Math.min(65535 / scale, Math.round(dstRgb16[dIdx + 1] / scale));
+              out[sIdx + 2] = Math.min(65535 / scale, Math.round(dstRgb16[dIdx + 2] / scale));
               out[sIdx + 3] = a;
             }
           }
@@ -248,20 +251,20 @@ export async function transformRgbaBuffer(
           flags
         );
         if (xform) {
-          const out = new Uint8ClampedArray(pixelCount * 4);
+          const out = allocate(pixelCount * 4);
           const gray16 = new Uint16Array(pixelCount);
           for (let p = 0; p < pixelCount; p++) {
             const sIdx = p * 4;
             const lum = Math.round(0.2126 * srcRgba[sIdx] + 0.7152 * srcRgba[sIdx + 1] + 0.0722 * srcRgba[sIdx + 2]);
-            gray16[p] = lum * 257;
+            gray16[p] = lum * scale;
           }
           const dstRgb16 = lcms.cmsDoTransform(xform, gray16, pixelCount) as Uint16Array;
           for (let p = 0; p < pixelCount; p++) {
             const sIdx = p * 4;
             const dIdx = p * 3;
-            out[sIdx] = Math.min(255, Math.round(dstRgb16[dIdx] / 257));
-            out[sIdx + 1] = Math.min(255, Math.round(dstRgb16[dIdx + 1] / 257));
-            out[sIdx + 2] = Math.min(255, Math.round(dstRgb16[dIdx + 2] / 257));
+            out[sIdx] = Math.min(65535 / scale, Math.round(dstRgb16[dIdx] / scale));
+            out[sIdx + 1] = Math.min(65535 / scale, Math.round(dstRgb16[dIdx + 1] / scale));
+            out[sIdx + 2] = Math.min(65535 / scale, Math.round(dstRgb16[dIdx + 2] / scale));
             out[sIdx + 3] = srcRgba[sIdx + 3];
           }
           return out;
@@ -280,9 +283,13 @@ export async function transformRgbaBuffer(
   const srcBuiltin: BuiltinColorProfileId = requireBuiltin(srcSpec);
   const dstBuiltin: BuiltinColorProfileId = requireBuiltin(dstSpec);
   if (srcBuiltin === dstBuiltin) {
-    return new Uint8ClampedArray(srcRgba);
+    return srcRgba.slice() as T;
   }
-  const out = new Uint8ClampedArray(pixelCount * 4);
+  if (srcRgba instanceof Uint16Array) {
+    const { convertSamples } = await import('../../engine/highPrecision');
+    return convertSamples(srcRgba, 16, srcBuiltin, dstBuiltin) as T;
+  }
+  const out = allocate(pixelCount * 4);
   const cache = new Map<number, number>();
   for (let i = 0; i < pixelCount * 4; i += 4) {
     const r = srcRgba[i];

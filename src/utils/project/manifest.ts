@@ -175,6 +175,23 @@ export function validateProjectManifest(
   ) {
     throw new Error('Unidad de documento inválida en manifest.json.');
   }
+  if (
+    rawDoc.bitDepth !== undefined &&
+    (typeof rawDoc.bitDepth !== 'number' || ![8, 16, 32].includes(rawDoc.bitDepth))
+  ) {
+    throw new Error('Profundidad de color inválida.');
+  }
+  if (
+    rawDoc.exposureEV !== undefined &&
+    (typeof rawDoc.exposureEV !== 'number' ||
+      !Number.isFinite(rawDoc.exposureEV) ||
+      Math.abs(rawDoc.exposureEV) > 12)
+  ) {
+    throw new Error('Exposición de documento inválida.');
+  }
+  if (rawDoc.compressHighlights !== undefined && typeof rawDoc.compressHighlights !== 'boolean') {
+    throw new Error('Previsualización HDR inválida.');
+  }
   if (rawDoc.colorSpace !== 'srgb' && rawDoc.colorSpace !== 'display-p3') {
     throw new Error('Espacio de color inválido en manifest.json.');
   }

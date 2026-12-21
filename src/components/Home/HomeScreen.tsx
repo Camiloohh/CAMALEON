@@ -45,7 +45,7 @@ const sortOptions = [
   { value: 'name', label: 'Nombre (A–Z)' },
   { value: 'old', label: 'Más antiguos' },
 ] as const;
-const imageTypes = '.jpg,.jpeg,.png,.webp,.gif,.avif,.bmp';
+const imageTypes = '.jpg,.jpeg,.png,.webp,.gif,.avif,.bmp,.tif,.tiff,.exr';
 
 function loadFavorites(): string[] {
   try {

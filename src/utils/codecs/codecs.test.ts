@@ -92,3 +92,18 @@ test('RAW/DNG helper detects extensions, demosaics RGGB Bayer, and extracts embe
   assert.equal(res.source, 'embedded-jpeg');
   assert.equal(res.embeddedJpegBytes?.byteLength, 1402);
 });
+
+test('OpenEXR ZIP reads the short final block and preserves negative and overrange HALF', () => {
+  // Generated with OpenEXR 3.1 ImfOutputWritePixels, 19 rows (16 + 3).
+  const file = Buffer.from(
+    'di8xAQIAAABjaGFubmVscwBjaGxpc3QASQAAAEEAAQAAAAAAAAABAAAAAQAAAEIAAQAAAAAAAAABAAAAAQAAAEcAAQAAAAAAAAABAAAAAQAAAFIAAQAAAAAAAAABAAAAAQAAAABjb21wcmVzc2lvbgBjb21wcmVzc2lvbgABAAAAA2RhdGFXaW5kb3cAYm94MmkAEAAAAAAAAAAAAAAACwAAABIAAABkaXNwbGF5V2luZG93AGJveDJpABAAAAAAAAAAAAAAAAsAAAASAAAAbGluZU9yZGVyAGxpbmVPcmRlcgABAAAAAHBpeGVsQXNwZWN0UmF0aW8AZmxvYXQABAAAAAAAgD9zY3JlZW5XaW5kb3dDZW50ZXIAdjJmAAgAAAAAAAAAAAAAAHNjcmVlbldpbmRvd1dpZHRoAGZsb2F0AAQAAAAAAIA/AFsBAAAAAAAA1AEAAAAAAAAAAAAAcQAAAHhe7dIpEoMAEETRiIicN/u+7wlwEu6IwDzTDkMVXz3RampG5+674BNOXfERp274gFN3vMepB97h1BNvceqFNzj1xmuc+uAVTn3xEqd+eIFTfzzHqQLPcKrEU5yqcI39jTGeYO8/7NuGfVsf9w0oOO/jEAAAAC8AAAB4XmNoIAwmILELkNi4wEQkdj4SGxeYhMRehcSuQWKzILE5kNgVSGxaqAcAHISMxQ==',
+    'base64'
+  );
+  const { linearRgba, height, width } = decodeExr(file);
+  assert.equal(height, 19);
+  assert.equal(width, 12);
+  for (let i = 0; i < width * height; i++) {
+    assert.deepEqual([...linearRgba.slice(i * 4, i * 4 + 4)], [4 + Math.floor(i / width) / 256, -1, 0.5, 1]);
+  }
+  assert.throws(() => decodeExr(file.slice(0, -2)));
+});

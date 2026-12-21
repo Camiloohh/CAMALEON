@@ -1,3 +1,4 @@
+import { installSource } from '../engine/highPrecision';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -153,8 +154,9 @@ export function useProjectLifecycle(params: UseProjectLifecycleParams) {
         initialImage.decoded.height,
         [0, 0, 0, 0]
       );
-      surf.loadFromFullRgba(initialImage.decoded.rgba);
+
       const source = 'generated' in initialImage ? undefined : initialImage;
+      installSource(surf,initialImage.decoded.rgba,settings,source?.decoded);
       if (source) surfaceStore.registerDecodedSource(sid, source.dataUrl, canvasWorkingSpace);
       const thumb = surfaceStore.renderThumbnailDataUrl(sid);
       const contentBounds = surf.computeContentBounds();

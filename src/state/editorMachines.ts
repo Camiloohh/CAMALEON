@@ -57,6 +57,7 @@ export type ActiveModalState =
   | { type: 'soft-proof' }
   | {
       type: 'profile-mismatch';
+      samples?: import('../engine/highPrecision').Samples;
       file: File;
       dataUrl: string;
       rgba: Uint8ClampedArray;

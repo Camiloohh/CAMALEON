@@ -53,6 +53,8 @@ export interface DecodeColorOptions {
 }
 
 export interface DecodedColorManagedResult {
+  sampleProfile?: ColorProfileId;
+  samples?: import('../engine/highPrecision').Samples;
   rgba: Uint8ClampedArray;
   width: number;
   height: number;
@@ -245,7 +247,8 @@ export async function applyColorManagementPolicyToRawRgba(
   width: number,
   height: number,
   meta: EncodedImageColorMetadata,
-  options: DecodeColorOptions = {}
+  options: DecodeColorOptions = {},
+  samples?: DecodedColorManagedResult['samples']
 ): Promise<DecodedColorManagedResult> {
   const targetProfile: ColorProfileId = options.workingProfile ?? 'srgb';
   const targetName = getProfileDisplayName(targetProfile, options.workingProfileName);
@@ -268,6 +271,7 @@ export async function applyColorManagementPolicyToRawRgba(
   const deferred = (isProfileMismatch && options.deferMismatch) || (isMissingProfile && options.deferMissing);
   const shouldConvert = !deferred && !options.skipColorConversion && importPolicy === 'convert-to-working' && different;
 
+  let sampleProfile = sourceProfileId;
   let outRgba = rawRgba;
   let status: LayerColorProfileInfo['status'] = 'matched';
   let assignedProfileId: ColorProfileId = targetProfile;
@@ -307,11 +311,19 @@ export async function applyColorManagementPolicyToRawRgba(
       name: targetName,
       iccBytes: options.targetIccBytes ?? null,
     };
-    outRgba = await transformRgbaBuffer(rawRgba, width, height, srcSpec, dstSpec, {
+    const settings = {
       intent: options.intent ?? 'relative-colorimetric',
       blackPointCompensation: options.blackPointCompensation ?? true,
       cicpBt709Treatment: options.cicpBt709Treatment,
-    });
+    };
+    if (samples instanceof Uint16Array) {
+      samples = await transformRgbaBuffer(samples, width, height, srcSpec, dstSpec, settings);
+      sampleProfile = targetProfile;
+      outRgba = new Uint8ClampedArray(samples.length);
+      for (let i = 0; i < samples.length; i++) outRgba[i] = samples[i] / 257;
+    } else {
+      outRgba = await transformRgbaBuffer(rawRgba, width, height, srcSpec, dstSpec, settings);
+    }
     status = 'converted';
     assignedProfileId = targetProfile;
     assignedProfileName = targetName;
@@ -364,6 +376,7 @@ export async function applyColorManagementPolicyToRawRgba(
   };
 
   return {
+    ...(samples ? { samples, sampleProfile } : {}),
     rgba: outRgba,
     width,
     height,
@@ -382,29 +395,54 @@ export async function decodeImageBlobWithColorAudit(
   options: DecodeColorOptions = {}
 ): Promise<DecodedColorManagedResult> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
-  // Baseline TIFF is not decoded by createImageBitmap in most browsers.
   const sig = bytes.length >= 4 ? new DataView(bytes.buffer).getUint32(0) : 0;
+  if (sig === 0x762f3101 && !targetWidth && !targetHeight) {
+    const { decodeExr } = await import('./codecs/exrCodec');
+    const exr = decodeExr(bytes);
+    const result = await applyColorManagementPolicyToRawRgba(
+      exr.rgba8,
+      exr.width,
+      exr.height,
+      {
+        ...(await inspectEncodedImageColorMetadataAsync(bytes)),
+        bitDepth: exr.pixelType === 'float' ? 32 : 16,
+        detectedSpace: 'srgb',
+        profileName: 'OpenEXR · Lineal',
+      },
+      options
+    );
+    return { ...result, samples: exr.linearRgba };
+  }
+  // Baseline TIFF is not decoded by createImageBitmap in most browsers.
   if (!targetWidth && !targetHeight && (sig === 0x49492a00 || sig === 0x4d4d002a)) {
     const { decodeTiff } = await import('./codecs/tiffCodec');
     const tiff = decodeTiff(bytes);
     const embeddedIccBytes = tiff.iccProfileBytes;
     const icc = embeddedIccBytes && inspectIccProfile(embeddedIccBytes);
-    return applyColorManagementPolicyToRawRgba(tiff.rgba8, tiff.width, tiff.height, {
-      cameraExif: readCameraExif(bytes),
-      format: 'unknown',
-      bitDepth: tiff.bitDepth,
-      numComponents: 4,
-      isCmyk: false,
-      adobeColorTransform: null,
-      hasEmbeddedIcc: Boolean(embeddedIccBytes),
-      embeddedIccBytes,
-      profileName: icc?.description || null,
-      detectedSpace: icc?.detectedSpace || 'untagged',
-      isWideGamut: !!icc && icc.detectedSpace !== 'srgb',
-      hasLegacyGamma: false,
-      gammaValue: null,
-      cicp: null,
-    }, options);
+    const decoded = await applyColorManagementPolicyToRawRgba(
+      tiff.rgba8,
+      tiff.width,
+      tiff.height,
+      {
+        cameraExif: readCameraExif(bytes),
+        format: 'unknown',
+        bitDepth: tiff.bitDepth,
+        numComponents: 4,
+        isCmyk: false,
+        adobeColorTransform: null,
+        hasEmbeddedIcc: Boolean(embeddedIccBytes),
+        embeddedIccBytes,
+        profileName: icc?.description || null,
+        detectedSpace: icc?.detectedSpace || 'untagged',
+        isWideGamut: !!icc && icc.detectedSpace !== 'srgb',
+        hasLegacyGamma: false,
+        gammaValue: null,
+        cicp: null,
+      },
+      options,
+      tiff.linearRgba ?? tiff.rgba16
+    );
+    return decoded;
   }
   const meta = await inspectEncodedImageColorMetadataAsync(bytes);
   meta.cameraExif = readCameraExif(bytes);

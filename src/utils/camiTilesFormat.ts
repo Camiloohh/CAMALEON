@@ -1,3 +1,4 @@
+import { PrecisionPlane, profiles } from '../engine/highPrecision';
 /**
  * Camaleon v2 Sparse Tile Surface Binary Codec ("CTIL") & Incremental Encoding Cache.
  *
@@ -273,10 +274,12 @@ export function inspectCtilHeader(
     throw new Error(`El recurso "${label}" no tiene una cabecera válida de tiles Camaleon.`);
   }
   const version = bytes[4];
-  if (version !== CTIL_FORMAT_VERSION) {
+  if (version !== CTIL_FORMAT_VERSION && version !== 2) {
     throw new Error(`Versión de archivo de tiles no soportada (${version}) en "${label}".`);
   }
   const channels = bytes[5];
+  if(version===2 && (channels!==4 || ![16,32].includes(bytes[24]) || !profiles[bytes[25]]))
+    throw new Error('Cabecera de precisión CTIL no válida.');
   if (channels !== 1 && channels !== 4) {
     throw new Error(`Cantidad de canales inválida (${channels}) en "${label}".`);
   }
@@ -364,6 +367,13 @@ export function inspectCtilHeader(
 export function encodeTiledSurfaceBinarySync(surface: TiledSurface): Uint8Array {
   const chunks: EncodedTileChunk[] = [];
   for (const [key, buf] of surface.tiles.entries()) {
+    if (surface.precision) {
+      const native = surface.precision.resolve(surface, key, buf);
+      const raw = new Uint8Array(native.buffer, native.byteOffset, native.byteLength);
+      const payload = deflateSync(raw, { level: 3 });
+      chunks.push({ ...surface.decodeTileKey(key), key, codec: CTIL_CODEC_DEFLATE_RAW, payload });
+      continue;
+    }
     if (surface.isTileSolidFill(buf, surface.defaultFill)) continue;
     const { tx, ty } = surface.decodeTileKey(key);
     const encoded = encodeSingleTilePayload(buf, surface.channels);
@@ -375,13 +385,19 @@ export function encodeTiledSurfaceBinarySync(surface: TiledSurface): Uint8Array 
       payload: encoded.payload,
     });
   }
-  return assembleCtilContainer(
+  const container = assembleCtilContainer(
     surface.width,
     surface.height,
     surface.channels,
     surface.defaultFill,
     chunks
   );
+  if (surface.precision) {
+    container[4] = 2;
+    container[24] = surface.precision.depth;
+    container[25] = profiles.indexOf(surface.precision.profile);
+  }
+  return container;
 }
 
 export function decodeTiledSurfaceBinary(
@@ -399,6 +415,7 @@ export function decodeTiledSurfaceBinary(
     header.channels
   );
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if(bytes[4]===2)surf.precision=new PrecisionPlane(bytes[24] as 16|32,profiles[bytes[25]]);
   let payloadOff = CTIL_HEADER_BYTES + header.tileCount * CTIL_INDEX_ENTRY_BYTES;
 
   for (let i = 0; i < header.tileCount; i++) {
@@ -411,6 +428,19 @@ export function decodeTiledSurfaceBinary(
     const tc = surf.getTileCoords(tx, ty);
     const expectedBytes = tc.width * tc.height * header.channels;
     const payloadSlice = bytes.subarray(payloadOff, payloadOff + payloadLen);
+    if (surf.precision) {
+      const size = expectedBytes * (surf.precision.depth / 8);
+      if (codec !== CTIL_CODEC_DEFLATE_RAW) throw new Error('Bloque CTIL de precisión no válido.');
+      const data = inflateSync(payloadSlice, { out: new Uint8Array(size + 1) });
+      if (data.byteLength !== size) throw new Error('Bloque CTIL de precisión incompleto.');
+      const samples =
+        surf.precision.depth === 32
+          ? new Float32Array(data.buffer, 0, expectedBytes)
+          : new Uint16Array(data.buffer, 0, expectedBytes);
+      surf.precision.install(surf, tc.key, samples);
+      payloadOff += payloadLen;
+      continue;
+    }
     const tileBuf = decodeSingleTilePayload(payloadSlice, codec, expectedBytes);
     surf.tiles.set(tc.key, tileBuf);
     surf.tileVersions.set(tc.key, 1);
@@ -575,6 +605,7 @@ export class CamiTileEncodeCache {
         return { key: j.key, tx: j.tx, ty: j.ty, codec: res.codec, payload: res.payload };
       })
   ): Promise<{ bytes: Uint8Array; cacheHit: 'full' | 'partial' | 'miss'; encodedTileCount: number }> {
+    if(source.precision) return {bytes:encodeTiledSurfaceBinarySync(source),cacheHit:'miss',encodedTileCount:source.tiles.size};
     const fullHit = this.getCachedSurface(source);
     if (fullHit) {
       return { bytes: fullHit, cacheHit: 'full', encodedTileCount: 0 };

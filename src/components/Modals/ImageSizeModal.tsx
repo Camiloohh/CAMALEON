@@ -11,6 +11,7 @@ interface ImageSizeModalProps extends UpscaleProps {
   currentWidth: number;
   currentHeight: number;
   currentDpi?: number;
+  onPrecision: (depth:8|16|32,ev:number,compress:boolean)=>void;
   onApply: (targetWidth: number, targetHeight: number, resample: boolean) => Promise<void> | void;
 }
 
@@ -21,9 +22,13 @@ export const ImageSizeModal: React.FC<ImageSizeModalProps> = ({
   currentDpi = 72,
   onClose,
   onApply,
+  onPrecision,
   ...upscale
 }) => {
-  const [ai, setAi] = useState(false);
+  const [tab,setTab]=useState(0);
+  const [depth,setDepth]=useState(upscale.doc.bitDepth??8);
+  const [ev,setEv]=useState(upscale.doc.exposureEV??0);
+  const [compress,setCompress]=useState(upscale.doc.compressHighlights!==false);
   const [unit, setUnit] = useState<'px' | 'percent'>('px');
   const [widthInput, setWidthInput] = useState<string>(String(currentWidth));
   const [heightInput, setHeightInput] = useState<string>(String(currentHeight));
@@ -33,6 +38,10 @@ export const ImageSizeModal: React.FC<ImageSizeModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
+      setTab(0);
+      setDepth(upscale.doc.bitDepth ?? 8);
+      setEv(upscale.doc.exposureEV ?? 0);
+      setCompress(upscale.doc.compressHighlights !== false);
       setUnit('px');
       setWidthInput(String(Math.max(1, Math.round(currentWidth))));
       setHeightInput(String(Math.max(1, Math.round(currentHeight))));
@@ -40,7 +49,7 @@ export const ImageSizeModal: React.FC<ImageSizeModalProps> = ({
       setResample(true);
       setIsApplying(false);
     }
-  }, [isOpen, currentWidth, currentHeight]);
+  }, [isOpen, currentWidth, currentHeight, upscale.doc.bitDepth, upscale.doc.exposureEV, upscale.doc.compressHighlights]);
 
   if (!isOpen) return null;
 
@@ -139,15 +148,27 @@ export const ImageSizeModal: React.FC<ImageSizeModalProps> = ({
       </div>
 
       <div className="flex gap-1 mx-5 mt-4 mb-3 p-1 bg-neutral-950 rounded-lg text-xs">
-        {['Tamaño', 'Superresolución IA'].map((label, i) => (
-          <button key={label} type="button" aria-pressed={ai === Boolean(i)}
-            onClick={() => setAi(!!i)}
+        {['Tamaño', 'Superresolución IA', 'Color y HDR'].map((label, i) => (
+          <button key={label} type="button" aria-pressed={tab === i}
+            onClick={() => setTab(i)}
             className="flex-1 rounded-md py-2 text-neutral-400 aria-pressed:bg-neutral-800 aria-pressed:text-white">
             {label}
           </button>
         ))}
       </div>
-      {ai ? <SuperResolutionPanel {...upscale} onClose={onClose} /> :
+      {tab===2?<div className="p-5 space-y-4 text-xs">
+        <div className="flex items-center justify-between"><span>Bits por canal</span>
+        <StyledSelect value={String(depth)} ariaLabel="Bits por canal" testId="image-depth"
+          options={['8','16','32'].map(v=>({value:v,label:v==='32'?'32 bits · HDR':v+' bits'}))}
+          onChange={v=>setDepth(Number(v) as 8|16|32)}/></div>
+        {depth!==8&&<label className="block">Exposición del documento · {ev.toFixed(2)} EV
+          <input className="w-full mt-2 accent-[var(--camaleon-accent)]" type="range" data-testid="document-exposure"
+          min="-12" max="12" step="0.05" value={ev} onChange={e=>setEv(+e.target.value)}/></label>}
+        {depth===32&&<label className="flex gap-2"><input type="checkbox" checked={compress} onChange={e=>setCompress(e.target.checked)}/>Comprimir luces en vista SDR</label>}
+        {depth<(upscale.doc.bitDepth??8)&&<p className="text-amber-400">La reducción puede recortar luces y perder precisión.</p>}
+        <div className="flex justify-end gap-4"><button onClick={onClose}>Cancelar</button>
+          <button data-testid="apply-depth" className="rounded px-4 py-2 bg-[var(--camaleon-accent)] text-white" onClick={()=>{onPrecision(depth,ev,compress);onClose();}}>Aplicar</button></div>
+      </div>:tab===1 ? <SuperResolutionPanel {...upscale} onClose={onClose} /> :
       <form onSubmit={e => void handleSubmit(e)} className="p-5 space-y-4 text-xs">
         <div className="flex items-center justify-between bg-neutral-950/50 border border-neutral-800 rounded-lg px-3 py-2">
           <span className="text-neutral-400">Dimensiones de salida</span>

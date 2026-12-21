@@ -174,7 +174,7 @@ export function decodeRawBaseline(input: ArrayBuffer | Uint8Array): RawDecodeRes
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   if (isTiffBuffer(bytes)) {
     try {
-      const tiff = decodeTiff(bytes);
+      const tiff = decodeTiff(bytes, true);
       const sensor = decodeSensor(bytes, tiff);
       if (sensor) return sensor;
       return {
@@ -198,5 +198,5 @@ export function decodeRawBaseline(input: ArrayBuffer | Uint8Array): RawDecodeRes
     };
   }
 
-  throw new Error('Formato RAW no decodificable sin vista previa JPEG embebida o raster sin comprimir.');
+  throw new Error('Formato RAW no decodificable sin vista previa JPEG embebida o ráster compatible.');
 }

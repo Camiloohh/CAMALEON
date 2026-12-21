@@ -494,6 +494,7 @@ export const AppWorkspaceModals: React.FC<AppWorkspaceModalsProps> = ({
           currentHeight={doc.height}
           currentDpi={doc.dpi}
           onClose={closeModal}
+          onPrecision={layerOps.handlePrecision}
           onApply={layerOps.handleImageSize}
         />
       )}

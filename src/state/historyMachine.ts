@@ -454,11 +454,18 @@ export function computeSnapshotDeltaMemoryBytes(
   stack: HistorySnapshot[]
 ): number {
   const seenUncompressed = new Set<Uint8ClampedArray>();
-  const seenNative = new Set<Uint16Array>();
+  const seenNative = new Set<Uint16Array | Float32Array>();
   let bytes = 0;
   for (const snap of stack) {
     if (!snap.deltas) continue;
     for (const d of snap.deltas) {
+      for (const change of d.nativeChanges ?? []) {
+        for (const data of [change.before, change.after]) {
+          if (!data || seenNative.has(data)) continue;
+          seenNative.add(data);
+          bytes += data.byteLength;
+        }
+      }
       for (const change of d.technicalMaps ?? []) {
         if (change.kind === 'samples') {
           for (const tile of change.tiles) {

@@ -19,7 +19,7 @@ Un perfil que declara `ProfileDynamicRange` en modo HDR utiliza un cubo RGB line
 
 - **Comprimir luces en SDR** aplica una transición suave desde el 75 % del blanco, común a los tres canales. Al desactivarla se recorta la vista SDR. El proyecto conserva el cubo flotante en ambos casos.
 - **EXR lineal · Perfil y exposición** exporta la superficie original de la capa a resolución nativa, con intensidad de perfil, exposición y balance de blancos. Usa primarias sRGB lineales, muestras FLOAT y alfa sin premultiplicar. Excluye los demás ajustes, máscaras, transformaciones y composición.
-- La entrada de Camera Raw ya está cuantizada a 8 bits por canal. Se conservan las altas luces generadas por el perfil y la exposición. La información recortada antes de esta etapa no se puede reconstruir. La exportación general de EXR parte del compuesto SDR.
+- En documentos de 16 y 32 bits, la exportación del perfil lee las muestras de alta precisión. Para incluir capas, máscaras y exposición del documento usa **Exportar → EXR** o **TIFF → 32 bits**. El panel de Camera Raw conserva una previsualización SDR. Los archivos de 8 bits y el revelado DNG básico siguen limitados por la precisión de entrada.
 
 Consulta también la [auditoría de gestión de color](COLOR_MANAGEMENT.md).
 

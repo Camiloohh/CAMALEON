@@ -29,7 +29,7 @@ import {
 import { cloneLayersLightweight } from '../../state/historyMachine';
 import { surfaceStore } from '../../engine/SurfaceStore';
 import { TiledSurface, TileSurfaceDelta } from '../../engine/TiledSurface';
-import { renderDocumentToRgbaSmart, renderDocumentToSurfaceSmart } from '../../engine/gpuExporter';
+import { renderEditablePixels, renderDocumentToSurfaceSmart } from '../../engine/gpuExporter';
 import { canPerformOperationWithCapabilities, RendererCapabilities } from '../../engine/rendererCapabilities';
 import { imageWorkerClient } from '../../engine/workerClient';
 import { extractLayerPixels } from '../../engine/selectionClipboard';
@@ -711,11 +711,12 @@ export function useLayerCrudAndVectorOps({
       const surfaceId = `surf_${layer.id}_${Date.now()}`;
       const docW = Math.max(1, Math.round(doc.width));
       const docH = Math.max(1, Math.round(doc.height));
-      const fullRgba = await renderDocumentToRgbaSmart(
+      const fullRgba = await renderEditablePixels(
         { ...doc, width: docW, height: docH, backgroundColor: 'transparent' },
         [
           {
             ...layer,
+            clippingMask: false,
             visible: true,
             opacity: 1,
             parentId: null,
@@ -742,7 +743,8 @@ export function useLayerCrudAndVectorOps({
         nextW = trimmed.bounds.width;
         nextH = trimmed.bounds.height;
         surf = new TiledSurface(surfaceId, nextW, nextH, [0, 0, 0, 0], 4);
-        surf.loadFromFullRgba(trimmed.croppedRgba);
+        if(trimmed.croppedRgba instanceof Uint8ClampedArray)surf.loadFromFullRgba(trimmed.croppedRgba);
+        else (await import('../../engine/highPrecision')).loadSamples(surf,trimmed.croppedRgba,doc.workingProfile??doc.colorSpace);
         contentBounds = { x: 0, y: 0, width: nextW, height: nextH };
       } else {
         surf = new TiledSurface(surfaceId, nextW, nextH, [0, 0, 0, 0], 4);

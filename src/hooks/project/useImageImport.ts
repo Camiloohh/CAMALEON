@@ -1,3 +1,4 @@
+import { installSource } from '../../engine/highPrecision';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -42,7 +43,7 @@ function resolveImportProfile(currentDoc: DocumentSettings, currentSettings?: Co
 
 type Params = Pick<UseProjectLifecycleParams,
     'docRef' | 'layersRef' | 'activeLayerIdRef' | 'colorSettingsRef' | 'activeModalRef'
-    | 'setLayers' | 'setActiveLayerId' | 'setSelectedLayerIds' | 'setSelectedVectorObjectId'
+    | 'setDoc' | 'setLayers' | 'setActiveLayerId' | 'setSelectedLayerIds' | 'setSelectedVectorObjectId'
     | 'setActiveTool' | 'setProjectStatusError' | 'pushHistory' | 'openModal'
     | 'closeModal'
 >;
@@ -54,6 +55,7 @@ export function useImageImport(
     activeLayerIdRef,
     colorSettingsRef,
     activeModalRef,
+    setDoc,
     setLayers,
     setActiveLayerId,
     setSelectedLayerIds,
@@ -84,7 +86,10 @@ export function useImageImport(
       const sid = `surf_img_${uniqueSuffix}`;
 
       const surf = surfaceStore.create(sid, decoded.width, decoded.height, [0, 0, 0, 0]);
-      surf.loadFromFullRgba(decoded.rgba);
+      const depth=decoded.samples instanceof Float32Array?32:decoded.samples?16:8;
+      const nextDoc=depth>(currentDoc.bitDepth??8) ? {...currentDoc,bitDepth:depth as 16|32} : currentDoc;
+      installSource(surf,decoded.rgba,nextDoc,decoded);
+      if(nextDoc!==currentDoc){docRef.current=nextDoc;setDoc(nextDoc);}
       surfaceStore.registerDecodedSource(sid, dataUrl, canvasWorkingSpace);
       const thumb = surfaceStore.renderThumbnailDataUrl(sid);
       const contentBounds = surf.computeContentBounds();
@@ -132,7 +137,7 @@ export function useImageImport(
         setSelectedLayerIds([activeL.id]);
         setSelectedVectorObjectId(null);
         setActiveTool('select');
-        pushHistory(`Importar Objeto Inteligente: ${smartLayer.name}`, nextLayers);
+        pushHistory(`Importar Objeto Inteligente: ${smartLayer.name}`, nextLayers, nextDoc);
         return;
       }
 
@@ -158,11 +163,12 @@ export function useImageImport(
       setSelectedLayerIds([newLayer.id]);
       setSelectedVectorObjectId(null);
       setActiveTool('select');
-      pushHistory(`Importar Objeto Inteligente: ${newLayer.name}`, nextLayers);
+      pushHistory(`Importar Objeto Inteligente: ${newLayer.name}`, nextLayers, nextDoc);
     },
     [
       activeLayerIdRef,
       docRef,
+      setDoc,
       layersRef,
       pushHistory,
       setActiveLayerId,
@@ -266,7 +272,7 @@ export function useImageImport(
 
       const lowerName = (file.name || '').trim().toLowerCase();
       const isTiff = /\.tiff?$/i.test(lowerName) || file.type === 'image/tiff';
-      const isExrFile = lowerName.endsWith('.exr');
+      const binary = isTiff || lowerName.endsWith('.exr');
       const isRawFile = /\.(dng|raw|cr2|nef|arw|orf|rw2)$/i.test(lowerName);
 
       const { settings, workingProfile, workingProfileName, targetIccBytes } =
@@ -293,6 +299,7 @@ export function useImageImport(
             file,
             dataUrl,
             rgba: decoded.rgba,
+            samples:decoded.samples,
             nativeW: decoded.width,
             nativeH: decoded.height,
             metadata: decoded.metadata,
@@ -311,7 +318,7 @@ export function useImageImport(
         commitDecodedImageLayer(file.name, dataUrl, decoded, options);
       };
 
-      if (isExrFile || isRawFile) {
+      if (isRawFile) {
         try {
           setProjectStatusError(null);
           const buf = await file.arrayBuffer();
@@ -323,15 +330,7 @@ export function useImageImport(
           let decodedBitDepth: number | null = 8;
 
 
-          if (isExrFile) {
-            const { decodeExr } = await import('../../utils/codecs/exrCodec');
-            const exr = decodeExr(buf);
-            decodedW = exr.width;
-            decodedH = exr.height;
-            rgba8 = exr.rgba8;
-            decodedBitDepth = exr.pixelType === 'float' ? 32 : 16;
-            profileLabel = exr.pixelType === 'float' ? 'OpenEXR Lineal 32-bit Float' : 'OpenEXR Lineal 16-bit Half';
-          } else {
+          {
             const { decodeRawBaseline } = await import('../../utils/codecs/rawDecoder');
             const raw = decodeRawBaseline(buf);
             if (raw.source === 'embedded-jpeg' && raw.embeddedJpegBytes) {
@@ -389,7 +388,7 @@ export function useImageImport(
         return;
       }
 
-      const dataUrl = isTiff ? '' : await new Promise<string>((resolve, reject) => {
+      const dataUrl = binary ? '' : await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
           resolve(typeof reader.result === 'string' ? reader.result : '');
@@ -401,7 +400,7 @@ export function useImageImport(
         return '';
       });
 
-      if (!dataUrl && !isTiff) return;
+      if (!dataUrl && !binary) return;
 
       try {
         setProjectStatusError(null);
@@ -422,7 +421,7 @@ export function useImageImport(
           decoded.metadata.cameraExif = { ...decoded.metadata.cameraExif, ...options.cameraExif };
           decoded.layerColorInfo.cameraExif = decoded.metadata.cameraExif;
         }
-        const sourceUrl = isTiff
+        const sourceUrl = binary
           ? (await import('../../engine/SurfaceStore')).encodeRgbaToUncompressedPngDataUrl(
               decoded.rgba, decoded.width, decoded.height)
           : dataUrl;
@@ -496,8 +495,7 @@ export function useImageImport(
           cicpBt709Treatment: settings.cicpBt709Treatment,
           intent: settings.renderingIntent,
           blackPointCompensation: settings.blackPointCompensation,
-        });
-
+        }, m.samples);
         const dropDocPos = m.dropDocPos;
         const staggerIndex = m.staggerIndex;
         closeModal();

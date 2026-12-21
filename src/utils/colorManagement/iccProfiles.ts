@@ -490,20 +490,20 @@ function makeSf32MatTag(mat: readonly number[]): Uint8Array {
  * Generates a valid ICC v2.1.0 matrix/TRC RGB profile compatible with LittleCMS, macOS ColorSync,
  * Windows WCS, Photoshop, and Chromium.
  */
-export function buildStandardIccProfileBytes(id: BuiltinColorProfileId): Uint8Array {
-  const cached = iccBytesCache.get(id);
+export function buildStandardIccProfileBytes(id: BuiltinColorProfileId, linear = false): Uint8Array {
+  const cached = !linear && iccBytesCache.get(id);
   if (cached) return new Uint8Array(cached);
 
   const spec = BUILTIN_COLOR_PROFILES[id];
   const m = spec.rgbToXyzD50;
 
-  const trcTag =
+  const trcTag = linear ? makeCurvGammaTag(1) :
     spec.trc === 'gamma22'
       ? makeCurvGammaTag(563 / 256)
       : makeCurvLutTag(spec.trc, 1024);
 
   const tags: Array<{ sig: string; data: Uint8Array }> = [
-    { sig: 'desc', data: makeDescTag(spec.iccDescription) },
+    { sig: 'desc', data: makeDescTag(linear ? spec.iccDescription + " Linear" : spec.iccDescription) },
     { sig: 'cprt', data: makeTextTag('Camaleon Color Engine (Public Domain Spec)') },
     { sig: 'wtpt', data: makeXyzTag(D50_XYZ[0], D50_XYZ[1], D50_XYZ[2]) },
     { sig: 'bkpt', data: makeXyzTag(0, 0, 0) },
@@ -569,6 +569,6 @@ export function buildStandardIccProfileBytes(id: BuiltinColorProfileId): Uint8Ar
     }
   }
 
-  iccBytesCache.set(id, out);
+  if (!linear) iccBytesCache.set(id, out);
   return new Uint8Array(out);
 }

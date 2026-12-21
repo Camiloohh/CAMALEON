@@ -179,8 +179,7 @@ function toneCurve(amount: number, maxSlope: number) {
     : (x: number) => Math.atanh(range * x) / slope;
 }
 
-export function buildBrightnessContrastLut(data: BrightnessContrastData): Uint8Array {
-  const lut = new Uint8Array(256);
+export function buildBrightnessContrastCurve(data: BrightnessContrastData) {
   const b = Math.max(-100, Math.min(100, finiteOr(data.brightness, 0)));
   const c = Math.max(-100, Math.min(100, finiteOr(data.contrast, 0)));
 
@@ -188,10 +187,13 @@ export function buildBrightnessContrastLut(data: BrightnessContrastData): Uint8A
   // Compose before quantization. Negative sliders use the inverse curves.
   const brighten = toneCurve(b, 2);
   const contrast = toneCurve(c, 1.5);
-  for (let i = 0; i < 256; i++) {
-    const centered = 2 * brighten(i / 255) - 1;
-    lut[i] = clampByte(127.5 * (1 + contrast(centered)));
-  }
+  return (i: number) => 127.5 * (1 + contrast(2 * brighten(i / 255) - 1));
+}
+
+export function buildBrightnessContrastLut(data: BrightnessContrastData): Uint8Array {
+  const lut = new Uint8Array(256);
+  const curve = buildBrightnessContrastCurve(data);
+  for (let i = 0; i < 256; i++) lut[i] = clampByte(curve(i));
   return lut;
 }
 
@@ -220,8 +222,7 @@ function writeWithLuminosity(
 /**
  * Builds a 256-entry lookup table for Levels.
  */
-export function buildLevelsLut(data: LevelsData): Uint8Array {
-  const lut = new Uint8Array(256);
+export function buildLevelsCurve(data: LevelsData) {
   const inBlack = Math.max(0, Math.min(254, finiteOr(data.inBlack, 0)));
   const inWhite = Math.max(inBlack + 1, Math.min(255, finiteOr(data.inWhite, 255)));
   const gamma = Math.max(0.1, Math.min(9.99, finiteOr(data.gamma, 1.0) || 1.0));
@@ -232,14 +233,16 @@ export function buildLevelsLut(data: LevelsData): Uint8Array {
   const inRange = inWhite - inBlack;
   const outRange = outWhite - outBlack;
 
-  for (let i = 0; i < 256; i++) {
-    const clamped = Math.max(inBlack, Math.min(inWhite, i));
-    const normalized = (clamped - inBlack) / inRange;
-    const gammaCorrected = Math.pow(normalized, invGamma);
-    const result = outBlack + gammaCorrected * outRange;
-    lut[i] = clampByte(result);
-  }
+  return (i: number) => {
+    const normalized = (Math.max(inBlack, Math.min(inWhite, i)) - inBlack) / inRange;
+    return outBlack + Math.pow(normalized, invGamma) * outRange;
+  };
+}
 
+export function buildLevelsLut(data: LevelsData): Uint8Array {
+  const lut = new Uint8Array(256);
+  const curve = buildLevelsCurve(data);
+  for (let i = 0; i < 256; i++) lut[i] = clampByte(curve(i));
   return lut;
 }
 

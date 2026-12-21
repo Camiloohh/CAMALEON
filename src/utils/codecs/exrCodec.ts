@@ -1,6 +1,8 @@
+import { unzlibSync } from 'fflate';
+import { PROJECT_IMPORT_LIMITS as limits } from '../projectLimits';
 /**
- * Pure-TypeScript, dependency-free OpenEXR Scanline Codec (lazy-loaded on demand).
- * Supports OpenEXR 2.0 magic `0x01312f76`, uncompressed scanline images,
+ * TypeScript OpenEXR Scanline Codec (lazy-loaded on demand).
+ * Supports OpenEXR 2.0 magic `0x01312f76`, uncompressed, ZIP and ZIPS scanline images,
  * HALF (16-bit float) and FLOAT (32-bit float) RGBA/RGB channels, and sRGB/Linear conversion.
  */
 
@@ -75,8 +77,11 @@ export function encodeExr(
 ): Uint8Array {
   const w = Math.max(1, Math.round(width));
   const h = Math.max(1, Math.round(height));
-  if ((linearFloatOverride instanceof Float32Array && linearFloatOverride.length < w * h * 4) ||
-      (!linearFloatOverride && (!rgba8 || rgba8.length < w * h * 4))) throw new Error('Datos EXR incompletos.');
+  if (
+    (linearFloatOverride instanceof Float32Array && linearFloatOverride.length < w * h * 4) ||
+    (!linearFloatOverride && (!rgba8 || rgba8.length < w * h * 4))
+  )
+    throw new Error('Datos EXR incompletos.');
   const pixelType: ExrPixelType = options.pixelType === 'float' ? 'float' : 'half';
   const exrTypeCode = pixelType === 'float' ? PIXEL_TYPE_FLOAT : PIXEL_TYPE_HALF;
   const bytesPerSample = pixelType === 'float' ? 4 : 2;
@@ -164,12 +169,17 @@ export function encodeExr(
       const isAlpha = sc === 3;
       for (let x = 0; x < w; x++) {
         const idx = (y * w + x) * 4 + sc;
-        let val = row ? row[x * 4 + sc]
-          : linearFloatOverride instanceof Float32Array ? linearFloatOverride[idx]
-          : rgba8![idx] / 255;
+        let val = row
+          ? row[x * 4 + sc]
+          : linearFloatOverride instanceof Float32Array
+            ? linearFloatOverride[idx]
+            : rgba8![idx] / 255;
         if (!linearFloatOverride && convert && !isAlpha) {
           val = srgbToLinear(val);
         }
+        if (!Number.isFinite(val)) throw new Error('Valor EXR no finito.');
+        if (pixelType === 'half' && Math.abs(val) > 65504)
+          throw new Error('El valor excede HALF. Usa EXR de 32 bits.');
         if (pixelType === 'float') {
           view.setFloat32(chBase + x * 4, val, true);
         } else {
@@ -219,6 +229,12 @@ export function decodeExr(input: ArrayBuffer | Uint8Array): ExrDecodeResult {
         const chName = readCString(bytes, cPos);
         cPos = chName.nextPos;
         if (!chName.value) break;
+        if (
+          cPos + 16 > payloadEnd ||
+          view.getInt32(cPos + 8, true) !== 1 ||
+          view.getInt32(cPos + 12, true) !== 1
+        )
+          throw new Error('Muestreo de canal EXR no compatible.');
         const pType = view.getInt32(cPos, true);
         cPos += 16; // pType(4) + pLinear(1) + reserved(3) + xSampling(4) + ySampling(4)
         channels.push({ name: chName.value, pixelType: pType });
@@ -235,14 +251,23 @@ export function decodeExr(input: ArrayBuffer | Uint8Array): ExrDecodeResult {
     pos = payloadEnd;
   }
 
-  if (compression !== 0) {
-    throw new Error(
-      `Compresión OpenEXR (${compression}) no soportada aún. Usa OpenEXR sin comprimir (NO_COMPRESSION).`
-    );
+  if (![0, 2, 3].includes(compression) || view.getUint32(4, true) & 0x1a00) {
+    throw new Error('Se requiere OpenEXR por líneas sin compresión, ZIP o ZIPS.');
   }
+  const rowsPerChunk = compression === 3 ? 16 : 1;
   const width = xMax - xMin + 1;
   const height = yMax - yMin + 1;
-  if (width <= 0 || height <= 0 || channels.length === 0) {
+  const chunks = Math.ceil(height / rowsPerChunk);
+  if (
+    width <= 0 ||
+    height <= 0 ||
+    width > limits.maxImageDimension ||
+    height > limits.maxImageDimension ||
+    width * height > limits.maxPixelsPerSurface ||
+    channels.length === 0 ||
+    channels.some((c) => c.pixelType !== PIXEL_TYPE_HALF && c.pixelType !== PIXEL_TYPE_FLOAT) ||
+    pos + chunks * 8 > bytes.length
+  ) {
     throw new Error('Ventana o canales inválidos en OpenEXR.');
   }
 
@@ -251,43 +276,71 @@ export function decodeExr(input: ArrayBuffer | Uint8Array): ExrDecodeResult {
   // Default alpha = 1 if file only has RGB
   for (let i = 3; i < linearRgba.length; i += 4) linearRgba[i] = 1;
 
-  const hasFloatChannel = channels.some(c => c.pixelType === PIXEL_TYPE_FLOAT);
+  const hasFloatChannel = channels.some((c) => c.pixelType === PIXEL_TYPE_FLOAT);
   const pixelType: ExrPixelType = hasFloatChannel ? 'float' : 'half';
 
-  for (let y = 0; y < height; y++) {
-    const offLo = view.getUint32(offsetTablePos + y * 8, true);
-    if (offLo + 8 > bytes.byteLength) {
-      throw new Error('Tabla de scanlines OpenEXR fuera de rango.');
+  const rowBytes = width * channels.reduce((n, c) => n + (c.pixelType === PIXEL_TYPE_FLOAT ? 4 : 2), 0);
+  const seen = new Set<number>();
+  for (let k = 0; k < chunks; k++) {
+    const index = offsetTablePos + k * 8;
+    const offset = view.getUint32(index, true);
+    if (
+      view.getUint32(index + 4, true) !== 0 ||
+      offset + 8 > bytes.length ||
+      offset < offsetTablePos + chunks * 8
+    )
+      throw new Error('Tabla de líneas OpenEXR fuera de rango.');
+    const start = view.getInt32(offset, true) - yMin;
+    const size = view.getUint32(offset + 4, true);
+    const rows = Math.min(rowsPerChunk, height - start);
+    const expected = rowBytes * rows;
+    if (
+      start < 0 ||
+      start >= height ||
+      start % rowsPerChunk ||
+      seen.has(start) ||
+      offset + 8 + size > bytes.length ||
+      expected > limits.maxPixelsPerSurface * 16 ||
+      size > expected ||
+      (!compression && size !== expected)
+    )
+      throw new Error('Bloque OpenEXR inválido.');
+    seen.add(start);
+    // OpenEXR stores a raw chunk if ZIP would increase its size.
+    const packed = bytes.subarray(offset + 8, offset + 8 + size);
+    let block: DataView;
+    if (size === expected) block = new DataView(packed.buffer, packed.byteOffset, size);
+    else {
+      const delta = unzlibSync(packed, { out: new Uint8Array(expected + 1) });
+      if (delta.length !== expected) throw new Error('Bloque ZIP de OpenEXR incompleto.');
+      for (let i = 1; i < expected; i++) delta[i] += delta[i - 1] - 128;
+      const raw = new Uint8Array(expected);
+      for (let i = 0; i < expected; i++) raw[i] = delta[(i >> 1) + (i % 2 ? Math.ceil(expected / 2) : 0)];
+      block = new DataView(raw.buffer);
     }
-    const lineY = view.getInt32(offLo, true) - yMin;
-    const dataSize = view.getInt32(offLo + 4, true);
-    let chPos = offLo + 8;
-    if (lineY < 0 || lineY >= height || chPos + dataSize > bytes.byteLength) continue;
-
-    for (const ch of channels) {
-      const targetIdx =
-        ch.name === 'R' ? 0 : ch.name === 'G' ? 1 : ch.name === 'B' ? 2 : ch.name === 'A' ? 3 : -1;
-      const bpp = ch.pixelType === PIXEL_TYPE_FLOAT ? 4 : 2;
-      if (targetIdx >= 0) {
-        for (let x = 0; x < width; x++) {
-          const val =
-            ch.pixelType === PIXEL_TYPE_FLOAT
-              ? view.getFloat32(chPos + x * 4, true)
-              : float16ToFloat32(view.getUint16(chPos + x * 2, true));
-          linearRgba[(lineY * width + x) * 4 + targetIdx] = val;
-        }
+    let cursor = 0;
+    for (let y = start; y < start + rows; y++)
+      for (const ch of channels) {
+        const channel = ['R', 'G', 'B', 'A'].indexOf(ch.name);
+        const bpp = ch.pixelType === PIXEL_TYPE_FLOAT ? 4 : 2;
+        if (channel !== -1)
+          for (let x = 0; x < width; x++) {
+            const at = cursor + x * bpp;
+            const value = bpp === 4 ? block.getFloat32(at, true) : float16ToFloat32(block.getUint16(at, true));
+            if (!Number.isFinite(value)) throw new Error('Muestra EXR no finita.');
+            linearRgba[(y * width + x) * 4 + channel] = value;
+          }
+        cursor += width * bpp;
       }
-      chPos += width * bpp;
-    }
   }
 
-  // Convert linear HDR float -> sRGB 8-bit preview (simple Reinhard shoulder above 1.0)
+  // Compatibility preview only. The document applies its own HDR display transform.
   const rgba8 = new Uint8ClampedArray(width * height * 4);
   for (let i = 0; i < width * height * 4; i += 4) {
     for (let c = 0; c < 3; c++) {
       const lin = Math.max(0, linearRgba[i + c]);
-      const mapped = lin > 1 ? lin / (1 + lin) : lin;
-      rgba8[i + c] = Math.round(linearToSrgb(Math.min(1, mapped)) * 255);
+
+      rgba8[i + c] = Math.round(linearToSrgb(Math.min(1, lin)) * 255);
     }
     rgba8[i + 3] = Math.round(Math.max(0, Math.min(1, linearRgba[i + 3])) * 255);
   }

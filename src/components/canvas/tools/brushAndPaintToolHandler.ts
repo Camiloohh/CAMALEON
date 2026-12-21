@@ -1,3 +1,4 @@
+import { changePrecision } from '../../../engine/highPrecision';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -420,6 +421,8 @@ export const brushAndPaintToolHandler: CanvasToolHandler = {
         return true;
       }
 
+      if(document.bitDepth && document.bitDepth!==8 && !surf.precision && surf.channels===4)
+        changePrecision(surf,document.bitDepth,document.workingProfile||document.colorSpace);
       const session = new TiledBrushSession(
         surf,
         activeTool === 'eraser' ? 'eraser' : 'brush',

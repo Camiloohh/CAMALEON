@@ -167,6 +167,22 @@ export function linearProfileTransform(p: CameraProfile, gains: Color = [1, 1, 1
   };
 }
 
+// The DCP cube covers code values through reference white. Sample relative
+// chromaticity for brighter inputs and restore their scene intensity.
+export function sceneProfileTransform(p: CameraProfile, gains?: Color) {
+  const apply = linearProfileTransform(p, gains);
+  const trc = BUILTIN_COLOR_PROFILES[p.hdr!.working].trc;
+  return (r: number, g: number, b: number): Color => {
+    const peak = Math.max(1, r, g, b);
+    const code = (v: number) => 255 * encodeTrcChannel(v / peak, trc);
+    const rgb = apply(code(r), code(g), code(b));
+    return [rgb[0] * peak, rgb[1] * peak, rgb[2] * peak];
+  };
+}
+
+export const highlightScale = (peak: number) =>
+  peak > 0.75 ? (0.75 + (0.25 * (peak - 0.75)) / (peak - 0.5)) / peak : 1;
+
 export function cameraTransform(p: CameraProfile, gains?: Color) {
   if (p.hdr) {
     const linear = linearProfileTransform(p, gains);
@@ -177,7 +193,7 @@ export function cameraTransform(p: CameraProfile, gains?: Color) {
       // SDR view only. A smooth shoulder above 75% retains highlight hue.
       const peak = Math.max(...rgb);
       const scale =
-        p.amount > 0 && compress && peak > 0.75 ? (0.75 + (0.25 * (peak - 0.75)) / (peak - 0.5)) / peak : 1;
+        p.amount > 0 && compress ? highlightScale(peak) : 1;
       return rgb.map((c) => Math.round(255 * encodeTrcChannel(c * scale, trc))) as Color;
     };
   }

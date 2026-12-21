@@ -1,16 +1,47 @@
 import type { Layer, VectorObject } from '../types/editor';
 import { transformGradientDataForDocumentOp } from '../utils/gradientEngine';
-import { rotateOrFlipRgbaBuffer } from '../utils/smartFilterEngine';
+import { PrecisionPlane, type Samples } from './highPrecision';
+import { rotateOrFlipRgbaBuffer, transformRectForDocumentOp, type DocumentRotateOp } from '../utils/smartFilterEngine';
 import { mirrorSvgDataUrl } from '../utils/svgSecurity';
 import { markTileBufferShared, TiledSurface, type TileSurfaceDelta } from './TiledSurface';
 
 export type FlipAxis = 'flip-h' | 'flip-v';
 
+// Repartition tiles at partial edges without flattening the source.
+export function transformNativeTiles(source:TiledSurface,target:TiledSurface,op:DocumentRotateOp) {
+  const p=source.precision!;
+  const dest=new PrecisionPlane(p.depth,p.profile);
+  const blocks=new Map<number,Samples>();
+  for(const [key,bytes] of source.tiles){
+    const {x,y,width:w,height:h}=source.getTileCoordsByKey(key);
+    const rect=transformRectForDocumentOp(x,y,w,h,0,source.width,source.height,op);
+    const {data}=rotateOrFlipRgbaBuffer(p.resolve(source,key,bytes),w,h,op);
+    for(const hit of target.getTilesInRect(rect.x,rect.y,rect.width,rect.height)){
+      let block=blocks.get(hit.key);
+      if(!block){
+        block=dest.allocate(hit.width*hit.height*4);
+        if(target.defaultFill.some(Boolean)){
+          const fill=dest.resolve(target,hit.key,new Uint8ClampedArray(target.defaultFill));
+          for(let i=0;i<block.length;i+=4)block.set(fill,i);
+        }
+        blocks.set(hit.key,block);
+      }
+      for(let row=0;row<hit.localH;row++){
+        const start=((hit.docY+row-rect.y)*rect.width+hit.docX-rect.x)*4;
+        block.set(data.subarray(start,start+hit.localW*4),((hit.localY+row)*hit.width+hit.localX)*4);
+      }
+    }
+  }
+  for(const [key,block] of blocks)dest.install(target,key,block);
+  target.precision=dest;
+}
+
 // Reflect allocated blocks into a fresh sparse surface, including partial edge tiles.
 export function flipSurface(surface: TiledSurface, axis: FlipAxis): TileSurfaceDelta {
   const { width, height, channels } = surface;
   const next = new TiledSurface(surface.id, width, height, [...surface.defaultFill], channels);
-  for (const [key, tile] of surface.tiles) {
+  if(surface.precision)transformNativeTiles(surface,next,axis);
+  else for (const [key, tile] of surface.tiles) {
     const { x, y, width: w, height: h } = surface.getTileCoordsByKey(key);
     const rgba = channels === 4 ? tile : surface.readRect(x, y, w, h);
     const pixels = rotateOrFlipRgbaBuffer(rgba, w, h, axis).data;
@@ -19,6 +50,12 @@ export function flipSurface(surface: TiledSurface, axis: FlipAxis): TileSurfaceD
   }
   const delta = surface.beginDelta();
   for (const key of new Set([...surface.tiles.keys(), ...next.tiles.keys()])) {
+    if (surface.precision && next.precision) {
+      const before = surface.precision.tiles.get(key);
+      const after = next.precision.tiles.get(key);
+      (delta.nativeChanges ??= []).push({ key, before, after });
+      surface.precision.set(key, after);
+    }
     const before = surface.tiles.get(key) ?? null;
     markTileBufferShared(before);
     delta.beforeTiles.push([key, before]);

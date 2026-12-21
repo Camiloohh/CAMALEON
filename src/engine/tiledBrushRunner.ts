@@ -1,3 +1,5 @@
+import { clip, linearAt, putLinear, type NativeChange } from './highPrecision';
+import { BUILTIN_COLOR_PROFILES, decodeTrcChannel } from '../utils/colorManagement/iccProfiles';
 /**
  * Incremental Per-Tile (256x256) Brush, Eraser, Mask & FloodFill Runner.
  * Isolates all pixel updates, Float32 stroke alpha accumulators, and Undo/Redo deltas
@@ -670,11 +672,43 @@ export class TiledBrushSession {
   /**
    * Commits the stroke and returns a compact TileSurfaceDelta containing ONLY modified tiles.
    */
+  private commitNative(key:number, base:Uint8ClampedArray):NativeChange|undefined {
+    const plane=this.surface.precision,alpha=this.strokeAlphaTiles.get(key);
+    if(!plane||!alpha||(this.mode!=='brush' && this.mode!=='eraser')||this.smudgePickup)return;
+    const before=plane.resolve(this.surface,key,base);
+    const after=before.slice();
+    const tc=this.surface.getTileCoordsByKey(key);
+    const ink=this.rgb.map(v=>decodeTrcChannel(v/255,BUILTIN_COLOR_PROFILES[plane.profile].trc));
+    const step=this.selectionStepper;
+    for(let j=0;j<alpha.length;j++){
+      let coverage=clip(alpha[j])*this.opacityPct/100;
+      if(!coverage)continue;
+      if(step){
+        const x=tc.x+j%tc.width,y=tc.y+Math.floor(j/tc.width);
+        coverage*=(step.uniformAlpha??getSelectionAlphaAt(step.selSurface,
+          step.originDocX+x*step.dDocX_dx+y*step.dDocX_dy,
+          step.originDocY+x*step.dDocY_dx+y*step.dDocY_dy))/255;
+      }
+      if(!coverage)continue;
+      const i=j*4;
+      const remaining=linearAt(before,i,3,plane.profile)*(1-coverage);
+      const a=remaining+(this.mode==='eraser'?0:coverage);
+      if(this.mode==='brush')for(let c=0;c<3;c++){
+        const v=(linearAt(before,i,c,plane.profile)*remaining+ink[c]*coverage)/a;
+        putLinear(after,i,c,v,plane.profile);
+      }
+      putLinear(after,i,3,a,plane.profile);
+    }
+    plane.install(this.surface,key,after);
+    return {key,before,after};
+  }
+
   public commit(): TiledBrushCommitResult {
     this.flushFrameComposites();
     const beforeTiles: Array<[number, Uint8ClampedArray | null]> = [];
     const afterTiles: Array<[number, Uint8ClampedArray | null]> = [];
     const touchedTileKeys = Array.from(this.touchedKeys);
+    const nativeChanges:NativeChange[]=[];
 
     for (const key of touchedTileKeys) {
       const hadBefore = this.hadTileBefore.get(key) ?? false;
@@ -682,7 +716,9 @@ export class TiledBrushSession {
       beforeTiles.push([key, hadBefore ? beforeBuf : null]);
 
       // Prune tile if eraser wiped it back to defaultFill
-      this.surface.pruneIfUniform(key);
+      const edit=beforeBuf && this.commitNative(key,beforeBuf);
+      if(edit)nativeChanges.push(edit);
+      else this.surface.pruneIfUniform(key);
       const afterTile = this.surface.getTile(key) ?? null;
       if (afterTile) {
         markTileBufferShared(afterTile);
@@ -696,6 +732,7 @@ export class TiledBrushSession {
       nextDefaultFill: [...this.surface.defaultFill],
       beforeTiles,
       afterTiles,
+      ...(nativeChanges.length?{nativeChanges}:{}),
     };
 
     this.baseTiles.clear();

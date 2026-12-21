@@ -1,3 +1,6 @@
+import {transformNativeTiles} from '../../engine/layerFlip';
+import {changePrecision,loadSamples,convertSamples,type Depth} from '../../engine/highPrecision';
+import {normalizeBuiltinProfileId} from '../../utils/colorManagement/iccProfiles';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -90,6 +93,33 @@ export function useDocumentResizeOps({
   setFreeTransform,
   pushHistory,
 }: UseDocumentResizeOpsParams) {
+  const handlePrecision = useCallback(
+    (bitDepth: Depth, exposureEV: number, compressHighlights: boolean) => {
+      const prev = docRef.current;
+      const next = { ...prev, bitDepth, exposureEV: bitDepth === 8 ? 0 : exposureEV, compressHighlights };
+      const layers = layersRef.current.map(layer => {
+        if (bitDepth === (prev.bitDepth ?? 8) || !layer.surfaceId || layer.technicalMapMeta) return layer;
+        const s = surfaceStore.get(layer.surfaceId);
+        if (!s || s.channels !== 4) return layer;
+        const clone = s.clone('precision_' + crypto.randomUUID());
+        changePrecision(clone, bitDepth, prev.workingProfile || prev.colorSpace);
+        surfaceStore.set(clone);
+        return {
+          ...layer,
+          surfaceId: clone.id,
+          surfaceVersion: clone.version,
+          thumbnailUrl: surfaceStore.renderThumbnailDataUrl(clone.id),
+        };
+      });
+      docRef.current = next;
+      layersRef.current = layers;
+      setDoc(next);
+      setLayers(layers);
+      pushHistory('Profundidad y exposición · ' + bitDepth + ' bits', layers, next);
+    },
+    [docRef, layersRef, setDoc, setLayers, pushHistory]
+  );
+
   const handleImageSize = useCallback(
     async (targetWidth: number, targetHeight: number, resample: boolean) => {
       const currentDoc = docRef.current;
@@ -177,13 +207,25 @@ export function useDocumentResizeOps({
             srcSurf.loadFromFullRgba(decoded);
           }
           if (srcSurf && resample) {
-            const rgba = srcSurf.readRect(0, 0, srcSurf.width, srcSurf.height);
             const dstSurfW = Math.max(1, Math.round(srcSurf.width * sx));
             const dstSurfH = Math.max(1, Math.round(srcSurf.height * sy));
-            const scaledRgba = resizeRgbaBufferBilinear(rgba, srcSurf.width, srcSurf.height, dstSurfW, dstSurfH);
             nextSurfaceId = `surf_${layer.id}_imgsz_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
             const dstSurf = surfaceStore.create(nextSurfaceId, dstSurfW, dstSurfH, [0, 0, 0, 0]);
-            dstSurf.loadFromFullRgba(scaledRgba);
+            if (srcSurf.precision) {
+              const { sampleBand } = await import('../../engine/linearComposite');
+              const id = srcSurf.precision.profile;
+              const linear = sampleBand(
+                srcSurf,
+                { x: 0, y: 0, width: dstSurfW, height: dstSurfH },
+                { w: dstSurfW, h: dstSurfH, y: 0, sx: 1, sy: 1, id, doc: currentDoc }
+              );
+              loadSamples(dstSurf, convertSamples(linear, srcSurf.precision.depth, id, id), id);
+            } else {
+              const rgba = srcSurf.readFullRgba();
+              dstSurf.loadFromFullRgba(
+                resizeRgbaBufferBilinear(rgba, srcSurf.width, srcSurf.height, dstSurfW, dstSurfH)
+              );
+            }
             nextSurfaceVersion = dstSurf.version;
             nextThumb = surfaceStore.renderThumbnailDataUrl(nextSurfaceId);
             nextBounds = dstSurf.computeContentBounds();
@@ -496,11 +538,18 @@ export function useDocumentResizeOps({
           let nextThumb = layer.thumbnailUrl;
           let nextBounds = layer.contentBounds;
           if (srcSurf) {
-            const rgba = srcSurf.readRect(0, 0, srcSurf.width, srcSurf.height);
-            const rotated = rotateOrFlipRgbaBuffer(rgba, srcSurf.width, srcSurf.height, op);
-            nextSurfId = `surf_${layer.id}_rot_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
-            const dstSurf = surfaceStore.create(nextSurfId, rotated.width, rotated.height, [0, 0, 0, 0]);
-            dstSurf.loadFromFullRgba(rotated.data);
+            nextSurfId = 'surf_rot_' + crypto.randomUUID();
+            const dstSurf = surfaceStore.create(
+              nextSurfId,
+              isSwap ? srcSurf.height : srcSurf.width,
+              isSwap ? srcSurf.width : srcSurf.height,
+              [...srcSurf.defaultFill]
+            );
+            if (srcSurf.precision) transformNativeTiles(srcSurf, dstSurf, op);
+            else
+              dstSurf.loadFromFullRgba(
+                rotateOrFlipRgbaBuffer(srcSurf.readFullRgba(), srcSurf.width, srcSurf.height, op).data
+              );
             nextVer = dstSurf.version;
             nextThumb = surfaceStore.renderThumbnailDataUrl(nextSurfId);
             nextBounds = dstSurf.computeContentBounds();
@@ -643,6 +692,18 @@ export function useDocumentResizeOps({
       const nextLayers = await Promise.all(
         layersRef.current.map(async layer => {
           if (!isRasterBackedLayer(layer)) return layer;
+          const source = layer.surfaceId && surfaceStore.get(layer.surfaceId);
+          if (source && source.precision) {
+            const surf = source.clone('surf_cs_' + crypto.randomUUID());
+            changePrecision(surf, source.precision.depth, nextColorSpace, true);
+            surfaceStore.set(surf);
+            return {
+              ...layer,
+              surfaceId: surf.id,
+              surfaceVersion: surf.version,
+              thumbnailUrl: surfaceStore.renderThumbnailDataUrl(surf.id),
+            };
+          }
           const srcUrl =
             layer.imageDataUrl ||
             (layer.type === 'smart_object' && layer.smartObjectData?.originalType === 'raster'
@@ -873,8 +934,14 @@ export function useDocumentResizeOps({
         );
 
         const sid = `surf_cvt_${layer.id}_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
-        const surf = surfaceStore.create(sid, w, h, [0, 0, 0, 0]);
+        let surf = surfaceStore.create(sid, w, h, [0, 0, 0, 0]);
         surf.loadFromFullRgba(convertedRgba);
+        if (existingSurf?.precision && !srcIccBytes && !dstIccBytes) {
+          const native = existingSurf.clone(sid);
+          changePrecision(native, existingSurf.precision.depth, normalizeBuiltinProfileId(profileId), true);
+          surfaceStore.set(native);
+          surf = native;
+        }
         const needEncodedSmartOrig =
           layer.type === 'smart_object' &&
           layer.smartObjectData &&
@@ -958,6 +1025,7 @@ export function useDocumentResizeOps({
   );
 
   return {
+    handlePrecision,
     handleImageSize,
     handleCanvasSize,
     handleRotateDocument,

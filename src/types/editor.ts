@@ -421,6 +421,9 @@ export interface FreeTransformState {
 }
 
 export interface DocumentSettings {
+  bitDepth?: 8 | 16 | 32;
+  exposureEV?: number;
+  compressHighlights?: boolean;
   id: string;
   name: string;
   mode: DocumentMode;

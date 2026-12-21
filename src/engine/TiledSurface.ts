@@ -1,3 +1,4 @@
+import { PrecisionPlane, type NativeChange } from './highPrecision';
 /**
  * Sparse 256x256 Copy-on-Write Tiled Pixel Surface for Camaleon Graphics Engine.
  * Eliminates full-document 33MB+ allocations on 4K layers & masks by allocating,
@@ -49,6 +50,7 @@ export interface TileRectIntersection extends TileCoords {
 }
 
 export interface TileSurfaceDelta {
+  nativeChanges?: NativeChange[];
   /** Native PBR changes associated with this preview edit, retained during tile compression. */
   technicalMaps?: TechnicalMapChange[];
   surfaceId: string;
@@ -95,6 +97,7 @@ interface ThresholdBoundsState {
 }
 
 export class TiledSurface {
+  public precision?: PrecisionPlane;
   public readonly id: string;
   public expansionOffset?: { x: number; y: number };
   public readonly width: number;
@@ -771,6 +774,7 @@ export class TiledSurface {
    * and decompresses archived compressed tiles on demand.
    */
   public applyDeltaForward(delta: TileSurfaceDelta): void {
+    for (const edit of delta.nativeChanges ?? []) this.precision?.set(edit.key,edit.after);
     const dfChanged =
       this.defaultFill[0] !== delta.nextDefaultFill[0] ||
       this.defaultFill[1] !== delta.nextDefaultFill[1] ||
@@ -812,6 +816,7 @@ export class TiledSurface {
    * and decompresses archived compressed tiles on demand.
    */
   public applyDeltaBackward(delta: TileSurfaceDelta): void {
+    for (const edit of delta.nativeChanges ?? []) this.precision?.set(edit.key,edit.before);
     const dfChanged =
       this.defaultFill[0] !== delta.prevDefaultFill[0] ||
       this.defaultFill[1] !== delta.prevDefaultFill[1] ||
@@ -868,6 +873,7 @@ export class TiledSurface {
    */
   public clone(newId: string): TiledSurface {
     const copy = new TiledSurface(newId, this.width, this.height, this.defaultFill, this.channels);
+    copy.precision = this.precision?.clone();
     copy.version = this.version;
     copy.resetEpoch = this.resetEpoch;
     for (const [k, buf] of this.tiles.entries()) {
@@ -893,6 +899,7 @@ export class TiledSurface {
     const safePadL = Math.max(0, Math.round(padLeftTiles));
     const safePadT = Math.max(0, Math.round(padTopTiles));
     const copy = new TiledSurface(newId, newWidth, newHeight, this.defaultFill, this.channels);
+    if (this.precision) copy.precision = new PrecisionPlane(this.precision.depth,this.precision.profile);
     copy.expansionOffset = { x: safePadL * TILE_SIZE, y: safePadT * TILE_SIZE };
     const ch = this.channels;
 
@@ -915,6 +922,15 @@ export class TiledSurface {
           dst.set(buf.subarray(srcOff, srcOff + copyW * ch), dstOff);
         }
         copy.tiles.set(newTc.key, dst);
+      }
+      if (this.precision && copy.precision) {
+        const src = this.precision.resolve(this, key, buf);
+        const values = copy.precision.resolve(copy, newTc.key, copy.tiles.get(newTc.key)!).slice();
+        for (let y = 0; y < Math.min(oldTc.height, newTc.height); y++) {
+          const start = y * oldTc.width * 4;
+          values.set(src.subarray(start, start + 4 * Math.min(oldTc.width, newTc.width)), y * newTc.width * 4);
+        }
+        copy.precision.set(newTc.key, values);
       }
       copy.tileVersions.set(newTc.key, 1);
       copy.dirtyGpuTiles.add(newTc.key);
@@ -1174,6 +1190,7 @@ export class TiledSurface {
    */
   public getMemoryBytes(): number {
     let bytes = 0;
+    if(this.precision)for(const data of this.precision.tiles.values())bytes+=data.byteLength;
     for (const buf of this.tiles.values()) {
       bytes += buf.byteLength;
     }

@@ -12,6 +12,7 @@ import {
 import { buildDocumentSvg, getEffectiveDocumentBackgroundColor } from '../../utils/svgExporter';
 import {
   BUILTIN_PROFILE_OPTIONS,
+  buildStandardIccProfileBytes, isBuiltinProfileId,
   getProfileDisplayName,
 } from '../../utils/colorManagement/iccProfiles';
 import {
@@ -127,8 +128,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [pdfCmykMode, setPdfCmykMode] = useState<boolean>(false);
   const [pdfCompression, setPdfCompression] = useState<'lossless' | 'jpeg'>('lossless');
   const [psdColorMode, setPsdColorMode] = useState<'rgb' | 'cmyk'>('rgb');
-  const [tiffBitDepth, setTiffBitDepth] = useState<8 | 16>(16);
-  const [exrPixelType, setExrPixelType] = useState<'half' | 'float'>('half');
+  const [tiffBitDepth, setTiffBitDepth] = useState<8 | 16 | 32>(document.bitDepth===32?32:16);
+  const [deflate,setDeflate]=useState(false);
+  const [exrPixelType, setExrPixelType] = useState<'half' | 'float'>(document.bitDepth===32?'float':'half');
   const [avifSupported, setAvifSupported] = useState<boolean | null>(null);
   const [quality, setQuality] = useState<number>(92);
   const [includeDocBackground, setIncludeDocBackground] = useState<boolean>(true);
@@ -490,16 +492,82 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       };
     }
 
-    if (format === 'tiff' || format === 'exr' || format === 'avif') {
-      const renderedCanvas = await renderDocumentToCanvasSmart(
-        targetDoc,
-        targetLayers,
-        surfaceStore,
+    const highPrecision = (targetDoc.bitDepth ?? 8) > 8;
+    if (
+      (highPrecision && format === 'exr') ||
+      (format === 'tiff' && (tiffBitDepth === 32 || (tiffBitDepth === 16 && highPrecision)))
+    ) {
+      const output = format === 'exr' ? 'srgb' : effectiveTargetProfile;
+      const integer = format === 'tiff' && tiffBitDepth === 16;
+      const destination = integer ? docWorkingProfile : output;
+      if (!isBuiltinProfileId(destination) || !isBuiltinProfileId(docWorkingProfile))
+        throw new Error('Para salida lineal usa un espacio RGB integrado.');
+      const width = Math.max(1, Math.round(targetDoc.width * exportScale));
+      const height = Math.max(1, Math.round(targetDoc.height * exportScale));
+      const { renderLinear } = await import('../../engine/linearComposite');
+      const linear = await renderLinear(targetDoc, targetLayers, surfaceStore, {
+        width,
+        height,
+        includeBackground: effectiveIncludeBg,
+        destination,
+      });
+      if (format === 'exr') {
+        const { encodeExr } = await import('../../utils/codecs/exrCodec');
+        const data = encodeExr(null, width, height, { pixelType: exrPixelType }, linear);
+        return {
+          blob: new Blob([new Uint8Array(data)], { type: 'image/x-exr' }),
+          outOfGamutPct: 0,
+          effectiveOutputProfileName:
+            exrPixelType === 'float' ? 'OpenEXR 32 bits · Lineal' : 'OpenEXR 16 bits · Lineal',
+        };
+      }
+      const { encodeTiff } = await import('../../utils/codecs/tiffCodec');
+      let sixteen: Uint16Array | undefined;
+      if (integer) {
+        const { convertSamples } = await import('../../engine/highPrecision');
+        const { transformRgbaBuffer } = await import('../../utils/colorManagement/lcmsService');
+        const samples = convertSamples(linear, 16, destination, destination) as Uint16Array;
+        sixteen =
+          output === destination
+            ? samples
+            : await transformRgbaBuffer(
+                samples,
+                width,
+                height,
+                { id: destination },
+                { id: output, iccBytes: customOutputIccBytes },
+                { intent, blackPointCompensation }
+              );
+      }
+      const data = encodeTiff(
+        new Uint8Array(),
+        width,
+        height,
         {
-          includeBackground: effectiveIncludeBg,
-          blendColorPolicy: targetDoc.blendColorPolicy || colorSettings.blendColorPolicy,
-        }
+          bitDepth: tiffBitDepth,
+          compression: deflate ? 'deflate' : 'none',
+          dpi: targetDoc.dpi,
+          iccProfileBytes: embedIccProfile
+            ? isBuiltinProfileId(output)
+              ? buildStandardIccProfileBytes(output, !integer)
+              : (customOutputIccBytes ?? undefined)
+            : undefined,
+          linearRgba: integer ? undefined : linear,
+        },
+        sixteen
       );
+      return {
+        blob: new Blob([new Uint8Array(data)], { type: 'image/tiff' }),
+        outOfGamutPct: 0,
+        effectiveOutputProfileName:
+          getProfileDisplayName(output, customOutputRecord?.name) + (integer ? '' : ' · Lineal'),
+      };
+    }
+    if (format === 'tiff' || format === 'avif' || format === 'exr') {
+      const renderedCanvas = await renderDocumentToCanvasSmart(targetDoc, targetLayers, surfaceStore, {
+        includeBackground: effectiveIncludeBg,
+        blendColorPolicy: targetDoc.blendColorPolicy || colorSettings.blendColorPolicy,
+      });
       const outW = Math.max(1, Math.round(renderedCanvas.width * exportScale));
       const outH = Math.max(1, Math.round(renderedCanvas.height * exportScale));
       const workCanvas = window.document.createElement('canvas');
@@ -509,14 +577,23 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       const ctx = get2DContextWithColorSpace(workCanvas, colorSpace, { willReadFrequently: true });
       if (!ctx) throw new Error('No se pudo preparar la imagen.');
       ctx.drawImage(renderedCanvas, 0, 0, outW, outH);
-      const { finalRgba: rgba, iccBytes, outputSpec, outOfGamutPct } = await convertForOutput(
-        ctx.getImageData(0, 0, outW, outH, canvasPixelOptions(ctx)).data, outW, outH, targetDoc,
+      const {
+        finalRgba: rgba,
+        iccBytes,
+        outputSpec,
+        outOfGamutPct,
+      } = await convertForOutput(
+        ctx.getImageData(0, 0, outW, outH, canvasPixelOptions(ctx)).data,
+        outW,
+        outH,
+        targetDoc,
         format === 'tiff' ? outputOptions : { ...outputOptions, convertToSrgb: true, embedIccProfile: false }
       );
       if (format === 'tiff') {
         const { encodeTiff } = await import('../../utils/codecs/tiffCodec');
         const tiffBytes = encodeTiff(rgba, outW, outH, {
           bitDepth: tiffBitDepth,
+          compression: deflate ? 'deflate' : 'none',
           dpi: targetDoc.dpi || 72,
           iccProfileBytes: iccBytes ?? undefined,
         });
@@ -799,13 +876,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               {
                 id: 'avif',
                 label: 'AVIF',
-                sub: avifSupported === false ? 'No sop.' : 'HDR Web',
+                sub: avifSupported === false ? 'No sop.' : 'SDR Web',
                 disabled: avifSupported === false,
               },
               { id: 'svg', label: 'SVG', sub: 'Vector' },
               { id: 'pdf', label: 'PDF', sub: 'Imprimir' },
               { id: 'psd', label: 'PSD', sub: 'Capas' },
-              { id: 'tiff', label: 'TIFF', sub: '8/16b' },
+              { id: 'tiff', label: 'TIFF', sub: '8/16/32b' },
               { id: 'exr', label: 'EXR', sub: 'HDR' },
             ].map(f => (
               <button
@@ -1101,7 +1178,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           </div>
         )}
 
-        {/* TIFF 8/16-bit options */}
+        {/* TIFF integer and floating-point output */}
         {!activePluginExporter && format === 'tiff' && (
           <div
             data-testid="tiff-export-options"
@@ -1111,7 +1188,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               <span className="font-medium text-neutral-200">Profundidad TIFF</span>
               <span className="text-[11px] font-mono text-neutral-400">Sin pérdida</span>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 data-testid="tiff-depth-8"
@@ -1122,7 +1199,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
                 }`}
               >
-                TIFF 8-bit (RGBA)
+                8 bits
               </button>
               <button
                 type="button"
@@ -1134,9 +1211,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700'
                 }`}
               >
-                TIFF 16-bit (Alta precisión)
+                16 bits
               </button>
+              <button type="button" data-testid="tiff-depth-32" onClick={()=>setTiffBitDepth(32)}
+                aria-pressed={tiffBitDepth===32} className="rounded border border-neutral-800 aria-pressed:border-[var(--camaleon-accent)]">32 bits · HDR</button>
             </div>
+            <label className="flex gap-2 items-center"><input type="checkbox" data-testid="tiff-deflate"
+              checked={deflate} onChange={e=>setDeflate(e.target.checked)}/>Compresión ZIP</label>
           </div>
         )}
 

@@ -465,15 +465,15 @@ export function computeCanvasResizeOffset(
   return { dx, dy };
 }
 
-export function rotateOrFlipRgbaBuffer(
-  src: Uint8ClampedArray,
+export function rotateOrFlipRgbaBuffer<T extends Uint8ClampedArray | Uint16Array | Float32Array>(
+  src: T,
   srcW: number,
   srcH: number,
   op: DocumentRotateOp
-): { data: Uint8ClampedArray; width: number; height: number } {
+): { data: T; width: number; height: number } {
   const dstW = op === 'cw90' || op === 'ccw90' ? srcH : srcW;
   const dstH = op === 'cw90' || op === 'ccw90' ? srcW : srcH;
-  const out = new Uint8ClampedArray(dstW * dstH * 4);
+  const out = new (src.constructor as new (size: number) => T)(dstW * dstH * 4);
 
   for (let sy = 0; sy < srcH; sy++) {
     for (let sx = 0; sx < srcW; sx++) {

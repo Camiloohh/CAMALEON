@@ -1,3 +1,4 @@
+import { SurfaceStore as ViewStore } from '../engine/SurfaceStore';
 import React, { Suspense, useRef, useEffect, useState, useCallback, useMemo } from 'react';
 import { ToolType } from '../types/editor';
 import { computeCompositionGuideGeometry } from '../utils/compositionGuides';
@@ -451,6 +452,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
   const pendingPreviewScaleRef = useRef<number>(1);
   const pendingQualityModeRef = useRef<CompositorQualityMode>('settled');
 
+  const precisionView=useRef<{doc:typeof document;layers:typeof layers;store:ViewStore;flat:typeof layers}|null>(null);
   const renderCompositorNow = useCallback(
     (previewScaleOverride?: number, qualityModeOverride?: CompositorQualityMode) => {
       const comp = compositorRef.current;
@@ -513,10 +515,14 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
         };
       }
 
+      const overrides=transformSys.buildEffectiveOverrides();
+      const view=precisionView.current;
+      const native=view && view.doc===doc && view.layers===layersRef.current && !activeStrokeInfo &&
+        !maskPreviewLayerId && !overrides?.size ? view:null;
       comp.render({
         document: doc,
-        layers: layersRef.current,
-        surfaceStore,
+        layers: native?.flat??layersRef.current,
+        surfaceStore:native?.store??surfaceStore,
         pan: viewport.panRef.current,
         zoom: viewport.zoomRef.current,
         viewRotation: viewport.viewRotationRef.current,
@@ -532,7 +538,7 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
         maskPreviewLayerId,
         maskPreviewTarget:
           effectiveEditTargetRef.current === 'filter-mask' ? 'filter-mask' : 'mask',
-        transformOverrides: transformSys.buildEffectiveOverrides(),
+        transformOverrides: overrides,
         colorView: colorViewRef.current,
       });
     },
@@ -563,6 +569,35 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
     },
     [renderCompositorNow]
   );
+
+  // Preserve detail up to 100% zoom, with a bounded display buffer on large canvases.
+  const previewScale = Math.min(1, Math.max(zoom, 2048 / Math.max(document.width, document.height)),
+    Math.sqrt(8388608 / (document.width * document.height)));
+  // WebGL still owns navigation and overlays. Only the display proxy is
+  // quantized, after linear blending and document exposure.
+  useEffect(()=>{
+    precisionView.current=null;
+    if(document.bitDepth!==16&&document.bitDepth!==32)return;
+    const abort=new AbortController();
+    const timer=window.setTimeout(async()=>{
+      try{
+        const {renderPreview}=await import('../engine/linearComposite');
+        const scale=previewScale;
+        const w=Math.max(1,Math.round(document.width*scale)),h=Math.max(1,Math.round(document.height*scale));
+        const pixels=await renderPreview(document,layers,surfaceStore,{width:w,height:h,signal:abort.signal});
+        if(abort.signal.aborted)return;
+        const store=new ViewStore();
+        const id='hdr_'+crypto.randomUUID();
+        const surface=store.create(id,w,h,[0,0,0,0]);
+        surface.loadFromFullRgba(pixels);
+        precisionView.current={doc:document,layers,store,flat:[{id,name:'HDR',type:'raster',surfaceId:id,
+          surfaceVersion:surface.version,visible:true,opacity:1,locked:true,blendMode:'normal',
+          x:0,y:0,width:document.width,height:document.height}]};
+        scheduleCompositorRenderBridgeRef.current?.();
+      }catch(err){if(!abort.signal.aborted)console.error('Vista HDR',err);}
+    },24);
+    return ()=>{abort.abort();window.clearTimeout(timer);};
+  },[document,layers,previewScale]);
 
   renderCompositorNowBridgeRef.current = renderCompositorNow;
   scheduleCompositorRenderBridgeRef.current = scheduleCompositorRender;
