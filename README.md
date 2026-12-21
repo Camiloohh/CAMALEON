@@ -5,6 +5,10 @@
 <h1 align="center">Camaleon Studio</h1>
 
 <p align="center">
+  <a href="https://camaleon.camiloh.co/">Abrir Camaleon Studio</a> · <a href="https://camaleon.camiloh.co/en/" lang="en">English</a>
+</p>
+
+<p align="center">
   Editor gráfico profesional en el navegador con compositor <strong>WebGL 2 / WebGPU</strong> por tiles, gestión de color <strong>ICC/DCP/HDR</strong>, <strong>Camera Raw</strong>, vista previa <strong>3D PBR</strong>, IA local y ecosistema de <strong>Plugins SDK v2</strong>.
 </p>
 
@@ -105,6 +109,12 @@ bun run dev
 ```
 
 La aplicación se sirve en `http://localhost:3000` (con cabeceras `Cross-Origin-Opener-Policy` y `Cross-Origin-Embedder-Policy` habilitadas para multihilo WASM).
+
+## Publicación e indexación
+
+Publica `dist/` en la raíz del dominio. Sirve `index.html` en `/` y `en/index.html` en `/en/`. Conserva `robots.txt` y `sitemap.xml` en la raíz y devuelve 404 para las rutas inexistentes.
+
+El build genera los metadatos de ambos idiomas desde [site.ts](src/i18n/site.ts). Si cambia el dominio, actualiza también [robots.txt](public/robots.txt), [sitemap.xml](public/sitemap.xml) y [las pruebas SEO](tests/e2e/seo.spec.ts). Tras el despliegue, envía [el sitemap](https://camaleon.camiloh.co/sitemap.xml) en Google Search Console.
 
 ## Scripts disponibles
 

@@ -1,3 +1,5 @@
+import { siteHtml } from './scripts/siteHtml.ts';
+import { pages } from './src/i18n/site.ts';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
@@ -38,8 +40,10 @@ export default defineConfig(() => {
         : undefined;
 
   return {
+    appType: 'mpa',
     define: { __CAMALEON_ICON__: JSON.stringify(readFileSync('public/icon.svg', 'utf8')) },
     plugins: [
+      siteHtml(),
       react(),
       tailwindcss(),
       VitePWA({
@@ -49,8 +53,7 @@ export default defineConfig(() => {
           id: '/',
           name: 'Camaleon Studio',
           short_name: 'Camaleon',
-          description:
-            'Editor gráfico profesional en el navegador con soporte rasterizado, vectorial, capas, filtros, curvas y formato .cami.',
+          description: pages.es.description,
           theme_color: '#09090b',
           background_color: '#09090b',
           display: 'standalone',
@@ -66,6 +69,7 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          navigateFallbackAllowlist: [/^\/(?:index\.html)?(?:\?.*)?$/],
           globPatterns: ['**/*.{js,css,html,ico,svg,wasm,woff,woff2}'],
           globIgnores: ['**/ort-wasm*'],
           maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
@@ -126,6 +130,7 @@ export default defineConfig(() => {
     },
     build: {
       rollupOptions: {
+        input: ['index.html', 'en/index.html'],
         output: {
           manualChunks(id) {
             if (!id.includes('node_modules')) return undefined;

@@ -29,3 +29,5 @@ blob-report/
 *.mp4
 *.mov
 public/assets/aistudio/Paste_*
+!public/apple-touch-icon.png
+!public/camaleon-studio.jpg

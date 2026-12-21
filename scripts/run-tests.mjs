@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
@@ -21,6 +21,19 @@ const testFiles = collectTestFiles(srcDir).sort();
 if (testFiles.length === 0) {
   console.error('No test files found under src/');
   process.exit(1);
+}
+
+// Binary fixtures are ignored by Git. Keep the checked-in manifest as the test oracle.
+const fixturesDir = resolve('tests/fixtures');
+const { fixtures } = JSON.parse(readFileSync(join(fixturesDir, 'golden-manifest.json'), 'utf8'));
+const missing = Object.keys(fixtures).filter(key => !existsSync(join(fixturesDir, fixtures[key].file)));
+if (missing.length) {
+  const generated = spawnSync(
+    process.execPath,
+    ['--import', 'tsx', 'scripts/generate-golden-fixtures.ts', '--missing-only', ...missing],
+    { stdio: 'inherit' }
+  );
+  if (generated.status !== 0) process.exit(generated.status ?? 1);
 }
 
 const extraArgs = process.argv.slice(2);

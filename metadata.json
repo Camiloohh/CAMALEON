@@ -1,6 +1,6 @@
 {
-  "name": "Camaleon",
-  "description": "Editor gráfico profesional en el navegador con soporte rasterizado, vectorial, capas, filtros, curvas y formato de proyecto .camaleon.",
+  "name": "Camaleon Studio",
+  "description": "Edita fotos y archivos PSD en tu navegador con capas, máscaras, Camera Raw e IA local. Crea gráficos vectoriales y exporta en PNG, PDF o TIFF.",
   "requestFramePermissions": [],
   "majorCapabilities": []
 }

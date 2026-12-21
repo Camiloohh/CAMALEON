@@ -648,6 +648,13 @@ async function generatePsdFixture() {
 
 async function main() {
   await fs.mkdir(FIXTURES_DIR, { recursive: true });
+  if (process.argv[2] === '--missing-only') {
+    const keys = process.argv.slice(3);
+    if (keys.includes('camiV2')) await generateCamiV2Fixture();
+    if (keys.includes('camiV1')) await generateCamiLegacyV1Fixture();
+    if (keys.includes('psd')) await generatePsdFixture();
+    return;
+  }
   const camiV2 = await generateCamiV2Fixture();
   const camiV1 = await generateCamiLegacyV1Fixture();
   const psd = await generatePsdFixture();

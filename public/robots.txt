@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://camaleon.camiloh.co/sitemap.xml

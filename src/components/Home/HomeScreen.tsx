@@ -15,6 +15,7 @@ import { useRecentFiles } from '../../hooks/useRecentFiles';
 import { FAVORITES_KEY } from '../../utils/recentProjects';
 import { StyledSelect } from '../Common/StyledSelect';
 import { HomeArtwork } from './HomeArtwork';
+import { otherLanguage, pages } from '../../i18n/site';
 import { useI18n } from '../../i18n/useI18n';
 import {
   getLocalizedDocumentPreset,
@@ -137,7 +138,9 @@ function StarterTemplates({ onOpenTemplate }: { onOpenTemplate: (id: string) => 
 }
 
 export function HomeScreen({ projects, workspace, modalOpen, onNew, onOpenTemplate, onReturn, onSettings, onError }: HomeProps) {
-  const { t, tr, locale } = useI18n();
+  const { t, tr, locale, setLocale } = useI18n();
+  const page = pages[locale];
+  const other = otherLanguage(locale);
   const { recentProjects, recoveryDrafts } = projects;
   const { tabs, activeTabId } = workspace;
   const [sectionId, setSectionId] = useState<'recent' | 'favorites' | 'drafts'>('recent');
@@ -281,7 +284,7 @@ export function HomeScreen({ projects, workspace, modalOpen, onNew, onOpenTempla
           <header>
             <HomeArtwork />
             <div className="home-intro">
-              <h1>{tr('¿Qué vas a crear?', 'What will you create?')}</h1>
+              <h1>{page.heading}</h1>
               <div className="home-actions">
                 <button onClick={() => onNew()}><Plus />{tr('Nuevo proyecto', 'New project')}</button>
                 <button ref={openButton} onClick={pick}><FolderOpen />{tr('Abrir archivo', 'Open file')}</button>
@@ -294,7 +297,7 @@ export function HomeScreen({ projects, workspace, modalOpen, onNew, onOpenTempla
               <StarterTemplates onOpenTemplate={id => (onOpenTemplate ? onOpenTemplate(id) : workspace.openStarterTemplate(id))} />
             </>
           )}
-          <section className="home-projects">
+          <section className="home-projects" data-nosnippet="">
             <div className="home-heading">
               <h2>{section.title}</h2>
               {entries.length > 0 && (
@@ -376,6 +379,24 @@ export function HomeScreen({ projects, workspace, modalOpen, onNew, onOpenTempla
               </div>
             )}
           </section>
+          <footer className="home-guide">
+            <details>
+              <summary><ChevronDown />{page.guide}</summary>
+              <dl>
+                {page.tips.map(([label, tip]) => (
+                  <div key={label}><dt>{label}</dt><dd>{tip}</dd></div>
+                ))}
+              </dl>
+            </details>
+            <a href={pages[other].path} hrefLang={other} lang={other}
+              onClick={event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                setLocale(other);
+              }}>
+              {pages[other].language}
+            </a>
+          </footer>
         </div>
       </main>
       {dragging && <div className="home-drop"><Files />{tr('Suelta el archivo para abrirlo', 'Drop the file to open it')}</div>}

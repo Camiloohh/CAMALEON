@@ -1,0 +1,13 @@
+html { background: #09090b; }
+.site-start {
+  box-sizing: border-box;
+  max-width: 42rem;
+  margin: auto;
+  padding: 16vh 1.5rem 2rem;
+  text-align: center;
+  font: 1rem/1.6 system-ui, sans-serif;
+  color: #c6c6ce;
+}
+.site-start img { margin: auto; }
+.site-start h1 { color: #fafafa; font-size: clamp(1.6rem, 5vw, 2.5rem); line-height: 1.2; font-weight: 700; margin: 1rem 0; }
+.site-start a { display: inline-block; color: #90de4d; padding: .6rem; }
