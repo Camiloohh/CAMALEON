@@ -132,3 +132,25 @@ test('Abrir ejemplo descarga NEOBOT bajo demanda sin reemplazar el proyecto abie
   await expect(page.getByText('Relleno de color 1', { exact: true }).first()).toBeVisible();
   expect(requests).toBe(1);
 });
+
+test('NEOBOT edita las copias de un mismo objeto y permite deshacer el cambio', async ({ page }) => {
+  test.setTimeout(120000);
+  await page.getByTestId('home-neobot').click();
+  await expect(tabs(page).last()).toContainText('NEOBOT', { timeout: 60000 });
+  const editor = page.getByTestId('smart-object-content-modal');
+  const open = async (name: string) => {
+    await page.getByLabel(`Seleccionar contenido de ${name}`, { exact: true }).dblclick();
+    await expect(editor).toBeVisible();
+    return editor.getByAltText('Previsualización de contenido').getAttribute('src');
+  };
+  const original = await open('glare 2 copia');
+  expect(original?.startsWith('data:image/jpeg')).toBe(true);
+  await editor.getByRole('button', { name: 'Voltear horizontal' }).click();
+  await page.getByTestId('save-smart-object-content-btn').click();
+  await expect(editor).toBeHidden({ timeout: 30000 });
+  const edited = await open('glare 2');
+  expect(edited?.startsWith('data:image/png')).toBe(true);
+  await editor.getByRole('button', { name: 'Cancelar' }).click();
+  await page.keyboard.press('Control+z');
+  expect((await open('glare 2 copia')) === original).toBe(true);
+});

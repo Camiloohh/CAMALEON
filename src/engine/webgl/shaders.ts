@@ -300,6 +300,10 @@ void main() {
   vec4 src = texture(uSrcTex, fboUv);
   vec2 docPos = uVisDocRect.xy + vUv * uVisDocRect.zw;
   float maskA = evalMaskAlpha(docPos);
+  if (uBlendMode == -1) {
+    outColor = mix(dst, src, uOpacity * maskA);
+    return;
+  }
   src *= (uOpacity * maskA);
   outColor = compositePremult(dst, src, uBlendMode);
 }`;

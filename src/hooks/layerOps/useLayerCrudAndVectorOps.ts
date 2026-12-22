@@ -903,6 +903,8 @@ export function useLayerCrudAndVectorOps({
       const currentLayers = layersRef.current;
       const target = currentLayers.find(l => l.id === layerId);
       if (!target || target.type !== 'smart_object') return;
+      const documentId = docRef.current.id;
+      const sharedId = target.smartObjectData?.sourceId;
 
       let nextSurfaceId = target.surfaceId;
       let nextSurfaceVersion = target.surfaceVersion;
@@ -923,6 +925,7 @@ export function useLayerCrudAndVectorOps({
           h,
           docRef.current.colorSpace
         );
+        if (docRef.current.id !== documentId || !layersRef.current.some(l => l.id === layerId)) return;
         const sid = `surf_so_edit_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
         const surf = surfaceStore.create(sid, w, h, [0, 0, 0, 0]);
         surf.loadFromFullRgba(rgba);
@@ -948,23 +951,26 @@ export function useLayerCrudAndVectorOps({
         };
       }
 
+      const changed: string[] = [];
+      const replaced = nextSurfaceId !== target.surfaceId;
       const updatedLayers = layersRef.current.map(l => {
-        if (l.id !== layerId) return l;
+        const selected = l.id === layerId;
+        if (!selected && !(replaced && sharedId && l.type === 'smart_object' && l.smartObjectData?.sourceId === sharedId)) return l;
+        changed.push(l.id);
         return {
           ...l,
-          ...(updates.name ? { name: updates.name } : {}),
-          ...(updates.objects ? { objects: JSON.parse(JSON.stringify(updates.objects)) } : {}),
-          surfaceId: nextSurfaceId,
-          surfaceVersion: nextSurfaceVersion,
-          thumbnailUrl: nextThumb,
-          contentBounds: nextBounds,
-          width: nextW,
-          height: nextH,
-          imageDataUrl: updates.newImageDataUrl ? '' : l.imageDataUrl,
+          ...(selected && updates.name ? { name: updates.name } : {}),
+          ...(selected && updates.objects ? { objects: structuredClone(updates.objects) } : {}),
+          ...(replaced ? {
+            surfaceId: nextSurfaceId, surfaceVersion: nextSurfaceVersion,
+            surfaceWidth: updates.newImageWidth, surfaceHeight: updates.newImageHeight,
+            thumbnailUrl: nextThumb, contentBounds: nextBounds, imageDataUrl: '',
+            width: l.width ?? nextW, height: l.height ?? nextH,
+          } : {}),
           smartObjectData: nextSmartData,
         };
       });
-      const nextLayers = recomputeTechnicalDependencies(updatedLayers, [layerId]);
+      const nextLayers = recomputeTechnicalDependencies(updatedLayers, changed);
       layersRef.current = nextLayers;
       setLayers(nextLayers);
       pushHistory(`Editar Contenido de Objeto Inteligente (${target.name})`, nextLayers);

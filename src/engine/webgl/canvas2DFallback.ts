@@ -1,4 +1,5 @@
-import { passThroughStack } from '../passThrough';
+import { canvasPixelOptions } from '../../utils/imageColorManagement';
+import { passesBackdrop, mixGroup } from '../passThrough';
 import { Layer } from '../../types/editor';
 import { renderVectorObjectToContext } from '../../utils/vector';
 import { isRasterBackedLayer } from '../../utils/rasterBounds';
@@ -100,7 +101,7 @@ export function renderCompositorCanvas2DFallback(
   const pbrResolver = createLayerPbrResolver(layers, surfaceStore);
 
   const childrenByParent = new Map<string | null, Layer[]>();
-  for (const l of passThroughStack(layers)) {
+  for (const l of layers) {
     const pid = l.parentId ?? null;
     const arr = childrenByParent.get(pid);
     if (arr) arr.push(l);
@@ -658,6 +659,18 @@ export function renderCompositorCanvas2DFallback(
             adjCtx.putImageData(adjImg, 0, 0);
             compositeViewportCanvasToDocTarget(adjCanvas, targetDocCtx, effOpacity, base.blendMode);
           }
+        }
+        i = runEnd + 1;
+        continue;
+      }
+
+      if (passesBackdrop(base)) {
+        const pixels = () => targetDocCtx.getImageData(0, 0, canvasW, canvasH, canvasPixelOptions(targetDocCtx));
+        const before = base.opacity < 1 || hasMask ? pixels() : null;
+        renderSiblingScope(childrenByParent.get(base.id) ?? [], targetDocCtx);
+        if (before) {
+          mixGroup(before.data, pixels().data, base.opacity, computeViewportLayerMaskAlpha(base));
+          targetDocCtx.putImageData(before, 0, 0);
         }
         i = runEnd + 1;
         continue;

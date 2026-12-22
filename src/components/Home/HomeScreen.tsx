@@ -294,7 +294,7 @@ export function HomeScreen({ projects, workspace, modalOpen, onNew, onOpenTempla
           <button aria-label={tr('Abrir ejemplo', 'Open example')} data-testid="home-neobot" onClick={openNeobot} disabled={loadingExample}
             title={tr('Abrir ejemplo · NEOBOT (PSD)', 'Open example · NEOBOT (PSD)')}>
             <FileImage /><span>{loadingExample ? tr('Descargando…', 'Downloading…') : tr('Abrir ejemplo', 'Open example')}
-              <small className="home-example-info">NEOBOT · PSD · 9.6 MiB</small>
+              <small className="home-example-info">NEOBOT · PSD · 10.8 MiB</small>
             </span>
           </button>
           {tabs.length ? (

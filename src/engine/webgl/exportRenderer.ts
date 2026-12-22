@@ -1,3 +1,4 @@
+import { passesBackdrop } from '../passThrough';
 import { lensPadding } from '../../filters/rawLens';
 import { filterView } from '../../filters/rawFrame';
 import { BlendMode, DocumentSettings, Layer, LayerMask } from '../../types/editor';
@@ -260,7 +261,7 @@ export class WebGL2ExportRenderer {
       dstFbo: FboTarget,
       srcFbo: FboTarget,
       outFbo: FboTarget,
-      blendMode: BlendMode,
+      blendMode: BlendMode | 'pass-through',
       opacity: number,
       maskInfo: PreparedMaskShaderInfo | null
     ) => {
@@ -277,7 +278,7 @@ export class WebGL2ExportRenderer {
       gl.bindTexture(gl.TEXTURE_2D, srcFbo.tex);
       gl.uniform1i(getUniformLoc(gl, comp, 'uSrcTex'), 1);
       host.bindMaskUniforms(comp, maskInfo);
-      gl.uniform1i(getUniformLoc(gl, comp, 'uBlendMode'), BLEND_MODE_INDEX[blendMode] ?? 0);
+      gl.uniform1i(getUniformLoc(gl, comp, 'uBlendMode'), blendMode === 'pass-through' ? -1 : BLEND_MODE_INDEX[blendMode] ?? 0);
       gl.uniform1f(getUniformLoc(gl, comp, 'uOpacity'), opacity);
       gl.uniform1f(getUniformLoc(gl, comp, 'uBlendLinear'), host.getActiveBlendLinear() ? 1 : 0);
       gl.uniform4f(
@@ -439,6 +440,21 @@ export class WebGL2ExportRenderer {
       if (node.type === 'group') {
         const children = childrenByParent.get(node.id) || [];
         if (children.length === 0) return [curA, curB];
+        if (passesBackdrop(node)) {
+          if (node.opacity === 1 && !node.mask?.enabled) return renderNodeList(children, curA, curB);
+          const saved = host.ensureFbo(null, targetW, targetH);
+          try {
+            host.copyFboToFbo(curA, saved);
+            const [result, output] = renderNodeList(children, curA, curB);
+            const mask = node.mask?.enabled
+              ? host.prepareMaskForShader(node, node.mask, doc, surfaceStore, budgets, 'mask')
+              : null;
+            compositeTwoOffscreen(saved, result, output, 'pass-through', node.opacity, mask);
+            return [output, result];
+          } finally {
+            host.deleteFbo(saved);
+          }
+        }
         let gA = host.ensureFbo(null, targetW, targetH);
         let gB = host.ensureFbo(null, targetW, targetH);
         try {

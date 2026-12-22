@@ -36,6 +36,9 @@ export const SmartObjectContentModal: React.FC<SmartObjectContentModalProps> = (
     height: number;
     fileName: string;
   } | null>(null);
+  const [flipX, setFlipX] = useState(false);
+  const [flipY, setFlipY] = useState(false);
+  const [error, setError] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const openedLayerIdRef = useRef<string | null>(null);
@@ -50,6 +53,9 @@ export const SmartObjectContentModal: React.FC<SmartObjectContentModalProps> = (
       setName(layer.name);
       const sourceObjs = layer.objects || layer.smartObjectData?.originalObjects || [];
       setObjects(JSON.parse(JSON.stringify(sourceObjs)));
+      setFlipX(false);
+      setFlipY(false);
+      setError(false);
       setPendingImage(null);
       setIsSaving(false);
     }
@@ -69,6 +75,9 @@ export const SmartObjectContentModal: React.FC<SmartObjectContentModalProps> = (
       if (!dataUrl) return;
       const img = new Image();
       img.onload = () => {
+        setFlipX(false);
+        setFlipY(false);
+        setError(false);
         setPendingImage({
           dataUrl,
           width: Math.max(1, img.naturalWidth || img.width || 100),
@@ -86,22 +95,42 @@ export const SmartObjectContentModal: React.FC<SmartObjectContentModalProps> = (
     setObjects(prev => prev.map(obj => (obj.id === id ? { ...obj, ...patch } : obj)));
   };
 
+  const source = pendingImage?.dataUrl || layer.smartObjectData?.originalImageDataUrl;
+  const sx = flipX ? -1 : 1;
+  const sy = flipY ? -1 : 1;
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
+    setError(false);
     try {
+      let image = pendingImage;
+      if (source && (flipX || flipY)) {
+        const img = new Image();
+        img.src = source;
+        await img.decode();
+        const width = img.naturalWidth;
+        const height = img.naturalHeight;
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Canvas unavailable');
+        ctx.setTransform(sx, 0, 0, sy, flipX ? width : 0, flipY ? height : 0);
+        ctx.drawImage(img, 0, 0);
+        const dataUrl = canvas.toDataURL('image/png');
+        if (dataUrl === 'data:,') throw new Error('Image too large');
+        image = { dataUrl, width, height, fileName: layer.name };
+      }
       await onSave(layer.id, {
         name: name.trim() || layer.name,
         ...(objects.length > 0 ? { objects } : {}),
-        ...(pendingImage
-          ? {
-              newImageDataUrl: pendingImage.dataUrl,
-              newImageWidth: pendingImage.width,
-              newImageHeight: pendingImage.height,
-            }
-          : {}),
+        ...(image ? {
+          newImageDataUrl: image.dataUrl, newImageWidth: image.width, newImageHeight: image.height,
+        } : {}),
       });
       onClose();
+    } catch {
+      setError(true);
     } finally {
       setIsSaving(false);
     }
@@ -305,18 +334,35 @@ export const SmartObjectContentModal: React.FC<SmartObjectContentModalProps> = (
             </button>
           </div>
 
+          {source && originalType === 'raster' && (
+            <div className="flex gap-2">
+              <button type="button" disabled={isSaving} aria-pressed={flipX} onClick={() => setFlipX(v => !v)}
+                className="rounded px-2 py-1 bg-neutral-800 aria-pressed:bg-purple-600">
+                {tr('Voltear horizontal', 'Flip horizontal')}
+              </button>
+              <button type="button" disabled={isSaving} aria-pressed={flipY} onClick={() => setFlipY(v => !v)}
+                className="rounded px-2 py-1 bg-neutral-800 aria-pressed:bg-purple-600">
+                {tr('Voltear vertical', 'Flip vertical')}
+              </button>
+            </div>
+          )}
+          {layer.smartObjectData?.sourceId && (
+            <p>{tr('Los cambios de imagen se aplican a las copias vinculadas.', 'Image edits apply to linked copies.')}</p>
+          )}
+          {error && <p role="alert">{tr('No se pudo guardar el contenido.', 'Could not save content.')}</p>}
           {previewImgUrl && (
             <div className="flex items-center gap-3 pt-1">
               <img
                 src={previewImgUrl}
                 alt={tr('Previsualización de contenido', 'Content preview')}
-                className="w-14 h-14 object-contain rounded border border-neutral-700 bg-neutral-900 shrink-0"
+                style={{ transform: `scale(${sx}, ${sy})` }}
+                className="w-36 h-28 object-contain rounded border border-neutral-700 bg-neutral-900 shrink-0"
               />
               <div className="text-[11px] text-neutral-400 space-y-0.5 min-w-0">
                 <p className="text-neutral-200 truncate">
                   {pendingImage
                     ? tr(`Nueva imagen: ${pendingImage.fileName}`, `New image: ${pendingImage.fileName}`)
-                    : tr('Contenido original conservado', 'Original content preserved')}
+                    : source ? tr('Imagen original', 'Original image') : tr('Vista previa', 'Preview')}
                 </p>
                 <p className="font-mono text-[11px]">
                   {pendingImage

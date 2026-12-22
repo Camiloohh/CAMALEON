@@ -1,39 +1,24 @@
 import type { Layer } from '../types/editor';
 import { hasActiveLayerStyles } from '../utils/layerStyles';
 
-// Keep the document tree intact, but let Photoshop pass-through adjustments
-// see the backdrop. Masked, styled and clipped groups still need isolation.
-export function passThroughStack(layers: Layer[]): Layer[] {
-  if (!layers.some(l => l.passThrough)) return layers;
-  const children = new Map<string | null, Layer[]>();
-  for (const l of layers) {
-    const key = l.parentId ?? null;
-    if (!children.has(key)) children.set(key, []);
-    children.get(key)!.push(l);
+export function passesBackdrop(layer: Layer) {
+  return layer.type === 'group' && layer.passThrough && layer.blendMode === 'normal' &&
+    !layer.clippingMask && !hasActiveLayerStyles(layer.layerStyles);
+}
+
+// Interpolate the two complete, premultiplied composites once, then unpremultiply.
+// Canvas stores straight bytes in ImageData, the HDR compositor uses straight floats.
+export function mixGroup(
+  before: Float32Array | Uint8ClampedArray,
+  after: Float32Array | Uint8ClampedArray,
+  opacity: number,
+  mask?: Uint8ClampedArray | null
+) {
+  for (let i = 0; i < before.length; i += 4) {
+    const t = opacity * (mask ? mask[i / 4] / 255 : 1);
+    const a = before[i+3] * (1-t), b = after[i+3] * t;
+    const alpha = a + b;
+    for (let c = i; c < i+3; c++) before[c] = alpha ? (before[c]*a + after[c]*b) / alpha : 0;
+    before[i+3] = alpha;
   }
-  const result: Layer[] = [];
-  function visit(key: string | null, parentId: string | null, opacity: number) {
-    const siblings = children.get(key) ?? [];
-    children.delete(key);
-    for (const [i, layer] of siblings.entries()) {
-      if (
-        layer.type === 'group' &&
-        layer.passThrough &&
-        layer.blendMode === 'normal' &&
-        !layer.mask?.enabled &&
-        !layer.clippingMask &&
-        !siblings[i + 1]?.clippingMask &&
-        !hasActiveLayerStyles(layer.layerStyles)
-      ) {
-        if (layer.visible && layer.opacity > 0) visit(layer.id, parentId, opacity * layer.opacity);
-      } else {
-        if (layer.type === 'group') visit(layer.id, layer.id, 1);
-        result.push(
-          opacity === 1 && key === parentId ? layer : { ...layer, parentId, opacity: layer.opacity * opacity }
-        );
-      }
-    }
-  }
-  visit(null, null, 1);
-  return result;
 }

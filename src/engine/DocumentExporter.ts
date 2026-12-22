@@ -1,4 +1,4 @@
-import { passThroughStack } from './passThrough';
+import { passesBackdrop, mixGroup } from './passThrough';
 /**
  * Full-Resolution Banded & Worker-Accelerated Document Exporter & Surface Materializer.
  * Invoked ONLY when the user exports PNG/JPG/WEBP/SVG, saves a .cami project,
@@ -83,7 +83,7 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   });
 }
 
-async function preloadExportAssets(layers: Layer[]): Promise<PreloadedAssets> {
+async function preloadExportAssets(layers: Layer[], store: SurfaceStore): Promise<PreloadedAssets> {
   const urls = new Set<string>();
   for (const l of layers) {
     if (!l.visible || l.opacity <= 0) continue;
@@ -93,7 +93,7 @@ async function preloadExportAssets(layers: Layer[]): Promise<PreloadedAssets> {
     const effSvgUrl =
       l.svgDataUrl ||
       (l.type === 'smart_object' ? l.smartObjectData?.originalSvgDataUrl : undefined);
-    if (effRasterUrl) urls.add(effRasterUrl);
+    if (effRasterUrl && !(l.surfaceId && store.has(l.surfaceId))) urls.add(effRasterUrl);
     if (effSvgUrl) urls.add(effSvgUrl);
     if (l.mask?.enabled && l.mask.imageDataUrl) urls.add(l.mask.imageDataUrl);
     if (l.smartFiltersMask?.enabled && l.smartFiltersMask.imageDataUrl) {
@@ -850,10 +850,9 @@ export async function renderFullDocumentToCanvas(
   const scratch = createBandScratchCanvases(docW, maxBandH, docSpace);
   if (!scratch) return out;
 
-  const assets = await preloadExportAssets(layers);
+  const assets = await preloadExportAssets(layers, store);
   const pbrResolver = createLayerPbrResolver(layers, store);
   const useWorker = docW * docH > 262_144 && imageWorkerClient.isWorkerAvailable();
-  layers = passThroughStack(layers);
   const rootLayers = layers.filter(l => !l.parentId);
   const childrenByParent = new Map<string, Layer[]>();
   for (const l of layers) {
@@ -1036,6 +1035,21 @@ export async function renderFullDocumentToCanvas(
             );
             targetCtx.restore();
           }
+        }
+        i = runEnd + 1;
+        continue;
+      }
+
+      if (passesBackdrop(base)) {
+        const pixels = () => targetCtx.getImageData(0, 0, docW, bandH, canvasPixelOptions(targetCtx));
+        const before = base.opacity < 1 || base.mask?.enabled ? pixels() : null;
+        await renderSiblingScopeBand(childrenByParent.get(base.id) ?? [], targetCtx, bandY, bandH);
+        if (before) {
+          const mask = base.mask?.enabled ? await resolveLayerMaskAlphaForBand(
+            base.mask, docW, docH, bandY, bandH, store, assets, scratch, useWorker
+          ) : null;
+          mixGroup(before.data, pixels().data, base.opacity, mask);
+          targetCtx.putImageData(before, 0, 0);
         }
         i = runEnd + 1;
         continue;

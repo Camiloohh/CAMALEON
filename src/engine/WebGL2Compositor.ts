@@ -6,6 +6,7 @@
  * under `src/engine/webgl/`.
  */
 
+import { passesBackdrop } from './passThrough';
 import { lensPadding } from '../filters/rawLens';
 import { filterView } from '../filters/rawFrame';
 import { BlendMode, DocumentSettings, Layer, LayerMask } from '../types/editor';
@@ -1636,7 +1637,7 @@ export class WebGL2Compositor {
       dstFbo: FboTarget,
       srcFbo: FboTarget,
       outFbo: FboTarget,
-      blendMode: BlendMode,
+      blendMode: BlendMode | 'pass-through',
       opacity: number,
       maskInfo: PreparedMaskShaderInfo | null,
       scissorBox?: ScissorBox | null
@@ -1657,7 +1658,7 @@ export class WebGL2Compositor {
       gl.bindTexture(gl.TEXTURE_2D, srcFbo.tex);
       gl.uniform1i(getUniformLoc(gl, comp, 'uSrcTex'), 1);
       this.bindMaskUniforms(comp, maskInfo);
-      gl.uniform1i(getUniformLoc(gl, comp, 'uBlendMode'), BLEND_MODE_INDEX[blendMode] ?? 0);
+      gl.uniform1i(getUniformLoc(gl, comp, 'uBlendMode'), blendMode === 'pass-through' ? -1 : BLEND_MODE_INDEX[blendMode] ?? 0);
       gl.uniform1f(getUniformLoc(gl, comp, 'uOpacity'), opacity);
       gl.uniform1f(getUniformLoc(gl, comp, 'uBlendLinear'), this.activeBlendLinear ? 1 : 0);
       gl.uniform4f(
@@ -1743,7 +1744,9 @@ export class WebGL2Compositor {
         transformOverrides as Map<string, LiveOverrideSigInput> | undefined,
         budgets.maskFeatherCap,
         budgets.maskMorphologyCap,
-        this.activeCompareOriginal
+        this.activeCompareOriginal,
+        layers,
+        plan.childrenByParent
       );
       const existingGroup = this.groupCacheMap.get(group.id);
 
@@ -1869,8 +1872,6 @@ export class WebGL2Compositor {
         return renderLeafIntoPingPong(node, curA, curB, scissorBox, dirtyDocRect);
       }
 
-      const groupTexFbo = resolveGroupTexFbo(node, scissorBox, dirtyDocRect);
-      if (!groupTexFbo) return [curA, curB];
 
       const ov = transformOverrides?.get(node.id);
       const effMask = ov?.mask ?? node.mask;
@@ -1879,6 +1880,24 @@ export class WebGL2Compositor {
           ? this.prepareMaskForShader(node, effMask, doc, surfaceStore, budgets)
           : null;
 
+      if (passesBackdrop(node)) {
+        const children = plan.childrenByParent.get(node.id) ?? [];
+        if (!children.length) return [curA, curB];
+        if (node.opacity === 1 && !gMaskInfo) {
+          return renderSiblingRange(children, 0, children.length - 1, curA, curB, scissorBox, dirtyDocRect);
+        }
+        const saved = this.ensureFbo(null, curA.w, curA.h);
+        try {
+          this.copyFboToFbo(curA, saved, scissorBox);
+          const [result, output] = renderSiblingRange(children, 0, children.length - 1, curA, curB, scissorBox, dirtyDocRect);
+          compositeTwoFbos(saved, result, output, 'pass-through', node.opacity, gMaskInfo, scissorBox);
+          return [output, result];
+        } finally {
+          this.deleteFbo(saved);
+        }
+      }
+      const groupTexFbo = resolveGroupTexFbo(node, scissorBox, dirtyDocRect);
+      if (!groupTexFbo) return [curA, curB];
       return compositeStyledOrMaskedFbo(groupTexFbo, node, gMaskInfo, curA, curB, scissorBox);
     };
 

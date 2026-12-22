@@ -27,7 +27,7 @@
 
 En **Inicio → Abrir ejemplo** puedes probar [NEOBOT.psd](public/examples/NEOBOT.psd), una copia ligera del trabajo de Camilo Carreño. Se descarga al abrirlo y utiliza el mismo importador que los archivos locales.
 
-La copia web conserva 31 entradas entre capas y grupos a 1280 × 720 y 8 bits por canal. El original es de 3840 × 2160 y 16 bits. Los objetos inteligentes usan su imagen renderizada. Las consultas de color se reconstruyen desde sus perfiles ICC con una tabla 3D y se pueden ajustar con curvas. La opacidad de los grupos en modo «Pasar a través» se aproxima por capa. La claridad oculta de Photoshop no tiene equivalente editable. Guarda las ediciones en `.cami` para conservar los ajustes de Camaleon.
+La copia web conserva 31 entradas entre capas y grupos a 1280 × 720 y 8 bits por canal. El original es de 3840 × 2160 y 16 bits. Haz doble clic en la miniatura de un objeto inteligente para editar o reemplazar su imagen. Los ocho objetos comparten seis fuentes integradas en JPEG a escala reducida. Editar un destello actualiza sus copias. Se conserva la vista de Photoshop hasta editar la fuente. Los vínculos externos y formatos internos no compatibles solo permiten reemplazo. Las consultas de color se reconstruyen desde sus perfiles ICC con una tabla 3D y se pueden ajustar con curvas. En «Pasar a través», el grupo se compone sobre el fondo y su opacidad se aplica una sola vez. La claridad oculta de Photoshop no tiene equivalente editable. Guarda las ediciones en `.cami` para conservar los ajustes de Camaleon.
 
 ## Características principales
 

@@ -395,7 +395,6 @@ test('16-bit masks and float masks preserve midtones instead of clipping to whit
 
 test('NEOBOT opens from real Photoshop layers, including masked adjustments and device links', async () => {
   const { readFile } = await import('node:fs/promises');
-  const { passThroughStack } = await import('../engine/passThrough');
   const { lookupCube, applyCubePixel } = await import('./colorManagement/lookupCube');
   const bytes = await readFile('public/examples/NEOBOT.psd');
   const { layers, document } = await parsePsdBufferToProject(bytes.buffer, 'NEOBOT.psd', {
@@ -408,12 +407,14 @@ test('NEOBOT opens from real Photoshop layers, including masked adjustments and 
   assert.equal(layers.filter(l => l.type === 'adjustment').length, 17);
   const group = layers.find(l => l.name === 'Grupo 1')!;
   assert.equal(layers.filter(l => l.parentId === group.id).length, 5);
-  const rendered = passThroughStack(layers);
-  const lookups = rendered.filter(l => l.name.startsWith('Consulta de colores'));
+  const objects = layers.filter(l => l.type === 'smart_object');
+  assert.equal(objects.length, 8);
+  assert.equal(new Set(objects.map(l => l.smartObjectData?.sourceId)).size, 6);
+  assert.ok(objects.every(l => l.smartObjectData?.originalImageDataUrl?.startsWith('data:image/')));
+  const lookups = layers.filter(l => l.name.startsWith('Consulta de colores'));
   assert.equal(lookups.length, 3);
   for (const layer of lookups) {
-    assert.equal(layer.parentId, null);
-    assert.ok(layer.opacity <= group.opacity);
+    assert.equal(layer.parentId, group.id);
     const adj = layer.adjustmentData;
     assert.ok(adj?.type === 'curves');
     const cube = lookupCube(adj);
@@ -423,11 +424,6 @@ test('NEOBOT opens from real Photoshop layers, including masked adjustments and 
     assert.notDeepEqual([...pixel], [64, 128, 192, 187]);
     assert.equal(pixel[3], 187);
   }
-  assert.ok(
-    !passThroughStack(layers.map(l => (l === group ? { ...l, visible: false } : l))).some(l =>
-      l.name.startsWith('Consulta de colores')
-    )
-  );
   assert.deepEqual(layers.find(l => l.name === 'Brillo/contraste 1')?.adjustmentData, {
     type: 'brightness-contrast',
     brightness: 3,
@@ -453,4 +449,54 @@ test('flattened RGB16 PSD preserves native samples and generates a scaled previe
   const surface = parsed.stagedStore.get(parsed.layers[0].surfaceId!)!;
   assert.deepEqual([...surface.readFullRgba()], [64, 128, 255, 255]);
   assert.deepEqual(Array.from(surface.precision!.tiles.get(0)!), [16500, 32768, 65535, 65535]);
+});
+
+test('pass-through mixes the completed group once with premultiplied alpha and mask', async () => {
+  const { mixGroup } = await import('../engine/passThrough');
+  const bg = new Uint8ClampedArray([0,0,0,255, 255,0,0,0, 1,2,3,255]);
+  mixGroup(bg, new Uint8ClampedArray([0,0,255,255, 0,255,0,255, 8,9,10,255]), 0.5,
+    new Uint8ClampedArray([255,128,0]));
+  assert.deepEqual([...bg], [0,0,128,255, 0,255,0,64, 1,2,3,255]);
+  const hdr = new Float32Array([2,0,0,1]);
+  mixGroup(hdr, new Float32Array([4,1,0,1]), 0.25);
+  assert.deepEqual([...hdr], [2.5,0.25,0,1]);
+});
+
+test('pass-through children blend over the backdrop before group opacity', async () => {
+  const { renderLinear } = await import('../engine/linearComposite');
+  const doc = { width: 1, height: 1, colorSpace: 'srgb', backgroundColor: 'transparent' } as import('../types/editor').DocumentSettings;
+  const base = { visible: true, locked: false, x: 0, y: 0, opacity: 1, blendMode: 'normal' } as const;
+  const fill = (id: string, color: string, parentId: string | null): Layer => ({
+    ...base, id, name: id, type: 'adjustment', parentId, adjustmentData: { type: 'color-fill', color },
+  });
+  const group: Layer = { ...base, name: 'g', id: 'g', type: 'group', passThrough: true, opacity: 0.5 };
+  const layers = [fill('bg', '#000000', null), fill('r', '#ff0000', 'g'), fill('b', '#0000ff', 'g'), group];
+  const store = new SurfaceStore();
+  assert.deepEqual([...await renderLinear(doc, layers, store)], [0, 0, 0.5, 1]);
+  layers[1].visible = false;
+  layers[2].blendMode = 'multiply';
+  assert.deepEqual([...await renderLinear(doc, layers, store)], [0, 0, 0, 1]);
+});
+
+test('PSD round trip embeds a shared raster source once and retains both placements', async () => {
+  const objects = ['a', 'b'].map((id, x): Layer => ({
+    id, name: id, type: 'smart_object', visible: true, locked: false, opacity: 1, blendMode: 'normal',
+    x, y: 0, width: 1, height: 1, smartObjectData: {
+      originalType: 'raster', originalWidth: 1, originalHeight: 1, sourceId: 'shared',
+      originalImageDataUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    },
+  }));
+  const linkedFiles: NonNullable<import('ag-psd').Psd['linkedFiles']> = [];
+  const children = await buildPsdTreeFromCamaleonLayers(objects, new SurfaceStore(), async l => ({
+    left: l.x, top: 0, width: 1, height: 1, data: new Uint8ClampedArray([0, 0, 0, 255]),
+  }), linkedFiles);
+  assert.equal(linkedFiles.length, 1);
+  const buffer = writePsd({ width: 2, height: 1, children, linkedFiles });
+  const { layers } = await parsePsdBufferToProject(buffer, 'linked.psd', { renderThumbnails: false });
+  assert.deepEqual(layers.map(l => l.x), [0, 1]);
+  for (const l of layers) {
+    assert.equal(l.type, 'smart_object');
+    assert.equal(l.smartObjectData?.sourceId, linkedFiles[0].id);
+    assert.equal(l.smartObjectData?.originalImageDataUrl, objects[0].smartObjectData?.originalImageDataUrl);
+  }
 });

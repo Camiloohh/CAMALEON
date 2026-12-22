@@ -116,6 +116,7 @@ export async function exportCamaleonProject(
     layers: [],
   };
 
+  const sharedImages = new Map<string, { path: string; mime: string; url: string }>();
   const layerById = new Map(layers.map(l => [l.id, l]));
   const visibleLayerEntries: ZipWriteEntry[] = [];
   const hiddenLayerEntries: ZipWriteEntry[] = [];
@@ -227,6 +228,7 @@ export async function exportCamaleonProject(
 
     if (layer.smartObjectData) {
       const smartCopy: SmartObjectData = {
+        sourceId: layer.smartObjectData.sourceId,
         originalType: layer.smartObjectData.originalType,
         originalWidth: layer.smartObjectData.originalWidth,
         originalHeight: layer.smartObjectData.originalHeight,
@@ -249,7 +251,12 @@ export async function exportCamaleonProject(
       };
 
       const binarySmartOrig = binaryAssets?.smartObjectOrigRaster?.get(layer.id);
-      if (binarySmartOrig) {
+      const sharedId = layer.smartObjectData.sourceId;
+      const shared = sharedId ? sharedImages.get(sharedId) : undefined;
+      if (!binarySmartOrig && shared && shared.url === layer.smartObjectData.originalImageDataUrl) {
+        layerEntry.smartObjectOriginalRasterFile = shared.path;
+        layerEntry.smartObjectOriginalRasterMime = shared.mime;
+      } else if (binarySmartOrig) {
         const bytes = await blobOrBytesToUint8Array(binarySmartOrig.data);
         const origPath = `layers/smart_orig_${layer.id}.${binarySmartOrig.ext}`;
         layerEntry.smartObjectOriginalRasterFile = origPath;
@@ -261,6 +268,9 @@ export async function exportCamaleonProject(
           const origPath = `layers/smart_orig_${layer.id}.${parsedOrig.ext}`;
           layerEntry.smartObjectOriginalRasterFile = origPath;
           layerEntry.smartObjectOriginalRasterMime = parsedOrig.mime;
+          if (sharedId) sharedImages.set(sharedId, {
+            path: origPath, mime: parsedOrig.mime, url: layer.smartObjectData.originalImageDataUrl,
+          });
           targetBucket.push({
             path: origPath,
             data: base64ToBytes(parsedOrig.base64),

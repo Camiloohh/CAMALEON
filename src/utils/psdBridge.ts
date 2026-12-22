@@ -57,6 +57,7 @@ import { loadSamples, previewValue } from '../engine/highPrecision';
 import { DEFAULT_CURVES, DEFAULT_HUE_SATURATION, type AdjustmentLayerData, type ChromaticRange } from '../types/adjustments';
 import { SurfaceStore } from '../engine/SurfaceStore';
 import { TiledSurface } from '../engine/TiledSurface';
+import { inspectEncodedRasterHeader, bytesToBase64, base64ToBytes, parseBase64DataUrl } from './project/binary';
 import { PROJECT_IMPORT_LIMITS } from './projectLimits';
 import { stripProjectFileExtension } from './localFileAccess';
 import type { ProjectImportProgressEvent } from './projectImportProgress';
@@ -735,7 +736,7 @@ export async function parsePsdBufferToProject(
   // Decode one layer at a time. Embedded source files and the merged preview
   // can otherwise double the peak memory of large 16-bit documents.
   const psd = readPsd(buffer, {
-    useRawData: true, skipThumbnail: true, skipLinkedFilesData: true, skipCompositeImageData: true,
+    useRawData: true, skipThumbnail: true, skipCompositeImageData: true,
   });
   const docW = Math.max(1, Math.round(psd.width || 1));
   const docH = Math.max(1, Math.round(psd.height || 1));
@@ -885,6 +886,32 @@ export async function parsePsdBufferToProject(
     };
   };
 
+  const sources = new Map<string, NonNullable<Layer['smartObjectData']>>();
+  const embedded = new Map(psd.linkedFiles?.map(file => [file.id, file]));
+  function smartSource(node: PsdLayer, width: number, height: number) {
+    const placed = node.placedLayer;
+    if (!placed) return;
+    const cached = sources.get(placed.id);
+    if (cached) return cached;
+    const file = embedded.get(placed.id);
+    // Use the file signature, not the linked filename. Never fetch external links.
+    if (file?.data?.length && file.data.length <= PROJECT_IMPORT_LIMITS.maxEntryBytes) {
+      try {
+        const header = inspectEncodedRasterHeader(file.data, PROJECT_IMPORT_LIMITS, node.name || 'PSD');
+        const source = {
+          sourceId: placed.id, originalType: 'raster' as const,
+          originalWidth: header.width, originalHeight: header.height,
+          originalImageDataUrl: `data:${header.mime};base64,${bytesToBase64(file.data)}`,
+        };
+        sources.set(placed.id, source);
+        return source;
+      } catch {
+        // Unsupported embedded formats retain their rendered pixels for replacement.
+      }
+    }
+    return { originalType: 'raster' as const, originalWidth: width, originalHeight: height };
+  }
+
   const visitNodes = async (nodes: PsdLayer[], parentId: string | null) => {
     for (const node of nodes) {
       seq += 1;
@@ -1001,10 +1028,12 @@ export async function parsePsdBufferToProject(
       }
 
       const contentBounds = surf.computeContentBounds();
+      const smartObjectData = smartSource(node, lW, lH);
       layers.push({
         id: layerId,
         name,
-        type: 'raster',
+        type: smartObjectData ? 'smart_object' : 'raster',
+        smartObjectData,
         visible,
         locked: Boolean(node.protected?.position || node.protected?.composite),
         opacity,
@@ -1123,8 +1152,10 @@ export interface PsdExportLayerRasterizer {
 export async function buildPsdTreeFromCamaleonLayers(
   layers: Layer[],
   store: SurfaceStore,
-  rasterizeNonRasterLayer: PsdExportLayerRasterizer
+  rasterizeNonRasterLayer: PsdExportLayerRasterizer,
+  linkedFiles: NonNullable<Psd['linkedFiles']> = []
 ): Promise<PsdLayer[]> {
+  const sourceIds = new Map<string, string>();
   const byParent = new Map<string | null, Layer[]>();
   for (const l of layers) {
     const pid = l.parentId ?? null;
@@ -1190,6 +1221,36 @@ export async function buildPsdTreeFromCamaleonLayers(
           children,
         });
         continue;
+      }
+
+      const smart = l.smartObjectData;
+      if (l.type === 'smart_object' && smart?.originalImageDataUrl && smart.originalWidth && smart.originalHeight) {
+        const key = smart.sourceId ?? l.id;
+        let id = sourceIds.get(key);
+        if (!id) {
+          const source = parseBase64DataUrl(smart.originalImageDataUrl);
+          if (source && ['jpg', 'png', 'webp'].includes(source.ext)) {
+            id = crypto.randomUUID();
+            sourceIds.set(key, id);
+            linkedFiles.push({
+              id, name: `source-${id}.${source.ext}`, data: base64ToBytes(source.base64),
+              type: source.ext === 'jpg' ? 'JPEG' : source.ext === 'png' ? 'png ' : 'WEBP',
+            });
+          }
+        }
+        if (id) {
+          const w = l.width ?? smart.originalWidth, h = l.height ?? smart.originalHeight;
+          const angle = (l.rotation || 0) * Math.PI / 180;
+          const cos = Math.cos(angle), sin = Math.sin(angle);
+          const transform = [[-1,-1],[1,-1],[1,1],[-1,1]].flatMap(([x,y]) => [
+            (l.x ?? 0) + (w + x*w*cos - y*h*sin)/2,
+            (l.y ?? 0) + (h + x*w*sin + y*h*cos)/2,
+          ]);
+          baseProps.placedLayer = {
+            id, placed: crypto.randomUUID(), type: 'raster', transform,
+            width: smart.originalWidth, height: smart.originalHeight,
+          };
+        }
       }
 
       // Fast path for unrotated raster layers backed directly by a TiledSurface
@@ -1347,10 +1408,12 @@ export async function exportCamaleonToPsdBlob(
     return { left: 0, top: 0, width: docW, height: docH, data: rgba };
   };
 
+  const linkedFiles: NonNullable<Psd['linkedFiles']> = [];
   const psdChildren = await buildPsdTreeFromCamaleonLayers(
     layers,
     store,
-    rasterizeStandaloneLayer
+    rasterizeStandaloneLayer,
+    linkedFiles
   );
 
   // Add optional document backdrop layer at bottom if transparent isn't active and no background layer covers it
@@ -1418,6 +1481,7 @@ export async function exportCamaleonToPsdBlob(
     bitsPerChannel: 8,
     colorMode: (useCmyk ? 4 : 3) as ColorMode, // 4=CMYK, 3=RGB
     children: psdChildren,
+    ...(linkedFiles.length ? { linkedFiles } : {}),
     imageData: toPixelDataImage({ width: docW, height: docH, data: compositeRgba }),
     imageResources: {
       resolutionInfo: {

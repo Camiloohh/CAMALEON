@@ -1,4 +1,3 @@
-import { passThroughStack } from './passThrough';
 /**
  * Pure Compositor Caching, Stack-Split Planning, Region Scissor Math,
  * and Adaptive Preview-to-Full Quality Budget calculations for WebGL2Compositor.
@@ -523,7 +522,8 @@ export function computeGroupChildrenSignature(
   maskFeatherCap: number,
   maskMorphologyCap: number,
   compareOriginal = false,
-  allLayers?: Layer[]
+  allLayers?: Layer[],
+  childrenByParent?: Map<string, Layer[]>
 ): string {
   const childSigs = visibleChildren.map(c => {
     const ov = overrides?.get(c.id);
@@ -532,7 +532,7 @@ export function computeGroupChildrenSignature(
     const hasMorph =
       (m ? Math.abs(m.expandContract ?? 0) > 0.25 || (m.smooth ?? 0) > 0.25 : false) ||
       (fm ? Math.abs(fm.expandContract ?? 0) > 0.25 || (fm.smooth ?? 0) > 0.25 : false);
-    return computeLeafLayerSignature(
+    const signature = computeLeafLayerSignature(
       c,
       doc,
       surfaceStore,
@@ -541,6 +541,12 @@ export function computeGroupChildrenSignature(
       compareOriginal,
       allLayers
     );
+    if (c.type !== 'group' || !childrenByParent) return signature;
+    const nested = computeGroupChildrenSignature(
+      c, childrenByParent.get(c.id) ?? [], doc, surfaceStore, overrides,
+      maskFeatherCap, maskMorphologyCap, compareOriginal, allLayers, childrenByParent
+    );
+    return `${signature}|pass=${c.passThrough ? 1 : 0}|${nested}`;
   });
   return `${group.id}:children:[${childSigs.join(';')}]`;
 }
@@ -561,7 +567,6 @@ export function analyzeCompositorStackPlan(
   maskMorphologyCap: number,
   colorOptions?: { blendColorPolicy?: string; compareOriginal?: boolean }
 ): CompositorStackPlan {
-  layers = passThroughStack(layers);
   const compareOriginal = Boolean(colorOptions?.compareOriginal);
   const blendPolicy = colorOptions?.blendColorPolicy || 'srgb-companded';
   const rootLayers = layers.filter(l => !l.parentId);
@@ -635,16 +640,17 @@ export function analyzeCompositorStackPlan(
         maskFeatherCap,
         maskMorphologyCap,
         compareOriginal,
-        layers
+        layers,
+        childrenByParent
       );
       const effGStyles = gOv?.layerStyles ?? r.layerStyles;
       const gFxSig = compareOriginal ? 'none' : serializeLayerStyles(effGStyles);
       const groupHasGlass =
         !compareOriginal &&
         visChildren.some(c => hasActiveGlassmorphismEffect(c, overrides?.get(c.id)));
-      rootSignatures[i] = `grp:${chSig}|op=${r.opacity}|bm=${r.blendMode}|clip=${r.clippingMask ? 1 : 0}|m=${gMaskSig}|fx=${gFxSig}`;
+      rootSignatures[i] = `grp:${chSig}|pass=${r.passThrough ? 1 : 0}|op=${r.opacity}|bm=${r.blendMode}|clip=${r.clippingMask ? 1 : 0}|m=${gMaskSig}|fx=${gFxSig}`;
       rootIsVisible[i] = true;
-      rootIsAssociativeAbove[i] = r.blendMode === 'normal' && !groupHasGlass;
+      rootIsAssociativeAbove[i] = !r.passThrough && r.blendMode === 'normal' && !groupHasGlass;
     } else {
       if (compareOriginal && r.type === 'adjustment') {
         rootSignatures[i] = `${r.id}:hidden-orig`;

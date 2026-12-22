@@ -183,6 +183,7 @@ test('exportCamaleonProject and importCamaleonProject preserve svgDataUrl and sm
         originalType: 'raster',
         originalObjects: [],
         originalImageDataUrl: samplePng,
+        sourceId: 'shared-image',
         originalWidth: 600,
         originalHeight: 400,
       },
@@ -240,6 +241,7 @@ test('exportCamaleonProject and importCamaleonProject preserve svgDataUrl and sm
   assert.deepEqual(restoredRasterSo.contentBounds, { x: 10, y: 10, width: 200, height: 150 });
   assert.equal(restoredRasterSo.smartObjectData?.originalType, 'raster');
   assert.equal(restoredRasterSo.smartObjectData?.originalImageDataUrl, samplePng);
+  assert.equal(restoredRasterSo.smartObjectData?.sourceId, 'shared-image');
   assert.equal(restoredRasterSo.smartObjectData?.originalWidth, 600);
   assert.equal(restoredRasterSo.smartObjectData?.originalHeight, 400);
 

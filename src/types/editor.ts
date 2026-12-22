@@ -197,6 +197,7 @@ export interface VectorObject {
 }
 
 export interface SmartObjectData {
+  sourceId?: string; // Shared by placed instances in the same document.
   originalType: 'empty' | 'raster' | 'vector' | 'shape' | 'text' | 'adjustment' | 'gradient';
   originalObjects?: VectorObject[];
   originalImageDataUrl?: string;

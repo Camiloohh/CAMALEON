@@ -1062,6 +1062,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
       onSelectPixelsFromThumbnail={onSelectPixelsFromThumbnail}
       onMaskDragStart={handleMaskDragStart}
       onDragEnd={handleDragEnd}
+      onOpenEditSmartObject={onOpenEditSmartObject}
       onOpenGradientEditor={onOpenGradientEditor}
     />
   );

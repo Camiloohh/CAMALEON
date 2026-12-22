@@ -96,6 +96,7 @@ interface LayerThumbnailStripProps {
   ) => void;
   onMaskDragStart: (e: React.DragEvent, sourceLayerId: string) => void;
   onDragEnd: () => void;
+  onOpenEditSmartObject?: (layerId: string) => void;
   onOpenGradientEditor?: (layerId: string) => void;
 }
 
@@ -111,6 +112,7 @@ export const LayerThumbnailStrip: React.FC<LayerThumbnailStripProps> = ({
   onSelectPixelsFromThumbnail,
   onMaskDragStart,
   onDragEnd,
+  onOpenEditSmartObject,
   onOpenGradientEditor,
 }) => {
   const { tr } = useI18n();
@@ -131,12 +133,17 @@ export const LayerThumbnailStrip: React.FC<LayerThumbnailStripProps> = ({
         data-testid={`layer-thumb-${layer.id}`}
         aria-label={tr(`Seleccionar contenido de ${layer.name}`, `Select contents of ${layer.name}`)}
         title={
-          layer.type === 'gradient'
+          layer.type === 'smart_object'
+            ? tr('Doble clic para editar contenido', 'Double-click to edit contents')
+            : layer.type === 'gradient'
             ? tr('Clic: seleccionar | Doble clic: editar degradado | Ctrl+Clic: seleccionar píxeles', 'Click: select | Double-click: edit gradient | Ctrl+Click: select pixels')
             : tr('Clic: editar capa | Ctrl+Clic: seleccionar píxeles (+Shift añadir, +Alt restar)', 'Click: edit layer | Ctrl+Click: select pixels (+Shift add, +Alt subtract)')
         }
         onDoubleClick={e => {
-          if (layer.type === 'gradient') {
+          if (layer.type === 'smart_object') {
+            e.stopPropagation();
+            onOpenEditSmartObject?.(layer.id);
+          } else if (layer.type === 'gradient') {
             e.stopPropagation();
             onOpenGradientEditor?.(layer.id);
           }

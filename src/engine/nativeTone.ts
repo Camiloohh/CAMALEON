@@ -10,6 +10,8 @@ import { clip } from './highPrecision';
 // The same continuous functions drive adjustment layers, smart filters and
 // destructive edits. Avoid the 256-entry LUT in the native precision path.
 export function nativeTone(d: SmartFilterData, id: keyof typeof BUILTIN_COLOR_PROFILES) {
+  // Device links mix RGB channels. A separable curve would silently ignore the cube.
+  if (d.type === 'curves' && d.lookupRGB) return;
   if (d.type === 'invert') return (v: number) => 1 - v;
   if (d.type !== 'curves' && d.type !== 'levels' && d.type !== 'brightness-contrast') return;
   const curves =

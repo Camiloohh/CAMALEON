@@ -1,4 +1,4 @@
-import { passThroughStack } from './passThrough';
+import { passesBackdrop, mixGroup } from './passThrough';
 import type { BlendMode, DocumentSettings, Layer, LayerMask } from '../types/editor';
 import type { SmartFilterItem } from '../types/adjustments';
 import { TILE_SIZE, type TiledSurface } from './TiledSurface';
@@ -293,7 +293,6 @@ export async function renderLinear(
   store: SurfaceStore,
   options: RenderOptions = {}
 ) {
-  layers = passThroughStack(layers);
   const w = options.width ?? doc.width,
     h = options.height ?? doc.height;
   if (!Number.isSafeInteger(w * h) || w * h > 80000000 || w <= 0 || h <= 0)
@@ -315,8 +314,8 @@ export async function renderLinear(
     );
   const step = stream ? 256 : h;
   let count = w * h * 4;
-  async function scope(parent: string | null) {
-    const out = new Float32Array(count);
+  async function scope(parent: string | null, backdrop?: Float32Array) {
+    const out = backdrop?.slice() ?? new Float32Array(count);
     if (!parent && options.includeBackground && doc.backgroundColor && doc.backgroundColor !== 'transparent')
       fill(out, doc.backgroundColor, id);
     let matte: Float32Array | undefined;
@@ -328,6 +327,11 @@ export async function renderLinear(
       if (!l.visible || !l.opacity || (l.clippingMask && !matte)) continue;
       const s = l.surfaceId ? store.get(l.surfaceId) : null;
       const mask = maskMap(l.mask, store, b);
+      if (passesBackdrop(l) && !list[k+1]?.clippingMask) {
+        const composite = await scope(l.id, out);
+        mixGroup(out, composite, l.opacity, mask);
+        continue;
+      }
       let src: Float32Array;
       const adj = l.type === 'adjustment' ? l.adjustmentData : undefined;
       let adjusted = false;
