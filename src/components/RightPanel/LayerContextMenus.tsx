@@ -839,42 +839,42 @@ interface AdjustmentLayerPortalMenuProps {
 const ADJUSTMENT_MENU_SECTIONS: Array<{
   titleEs: string;
   titleEn: string;
-  items: Array<{ type: AdjustmentType; label: string; highlight?: boolean }>;
+  items: Array<{ type: AdjustmentType; highlight?: boolean }>;
 }> = [
   {
     titleEs: 'Capas de Relleno',
     titleEn: 'Fill Layers',
     items: [
-      { type: 'color-fill', label: 'Color uniforme...', highlight: true },
-      { type: 'gradient-fill', label: 'Relleno degradado (Ajuste)...', highlight: true },
+      { type: 'color-fill', highlight: true },
+      { type: 'gradient-fill', highlight: true },
     ],
   },
   {
     titleEs: 'Ajustes Tonales',
     titleEn: 'Tonal Adjustments',
     items: [
-      { type: 'brightness-contrast', label: 'Brillo / Contraste...' },
-      { type: 'levels', label: 'Niveles...' },
-      { type: 'curves', label: 'Curvas...' },
+      { type: 'brightness-contrast' },
+      { type: 'levels' },
+      { type: 'curves' },
     ],
   },
   {
     titleEs: 'Color y Tono',
     titleEn: 'Color & Tone',
     items: [
-      { type: 'hue-saturation', label: 'Tono / Saturación...' },
-      { type: 'color-balance', label: 'Equilibrio de color...' },
-      { type: 'black-white', label: 'Blanco y negro...' },
-      { type: 'photo-filter', label: 'Filtro de fotografía...' },
+      { type: 'hue-saturation' },
+      { type: 'color-balance' },
+      { type: 'black-white' },
+      { type: 'photo-filter' },
     ],
   },
   {
     titleEs: 'Efectos Especiales',
     titleEn: 'Special Effects',
     items: [
-      { type: 'invert', label: 'Invertir' },
-      { type: 'posterize', label: 'Posterizar...' },
-      { type: 'threshold', label: 'Umbral...' },
+      { type: 'invert' },
+      { type: 'posterize' },
+      { type: 'threshold' },
     ],
   },
 ];

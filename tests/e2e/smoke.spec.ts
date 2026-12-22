@@ -1,9 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test as base, type Page } from '@playwright/test';
 import JSZip from 'jszip';
+import { getLocalizedAdjustmentName } from '../../src/i18n/domainLabels';
 
-const test = base.extend<{ editor: Page }>({
-  editor: async ({ page }, runTest) => {
+const test = base.extend<{ editor: Page; editorPath: string }>({
+  editorPath: '/',
+  editor: async ({ page, editorPath }, runTest) => {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => {
@@ -11,7 +13,7 @@ const test = base.extend<{ editor: Page }>({
         errors.push(message.text());
       }
     });
-    await page.goto('/');
+    await page.goto(editorPath);
     await page.getByTestId('home-example').click();
     await expect(page.getByTestId('canvas-artboard')).toBeVisible();
     await runTest(page);
@@ -223,20 +225,31 @@ test('accesibilidad, zoom y escala del diálogo de configuración', async ({ edi
   await expect(page.locator('[data-active-modal="none"]')).toBeVisible();
 });
 
-test('Brillo y contraste usa el modo fotográfico al crear y restablecer una capa', async ({ editor: page }) => {
-  await page.getByTestId('add-adjustment-layer-btn').click();
-  await page.getByRole('button', { name: 'Brillo / Contraste...', exact: true }).click();
-  const brightness = page.getByRole('spinbutton', { name: 'Brillo', exact: true });
-  const contrast = page.getByRole('spinbutton', { name: 'Contraste', exact: true });
-  await contrast.fill('-100');
-  await brightness.fill('100');
-  await expect(contrast).toHaveValue('-100');
-  await expect(brightness).toHaveValue('100');
-  await page.getByRole('button', { name: 'Restablecer', exact: true }).click();
-  await expect(contrast).toHaveValue('0');
-  await expect(brightness).toHaveValue('0');
-  await expect(page.getByText('Usar cálculo anterior')).toHaveCount(0);
-});
+for (const locale of ['es', 'en'] as const) {
+  test.describe(`Brillo y contraste (${locale})`, () => {
+    const english = locale === 'en';
+    test.use({ editorPath: english ? '/en/' : '/' });
+
+    test('crea la capa, aplica los extremos y restablece ambos controles', async ({ editor: page }) => {
+      await page.getByTestId('add-adjustment-layer-btn').click();
+      const name = getLocalizedAdjustmentName('brightness-contrast', locale);
+      await page.getByRole('button', { name, exact: true }).click();
+      const brightness = page.getByRole('spinbutton', { name: english ? 'Brightness' : 'Brillo', exact: true });
+      const contrast = page.getByRole('spinbutton', { name: english ? 'Contrast' : 'Contraste', exact: true });
+      await expect(brightness).toHaveValue('0');
+      await expect(contrast).toHaveValue('0');
+      await contrast.fill('-100');
+      await brightness.fill('100');
+      await brightness.blur();
+      await expect(contrast).toHaveValue('-100');
+      await expect(brightness).toHaveValue('100');
+      await page.getByRole('button', { name: english ? 'Reset' : 'Restablecer', exact: true }).click();
+      await expect(contrast).toHaveValue('0');
+      await expect(brightness).toHaveValue('0');
+      await expect(page.getByText(/Usar cálculo anterior|Use Legacy/i)).toHaveCount(0);
+    });
+  });
+}
 
 const saveAs = async (page: Page) => {
   await fileMenu(page).click();
