@@ -1,3 +1,4 @@
+import { passThroughStack } from './passThrough';
 import type { BlendMode, DocumentSettings, Layer, LayerMask } from '../types/editor';
 import type { SmartFilterItem } from '../types/adjustments';
 import { TILE_SIZE, type TiledSurface } from './TiledSurface';
@@ -292,6 +293,7 @@ export async function renderLinear(
   store: SurfaceStore,
   options: RenderOptions = {}
 ) {
+  layers = passThroughStack(layers);
   const w = options.width ?? doc.width,
     h = options.height ?? doc.height;
   if (!Number.isSafeInteger(w * h) || w * h > 80000000 || w <= 0 || h <= 0)

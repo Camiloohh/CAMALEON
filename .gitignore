@@ -31,3 +31,5 @@ blob-report/
 public/assets/aistudio/Paste_*
 !public/apple-touch-icon.png
 !public/camaleon-studio.jpg
+
+!public/examples/NEOBOT.psd

@@ -250,6 +250,7 @@ export interface Layer {
   // Folder / Group hierarchy
   parentId?: string | null;
   collapsed?: boolean;
+  passThrough?: boolean;
   folderColor?: string;
   // Non-destructive clipping mask coupled to the nearest non-clipped layer beneath it
   clippingMask?: boolean;
@@ -477,6 +478,7 @@ export interface ProjectManifest {
     scaleY?: number;
     parentId?: string | null;
     collapsed?: boolean;
+    passThrough?: boolean;
     folderColor?: string;
     clippingMask?: boolean;
     rasterFile?: string; // relative path inside .cami zip, e.g. "layers/layer_1.tiles" or "layers/layer_1.png"

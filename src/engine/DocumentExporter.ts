@@ -1,3 +1,4 @@
+import { passThroughStack } from './passThrough';
 /**
  * Full-Resolution Banded & Worker-Accelerated Document Exporter & Surface Materializer.
  * Invoked ONLY when the user exports PNG/JPG/WEBP/SVG, saves a .cami project,
@@ -852,6 +853,7 @@ export async function renderFullDocumentToCanvas(
   const assets = await preloadExportAssets(layers);
   const pbrResolver = createLayerPbrResolver(layers, store);
   const useWorker = docW * docH > 262_144 && imageWorkerClient.isWorkerAvailable();
+  layers = passThroughStack(layers);
   const rootLayers = layers.filter(l => !l.parentId);
   const childrenByParent = new Map<string, Layer[]>();
   for (const l of layers) {

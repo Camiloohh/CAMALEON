@@ -386,3 +386,71 @@ test('CMYK PSD import converts planar CMYK channels to readable RGB layers witho
   assert.ok(px[0] > 150 && px[2] < 90);
 });
 
+
+test('16-bit masks and float masks preserve midtones instead of clipping to white', () => {
+  const pixels = new Uint16Array([0, 0, 0, 65535, 32768, 0, 0, 65535, 65535, 0, 0, 65535]);
+  assert.deepEqual([...extractMaskGrayFromPsdRgba(pixels, 3, 1)], [0, 128, 255]);
+  assert.equal(extractMaskGrayFromPsdRgba(new Float32Array([0.25, 0, 0, 1]), 1, 1)[0], 64);
+});
+
+test('NEOBOT opens from real Photoshop layers, including masked adjustments and device links', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { passThroughStack } = await import('../engine/passThrough');
+  const { lookupCube, applyCubePixel } = await import('./colorManagement/lookupCube');
+  const bytes = await readFile('public/examples/NEOBOT.psd');
+  const { layers, document } = await parsePsdBufferToProject(bytes.buffer, 'NEOBOT.psd', {
+    renderThumbnails: false,
+  });
+  assert.equal(document.width / document.height, 16 / 9);
+  assert.equal(layers.length, 31);
+  assert.equal(layers.filter(l => l.mask).length, 17);
+  assert.equal(layers.filter(l => l.passThrough).length, 2);
+  assert.equal(layers.filter(l => l.type === 'adjustment').length, 17);
+  const group = layers.find(l => l.name === 'Grupo 1')!;
+  assert.equal(layers.filter(l => l.parentId === group.id).length, 5);
+  const rendered = passThroughStack(layers);
+  const lookups = rendered.filter(l => l.name.startsWith('Consulta de colores'));
+  assert.equal(lookups.length, 3);
+  for (const layer of lookups) {
+    assert.equal(layer.parentId, null);
+    assert.ok(layer.opacity <= group.opacity);
+    const adj = layer.adjustmentData;
+    assert.ok(adj?.type === 'curves');
+    const cube = lookupCube(adj);
+    assert.ok(cube);
+    const pixel = new Uint8ClampedArray([64, 128, 192, 187]);
+    applyCubePixel(cube, pixel, 0);
+    assert.notDeepEqual([...pixel], [64, 128, 192, 187]);
+    assert.equal(pixel[3], 187);
+  }
+  assert.ok(
+    !passThroughStack(layers.map(l => (l === group ? { ...l, visible: false } : l))).some(l =>
+      l.name.startsWith('Consulta de colores')
+    )
+  );
+  assert.deepEqual(layers.find(l => l.name === 'Brillo/contraste 1')?.adjustmentData, {
+    type: 'brightness-contrast',
+    brightness: 3,
+    contrast: 70,
+  });
+});
+
+test('flattened RGB16 PSD preserves native samples and generates a scaled preview', async () => {
+  // RGB, one pixel, empty resources and layer blocks, uncompressed planar RGB16.
+  const bytes = new Uint8Array(46);
+  bytes.set([56, 66, 80, 83, 0, 1]);
+  const view = new DataView(bytes.buffer);
+  view.setUint16(12, 3);
+  view.setUint32(14, 1);
+  view.setUint32(18, 1);
+  view.setUint16(22, 16);
+  view.setUint16(24, 3);
+  view.setUint16(40, 16500);
+  view.setUint16(42, 32768);
+  view.setUint16(44, 65535);
+  const parsed = await parsePsdBufferToProject(bytes.buffer, 'rgb16.psd', { renderThumbnails: false });
+  assert.equal(parsed.document.bitDepth, 16);
+  const surface = parsed.stagedStore.get(parsed.layers[0].surfaceId!)!;
+  assert.deepEqual([...surface.readFullRgba()], [64, 128, 255, 255]);
+  assert.deepEqual(Array.from(surface.precision!.tiles.get(0)!), [16500, 32768, 65535, 65535]);
+});

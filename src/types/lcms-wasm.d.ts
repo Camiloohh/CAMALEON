@@ -54,6 +54,7 @@ declare module 'lcms-wasm/lib/constants.js' {
   export const INTENT_RELATIVE_COLORIMETRIC: number;
   export const INTENT_SATURATION: number;
   export const INTENT_ABSOLUTE_COLORIMETRIC: number;
+  export const cmsFLAGS_NOOPTIMIZE: number;
   export const cmsFLAGS_HIGHRESPRECALC: number;
   export const cmsFLAGS_BLACKPOINTCOMPENSATION: number;
   export const cmsFLAGS_GAMUTCHECK: number;

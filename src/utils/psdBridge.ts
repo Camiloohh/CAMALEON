@@ -50,7 +50,11 @@ import {
   isBuiltinProfileId,
 } from './colorManagement/iccProfiles';
 import { uint8ArrayToBase64 } from './colorManagement/colorSettingsStore';
-import { inspectIccBytesWithLcms, transformRgbaBuffer } from './colorManagement/lcmsService';
+import { CUBE_EDGE } from './colorManagement/lookupCube';
+import { evaluateGradientAtNormalizedT } from './gradientEngine';
+import { sampleRgbDeviceLink, inspectIccBytesWithLcms, transformRgbaBuffer } from './colorManagement/lcmsService';
+import { loadSamples, previewValue } from '../engine/highPrecision';
+import { DEFAULT_CURVES, DEFAULT_HUE_SATURATION, type AdjustmentLayerData, type ChromaticRange } from '../types/adjustments';
 import { SurfaceStore } from '../engine/SurfaceStore';
 import { TiledSurface } from '../engine/TiledSurface';
 import { PROJECT_IMPORT_LIMITS } from './projectLimits';
@@ -176,6 +180,82 @@ function hexToPsdRgb(hex: string): { r: number; g: number; b: number } {
   const g = parseInt(clean.slice(2, 4) || '00', 16) || 0;
   const b = parseInt(clean.slice(4, 6) || '00', 16) || 0;
   return { r, g, b };
+}
+
+function adjustmentFromPsd(node: PsdLayer): AdjustmentLayerData | undefined {
+  const a = node.adjustment;
+  if (a?.type === 'brightness/contrast') {
+    return {
+      type: 'brightness-contrast',
+      brightness: Math.max(-100, Math.min(100, a.brightness ?? 0)),
+      contrast: Math.max(-100, Math.min(100, a.contrast ?? 0)),
+    };
+  }
+  if (a?.type === 'curves' && a.channels?.length) {
+    const curves = structuredClone(DEFAULT_CURVES);
+    (['rgb', 'red', 'green', 'blue'] as const).forEach((key, i) => {
+      const points = a.channels?.[i];
+      if (points && points.length >= 2) {
+        curves[key] = points.map(({ input, output }) => ({ x: input, y: output })).sort((x, y) => x.x - y.x);
+      }
+    });
+    return curves;
+  }
+  if (a?.type === 'hue/saturation') {
+    const data = structuredClone(DEFAULT_HUE_SATURATION);
+    data.colorize = !!a.colorize;
+    if (a.colorization) {
+      data.colorizeHue = a.colorization.hue;
+      data.colorizeSaturation = a.colorization.saturation;
+      data.colorizeLightness = a.colorization.lightness;
+    }
+    for (const key of Object.keys(data.ranges) as ChromaticRange[]) {
+      const channel = a[key];
+      if (channel) {
+        const { hue, saturation, lightness } = channel;
+        data.ranges[key] = { hue, saturation, lightness };
+      }
+    }
+    return data;
+  }
+  const fill = node.vectorFill;
+  // Preserve the rendered shape when the fill belongs to a vector path.
+  if (node.vectorMask) return;
+  if (fill?.type === 'color') return { type: 'color-fill', color: psdColorToHex(fill.color, '#000000') };
+  if (
+    fill?.type === 'solid' &&
+    fill.colorStops.length >= 2 &&
+    (!fill.style || ['linear', 'radial'].includes(fill.style))
+  ) {
+    const colorStops = fill.colorStops.map((stop, i) => ({
+      id: String(i),
+      color: psdColorToHex(stop.color, '#000000'),
+      position: stop.location * 100,
+      midpoint: stop.midpoint * 100,
+    }));
+    const opacityStops = fill.opacityStops.map((stop, i) => ({
+      id: String(i),
+      opacity: stop.opacity * 100,
+      position: stop.location * 100,
+    }));
+    const positions = [...new Set([...colorStops, ...opacityStops].map(stop => stop.position))].sort(
+      (left, right) => left - right
+    );
+    return {
+      type: 'gradient-fill',
+      gradientType: fill.style === 'radial' ? 'radial' : 'linear',
+      angle: fill.angle ?? 90,
+      scale: (fill.scale ?? 1) * 100,
+      reverse: !!fill.reverse,
+      stops: positions.map((position, i) => {
+        const [fr, fg, fb, opacity] = evaluateGradientAtNormalizedT(
+          { colorStops, opacityStops, reverse: false, interpolation: 'rgb' },
+          position / 100
+        );
+        return { id: String(i + 1), position, color: psdColorToHex({ fr, fg, fb }, '#000000'), opacity };
+      }),
+    };
+  }
 }
 
 function resolveFontFamilyFromPsdName(psFontName?: string): {
@@ -508,14 +588,15 @@ export function camaleonStylesToPsdEffects(
  * Extracts 1-channel grayscale mask bytes (0..255) from a PSD RGBA PixelData buffer.
  */
 export function extractMaskGrayFromPsdRgba(
-  rgba: Uint8ClampedArray | Uint8Array,
+  rgba: PixelData['data'],
   width: number,
   height: number
 ): Uint8ClampedArray {
   const count = Math.max(0, width * height);
   const gray = new Uint8ClampedArray(count);
   for (let i = 0; i < count; i++) {
-    gray[i] = rgba[i * 4];
+    const sample = rgba[i * 4];
+    gray[i] = rgba instanceof Uint16Array ? sample / 257 : rgba instanceof Float32Array ? sample * 255 : sample;
   }
   return gray;
 }
@@ -603,7 +684,7 @@ function resolveDpiFromPsd(psd: Psd): number {
 
 function classifyIccDescriptionToProfileId(desc: string): ColorProfileId {
   const lower = desc.toLowerCase();
-  if (lower.includes('display p3') || lower.includes('p3 d65') || lower.includes('apple p3')) {
+  if (lower.includes('image p3') || lower.includes('display p3') || lower.includes('p3 d65') || lower.includes('apple p3')) {
     return 'display-p3';
   }
   if (lower.includes('adobe rgb')) {
@@ -650,8 +731,12 @@ export async function parsePsdBufferToProject(
     detail: fileName,
     percent: 16,
   });
-  const { readPsd } = await loadAgPsd();
-  const psd = readPsd(buffer, { useImageData: true, skipThumbnail: true });
+  const { readPsd, decodeLayerPixels, getCompositeImageData } = await loadAgPsd();
+  // Decode one layer at a time. Embedded source files and the merged preview
+  // can otherwise double the peak memory of large 16-bit documents.
+  const psd = readPsd(buffer, {
+    useRawData: true, skipThumbnail: true, skipLinkedFilesData: true, skipCompositeImageData: true,
+  });
   const docW = Math.max(1, Math.round(psd.width || 1));
   const docH = Math.max(1, Math.round(psd.height || 1));
 
@@ -702,15 +787,19 @@ export async function parsePsdBufferToProject(
     }
   }
 
-  const countPsdNodes = (nodes?: PsdLayer[]): number => {
+  const countPsdNodes = (nodes?: PsdLayer[], depth = 0): number => {
+    if (depth > PROJECT_IMPORT_LIMITS.maxGroupDepth) throw new Error('Demasiados grupos PSD anidados.');
     if (!Array.isArray(nodes)) return 0;
     let total = 0;
     for (const n of nodes) {
-      total += 1 + (Array.isArray(n.children) ? countPsdNodes(n.children) : 0);
+      total += 1 + (Array.isArray(n.children) ? countPsdNodes(n.children, depth + 1) : 0);
     }
     return total;
   };
   const totalPsdNodes = Math.max(1, countPsdNodes(psd.children));
+  if (totalPsdNodes > PROJECT_IMPORT_LIMITS.maxLayerCount) throw new Error('Demasiadas capas PSD.');
+  // ag-psd's default decoded data limit is not applied to deferred reads.
+  let remainingBytes = 2 * 1024 ** 3;
   emitProgress?.({
     stepId: 'psd-profile',
     label: 'Verificando dimensiones y perfil de color',
@@ -746,6 +835,20 @@ export async function parsePsdBufferToProject(
     return converted ?? rgba;
   };
 
+  const loadPixels = async (surf: TiledSurface, img: PixelData) => {
+    const { data, width, height } = img;
+    if (data instanceof Uint16Array || data instanceof Float32Array) {
+      if (!needsIccConvertToSrgb) {
+        loadSamples(surf, data, workingProfile);
+        return;
+      }
+    }
+    const bytes = data instanceof Uint16Array || data instanceof Float32Array
+      ? Uint8ClampedArray.from(data, (v, i) => previewValue(v, i % 4, colorSpace, data instanceof Float32Array))
+      : new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength);
+    surf.loadFromFullRgba(await convertPixelsIfNeeded(bytes, width, height));
+  };
+
   const attachMask = (psdMask: PsdLayer['mask'], layerId: string): LayerMask | undefined => {
     if (!psdMask || !psdMask.imageData) return undefined;
     const mW = Math.max(1, Math.round(psdMask.imageData.width));
@@ -756,7 +859,7 @@ export async function parsePsdBufferToProject(
     const maskId = `mask_psd_${layerId}`;
     const maskSurfId = `surf_${maskId}`;
     const gray = extractMaskGrayFromPsdRgba(
-      psdMask.imageData.data as Uint8ClampedArray,
+      psdMask.imageData.data,
       mW,
       mH
     );
@@ -796,7 +899,23 @@ export async function parsePsdBufferToProject(
       const visible = !node.hidden;
       const opacity = Math.max(0, Math.min(1, node.opacity ?? 1));
       const blendMode = psdBlendModeToCamaleon(node.blendMode);
+      for (const bounds of [node, node.mask, node.realMask]) {
+        if (!bounds) continue;
+        const w = (bounds.right ?? 0) - (bounds.left ?? 0);
+        const h = (bounds.bottom ?? 0) - (bounds.top ?? 0);
+        if (bounds !== node || !node.children) {
+          remainingBytes -= Math.max(0, w) * Math.max(0, h) * (isSourceCmyk ? 5 : 4) *
+            Math.max(1, (psd.bitsPerChannel ?? 8) / 8);
+        }
+        if (remainingBytes < 0 || w > PROJECT_IMPORT_LIMITS.maxImageDimension || h > PROJECT_IMPORT_LIMITS.maxImageDimension ||
+            w * h > PROJECT_IMPORT_LIMITS.maxPixelsPerSurface) {
+          throw new Error(`La capa PSD «${name}» excede el tamaño máximo permitido.`);
+        }
+      }
+      if (node.rawData) decodeLayerPixels(node, true);
       const mask = attachMask(node.mask, layerId);
+      if (node.mask) delete node.mask.imageData;
+      if (node.realMask) delete node.realMask.imageData;
       const clippingMask = node.clipping ? true : undefined;
       const layerStyles = psdEffectsToCamaleonStyles(node.effects);
 
@@ -805,6 +924,7 @@ export async function parsePsdBufferToProject(
           id: layerId,
           name,
           type: 'group',
+          passThrough: node.blendMode === 'pass through',
           visible,
           locked: Boolean(node.protected?.position || node.protected?.composite),
           opacity,
@@ -853,7 +973,22 @@ export async function parsePsdBufferToProject(
         continue;
       }
 
+      let adjustmentData = adjustmentFromPsd(node);
+      if (node.adjustment?.type === 'color lookup' && node.adjustment.profile) {
+        const cube = await sampleRgbDeviceLink(node.adjustment.profile, CUBE_EDGE).catch(() => undefined);
+        if (cube) adjustmentData = { ...structuredClone(DEFAULT_CURVES), lookupRGB: uint8ArrayToBase64(cube) };
+      }
+      if (adjustmentData) {
+        layers.push({
+          id: layerId, name, type: 'adjustment', adjustmentData, visible, opacity, blendMode, parentId,
+          locked: Boolean(node.protected?.position || node.protected?.composite),
+          x: 0, y: 0, width: docW, height: docH, clippingMask, layerStyles, mask,
+        });
+        delete node.imageData;
+        continue;
+      }
       const img = node.imageData;
+      delete node.imageData;
       const lX = Math.round(node.left ?? 0);
       const lY = Math.round(node.top ?? 0);
       const lW = Math.max(1, Math.round(img?.width ?? (((node.right ?? 0) - (node.left ?? 0)) || docW)));
@@ -862,12 +997,7 @@ export async function parsePsdBufferToProject(
       const surf = stagedStore.create(surfId, lW, lH, [0, 0, 0, 0], 4);
 
       if (img && img.data && img.width > 0 && img.height > 0) {
-        const raw =
-          img.data instanceof Uint8ClampedArray
-            ? new Uint8ClampedArray(img.data)
-            : new Uint8ClampedArray(img.data);
-        const converted = await convertPixelsIfNeeded(raw, img.width, img.height);
-        surf.loadFromFullRgba(converted);
+        await loadPixels(surf, img);
       }
 
       const contentBounds = surf.computeContentBounds();
@@ -901,17 +1031,14 @@ export async function parsePsdBufferToProject(
 
   if (psd.children && psd.children.length > 0) {
     await visitNodes(psd.children, null);
-  } else if (psd.imageData && psd.imageData.data) {
+  } else {
+    const composite = getCompositeImageData(psd);
+    if (!composite) throw new Error('El archivo PSD no contiene capas ni datos de imagen legibles.');
     // Flattened PSD without explicit layer records
     const layerId = `layer_psd_${baseStamp}_1`;
     const surfId = `surf_${layerId}`;
     const surf = stagedStore.create(surfId, docW, docH, [0, 0, 0, 0], 4);
-    const raw =
-      psd.imageData.data instanceof Uint8ClampedArray
-        ? new Uint8ClampedArray(psd.imageData.data)
-        : new Uint8ClampedArray(psd.imageData.data);
-    const converted = await convertPixelsIfNeeded(raw, docW, docH);
-    surf.loadFromFullRgba(converted);
+    await loadPixels(surf, composite);
     layers.push({
       id: layerId,
       name: 'Fondo',
@@ -934,8 +1061,6 @@ export async function parsePsdBufferToProject(
       imageDataUrl: '',
       contentBounds: surf.computeContentBounds(),
     });
-  } else {
-    throw new Error('El archivo PSD no contiene capas ni datos de imagen legibles.');
   }
 
   // Note: if converted from wide ICC to sRGB/P3, reflect normalized working profile on document
@@ -949,6 +1074,8 @@ export async function parsePsdBufferToProject(
   const doc: DocumentSettings = {
     id: `doc_psd_${baseStamp}`,
     name: stripProjectFileExtension(fileName),
+    bitDepth: !needsIccConvertToSrgb && (psd.bitsPerChannel === 16 || psd.bitsPerChannel === 32)
+      ? psd.bitsPerChannel : 8,
     mode: 'hybrid',
     width: docW,
     height: docH,
@@ -1047,7 +1174,7 @@ export async function buildPsdTreeFromCamaleonLayers(
         name: l.name,
         hidden: !l.visible,
         opacity: Math.max(0, Math.min(1, l.opacity)),
-        blendMode: camaleonBlendModeToPsd(l.blendMode, l.type === 'group'),
+        blendMode: camaleonBlendModeToPsd(l.blendMode, l.type === 'group' && l.passThrough !== false),
         mask: buildMaskData(l.mask),
         ...(l.clippingMask ? { clipping: true } : {}),
         ...(hasAnyLayerStyleConfigured(l.layerStyles)

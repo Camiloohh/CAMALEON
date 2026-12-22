@@ -49,6 +49,7 @@ export function buildBaseReconstructedLayer(
     scaleY: layerEntry.scaleY ?? 1,
     parentId: layerEntry.parentId ?? null,
     collapsed: layerEntry.collapsed ?? false,
+    passThrough: typeof layerEntry.passThrough === 'boolean' ? layerEntry.passThrough : undefined,
     folderColor: layerEntry.type === 'group' ? normalizeFolderColor(layerEntry.folderColor) : undefined,
     clippingMask: layerEntry.clippingMask ? true : undefined,
     layerStyles:

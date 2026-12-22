@@ -1,3 +1,4 @@
+import { passThroughStack } from '../passThrough';
 import { Layer } from '../../types/editor';
 import { renderVectorObjectToContext } from '../../utils/vector';
 import { isRasterBackedLayer } from '../../utils/rasterBounds';
@@ -99,7 +100,7 @@ export function renderCompositorCanvas2DFallback(
   const pbrResolver = createLayerPbrResolver(layers, surfaceStore);
 
   const childrenByParent = new Map<string | null, Layer[]>();
-  for (const l of layers) {
+  for (const l of passThroughStack(layers)) {
     const pid = l.parentId ?? null;
     const arr = childrenByParent.get(pid);
     if (arr) arr.push(l);

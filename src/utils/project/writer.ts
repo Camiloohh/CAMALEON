@@ -145,6 +145,7 @@ export async function exportCamaleonProject(
       scaleY: layer.scaleY,
       parentId: layer.parentId,
       collapsed: layer.collapsed,
+      passThrough: layer.passThrough,
       folderColor: layer.type === 'group' ? normalizeFolderColor(layer.folderColor) : undefined,
       clippingMask: layer.clippingMask ? true : undefined,
       layerStyles: hasAnyLayerStyleConfigured(layer.layerStyles)

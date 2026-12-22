@@ -1,3 +1,4 @@
+import { CUBE_TEX_ROWS, lookupCube } from '../../utils/colorManagement/lookupCube';
 import { BlendMode, DocumentSettings } from '../../types/editor';
 import {
   AdjustmentLayerData,
@@ -99,7 +100,18 @@ export function renderWebGL2AdjustmentPass(
       bLut[i] = comp[bSrc[i]];
     }
     ctx.uploadLut(rLut, gLut, bLut);
-    adjType = 0;
+    const cube = lookupCube(adj);
+    if (cube) {
+      const rgba = new Uint8Array(256 * CUBE_TEX_ROWS * 4);
+      for (let i = 0, j = 0; i < cube.length; i += 3, j += 4) {
+        rgba[j] = cube[i];
+        rgba[j + 1] = cube[i + 1];
+        rgba[j + 2] = cube[i + 2];
+        rgba[j + 3] = 255;
+      }
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 1, 256, CUBE_TEX_ROWS, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+      adjType = 9;
+    }
   } else if (adj.type === 'posterize') {
     const lut = buildPosterizeLut(adj);
     ctx.uploadLut(lut, lut, lut);

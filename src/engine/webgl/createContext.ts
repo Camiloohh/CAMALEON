@@ -1,3 +1,4 @@
+import { CUBE_TEX_ROWS } from '../../utils/colorManagement/lookupCube';
 import { createTex2D, createTex3D } from './glPrimitives';
 import { linkCoreCompositorPrograms, linkFilterPrograms } from './shaderRegistry';
 import { probeWebGL2PrecisionSupport } from './precisionPipeline';
@@ -58,7 +59,7 @@ export function createCompositorContext(canvas: HTMLCanvasElement) {
   const tileArrayVao = arrVao;
   const tileInstanceVbo = instVbo;
 
-  const lutTex = createTex2D(gl, 256, 1, null, gl.NEAREST);
+  const lutTex = createTex2D(gl, 256, 1 + CUBE_TEX_ROWS, null, gl.NEAREST);
   const gradLutTex = createTex2D(gl, 256, 1, null, gl.LINEAR);
   const gradLutSig = '';
   const dummy1x1Tex = createTex2D(gl, 1, 1, new Uint8Array([255, 255, 255, 255]), gl.NEAREST);

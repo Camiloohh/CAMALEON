@@ -1,3 +1,4 @@
+import { CUBE_EDGE } from '../../utils/colorManagement/lookupCube';
 import { hexToRgb } from '../../utils/adjustmentEngine';
 
 export function parseHexToVec4(hex: string): [number, number, number, number] {
@@ -430,11 +431,26 @@ vec3 hsl2rgb(float h, float s, float l) {
 }
 
 vec3 sampleLut(vec3 c) {
-  return vec3(
-    texture(uLutTex, vec2((c.r * 255.0 + 0.5) / 256.0, 0.5)).r,
-    texture(uLutTex, vec2((c.g * 255.0 + 0.5) / 256.0, 0.5)).g,
-    texture(uLutTex, vec2((c.b * 255.0 + 0.5) / 256.0, 0.5)).b
-  );
+  ivec3 index = ivec3(clamp(c, 0.0, 1.0) * 255.0 + 0.5);
+  return vec3(texelFetch(uLutTex, ivec2(index.r, 0), 0).r,
+              texelFetch(uLutTex, ivec2(index.g, 0), 0).g,
+              texelFetch(uLutTex, ivec2(index.b, 0), 0).b);
+}
+
+const int edge = ${CUBE_EDGE};
+vec3 cubeAt(int i) {
+  return texelFetch(uLutTex, ivec2(i % 256, 1 + i / 256), 0).rgb;
+}
+vec3 cubeSlice(int i, vec2 t) {
+  return mix(mix(cubeAt(i), cubeAt(i+1), t.x),
+             mix(cubeAt(i+edge), cubeAt(i+edge+1), t.x), t.y);
+}
+vec3 sampleCube(vec3 c) {
+  vec3 p = c * float(edge-1);
+  ivec3 k = min(ivec3(p), ivec3(edge-2));
+  int i = k.r + edge * (k.g + edge * k.b);
+  vec3 t = p - vec3(k);
+  return mix(cubeSlice(i, t.xy), cubeSlice(i + edge*edge, t.xy), t.z);
 }
 
 vec4 evalGradient(vec2 docPos) {
@@ -499,7 +515,9 @@ void main() {
   vec3 rgb = clamp(dst.rgb / dst.a, 0.0, 1.0);
   vec3 adj = rgb;
 
-  if (uAdjType == 0) {
+  if (uAdjType == 9) {
+    adj = sampleLut(sampleCube(rgb));
+  } else if (uAdjType == 0) {
     adj = sampleLut(rgb);
   } else if (uAdjType == 1) {
     if (uColorize > 0.5) {

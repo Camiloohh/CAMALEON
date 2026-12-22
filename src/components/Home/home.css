@@ -53,6 +53,7 @@
 .home-screen details button { font-size: .9em; }
 .home-screen details i { background: var(--accent); border-radius: 50%; width: .54em; height: .54em; flex-shrink: 0; }
 .home-footer { margin-top: auto; border-top: 1px solid var(--line); padding-top: .9em; }
+.home-example-info { display: block; color: var(--muted); font-size: .79em; text-align: left; }
 .home-content { max-width: 1380px; margin: auto; padding: clamp(26px, 3.4vw, 60px); }
 .home-screen header {
   --home-lime: color-mix(in srgb, var(--accent) 63%, #a2ff57);

@@ -112,3 +112,23 @@ test('un .cami vinculado se puede reabrir desde Inicio tras recargar', async ({ 
   await expect(tabs(page)).toContainText('Portada');
   await expect(tabs(page)).toHaveAttribute('data-has-unsaved', 'false');
 });
+
+test('Abrir ejemplo descarga NEOBOT bajo demanda sin reemplazar el proyecto abierto', async ({ page }) => {
+  test.setTimeout(90000);
+  const psd = '**/examples/NEOBOT.psd';
+  let requests = 0;
+  await page.route(psd, async route => {
+    requests++;
+    await route.continue();
+  });
+  await page.reload();
+  await page.getByTestId('home-example').click();
+  await expect(tabs(page)).toHaveCount(1);
+  await button(page, 'Inicio').click();
+  expect(requests).toBe(0);
+  await page.getByTestId('home-neobot').click();
+  await expect(tabs(page)).toHaveCount(2, { timeout: 60000 });
+  await expect(tabs(page).last()).toContainText('NEOBOT');
+  await expect(page.getByText('Relleno de color 1', { exact: true }).first()).toBeVisible();
+  expect(requests).toBe(1);
+});

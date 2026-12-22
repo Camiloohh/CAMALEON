@@ -41,6 +41,7 @@ test('exportCamaleonProject and importCamaleonProject preserve document and laye
       x: 0,
       y: 0,
       collapsed: true,
+      passThrough: true,
     },
     {
       id: 'l2',
@@ -100,6 +101,7 @@ test('exportCamaleonProject and importCamaleonProject preserve document and laye
   assert.equal(loaded.layers[1].name, 'Grupo Elementos');
   assert.equal(loaded.layers[1].type, 'group');
   assert.equal(loaded.layers[1].collapsed, true);
+  assert.equal(loaded.layers[1].passThrough, true);
 
   // Verify child layer & its mask
   assert.equal(loaded.layers[2].parentId, 'g1');

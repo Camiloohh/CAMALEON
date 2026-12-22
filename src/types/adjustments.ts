@@ -91,6 +91,7 @@ export interface CurveControlPoint {
 }
 
 export interface CurvesData {
+  lookupRGB?: string; // Embedded PSD device link, applied before the editable curves.
   type: 'curves';
   activeChannel: 'rgb' | 'red' | 'green' | 'blue';
   rgb: CurveControlPoint[];

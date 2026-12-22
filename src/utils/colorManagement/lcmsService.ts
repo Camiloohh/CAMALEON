@@ -601,3 +601,35 @@ export async function estimateBufferOutOfGamutPct(
     if (dstH) try { lcms.cmsCloseProfile(dstH); } catch {}
   }
 }
+
+// Photoshop's Color Lookup adjustments may embed an RGB-to-RGB ICC device link.
+// Sample it once on import so rendering does not depend on the original preset path.
+export async function sampleRgbDeviceLink(bytes: Uint8Array, edge: number) {
+  if (bytes.length < 132 || String.fromCharCode(...bytes.subarray(12, 24)) !== 'linkRGB RGB ') return;
+  const lcms = await getLcmsInstance();
+  if (!lcms) return;
+  let profile = 0,
+    transform = 0;
+  try {
+    profile = lcms.cmsOpenProfileFromMem(bytes, bytes.length);
+    if (!profile) return;
+    transform = lcms.cmsCreateTransform(
+      profile,
+      LCMS.TYPE_RGB_8,
+      0,
+      LCMS.TYPE_RGB_8,
+      LCMS.INTENT_PERCEPTUAL,
+      LCMS.cmsFLAGS_NOOPTIMIZE
+    );
+    if (!transform) return;
+    const rgb = new Uint8Array(edge ** 3 * 3);
+    for (let i = 0; i < edge ** 3; i++) {
+      for (let c = 0; c < 3; c++)
+        rgb[i * 3 + c] = Math.round(((Math.floor(i / edge ** c) % edge) * 255) / (edge - 1));
+    }
+    return new Uint8Array(lcms.cmsDoTransform(transform, rgb, edge ** 3) as Uint8Array);
+  } finally {
+    if (transform) lcms.cmsDeleteTransform(transform);
+    if (profile) lcms.cmsCloseProfile(profile);
+  }
+}

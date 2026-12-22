@@ -1,3 +1,4 @@
+import { passThroughStack } from './passThrough';
 /**
  * Pure Compositor Caching, Stack-Split Planning, Region Scissor Math,
  * and Adaptive Preview-to-Full Quality Budget calculations for WebGL2Compositor.
@@ -560,6 +561,7 @@ export function analyzeCompositorStackPlan(
   maskMorphologyCap: number,
   colorOptions?: { blendColorPolicy?: string; compareOriginal?: boolean }
 ): CompositorStackPlan {
+  layers = passThroughStack(layers);
   const compareOriginal = Boolean(colorOptions?.compareOriginal);
   const blendPolicy = colorOptions?.blendColorPolicy || 'srgb-companded';
   const rootLayers = layers.filter(l => !l.parentId);

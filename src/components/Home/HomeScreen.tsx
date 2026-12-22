@@ -176,6 +176,30 @@ export function HomeScreen({ projects, workspace, modalOpen, onNew, onOpenTempla
       onError(tr('Formato no compatible. Elige un proyecto CAMI, un PSD o una imagen.', 'Unsupported format. Choose a CAMI project, PSD, or image file.'));
     }
   };
+  const [loadingExample, setLoadingExample] = useState(false);
+  const exampleRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => exampleRequest.current?.abort(), []);
+
+  const openNeobot = async () => {
+    if (exampleRequest.current) return;
+    const request = new AbortController();
+    exampleRequest.current = request;
+    setLoadingExample(true);
+    try {
+      const response = await fetch('/examples/NEOBOT.psd', { signal: request.signal });
+      if (!response.ok) throw new Error(String(response.status));
+      const blob = await response.blob();
+      if (!request.signal.aborted) {
+        openFile(new File([blob], 'NEOBOT.psd', { type: 'image/vnd.adobe.photoshop' }));
+      }
+    } catch {
+      if (!request.signal.aborted) onError(tr('No se pudo descargar NEOBOT.', 'Could not download NEOBOT.'));
+    } finally {
+      exampleRequest.current = null;
+      if (!request.signal.aborted) setLoadingExample(false);
+    }
+  };
+
   const reopenProject = async (handle: LocalFileHandle) => {
     const file = await reopen(handle);
     if (file && input.current) openFile(file, handle);
@@ -267,13 +291,19 @@ export function HomeScreen({ projects, workspace, modalOpen, onNew, onOpenTempla
           </details>
         )}
         <div className="home-footer">
+          <button aria-label={tr('Abrir ejemplo', 'Open example')} data-testid="home-neobot" onClick={openNeobot} disabled={loadingExample}
+            title={tr('Abrir ejemplo · NEOBOT (PSD)', 'Open example · NEOBOT (PSD)')}>
+            <FileImage /><span>{loadingExample ? tr('Descargando…', 'Downloading…') : tr('Abrir ejemplo', 'Open example')}
+              <small className="home-example-info">NEOBOT · PSD · 9.6 MiB</small>
+            </span>
+          </button>
           {tabs.length ? (
             <button title={tr('Volver al editor', 'Back to editor')} onClick={() => onReturn(activeTabId)}>
               <ArrowLeft />{tr('Volver al editor', 'Back to editor')}
             </button>
           ) : (
-            <button title={tr('Abrir ejemplo', 'Open example')} data-testid="home-example" onClick={workspace.openExample}>
-              <Shapes />{tr('Abrir ejemplo', 'Open example')}
+            <button title={tr('Demo básica', 'Basic demo')} data-testid="home-example" onClick={workspace.openExample}>
+              <Shapes />{tr('Demo básica', 'Basic demo')}
             </button>
           )}
           <button onClick={onSettings} title={t.nav.settings}><Settings2 />{t.nav.settings}</button>

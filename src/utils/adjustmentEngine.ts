@@ -1,3 +1,4 @@
+import { applyCubePixel, lookupCube } from './colorManagement/lookupCube';
 import {
   AdjustmentLayerData,
   BrightnessContrastData,
@@ -472,6 +473,7 @@ export function applyAdjustmentLayer(
     }
 
     case 'curves': {
+      const cube = lookupCube(adjustment);
       const compLut = buildCurveLut(adjustment.rgb);
       const rLut = buildCurveLut(adjustment.red);
       const gLut = buildCurveLut(adjustment.green);
@@ -479,6 +481,7 @@ export function applyAdjustmentLayer(
 
       for (let i = 0; i < len; i += 4) {
         if (data[i + 3] === 0) continue;
+        if (cube) applyCubePixel(cube, data, i);
         data[i] = compLut[rLut[data[i]]];
         data[i + 1] = compLut[gLut[data[i + 1]]];
         data[i + 2] = compLut[bLut[data[i + 2]]];

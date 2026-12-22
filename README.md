@@ -23,6 +23,12 @@
 
 ---
 
+## Ejemplo NEOBOT
+
+En **Inicio → Abrir ejemplo** puedes probar [NEOBOT.psd](public/examples/NEOBOT.psd), una copia ligera del trabajo de Camilo Carreño. Se descarga al abrirlo y utiliza el mismo importador que los archivos locales.
+
+La copia web conserva 31 entradas entre capas y grupos a 1280 × 720 y 8 bits por canal. El original es de 3840 × 2160 y 16 bits. Los objetos inteligentes usan su imagen renderizada. Las consultas de color se reconstruyen desde sus perfiles ICC con una tabla 3D y se pueden ajustar con curvas. La opacidad de los grupos en modo «Pasar a través» se aproxima por capa. La claridad oculta de Photoshop no tiene equivalente editable. Guarda las ediciones en `.cami` para conservar los ajustes de Camaleon.
+
 ## Características principales
 
 - **Compositor GPU por tiles (`256×256 px`) y backend adaptable**: arquitectura modular (`src/engine/webgl/`, `src/engine/webgpu/`) con selector de backend (**WebGPU / WebGL 2 / Canvas 2D**), pipeline lineal `RGBA16F`, swap LRU en **OPFS** (`src/engine/opfsTileSwap.ts`), 22 modos de fusión W3C (incluyendo modos HSL), caché por capas y grupos y respaldo automático en Canvas 2D.
