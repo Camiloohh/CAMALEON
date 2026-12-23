@@ -34,6 +34,8 @@ function appendChange(delta: TileSurfaceDelta, change: TechnicalMapChange) {
 class TechnicalMapStore {
   private buffers = new Map<string, TechnicalMapBuffer>();
 
+  public entries() { return this.buffers.entries(); }
+
   public has(layerId: string): boolean {
     return this.buffers.has(layerId);
   }

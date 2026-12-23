@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { UpdateNotice } from './components/UpdateNotice';
 import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { CanvasWorkspace, EyedropperSampleDetail } from './components/CanvasWorkspace';
@@ -424,7 +425,7 @@ export default function App() {
   const hasSiblingTabsProxyRef = useRef<(() => boolean) | null>(null);
   const executeCloseTabProxyRef = useRef<((tabId: string) => void) | null>(null);
   const markTabSavedIfRevisionProxyRef = useRef<
-    ((tabId: string, mutationVersion: number) => void) | null
+    ((tabId: string, mutationVersion: number, name: string) => void) | null
   >(null);
   const updateTabLinkedFileProxyRef = useRef<
     ((tabId: string, handle: any, fileName: string | null) => void) | null
@@ -477,8 +478,8 @@ export default function App() {
     getWorkspaceTabsState,
     hasSiblingTabs: () => hasSiblingTabsProxyRef.current?.() ?? false,
     onExecuteCloseTab: tabId => executeCloseTabProxyRef.current?.(tabId),
-    onMarkTabSavedIfRevision: (tabId, rev) =>
-      markTabSavedIfRevisionProxyRef.current?.(tabId, rev),
+    onMarkTabSavedIfRevision: (tabId, rev, name) =>
+      markTabSavedIfRevisionProxyRef.current?.(tabId, rev, name),
     onUpdateTabLinkedFile: (tabId, handle, fileName) =>
       updateTabLinkedFileProxyRef.current?.(tabId, handle, fileName),
     onPatchWorkspaceTabsHydratedLayers: patches =>
@@ -1560,6 +1561,12 @@ export default function App() {
         </div>
       )}
       <OfflineIndicator />
+      <UpdateNotice
+        workspace={workspaceDocs}
+        hydrate={projectLifecycle.ensureDeferredLayersHydrated}
+        blocked={isModalOpen(activeModal) || !!freeTransform?.active || !!projectLifecycle.importProgress ||
+          Object.keys(projectLifecycle.savingProgressByTabId).length > 0}
+      />
     </div>
   );
 }

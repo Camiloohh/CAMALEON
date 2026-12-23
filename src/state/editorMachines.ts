@@ -5,7 +5,7 @@ import type { LocalFileHandle } from '../utils/localFileAccess';
 export type ActiveModalState =
   | { type: 'none' }
   | { type: 'new-doc'; preset?: DocumentPreset; image?: File }
-  | { type: 'save-as' }
+  | { type: 'save-as'; afterSave?: () => void }
   | {
       type: 'recovery';
       snapshot: ProjectRecoverySnapshot;

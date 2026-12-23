@@ -335,16 +335,17 @@ export function useProjectLifecycle(params: UseProjectLifecycleParams) {
   const handleConfirmUnsavedChangesSave = useCallback(async () => {
     if (activeModal.type !== 'unsaved-changes-confirm') return;
     const { pendingAction, pendingFile, pendingHandle, pendingTabId } = activeModal;
-    const saved = await handleSaveProject();
-    if (!saved) return;
-    closeModal();
-    if (pendingAction === 'new-doc') {
-      openModal({ type: 'new-doc' });
-    } else if (pendingAction === 'open-project' && pendingFile) {
-      await handleOpenProjectFile(pendingFile, pendingHandle);
-    } else if (pendingAction === 'close-tab' && pendingTabId) {
-      onExecuteCloseTab?.(pendingTabId);
-    }
+    const afterSave = async () => {
+      closeModal();
+      if (pendingAction === 'new-doc') {
+        openModal({ type: 'new-doc' });
+      } else if (pendingAction === 'open-project' && pendingFile) {
+        await handleOpenProjectFile(pendingFile, pendingHandle);
+      } else if (pendingAction === 'close-tab' && pendingTabId) {
+        onExecuteCloseTab?.(pendingTabId);
+      }
+    };
+    if (await handleSaveProject(undefined, undefined, { afterSave })) await afterSave();
   }, [activeModal, closeModal, handleOpenProjectFile, handleSaveProject, onExecuteCloseTab, openModal]);
 
   const handleConfirmUnsavedChangesDiscard = useCallback(() => {

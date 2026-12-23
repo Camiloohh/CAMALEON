@@ -69,7 +69,7 @@ export interface UseProjectLifecycleParams {
   getWorkspaceTabsState?: () => { tabs: WorkspaceDocumentTab[]; activeTabId: string } | null;
   hasSiblingTabs?: () => boolean;
   onExecuteCloseTab?: (tabId: string) => void;
-  onMarkTabSavedIfRevision?: (tabId: string, mutationVersion: number) => void;
+  onMarkTabSavedIfRevision?: (tabId: string, mutationVersion: number, name: string) => void;
   onUpdateTabLinkedFile?: (
     tabId: string,
     handle: LocalFileHandle | null,

@@ -281,7 +281,7 @@ export function useProjectSave(
   const finalizeSavedTabIfStillCurrentRevision = useCallback(
     (tabId: string, saveStartMutationVersion: number, savedDoc: DocumentSettings, handle?: LocalFileHandle) => {
       if (onMarkTabSavedIfRevision) {
-        onMarkTabSavedIfRevision(tabId, saveStartMutationVersion);
+        onMarkTabSavedIfRevision(tabId, saveStartMutationVersion, savedDoc.name);
       } else {
         dispatchHistory({
           type: 'MARK_SAVED',
@@ -329,7 +329,7 @@ export function useProjectSave(
     async (
       docOverride?: DocumentSettings,
       layersOverride?: Layer[],
-      options?: { saveAs?: boolean; skipPicker?: boolean }
+      options?: { saveAs?: boolean; skipPicker?: boolean; afterSave?: () => void }
     ): Promise<boolean> => {
       const currentTabId = () => activeOwner(getWorkspaceTabsState);
       const tabId = currentTabId();
@@ -352,7 +352,7 @@ export function useProjectSave(
         target: ReturnType<typeof captureTarget>,
         destination: { kind: 'linked' | 'picked'; handle: LocalFileHandle } | { kind: 'download' }
       ): Promise<boolean> {
-        const savedDoc = destination.kind === 'picked'
+        const savedDoc = destination.kind !== 'download'
           ? { ...target.doc, name: stripProjectFileExtension(destination.handle.name) }
           : target.doc;
         onProgress(0);
@@ -361,6 +361,8 @@ export function useProjectSave(
           const blob = await buildCamaleonProjectArchive(savedDoc, target.layers, tabId, { onProgress });
           onProgress(99);
           triggerDownloadBlob(blob, `${sanitizeProjectFileName(savedDoc.name)}.cami`);
+          if (onUpdateTabLinkedFile) onUpdateTabLinkedFile(tabId, null, null);
+          else if (currentTabId() === tabId) clearLinkedFileHandle();
         } else {
           const { handle } = destination;
           const result = await streamToLocalFileHandle(handle, async writeChunk => {
@@ -375,12 +377,11 @@ export function useProjectSave(
               activeFileHandleRef.current = handle;
               setLinkedFileName(handle.name);
             }
-            if (!docOverride && currentTabId() === tabId) {
-              // Preserve edits made while the file was being written.
-              docRef.current = { ...docRef.current, name: savedDoc.name };
-              setDoc(docRef.current);
-            }
           }
+        }
+        if (!onMarkTabSavedIfRevision && currentTabId() === tabId) {
+          docRef.current = { ...docRef.current, name: savedDoc.name };
+          setDoc(docRef.current);
         }
         onProgress(100);
         finalizeSavedTabIfStillCurrentRevision(
@@ -406,8 +407,9 @@ export function useProjectSave(
             if (await writeProject(target, { kind: 'picked', handle: picked.handle })) return true;
           }
         }
-        if (saveAs) {
-          if (currentTabId() === tabId) openModal({ type: 'save-as' });
+        // Downloads cannot report a rename made in the browser's save dialog.
+        if (!options?.skipPicker) {
+          if (currentTabId() === tabId) openModal({ type: 'save-as', afterSave: options?.afterSave });
           return false;
         }
         return await writeProject(initial, { kind: 'download' });
@@ -432,6 +434,7 @@ export function useProjectSave(
       historyStateRef,
       layersRef,
       onUpdateTabLinkedFile,
+      onMarkTabSavedIfRevision,
       openModal,
       setDoc,
       setProjectStatusError,
@@ -446,7 +449,7 @@ export function useProjectSave(
   }, [handleSaveProject]);
 
   const handleConfirmSaveAs = useCallback(
-    async (rawName: string) => {
+    async (rawName: string, afterSave?: () => void) => {
       const tabId = activeOwner(getWorkspaceTabsState);
       if (savingTabsRef.current.has(tabId)) {
         showSaveInProgressNotice('El proyecto aún se está guardando...');
@@ -454,20 +457,20 @@ export function useProjectSave(
       }
       const resolved = resolveSaveAsTarget(docRef.current, rawName);
       if (!resolved) return;
-      clearLinkedFileHandle();
-      docRef.current = resolved.nextDoc;
-      setDoc(resolved.nextDoc);
       closeModal();
-      await handleSaveProject(resolved.nextDoc, layersRef.current, { skipPicker: true });
+      const doc = { ...resolved.nextDoc, name: stripProjectFileExtension(resolved.downloadFileName) };
+      const saved = await handleSaveProject(doc, layersRef.current, { skipPicker: true });
+      if (saved && tabId === activeOwner(getWorkspaceTabsState) && !historyStateRef.current.hasUnsavedChanges) {
+        afterSave?.();
+      }
     },
     [
-      clearLinkedFileHandle,
       closeModal,
       docRef,
       getWorkspaceTabsState,
       handleSaveProject,
+      historyStateRef,
       layersRef,
-      setDoc,
       showSaveInProgressNotice,
     ]
   );

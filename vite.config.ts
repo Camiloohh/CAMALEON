@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { siteHtml } from './scripts/siteHtml.ts';
 import { pages } from './src/i18n/site.ts';
 import tailwindcss from '@tailwindcss/vite';
@@ -24,6 +25,7 @@ const parseHostList = (raw?: string): string[] =>
     .filter(Boolean);
 
 export default defineConfig(() => {
+  const version = process.env.VERCEL_GIT_COMMIT_SHA || randomUUID();
   const appUrlHosts = (() => {
     try {
       return process.env.APP_URL ? [new URL(process.env.APP_URL).hostname] : [];
@@ -51,8 +53,14 @@ export default defineConfig(() => {
 
   return {
     appType: 'mpa',
-    define: { __CAMALEON_ICON__: JSON.stringify(readFileSync('public/icon.svg', 'utf8')) },
+    define: { 'import.meta.env.VITE_CAMALEON_BUILD': JSON.stringify(version), __CAMALEON_ICON__: JSON.stringify(readFileSync('public/icon.svg', 'utf8')) },
     plugins: [
+      {
+        name: 'camaleon-version',
+        generateBundle() {
+          this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version }) });
+        },
+      },
       siteHtml(),
       react(),
       tailwindcss(),

@@ -5,6 +5,10 @@ export function sanitizeProjectFileName(name: string): string {
   return cleaned || 'proyecto';
 }
 
+export function downloadProjectName(name: string): string {
+  return name.trim().replace(/\.(cami|camaleon)$/i, '').trim();
+}
+
 export interface SaveAsResolution {
   nextDoc: DocumentSettings;
   downloadFileName: string;
@@ -18,7 +22,7 @@ export function resolveSaveAsTarget(
   doc: DocumentSettings,
   rawName: string
 ): SaveAsResolution | null {
-  const trimmed = rawName.trim();
+  const trimmed = downloadProjectName(rawName);
   if (!trimmed) return null;
   const nextDoc: DocumentSettings = {
     ...doc,

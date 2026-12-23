@@ -287,6 +287,7 @@ test('Guardar como cancela sin descargar y Guardar reutiliza el archivo elegido'
   await expect(page.locator('[data-active-modal="none"]')).toBeVisible();
   await saveAs(page);
   await expect(tabs(page)).toContainText('Destino', { timeout: 15_000 });
+  await expect(page.getByTestId('header-document-name')).toHaveValue('Destino');
   await expect(html).toHaveAttribute('data-writes', '1');
   await fileMenu(page).click();
   await page.getByRole('button', { name: /^Guardar \(en disco\)/ }).click();
@@ -295,12 +296,36 @@ test('Guardar como cancela sin descargar y Guardar reutiliza el archivo elegido'
   expect(downloads).toEqual([]);
 });
 
-test('Guardar como sin selector conserva el nombre en la descarga y el manifiesto', async ({ editor: page }) => {
+test('Guardar conserva el nombre del disco al deshacer y cambiar de pestaña', async ({ editor: page }) => {
+  const input = page.getByTestId('header-document-name');
+  await input.fill('Sin-titulo-1');
+  await page.getByRole('button', { name: 'Duplicar capa', exact: true }).click();
+  await page.evaluate(() => {
+    Object.defineProperty(window, 'showOpenFilePicker', { value: async () => [] });
+    Object.defineProperty(window, 'showSaveFilePicker', {
+      value: async () => ({
+        kind: 'file', name: 'Portada.final.cami',
+        createWritable: async () => ({ write: async () => {}, close: async () => {} }),
+      }),
+    });
+  });
+  await page.keyboard.press('Control+s');
+  await expect(input).toHaveValue('Portada.final', { timeout: 15000 });
+  await page.keyboard.press('Control+z');
+  await expect(tabs(page)).toHaveAttribute('data-has-unsaved', 'true');
+  await expect(input).toHaveValue('Portada.final');
+  await page.getByTestId('new-doc-tab-btn').click();
+  await page.getByRole('button', { name: /Crear Proyecto/i }).click();
+  await tabs(page).first().click();
+  await expect(input).toHaveValue('Portada.final');
+});
+
+test('Guardar sin selector conserva el nombre en la descarga y el manifiesto', async ({ editor: page }) => {
   await page.evaluate(() => {
     Object.defineProperty(window, 'showSaveFilePicker', { value: undefined });
   });
-  await saveAs(page);
-  await page.locator('#save-as-name-input').fill('Copia de prueba');
+  await page.keyboard.press('Control+s');
+  await page.locator('#save-as-name-input').fill('Copia de prueba.cami');
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Guardar .cami', exact: true }).click();
   const download = await pending;
@@ -309,6 +334,7 @@ test('Guardar como sin selector conserva el nombre en la descarga y el manifiest
   const manifest = JSON.parse(await archive.file('manifest.json')!.async('text'));
   expect(manifest.document.name).toBe('Copia de prueba');
   await expect(tabs(page)).toContainText('Copia de prueba');
+  await expect(page.getByTestId('header-document-name')).toHaveValue('Copia de prueba');
 });
 
 for (const action of ['crear', 'abrir'] as const) {

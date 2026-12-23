@@ -1,3 +1,4 @@
+import { reloadWithWorkspace } from '../utils/updateWorkspace';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   DocumentSettings,
@@ -415,8 +416,12 @@ export function useWorkspaceDocuments(params: UseWorkspaceDocumentsParams) {
   );
 
   const markTabSavedIfRevision = useCallback(
-    (tabId: string, mutationVersion: number) => {
+    (tabId: string, mutationVersion: number, name: string) => {
       if (tabId === activeTabIdRef.current) {
+        if (params.docRef.current.name !== name) {
+          params.docRef.current = { ...params.docRef.current, name };
+          params.setDoc(params.docRef.current);
+        }
         params.dispatchHistory({
           type: 'MARK_SAVED',
           ifMutationVersion: mutationVersion,
@@ -428,7 +433,7 @@ export function useWorkspaceDocuments(params: UseWorkspaceDocumentsParams) {
           type: 'MARK_SAVED',
           ifMutationVersion: mutationVersion,
         });
-        return nextHistory === t.historyState ? t : { ...t, historyState: nextHistory };
+        return { ...t, doc: { ...t.doc, name }, historyState: nextHistory };
       });
       tabsRef.current = nextTabs;
       setTabs(nextTabs);
@@ -492,6 +497,23 @@ export function useWorkspaceDocuments(params: UseWorkspaceDocumentsParams) {
     activeTabIdRef,
     getWorkspaceTabsState,
     snapshotCurrentActiveTab,
+    restoreTabs(restored: WorkspaceDocumentTab[], active: WorkspaceDocumentTab) {
+      tabsRef.current = restored;
+      setTabs(restored);
+      activeTabIdRef.current = active.tabId;
+      setActiveTabId(active.tabId);
+      mountTabIntoWorkspace(active);
+    },
+    reloadForUpdate() {
+      const current = tabsRef.current;
+      const active = activeTabIdRef.current;
+      const revision = historyStateRef.current.mutationVersion;
+      const snapshot = current.map(tab => tab.tabId === active ? snapshotCurrentActiveTab() : tab);
+      return reloadWithWorkspace(snapshot, active, () =>
+        tabsRef.current === current && activeTabIdRef.current === active &&
+        historyStateRef.current.mutationVersion === revision && navigator.onLine
+      );
+    },
     markTabSavedIfRevision,
     updateTabLinkedFile,
     patchWorkspaceTabsHydratedLayers,

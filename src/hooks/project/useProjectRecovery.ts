@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { isUpdateReload, pendingUpdate } from '../../utils/updateWorkspace';
 import { createRecoveryScheduler } from './recoveryScheduler';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -343,6 +344,7 @@ export function useProjectRecovery(
     const runStartupRecoveryScan = () => {
       if (cancelled) return;
       void refreshRecentAndDrafts();
+      if (pendingUpdate()) return;
       void loadAllRecoverySnapshotsForBrowserSession(sessionId, () => {
         if (!cancelled) setProjectStatusError('No se pudo leer un borrador. Se conserva para volver a intentarlo.');
       }).then(snapshots => {
@@ -461,11 +463,13 @@ export function useProjectRecovery(
   // Warn before closing browser tab/reloading if ANY workspace tab (active or background) has unsaved changes
   useEffect(() => {
     const flushRecoveryIfDirty = () => {
+      if (isUpdateReload()) return;
       scheduler.cancel();
       void persistRef.current();
     };
 
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isUpdateReload()) return;
       const tabsState = getWorkspaceTabsState?.();
       const anyUnsaved = hasAnyUnsavedWorkspaceTab(
         tabsState?.tabs ?? [],

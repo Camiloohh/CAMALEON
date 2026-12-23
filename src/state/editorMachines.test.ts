@@ -863,6 +863,16 @@ test('historyReducer tracks mutationVersion and preserves unsaved status when co
   // Matching MARK_SAVED clears hasUnsavedChanges cleanly
   h = historyReducer(h, { type: 'MARK_SAVED', ifMutationVersion: h.mutationVersion });
   assert.equal(h.hasUnsavedChanges, false);
+  h = historyReducer(h, { type: 'UNDO' });
+  assert.equal(h.hasUnsavedChanges, true);
+  h = historyReducer(h, { type: 'REDO' });
+  assert.equal(h.hasUnsavedChanges, false);
+  h = historyReducer(h, { type: 'JUMP', index: 1 });
+  assert.equal(h.hasUnsavedChanges, true);
+  h = historyReducer(h, {
+    type: 'PUSH', actionName: 'Otra rama', doc: sampleDoc, layers: [{ ...sampleLayer, x: 80 }],
+  });
+  assert.equal(h.hasUnsavedChanges, true);
 });
 
 test('resolveRootDropTarget rejects self-drop by default but permits self-target copy when allowSelfTarget is true', () => {

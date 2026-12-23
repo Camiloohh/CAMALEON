@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Save, X, GripHorizontal } from 'lucide-react';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
-import { sanitizeProjectFileName } from '../../utils/projectSave';
+import { downloadProjectName, sanitizeProjectFileName } from '../../utils/projectSave';
 import { useI18n } from '../../i18n/useI18n';
 
 interface SaveAsModalProps {
@@ -33,13 +33,13 @@ export const SaveAsModal: React.FC<SaveAsModalProps> = ({
 
   if (!isOpen) return null;
 
-  const trimmed = name.trim();
+  const trimmed = downloadProjectName(name);
   const previewFile = `${sanitizeProjectFileName(trimmed || 'proyecto')}.cami`;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!trimmed) return;
-    onConfirm(trimmed);
+    onConfirm(name);
   };
 
   return (

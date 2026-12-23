@@ -23,6 +23,7 @@ test('sanitizeProjectFileName trims whitespace, strips illegal path characters, 
 
 test('resolveSaveAsTarget synchronously returns updated document name and .cami download filename without mutating original', () => {
   assert.equal(resolveSaveAsTarget(sampleDoc, '   '), null);
+  assert.equal(resolveSaveAsTarget(sampleDoc, 'Foto.CAMI')?.downloadFileName, 'Foto.cami');
 
   const resolved = resolveSaveAsTarget(sampleDoc, '  Camaleon Final: V2  ');
   assert.ok(resolved);

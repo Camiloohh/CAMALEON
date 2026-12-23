@@ -22,6 +22,7 @@ export interface HistoryMachineState {
   maxSteps: number;
   maxMemoryBytes: number;
   hasUnsavedChanges: boolean;
+  savedEntryId?: string;
   mutationVersion: number;
 }
 
@@ -609,36 +610,22 @@ export function historyReducer(
         stack: nextStack,
         entries: nextEntries,
         index: nextIndex,
+        savedEntryId: state.hasUnsavedChanges ? state.savedEntryId : state.entries[state.index].id,
         hasUnsavedChanges: true,
         mutationVersion: (state.mutationVersion ?? 0) + 1,
       };
     }
 
-    case 'UNDO': {
-      if (state.index <= 0) return state;
-      return {
-        ...state,
-        index: state.index - 1,
-        mutationVersion: (state.mutationVersion ?? 0) + 1,
-      };
-    }
-
-    case 'REDO': {
-      if (state.index >= state.stack.length - 1) return state;
-      return {
-        ...state,
-        index: state.index + 1,
-        mutationVersion: (state.mutationVersion ?? 0) + 1,
-      };
-    }
-
+    case 'UNDO':
+    case 'REDO':
     case 'JUMP': {
-      if (action.index < 0 || action.index >= state.stack.length || action.index === state.index) {
-        return state;
-      }
+      const index = action.type === 'JUMP' ? action.index : state.index + (action.type === 'UNDO' ? -1 : 1);
+      if (index < 0 || index >= state.stack.length || index === state.index) return state;
+      // An index can be reused after branching or trimming history.
       return {
         ...state,
-        index: action.index,
+        index,
+        hasUnsavedChanges: state.entries[index].id !== state.savedEntryId,
         mutationVersion: (state.mutationVersion ?? 0) + 1,
       };
     }
@@ -655,6 +642,7 @@ export function historyReducer(
         ],
         stack: [cloneSnapshot(action.doc, action.layers, undefined, action.selection)],
         index: 0,
+        savedEntryId: undefined,
         hasUnsavedChanges: action.hasUnsavedChanges ?? false,
         mutationVersion: (state.mutationVersion ?? 0) + 1,
       };
@@ -703,15 +691,16 @@ export function historyReducer(
     }
 
     case 'MARK_SAVED': {
-      if (!state.hasUnsavedChanges) return state;
       if (
         action.ifMutationVersion !== undefined &&
         action.ifMutationVersion !== (state.mutationVersion ?? 0)
       ) {
-        return state;
+        // A different revision has reached disk. The old checkpoint is stale.
+        return { ...state, savedEntryId: undefined, hasUnsavedChanges: true };
       }
       return {
         ...state,
+        savedEntryId: state.entries[state.index].id,
         hasUnsavedChanges: false,
       };
     }

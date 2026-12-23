@@ -238,7 +238,8 @@ export function useAppWorkspaceActions({
         return updated;
       });
 
-      const restoredDoc: DocumentSettings = { ...targetDoc };
+      // A canvas undo must not undo a filesystem rename.
+      const restoredDoc: DocumentSettings = { ...targetDoc, name: docRef.current.name };
       docRef.current = restoredDoc;
       layersRef.current = restoredLayers;
       setDoc(restoredDoc);

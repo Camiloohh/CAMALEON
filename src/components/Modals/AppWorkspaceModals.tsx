@@ -455,7 +455,7 @@ export const AppWorkspaceModals: React.FC<AppWorkspaceModalsProps> = ({
         <SaveAsModal
           isOpen
           currentName={doc.name}
-          onConfirm={name => void projectLifecycle.handleConfirmSaveAs(name)}
+          onConfirm={name => void projectLifecycle.handleConfirmSaveAs(name, activeModal.afterSave)}
           onClose={closeModal}
         />
       )}
