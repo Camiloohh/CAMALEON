@@ -229,6 +229,14 @@ export interface LayerMask {
   rotation?: number;
 }
 
+export type SmartPlacement = Pick<FreeTransformState,
+  'x' | 'y' | 'width' | 'height' | 'rotation' | 'quadCorners' | 'transformMode'
+> & { enabled: boolean; horizontal?: boolean; vertical?: boolean };
+
+export type TransformSource = Pick<Layer, 'x' | 'y' | 'width' | 'height' | 'rotation' |
+  'surfaceId' | 'surfaceVersion' | 'surfaceWidth' | 'surfaceHeight' | 'thumbnailUrl' |
+  'contentBounds' | 'imageDataUrl' | 'mask' | 'smartFiltersMask'>;
+
 export interface Layer {
   /** Internal opening identity. Omitted from .cami manifests. */
   workspaceOrigin?: { runtimeId: string; fileId: string };
@@ -266,6 +274,8 @@ export interface Layer {
   svgDataUrl?: string;
   // Vector layer data: list of vector objects
   objects?: VectorObject[];
+  smartTransform?: SmartPlacement;
+  transformSource?: TransformSource;
   // Smart Object preserved data
   smartObjectData?: SmartObjectData;
   // Layer positioning & scaling
@@ -497,6 +507,7 @@ export interface ProjectManifest {
     smartObjectOriginalRasterFile?: string;
     smartObjectOriginalRasterMime?: string;
     smartObjectOriginalSvgFile?: string;
+    smartTransform?: SmartPlacement;
     smartFilters?: import('./adjustments').SmartFilterItem[];
     smartFiltersEnabled?: boolean;
     smartFiltersCollapsed?: boolean;

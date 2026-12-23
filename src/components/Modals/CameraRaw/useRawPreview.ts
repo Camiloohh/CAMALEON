@@ -22,24 +22,28 @@ export function useRawPreview({ doc, layers, layerId, filterId }: Source, d: Cam
   const [busy, setBusy] = useState(false);
   const render = useMemo(() => {
     const target = layers.find(l => l.id === layerId);
-    const smart = target && asSmartFilterLayer(target);
+    const smart = target && asSmartFilterLayer({ ...target, mask: undefined });
     return async (settings?: CameraRawData, composite = all): Promise<Preview> => {
       if (!smart) throw new Error('Capa no disponible');
       const next = filterId ? updateSmartFilterInLayer(smart, filterId, settings ? { data: settings, enabled: true } : { enabled: false }) :
         settings ? addSmartFilterToLayer(smart, createSmartFilterItem('camera-raw', 'raw_preview', settings)) : smart;
-      const stack = composite ? layers.map(l => l === target ? next : l) :
-        [{ ...next, parentId: null, visible: true, blendMode: 'normal' as const, opacity: 1, clippingMask: false }];
-      const rendered = await renderDocumentThumbnailCanvasSmart(doc, stack, surfaceStore, { includeBackground: composite, maxSize: 1440 });
+      // Frame the whole photo, including any pixels outside the document.
       const rect = rawFrame(next, doc);
-      const sx = rendered.width / doc.width, sy = rendered.height / doc.height;
-      const x = composite ? 0 : Math.max(0, Math.floor(rect.x * sx)), y = composite ? 0 : Math.max(0, Math.floor(rect.y * sy));
-      const w = composite ? rendered.width : Math.min(rendered.width, Math.ceil((rect.x + rect.width) * sx)) - x;
-      const h = composite ? rendered.height : Math.min(rendered.height, Math.ceil((rect.y + rect.height) * sy)) - y;
-      if (w <= 0 || h <= 0) throw new Error('Capa fuera del lienzo');
+      const local = !composite;
+      const frame = local ? { ...doc, width: Math.ceil(rect.width), height: Math.ceil(rect.height) } : doc;
+      const dx = local ? rect.x : 0, dy = local ? rect.y : 0;
+      const offset = (m: Layer['mask']) => m && ({ ...m, x: m.x - dx, y: m.y - dy });
+      const stack = composite ? layers.map(l => l === target ? next : l) :
+        [{ ...next, x: next.x - dx, y: next.y - dy, parentId: null, visible: true,
+          smartFiltersMask: offset(next.smartFiltersMask), blendMode: 'normal' as const, opacity: 1, clippingMask: false }];
+      const rendered = await renderDocumentThumbnailCanvasSmart(frame, stack, surfaceStore, { includeBackground: composite, maxSize: 1440 });
+      const { width: w, height: h } = rendered;
+      const sx = w / frame.width;
       const canvas = document.createElement('canvas');
       canvas.width = w; canvas.height = h;
-      canvas.getContext('2d')!.drawImage(rendered, x, y, w, h, 0, 0, w, h);
-      const bounds = { x: (rect.x * sx - x) / w, y: (rect.y * sy - y) / h, width: rect.width * sx / w, height: rect.height * sy / h };
+      canvas.getContext('2d')!.drawImage(rendered, 0, 0);
+      const bounds = { x: (rect.x - dx) / frame.width, y: (rect.y - dy) / frame.height,
+        width: rect.width / frame.width, height: rect.height / frame.height };
       const ctx = canvas.getContext('2d')!;
       const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
       const id = doc.workingProfile || doc.colorSpace || 'srgb';

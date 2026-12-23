@@ -56,6 +56,9 @@ import type {
 } from '../types/editor';
 
 export interface UsePluginSystemParams {
+  updateSmartContent: (id: string, image: {
+    newImageDataUrl: string; newImageWidth: number; newImageHeight: number;
+  }) => Promise<void>;
   docRef: React.MutableRefObject<DocumentSettings>;
   layersRef: React.MutableRefObject<Layer[]>;
   activeLayerId: string;
@@ -86,6 +89,7 @@ export interface UsePluginSystemParams {
 }
 
 export function usePluginSystem({
+  updateSmartContent,
   docRef,
   layersRef,
   activeLayerId,
@@ -569,7 +573,11 @@ export function usePluginSystem({
       let layerRot = target.rotation || 0;
       let convertedToRaster = false;
 
-      if (target.type === 'raster') {
+      const smartSource = target.type === 'smart_object' && target.surfaceId
+        ? surfaceStore.get(target.transformSource?.surfaceId ?? target.surfaceId) : undefined;
+      if (smartSource) {
+        surf = smartSource;
+      } else if (target.type === 'raster') {
         const surfId = target.surfaceId || `surf_${target.id}`;
         surf = surfaceStore.get(surfId);
         if (!surf && target.imageDataUrl) {
@@ -652,6 +660,17 @@ export function usePluginSystem({
         selMask
       );
 
+      // External plugins return pixels, not a replayable smart-filter descriptor.
+      if (smartSource) {
+        const url = await imageWorkerClient.encodeRgbaToDataUrl(
+          finalRgba, surf.width, surf.height, 'image/png', undefined, currentDoc.colorSpace
+        );
+        if (docRef.current.id !== currentDoc.id || !layersRef.current.includes(target)) return;
+        await updateSmartContent(target.id, {
+          newImageDataUrl: url, newImageWidth: surf.width, newImageHeight: surf.height,
+        });
+        return;
+      }
       const delta = surf.loadFromFullRgbaWithDelta(finalRgba);
       const thumb = surfaceStore.renderThumbnailDataUrl(surf.id);
       const nextBounds = surf.computeContentBounds();
@@ -691,6 +710,7 @@ export function usePluginSystem({
     },
     [
       activeLayerId,
+      updateSmartContent,
       docRef,
       getSelectionSurface,
       installedPlugins,
@@ -710,7 +730,7 @@ export function usePluginSystem({
       const filterDef = plugin?.manifest.contributes.filters?.find(f => f.id === filterId);
       if (!plugin || !filterDef) return;
 
-      if (filterDef.paramsSchema.length === 0) {
+      if (filterDef.paramsSchema.length === 0 && layersRef.current.find(l => l.id === activeLayerId)?.type !== 'smart_object') {
         void applyPluginFilterToActiveLayer(pluginId, filterId, {});
         return;
       }
@@ -720,7 +740,7 @@ export function usePluginSystem({
         filterId,
       });
     },
-    [applyPluginFilterToActiveLayer, installedPlugins, openModal]
+    [activeLayerId, layersRef, applyPluginFilterToActiveLayer, installedPlugins, openModal]
   );
 
   const openPluginPanel = useCallback(

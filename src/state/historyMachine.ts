@@ -358,6 +358,7 @@ function areLayersMetadataEqual(a: Layer[], b: Layer[]): boolean {
     if (!areDeepEqual(la.gradientData, lb.gradientData)) return false;
     if (!areDeepEqual(la.adjustmentData, lb.adjustmentData)) return false;
     if (!areDeepEqual(la.smartObjectData, lb.smartObjectData)) return false;
+    if (!areDeepEqual(la.smartTransform, lb.smartTransform)) return false;
     if (!areDeepEqual(la.smartFilters, lb.smartFilters)) return false;
     if (!areDeepEqual(la.smartFiltersMask, lb.smartFiltersMask)) return false;
     if (!areDeepEqual(la.mask, lb.mask)) return false;
@@ -427,6 +428,10 @@ export function collectReachableSurfaceIds(
   const ids = new Set<string>();
   const scanLayers = (layers: Layer[]) => {
     for (const l of layers) {
+      const source = l.transformSource;
+      if (source?.surfaceId) ids.add(source.surfaceId);
+      if (source?.mask?.surfaceId) ids.add(source.mask.surfaceId);
+      if (source?.smartFiltersMask?.surfaceId) ids.add(source.smartFiltersMask.surfaceId);
       if (l.surfaceId) ids.add(l.surfaceId);
       if (l.mask?.surfaceId) ids.add(l.mask.surfaceId);
       if (l.smartFiltersMask?.surfaceId) ids.add(l.smartFiltersMask.surfaceId);

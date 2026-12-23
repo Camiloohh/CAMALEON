@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Columns2, Eye, Component, GripHorizontal, Sparkles, X } from 'lucide-react';
+import { Columns2, Eye, GripHorizontal, X } from 'lucide-react';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 import { Layer } from '../../types/editor';
 import {
@@ -216,27 +216,14 @@ export const RasterAdjustmentConfirmModal: React.FC<RasterAdjustmentConfirmModal
           >
             {tr('Cancelar', 'Cancel')}
           </button>
-          {layerType !== 'smart_object' && (
-            <button
-              type="button"
-              disabled={isBusy}
-              data-testid="confirm-destructive-adj-btn"
-              onClick={() => void runConfirm('destructive')}
-              className="px-3.5 py-1.5 rounded-lg bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/50 text-amber-200 font-medium flex items-center gap-1.5 transition disabled:opacity-50"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>{tr('Aplicar', 'Apply')}</span>
-            </button>
-          )}
           <button
             type="button"
             disabled={isBusy}
-            data-testid="confirm-smart-object-adj-btn"
-            onClick={() => void runConfirm('smart-object')}
+            data-testid={layerType === 'raster' ? 'confirm-destructive-adj-btn' : 'confirm-smart-object-adj-btn'}
+            onClick={() => void runConfirm(layerType === 'raster' ? 'destructive' : 'smart-object')}
             className="px-4 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-semibold flex items-center gap-1.5 transition shadow-sm disabled:opacity-50"
           >
-            <Component className="w-3.5 h-3.5" />
-            <span>{tr('Filtro inteligente', 'Smart Filter')}</span>
+            <span>{tr('Aplicar', 'Apply')}</span>
           </button>
         </div>
       </div>

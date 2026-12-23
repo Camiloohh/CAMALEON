@@ -111,7 +111,7 @@ export async function prepareOpenCamaleonProject(
 
     for (const entry of manifest.layers) {
       if (
-        lazyHiddenLayers &&
+        lazyHiddenLayers && !entry.smartTransform &&
         !isLayerEffectivelyVisible(entry, manifestById) &&
         hasDeferrableLayerBinaryAssets(entry)
       ) {

@@ -526,6 +526,7 @@ export function computeGroupChildrenSignature(
   childrenByParent?: Map<string, Layer[]>
 ): string {
   const childSigs = visibleChildren.map(c => {
+    if (!c.visible || c.opacity <= 0) return `${c.id}:hidden:${!!c.clippingMask}`;
     const ov = overrides?.get(c.id);
     const m = ov?.mask ?? c.mask;
     const fm = ov?.filterMask ?? c.smartFiltersMask;
@@ -572,7 +573,7 @@ export function analyzeCompositorStackPlan(
   const rootLayers = layers.filter(l => !l.parentId);
   const childrenByParent = new Map<string, Layer[]>();
   for (const l of layers) {
-    if (l.parentId && l.visible && l.opacity > 0) {
+    if (l.parentId) {
       let arr = childrenByParent.get(l.parentId);
       if (!arr) {
         arr = [];

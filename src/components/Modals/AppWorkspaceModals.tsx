@@ -539,7 +539,10 @@ export const AppWorkspaceModals: React.FC<AppWorkspaceModalsProps> = ({
               layerOps.handleUpdateSmartFilter(activeModal.layerId, activeModal.filterId, { data }, tr('Editar Camera Raw', 'Edit Camera Raw'));
               closeModal();
             } else {
-              void layerOps.handleConfirmProfessionalFilter('smart-object', 'camera-raw', activeModal.layerId, data);
+              void layerOps.handleConfirmProfessionalFilter(
+                layers.find(l => l.id === activeModal.layerId)?.type === 'raster' ? 'destructive' : 'smart-object',
+                'camera-raw', activeModal.layerId, data
+              );
             }
           }} />
       )}

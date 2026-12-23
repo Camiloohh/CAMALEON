@@ -124,7 +124,7 @@ test('máscara local, preset, guardado .cami y exportación PNG conservan el rev
   expect(actual).toEqual(adjusted);
 });
 
-test('una capa rasterizada conserva su origen y permite combinar detalle, color y efectos', async ({
+test('Camera Raw aplica detalle, color y efectos sobre los píxeles de una capa rasterizada', async ({
   page,
 }) => {
   test.setTimeout(60000);
@@ -133,7 +133,7 @@ test('una capa rasterizada conserva su origen y permite combinar detalle, color 
   await layer.click({ button: 'right' });
   await page.getByText('Rasterizar capa', { exact: true }).click();
   await openRaw(page);
-  await expect(page.getByText(/Se convertirá en objeto inteligente/)).toBeVisible();
+  await expect(page.getByText(/Píxeles de la capa/)).toBeVisible();
   await expect.poll(() => sample(page)).toEqual(red);
   await id('section-detail').click();
   await id('colorNoise').fill('15');
@@ -146,17 +146,16 @@ test('una capa rasterizada conserva su origen y permite combinar detalle, color 
   await expect.poll(async () => (await sample(page))[0]).toBeGreaterThan(180);
   await expect.poll(async () => (await sample(page, 0.94, 0.96))[0]).toBeLessThan(180);
   await id('apply').click();
-  await expect(rows(page)).toHaveCount(1);
-  await id('reopen').click();
-  await id('section-detail').click();
-  await expect(id('colorNoise')).toHaveValue('15');
-  await id('before').click();
-  await expect.poll(() => sample(page)).toEqual(red);
+  await expect(page.getByTestId('camera-raw-modal')).toBeHidden();
+  await expect(rows(page)).toHaveCount(0);
+  await openRaw(page);
+  await expect(id('exposure')).toHaveValue('0');
+  await expect.poll(async () => (await sample(page))[0]).toBeGreaterThan(180);
   await id('cancel').click();
   await page.keyboard.press('Control+z');
   await expect(rows(page)).toHaveCount(0);
   await openRaw(page);
-  await expect(page.getByText(/Se convertirá en objeto inteligente/)).toBeVisible();
+  await expect(page.getByText(/Píxeles de la capa/)).toBeVisible();
   await expect.poll(() => sample(page)).toEqual(red);
 });
 
@@ -386,4 +385,19 @@ test('DCP HDR de tres iluminantes conserva luces en EXR al reabrir el proyecto',
   const exr = decodeExr(await readFile(await download.path()));
   expect([exr.width, exr.height]).toEqual([640, 360]);
   expect(exr.linearRgba[4 * 320]).toBeGreaterThan(1.9);
+});
+
+test('Camera Raw muestra la imagen completa aunque la máscara de capa sea negra', async ({ page }) => {
+  const layer = page.locator('[data-layer-id]').first();
+  const layerId = await layer.getAttribute('data-layer-id');
+  await page.getByTestId('add-layer-mask-btn').click();
+  await page.getByTestId('mask-thumb-' + layerId).click();
+  await page.getByTestId('invert-mask-btn').click();
+  await page.getByTestId('layer-thumb-' + layerId).click();
+  await openRaw(page);
+  await expect.poll(() => sample(page)).toEqual(red);
+  await page.getByTestId('raw-exposure').fill('1');
+  await expect.poll(() => sample(page)).toEqual([189, 69, 69, 255]);
+  await page.getByTestId('raw-cancel').click();
+  await expect(page.getByTestId('mask-thumb-' + layerId)).toBeVisible();
 });

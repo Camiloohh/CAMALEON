@@ -276,6 +276,10 @@ export function collectRecoverySurfaceIds(
 ): Set<string> {
   const ids = new Set<string>();
   for (const layer of layers) {
+    const source = layer.transformSource;
+    if (source?.surfaceId) ids.add(source.surfaceId);
+    if (source?.mask?.surfaceId) ids.add(source.mask.surfaceId);
+    if (source?.smartFiltersMask?.surfaceId) ids.add(source.smartFiltersMask.surfaceId);
     if (layer.surfaceId) ids.add(layer.surfaceId);
     if (layer.mask?.surfaceId) ids.add(layer.mask.surfaceId);
     if (layer.smartFiltersMask?.surfaceId) ids.add(layer.smartFiltersMask.surfaceId);

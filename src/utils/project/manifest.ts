@@ -267,6 +267,31 @@ export function validateProjectManifest(
     if (entry.clippingMask !== undefined && typeof entry.clippingMask !== 'boolean') {
       throw new Error(`Valor de máscara de recorte inválido en "${entry.name}".`);
     }
+    if (entry.smartTransform !== undefined) {
+      const transform = entry.smartTransform;
+      if (entry.type !== 'smart_object' || !isPlainRecord(transform) ||
+          typeof transform.enabled !== 'boolean' ||
+          [transform.horizontal, transform.vertical].some(v => v !== undefined && typeof v !== 'boolean') ||
+          (transform.transformMode !== undefined && !['free', 'distort', 'skew', 'perspective'].includes(String(transform.transformMode)))) {
+        throw new Error('Transformación inteligente inválida.');
+      }
+      const position = (point: Record<string, unknown>) => {
+        assertFiniteNumber(point.x, 'smartTransform.x', -1_000_000, 1_000_000);
+        assertFiniteNumber(point.y, 'smartTransform.y', -1_000_000, 1_000_000);
+      };
+      position(transform);
+      assertFiniteNumber(transform.rotation, 'smartTransform.rotation', -36000, 36000);
+      const w = assertFiniteNumber(transform.width, 'smartTransform.width', 0.01, limits.maxImageDimension);
+      const h = assertFiniteNumber(transform.height, 'smartTransform.height', 0.01, limits.maxImageDimension);
+      if (transform.quadCorners !== undefined) {
+        const corners = transform.quadCorners;
+        if (!Array.isArray(corners) || corners.length !== 4 || !corners.every(isPlainRecord)) {
+          throw new Error('Esquinas de transformación inválidas.');
+        }
+        corners.forEach(position);
+        assertValidImageDimensions(Math.ceil(w), Math.ceil(h), limits, entry.name);
+      }
+    }
     if (entry.layerStyles !== undefined && !isPlainRecord(entry.layerStyles)) {
       throw new Error(`Estilos de capa inválidos en "${entry.name}".`);
     }

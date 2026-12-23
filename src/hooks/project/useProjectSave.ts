@@ -1,3 +1,4 @@
+import { originalLayer } from '../../engine/smartTransform';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -135,6 +136,9 @@ export function useProjectSave(
       };
 
       for (const layer of layersSnapshot) {
+        cloneSurfaceIfPresent(layer.transformSource?.surfaceId);
+        cloneSurfaceIfPresent(layer.transformSource?.mask?.surfaceId);
+        cloneSurfaceIfPresent(layer.transformSource?.smartFiltersMask?.surfaceId);
         cloneSurfaceIfPresent(layer.surfaceId);
         cloneSurfaceIfPresent(layer.mask?.surfaceId);
         cloneSurfaceIfPresent(layer.smartFiltersMask?.surfaceId);
@@ -223,7 +227,7 @@ export function useProjectSave(
       onProgress?.(10);
 
       const { layers: materialized, binaryAssets } = await materializeLayersForProjectSaveBinary(
-        snap.layersSnapshot,
+        snap.layersSnapshot.map(originalLayer),
         snap.isolatedStore,
         snap.docSnapshot.colorSpace,
         p01 => onProgress?.(10 + p01 * 45)

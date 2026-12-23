@@ -147,7 +147,7 @@ export default function CameraRawModal(props: Props) {
         ? tr('Filtro desactivado en la capa', 'Filter disabled on layer')
         : layer?.type === 'smart_object'
         ? tr('Filtro inteligente', 'Smart filter')
-        : tr('Se convertirá en objeto inteligente', 'Will convert to smart object')}
+        : tr('Píxeles de la capa', 'Layer pixels')}
         <span className="hidden md:inline"> · {doc.width} × {doc.height} px</span></span>
       <div className="flex items-center shrink-0 gap-2">
         <button className="raw-btn" data-testid="raw-cancel" onClick={onCancel}>{tr('Cancelar', 'Cancel')}</button>

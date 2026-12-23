@@ -856,7 +856,7 @@ export async function renderFullDocumentToCanvas(
   const rootLayers = layers.filter(l => !l.parentId);
   const childrenByParent = new Map<string, Layer[]>();
   for (const l of layers) {
-    if (l.parentId && l.visible && l.opacity > 0) {
+    if (l.parentId) {
       let arr = childrenByParent.get(l.parentId);
       if (!arr) {
         arr = [];

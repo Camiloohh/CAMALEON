@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Component, GripHorizontal, Link2, Sparkles, X } from 'lucide-react';
+import { GripHorizontal, Link2, Sparkles, X } from 'lucide-react';
 import { DraggableFloatingWindow } from './DraggableFloatingWindow';
 import { Layer } from '../../types/editor';
 import { ProfessionalFilterData, ProfessionalFilterType } from '../../filters/types';
@@ -168,52 +168,6 @@ export const FilterConfirmModal: React.FC<FilterConfirmModalProps> = ({
       </div>
 
       <div className="p-4 space-y-3.5 text-xs max-h-[64vh] overflow-y-auto">
-        {isSpecialLayerFilter && (
-          <div className="flex items-start gap-2.5 p-3 rounded-lg bg-sky-950/35 border border-sky-700/40 text-sky-100">
-            <Sparkles className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
-            <div className="space-y-0.5 leading-relaxed">
-              <p className="font-semibold text-sky-200">
-                {filterType === 'lens-flare'
-                  ? tr('Capa especial de destello óptico', 'Special optical lens flare layer')
-                  : tr('Capa especial de cristal Glassmorphism', 'Special Glassmorphism glass layer')}
-              </p>
-              <p className="text-[11px] text-sky-100/85">
-                {filterType === 'lens-flare'
-                  ? tr(
-                      'Crea una capa especial independiente y 100% editable (puedes arrastrar el origen y objetivo en el lienzo), o aplícalo directamente sobre la capa actual.',
-                      'Creates an independent, 100% editable special layer (drag source and target handles on the canvas), or apply it directly to the current layer.'
-                    )
-                  : tr(
-                      'Crea una tarjeta de cristal flotante independiente sobre tu escena o aplica Glassmorphism directamente a la capa seleccionada.',
-                      'Creates an independent floating glass card over your scene or applies Glassmorphism directly to the selected layer.'
-                    )}
-              </p>
-            </div>
-          </div>
-        )}
-
-        {isStage2Pbr && (
-          <div className="flex items-start gap-2.5 p-3 rounded-lg bg-cyan-950/35 border border-cyan-700/40 text-cyan-100">
-            <Link2 className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
-            <div className="space-y-0.5 leading-relaxed">
-              <p className="font-semibold text-cyan-200">
-                {tr('Flujo de mapa técnico PBR', 'PBR technical map workflow')}
-              </p>
-              <p className="text-[11px] text-cyan-100/85">
-                {tr(
-                  'Puedes generar una ',
-                  'You can create a '
-                )}
-                <strong>{tr('capa técnica vinculada', 'linked technical layer')}</strong>
-                {tr(
-                  ' (se recalcula si cambias la fuente y admite pintura directa), añadirlo como Filtro Inteligente o aplicarlo destructivamente.',
-                  ' (recomputes when the source changes and supports direct painting), add it as a Smart Filter, or apply it destructively.'
-                )}
-              </p>
-            </div>
-          </div>
-        )}
-
         <div className="bg-neutral-950/60 p-3.5 rounded-lg border border-neutral-800">
           <ProfessionalFilterControls
             data={data}
@@ -240,33 +194,15 @@ export const FilterConfirmModal: React.FC<FilterConfirmModalProps> = ({
           {tr('Cancelar', 'Cancel')}
         </button>
 
-        {layerType !== 'smart_object' && layerType !== 'empty' && (
-          <button
-            type="button"
-            disabled={isBusy}
-            data-testid="confirm-destructive-filter-btn"
-            onClick={() => void runConfirm('destructive')}
-            className="px-3.5 py-1.5 rounded-lg bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/50 text-amber-200 font-medium flex items-center gap-1.5 transition disabled:opacity-50 cursor-pointer text-xs"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>{tr('Aplicar destructivamente', 'Apply destructively')}</span>
-          </button>
-        )}
-
         {layerType !== 'empty' && (
           <button
             type="button"
             disabled={isBusy}
-            data-testid="confirm-smart-object-filter-btn"
-            onClick={() => void runConfirm('smart-object')}
+            data-testid="apply-filter-btn"
+            onClick={() => void runConfirm(layerType === 'raster' ? 'destructive' : 'smart-object')}
             className="px-3.5 py-1.5 rounded-lg bg-purple-600/90 hover:bg-purple-500 text-white font-semibold flex items-center gap-1.5 transition shadow-sm disabled:opacity-50 cursor-pointer text-xs"
           >
-            <Component className="w-3.5 h-3.5" />
-            <span>
-              {layerType === 'smart_object'
-                ? tr('Añadir Filtro Inteligente', 'Add Smart Filter')
-                : tr('Convertir a Objeto Inteligente', 'Convert to Smart Object')}
-            </span>
+            <span>{tr('Aplicar', 'Apply')}</span>
           </button>
         )}
 

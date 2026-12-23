@@ -512,3 +512,15 @@ export function flattenAlphaToOpaqueInRgba(rgba: Uint8ClampedArray): void {
 }
 
 
+
+// Keep each eye's own state so manually hidden dependents stay hidden on restore.
+export function hiddenByClippingBase(layers: Layer[]) {
+  const hidden = new Set<string>();
+  const bases = new Map<string | null, boolean>();
+  for (const layer of layers) {
+    const scope = scopeOf(layer);
+    if (!layer.clippingMask) bases.set(scope, layer.visible);
+    else if (bases.get(scope) === false) hidden.add(layer.id);
+  }
+  return hidden;
+}

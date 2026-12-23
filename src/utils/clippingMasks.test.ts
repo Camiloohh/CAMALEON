@@ -257,3 +257,20 @@ test('flattenAlphaToOpaqueInRgba turns semi-transparent pixels opaque while keep
 });
 
 
+
+test('hidden clipping bases are scoped to siblings, even across interleaved children', async () => {
+  const { hiddenByClippingBase } = await import('./clippingMasks');
+  const layers = [
+    makeLayer('root'),
+    makeLayer('base', { parentId: 'folder', visible: false }),
+    makeLayer('other', { clippingMask: true }),
+    makeLayer('first', { parentId: 'folder', clippingMask: true }),
+    makeLayer('second', { parentId: 'folder', clippingMask: true, visible: false }),
+    makeLayer('new', { parentId: 'folder' }),
+    makeLayer('third', { parentId: 'folder', clippingMask: true }),
+  ];
+  assert.deepEqual([...hiddenByClippingBase(layers)], ['first', 'second']);
+  layers[1].visible = true;
+  assert.equal(hiddenByClippingBase(layers).size, 0);
+  assert.equal(layers[4].visible, false);
+});

@@ -67,6 +67,7 @@ export function useLayerOperations(params: UseLayerOperationsParams) {
   });
 
   const freeTransformOps = useFreeTransformOps({
+    setActiveEditTarget,
     setProjectStatusError,
     doc,
     layers,

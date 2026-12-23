@@ -17,6 +17,7 @@ import { LayerEditTarget } from '../../state/editorMachines';
 import { surfaceStore } from '../../engine/SurfaceStore';
 import { TiledSurface, TileSurfaceDelta } from '../../engine/TiledSurface';
 import { renderDocumentToSurfaceSmart } from '../../engine/gpuExporter';
+import { applyPlacement, editPlacement, originalLayer, placementOf } from '../../engine/smartTransform';
 import { stageFlip } from '../../engine/freeTransformFlip';
 import type { FlipAxis } from '../../engine/layerFlip';
 import { technicalMapStore } from '../../pbr';
@@ -41,6 +42,7 @@ export interface UseFreeTransformOpsParams {
   selectedLayerIds: string[];
   selectedVectorObjectId: string | null;
   activeEditTarget: LayerEditTarget;
+  setActiveEditTarget: (target: LayerEditTarget) => void;
   freeTransform: FreeTransformState | null;
   selectionStateRef: React.MutableRefObject<SelectionState>;
   getSelectionSurface: () => TiledSurface;
@@ -71,6 +73,7 @@ export function useFreeTransformOps({
   selectedLayerIds,
   selectedVectorObjectId,
   activeEditTarget,
+  setActiveEditTarget,
   freeTransform,
   selectionStateRef,
   getSelectionSurface,
@@ -84,6 +87,37 @@ export function useFreeTransformOps({
   setFreeTransform,
   pushHistory,
 }: UseFreeTransformOpsParams) {
+  const handleSmartTransform = (id: string, action: 'edit' | 'toggle' | 'remove') => {
+    const layer = layers.find(l => l.id === id);
+    const placement = layer?.smartTransform;
+    if (!layer || !placement || freeTransform || isLayerOrParentLocked(layers, layer)) return;
+    try {
+      if (action === 'edit') {
+        if (isLayerOrParentHiddenDeep(layers, layer)) {
+          setProjectStatusError('Muestra la capa antes de editarla.');
+          return;
+        }
+        const state = editPlacement(layer, placement, surfaceStore);
+        setActiveLayerId(id);
+        setSelectedLayerIds([id]);
+        setActiveEditTarget('layer');
+        setSelectedVectorObjectId(null);
+        setActiveTool('select');
+        setFreeTransform(state);
+        return;
+      }
+      const next = applyPlacement(layer, action === 'remove' ? undefined :
+        { ...placement, enabled: !placement.enabled }, surfaceStore);
+      const updated = layers.map(l => l.id === id ? next : l);
+      layersRef.current = updated;
+      setLayers(updated);
+      pushHistory(action === 'remove' ? 'Revertir transformación' :
+        placement.enabled ? 'Ocultar transformación' : 'Mostrar transformación', updated);
+    } catch {
+      setProjectStatusError('No se pudo recuperar la transformación.');
+    }
+  };
+
   const handleStartFreeTransform = useCallback(() => {
     const activeL = layers.find(l => l.id === activeLayerId);
     if (freeTransform?.active) return;
@@ -154,6 +188,15 @@ export function useFreeTransformOps({
       return;
     }
 
+    if (activeL.type === 'smart_object' && activeL.smartTransform) {
+      try {
+        setFreeTransform(editPlacement(activeL, activeL.smartTransform, surfaceStore));
+        setActiveTool('select');
+      } catch {
+        setProjectStatusError('No se pudo recuperar la transformación.');
+      }
+      return;
+    }
     const targetObj =
       (selectedVectorObjectId && activeL.objects?.find(o => o.id === selectedVectorObjectId)) ||
       (activeL.objects && activeL.objects.length > 0 ? activeL.objects[0] : null);
@@ -290,7 +333,8 @@ export function useFreeTransformOps({
     setFreeTransform,
   ]);
 
-  const flipSource = layers.find(l => l.id === activeLayerId);
+  const current = layers.find(l => l.id === activeLayerId);
+  const flipSource = current && freeTransform?.targetType === 'layer' ? originalLayer(current) : current;
   const canFlipTransform = !!(freeTransform && flipSource && (freeTransform.targetType === 'mask' ||
     freeTransform.targetType === 'filter-mask' || freeTransform.targetType === 'selection-content' ||
     (freeTransform.targetType === 'layer' && isRasterBackedLayer(flipSource) && !technicalMapStore.get(flipSource.id))));
@@ -308,8 +352,13 @@ export function useFreeTransformOps({
   };
   const previewLayers = React.useMemo(() => {
     const flip = freeTransform?.flip;
-    return flip ? layers.map(l => l.id === freeTransform.targetId ? { ...l, ...flip.patch } : l) : layers;
-  }, [layers, freeTransform?.flip, freeTransform?.targetId]);
+    if (!freeTransform || (!flip && freeTransform.targetType !== 'layer')) return layers;
+    return layers.map(l => {
+      if (l.id !== freeTransform.targetId) return l;
+      const source = freeTransform.targetType === 'layer' ? originalLayer(l) : l;
+      return flip ? { ...source, ...flip.patch } : source;
+    });
+  }, [layers, freeTransform]);
 
   const handleCommitFreeTransform = useCallback(() => {
     if (!freeTransform) return;
@@ -317,7 +366,7 @@ export function useFreeTransformOps({
     const ft = freeTransform;
     if (!activeL || (ft.targetType !== 'vector' && ft.targetId !== activeL.id) ||
         isLayerOrParentLocked(previewLayers, activeL) || isLayerOrParentHiddenDeep(previewLayers, activeL) ||
-        !hasGeometryChange(ft)) {
+        (!hasGeometryChange(ft) && !(ft.targetType === 'layer' && activeL.smartTransform))) {
       setFreeTransform(null);
       return;
     }
@@ -325,6 +374,21 @@ export function useFreeTransformOps({
     if (!(ft.width > 0 && ft.height > 0) || Math.max(ft.width, ft.height) > PROJECT_IMPORT_LIMITS.maxImageDimension ||
         (projective && (!validQuad(ft.quadCorners!) || ft.width * ft.height > PROJECT_IMPORT_LIMITS.maxPixelsPerSurface))) {
       setProjectStatusError('Reduce el tamaño o ajusta las esquinas.');
+      return;
+    }
+    if (ft.targetType === 'layer' && activeL.type === 'smart_object' && activeL.surfaceId) {
+      const original = layersRef.current.find(l => l.id === ft.targetId);
+      if (!original) return;
+      try {
+        const placed = applyPlacement(original, hasGeometryChange(ft) ? placementOf(ft) : undefined, surfaceStore, ft);
+        const updated = layersRef.current.map(l => l.id === original.id ? placed : l);
+        layersRef.current = updated;
+        setLayers(updated);
+        pushHistory('Transformación libre', updated);
+        setFreeTransform(null);
+      } catch {
+        setProjectStatusError('No se pudo transformar el objeto.');
+      }
       return;
     }
     const warpedMasks = projective ? projectedMasks(ft, activeL, surfaceStore) : {};
@@ -944,6 +1008,7 @@ export function useFreeTransformOps({
   }, [setFreeTransform]);
 
   return {
+    handleSmartTransform,
     handleStartFreeTransform,
     previewLayers,
     canFlipTransform,

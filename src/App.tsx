@@ -604,6 +604,7 @@ export default function App() {
   startLiquifySessionRef.current = liquifyPreview.handleStartLiquifySession;
 
   const pluginSystem = usePluginSystem({
+    updateSmartContent: layerOps.handleUpdateSmartObjectContent,
     docRef,
     layersRef,
     activeLayerId,
@@ -1425,6 +1426,7 @@ export default function App() {
           onPasteFilterMask={layerOps.handlePasteFilterMask}
           onDeleteFilterMask={layerOps.handleDeleteFilterMask}
           onToggleFilterMaskPreview={layerOps.handleToggleFilterMaskPreview}
+          onSmartTransform={layerOps.handleSmartTransform}
           onOpenEditSmartObject={layerOps.handleOpenEditSmartObject}
           onSelectPixelsFromThumbnail={selectionAi.handleSelectPixelsFromThumbnail}
           docWidth={doc.width}

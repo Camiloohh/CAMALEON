@@ -334,7 +334,7 @@ export const CurvesModal: React.FC<CurvesModalProps> = ({ isOpen, onClose, onApp
               className="px-4 py-1.5 text-xs font-bold bg-[var(--camaleon-accent)] hover:brightness-110 text-[var(--camaleon-accent-contrast)] rounded-lg flex items-center gap-1.5"
             >
               <Check className="w-4 h-4" />
-              {tr('Aplicar Curva', 'Apply Curve')}
+              {tr('Aplicar', 'Apply')}
             </button>
           </div>
         </div>

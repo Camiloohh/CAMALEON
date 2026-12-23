@@ -32,7 +32,7 @@ export function isLayerOrParentHiddenDeep(layers: Layer[], layer?: Layer | null)
   const visited = new Set<string>();
   let cur: Layer | undefined | null = layer;
   while (cur && !visited.has(cur.id)) {
-    if (!cur.visible) return true;
+    if (!cur.visible || (cur.clippingMask && getClippingBaseLayer(layers, cur.id)?.visible === false)) return true;
     visited.add(cur.id);
     cur = cur.parentId ? byId.get(cur.parentId) : null;
   }

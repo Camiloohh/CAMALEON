@@ -501,6 +501,7 @@ export function useCanvasPointerHandlers(params: UseCanvasPointerHandlersParams)
     const isEyedropperActive = activeTool === 'eyedropper' || isTempEyedropper;
 
     if (
+      !freeTransformRef.current?.active &&
       !isInsideCanvas &&
       (isEyedropperActive ||
         (activeTool !== 'brush' &&
@@ -532,6 +533,10 @@ export function useCanvasPointerHandlers(params: UseCanvasPointerHandlersParams)
       pointerPressure,
     };
 
+    if (freeTransformRef.current?.active) {
+      transformAndSelectToolHandler.onDown(params, toolContextState, ev, e);
+      return;
+    }
     for (const handler of DOWN_HANDLERS) {
       if (handler.onDown(params, toolContextState, ev, e)) {
         return;

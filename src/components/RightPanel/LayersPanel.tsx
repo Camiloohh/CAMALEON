@@ -20,7 +20,7 @@ import {
 } from './SmartFiltersTree';
 import { SmartFilterEffectType, SmartFilterItem } from '../../types/adjustments';
 import { DEFAULT_FOLDER_COLOR, normalizeFolderColor } from '../../constants/folderColors';
-import { canLayerBeClipped, isClippingBaseLayer } from '../../utils/clippingMasks';
+import { hiddenByClippingBase, canLayerBeClipped, isClippingBaseLayer } from '../../utils/clippingMasks';
 import { hasAnyLayerStyleConfigured } from '../../utils/layerStyles';
 import { canLayerReceiveSmartFilters } from '../../utils/smartFilterEngine';
 import { useI18n } from '../../i18n/useI18n';
@@ -132,6 +132,7 @@ interface LayersPanelProps {
   onPasteFilterMask?: (layerId: string) => void;
   onDeleteFilterMask?: (layerId: string) => void;
   onToggleFilterMaskPreview?: (layerId?: string) => void;
+  onSmartTransform?: (id: string, action: 'edit' | 'toggle' | 'remove') => void;
   onOpenEditSmartObject?: (layerId: string) => void;
   onSelectPixelsFromThumbnail?: (
     layerId: string,
@@ -212,6 +213,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
   onPasteFilterMask,
   onDeleteFilterMask,
   onToggleFilterMaskPreview,
+  onSmartTransform,
   onOpenEditSmartObject,
   onSelectPixelsFromThumbnail,
   onAddGradientLayer,
@@ -246,6 +248,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
     return layers[0] ? [layers[0].id] : [];
   }, [layers, selectedLayerIds, activeLayerId]);
 
+  const hiddenClips = useMemo(() => hiddenByClippingBase(layers), [layers]);
   const activeLayer = layers.find(l => l.id === activeLayerId) || layers[0];
 
   // Explicit mutually exclusive Overlay State Machine (none | context-menu | adjustment-menu | opacity-slider)
@@ -378,7 +381,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
           if (!hitId || scrub.visitedIds.has(hitId)) continue;
           scrub.visitedIds.add(hitId);
           const targetLayer = layersRef.current.find(l => l.id === hitId);
-          if (targetLayer && targetLayer.visible !== scrub.targetVisible) {
+          if (targetLayer && !hiddenByClippingBase(layersRef.current).has(hitId) && targetLayer.visible !== scrub.targetVisible) {
             scrub.toggledCount += 1;
             onUpdateLayerRef.current(hitId, { visible: scrub.targetVisible }, null);
           }
@@ -629,7 +632,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
 
   const handleEyeMouseEnter = (targetLayer: Layer) => {
     const scrub = eyeScrubRef.current;
-    if (!scrub || !scrub.active || scrub.visitedIds.has(targetLayer.id)) return;
+    if (!scrub || !scrub.active || scrub.visitedIds.has(targetLayer.id) || hiddenClips.has(targetLayer.id)) return;
     scrub.visitedIds.add(targetLayer.id);
     if (targetLayer.visible !== scrub.targetVisible) {
       scrub.toggledCount += 1;
@@ -1049,6 +1052,29 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
     };
   }, [layers]);
 
+  const renderTransform = (layer: Layer) => {
+    if (layer.type !== 'smart_object' || !layer.smartTransform) return null;
+    const enabled = layer.smartTransform.enabled;
+    return (
+      <div className="flex items-center gap-2 pl-9 pr-3 py-1 text-[11px] text-neutral-300"
+        onClick={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}>
+        <button type="button" data-testid="smart-transform-toggle" disabled={layer.locked}
+          aria-pressed={enabled} aria-label={enabled ? tr('Ocultar transformación', 'Hide transform') : tr('Mostrar transformación', 'Show transform')}
+          onClick={() => onSmartTransform?.(layer.id, 'toggle')}>
+          {enabled ? <Eye size={13} /> : <EyeOff size={13} />}
+        </button>
+        <button type="button" data-testid="smart-transform-edit" disabled={layer.locked}
+          className="flex-1 text-left hover:underline" onClick={() => onSmartTransform?.(layer.id, 'edit')}>
+          {tr('Transformación libre', 'Free transform')}
+        </button>
+        <button type="button" data-testid="smart-transform-remove" disabled={layer.locked}
+          title={tr('Revertir transformación', 'Revert transform')} onClick={() => onSmartTransform?.(layer.id, 'remove')}>
+          <Trash2 size={13} />
+        </button>
+      </div>
+    );
+  };
+
   const renderThumbnails = (layer: Layer, isRowSelected: boolean) => (
     <LayerThumbnailStrip
       layer={layer}
@@ -1345,7 +1371,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                       type="button"
                       draggable={false}
                       data-testid={`layer-eye-${layer.id}`}
-                      data-eye-layer-id={layer.id}
+                      data-eye-layer-id={layer.id} disabled={hiddenClips.has(layer.id)}
                       onMouseDown={e => handleEyeMouseDown(e, layer)}
                       onMouseEnter={() => handleEyeMouseEnter(layer)}
                       onDragStart={e => {
@@ -1362,7 +1388,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                       }}
                       className="text-neutral-400 hover:text-white transition p-0.5 shrink-0"
                       title={
-                        layer.visible
+                        layer.visible && !hiddenClips.has(layer.id)
                           ? tr(
                               'Clic o arrastrar: ocultar | Alt+Clic: aislar esta capa',
                               'Click or drag: hide | Alt+Click: isolate this layer'
@@ -1373,12 +1399,12 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                             )
                       }
                       aria-label={
-                        layer.visible
+                        layer.visible && !hiddenClips.has(layer.id)
                           ? tr(`Ocultar ${layer.name}`, `Hide ${layer.name}`)
                           : tr(`Mostrar ${layer.name}`, `Show ${layer.name}`)
                       }
                     >
-                      {layer.visible ? (
+                      {layer.visible && !hiddenClips.has(layer.id) ? (
                         <Eye className="w-3 h-3 text-neutral-300" />
                       ) : (
                         <EyeOff className="w-3 h-3 text-neutral-600" />
@@ -1581,7 +1607,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                   )}
                 </div>
 
-                {/* Smart Filters Collapsible Sub-tree */}
+                {renderTransform(layer)}
                 {layer.type === 'smart_object' && (
                   <SmartFiltersTree
                     layer={layer}
@@ -1799,7 +1825,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                                     type="button"
                                     draggable={false}
                                     data-testid={`layer-eye-${child.id}`}
-                                    data-eye-layer-id={child.id}
+                                    data-eye-layer-id={child.id} disabled={hiddenClips.has(child.id)}
                                     onMouseDown={e => handleEyeMouseDown(e, child)}
                                     onMouseEnter={() => handleEyeMouseEnter(child)}
                                     onDragStart={e => {
@@ -1816,7 +1842,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                                     }}
                                     className="text-neutral-400 hover:text-white p-0.5 shrink-0"
                                     title={
-                                      child.visible
+                                      child.visible && !hiddenClips.has(child.id)
                                         ? tr(
                                             'Clic o arrastrar: ocultar | Alt+Clic: aislar esta capa',
                                             'Click or drag: hide | Alt+Click: isolate this layer'
@@ -1827,12 +1853,12 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                                           )
                                     }
                                     aria-label={
-                                      child.visible
+                                      child.visible && !hiddenClips.has(child.id)
                                         ? tr(`Ocultar ${child.name}`, `Hide ${child.name}`)
                                         : tr(`Mostrar ${child.name}`, `Show ${child.name}`)
                                     }
                                   >
-                                    {child.visible ? (
+                                    {child.visible && !hiddenClips.has(child.id) ? (
                                       <Eye className="w-3 h-3 text-neutral-300" />
                                     ) : (
                                       <EyeOff className="w-3 h-3 text-neutral-600" />
@@ -1975,6 +2001,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
                                   </button>
                                 </div>
                               </div>
+                              {renderTransform(child)}
                               {child.type === 'smart_object' && (
                                 <SmartFiltersTree
                                   layer={child}

@@ -1,3 +1,4 @@
+import { applyPlacement, originalLayer, updatePlacedLayer } from '../../engine/smartTransform';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -781,7 +782,7 @@ export function useLayerCrudAndVectorOps({
             contentBounds,
             objects: [],
             gradientData: undefined,
-            smartObjectData: undefined,
+            smartObjectData: undefined, smartTransform: undefined, transformSource: undefined,
           };
         }
         return l;
@@ -863,7 +864,7 @@ export function useLayerCrudAndVectorOps({
           gradientData:
             l.gradientData ||
             (orig.originalGradientData ? cloneGradientData(orig.originalGradientData) : undefined),
-          smartObjectData: undefined,
+          smartObjectData: undefined, smartTransform: undefined, transformSource: undefined,
         };
       }
       return l;
@@ -957,18 +958,20 @@ export function useLayerCrudAndVectorOps({
         const selected = l.id === layerId;
         if (!selected && !(replaced && sharedId && l.type === 'smart_object' && l.smartObjectData?.sourceId === sharedId)) return l;
         changed.push(l.id);
-        return {
-          ...l,
+        const source = replaced ? originalLayer(l) : l;
+        const updated = {
+          ...source,
           ...(selected && updates.name ? { name: updates.name } : {}),
           ...(selected && updates.objects ? { objects: structuredClone(updates.objects) } : {}),
           ...(replaced ? {
             surfaceId: nextSurfaceId, surfaceVersion: nextSurfaceVersion,
             surfaceWidth: updates.newImageWidth, surfaceHeight: updates.newImageHeight,
             thumbnailUrl: nextThumb, contentBounds: nextBounds, imageDataUrl: '',
-            width: l.width ?? nextW, height: l.height ?? nextH,
+            width: source.width ?? nextW, height: source.height ?? nextH,
           } : {}),
           smartObjectData: nextSmartData,
         };
+        return replaced && l.smartTransform ? applyPlacement(updated, l.smartTransform, surfaceStore) : updated;
       });
       const nextLayers = recomputeTechnicalDependencies(updatedLayers, changed);
       layersRef.current = nextLayers;
@@ -1569,11 +1572,7 @@ export function useLayerCrudAndVectorOps({
           return { ...l, ...updates };
         }
         if (l.parentId === id) {
-          return {
-            ...l,
-            x: l.x + dx,
-            y: l.y + dy,
-          };
+          return updatePlacedLayer(l, { x: l.x + dx, y: l.y + dy });
         }
         return l;
       });
@@ -1597,7 +1596,7 @@ export function useLayerCrudAndVectorOps({
           : l
       );
     } else {
-      nextLayers = currentLayers.map(l => (l.id === id ? { ...l, ...updates } : l));
+      nextLayers = currentLayers.map(l => (l.id === id ? updatePlacedLayer(l, updates) : l));
     }
 
     layersRef.current = nextLayers;
@@ -2116,7 +2115,7 @@ export function useLayerCrudAndVectorOps({
               gradientData: offsetGradientData(l.gradientData, dx, dy),
             };
           }
-          return { ...l, ...u };
+          return updatePlacedLayer(l, u);
         });
       }
       if (vectorUpdates.length > 0) {

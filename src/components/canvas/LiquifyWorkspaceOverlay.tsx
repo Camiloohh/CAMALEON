@@ -1,7 +1,7 @@
+import { useI18n } from '../../i18n/useI18n';
 import React, { useCallback, useMemo, useRef } from 'react';
 import {
   Check,
-  Component,
   Eye,
   Grid,
   Hand,
@@ -10,7 +10,6 @@ import {
   RotateCcw,
   Shield,
   ShieldOff,
-  Sparkles,
   Split,
   Undo2,
   Waves,
@@ -312,6 +311,7 @@ export const LiquifyFloatingPalette: React.FC<LiquifyWorkspaceOverlayProps> = ({
   onApply,
   onCancel,
 }) => {
+  const { tr } = useI18n();
   return (
     <div
       data-testid="liquify-workspace-hud"
@@ -501,35 +501,14 @@ export const LiquifyFloatingPalette: React.FC<LiquifyWorkspaceOverlayProps> = ({
             <span>Cancelar</span>
           </button>
 
-          {!session.isSmartObject && (
-            <button
-              type="button"
-              data-testid="liquify-apply-destructive-btn"
-              onClick={() => onApply('destructive')}
-              className="px-3 py-1.5 rounded-lg bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/50 text-amber-200 font-medium flex items-center gap-1.5 cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>Aplicar destructivamente</span>
-            </button>
-          )}
-
           <button
             type="button"
-            data-testid="liquify-apply-smart-btn"
-            onClick={() => onApply('smart-object')}
+            data-testid="liquify-apply-btn"
+            onClick={() => onApply(session.isSmartObject ? 'smart-object' : 'destructive')}
             className="px-3.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-semibold flex items-center gap-1.5 shadow cursor-pointer"
           >
-            {session.isSmartObject ? (
-              <>
-                <Check className="w-3.5 h-3.5" />
-                <span>Aplicar Filtro Inteligente</span>
-              </>
-            ) : (
-              <>
-                <Component className="w-3.5 h-3.5" />
-                <span>Convertir a Objeto Inteligente (No destructivo)</span>
-              </>
-            )}
+            <Check className="w-3.5 h-3.5" />
+            <span>{tr('Aplicar', 'Apply')}</span>
           </button>
         </div>
       </div>

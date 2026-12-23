@@ -114,6 +114,15 @@ class Opening {
     return layers.map(layer => {
       const next = translateLayer(layer, this.layers);
       next.workspaceOrigin = { runtimeId: next.id, fileId: fileLayerId(layer) };
+      if (layer.transformSource) {
+        const source = { ...layer.transformSource };
+        if (source.surfaceId) source.surfaceId = this.surfaceId(source.surfaceId);
+        for (const key of ['mask', 'smartFiltersMask'] as const) {
+          const mask = source[key];
+          if (mask?.surfaceId) source[key] = { ...mask, surfaceId: this.surfaceId(mask.surfaceId) };
+        }
+        next.transformSource = source;
+      }
       if (layer.surfaceId) next.surfaceId = this.surfaceId(layer.surfaceId);
       for (const key of ['mask', 'smartFiltersMask'] as const) {
         const mask = layer[key];

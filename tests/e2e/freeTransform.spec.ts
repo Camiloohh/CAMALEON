@@ -222,3 +222,62 @@ test('giro con Shift, entrada inválida y deshacer antes de aplicar', async ({pa
   await drag(page,'se',-45,-25);
   expect(Number(await id('width').inputValue())).toBeLessThan(680);
 });
+
+test('un objeto conserva la distorsión al hacer clic, editar, guardar, ocultar y revertir', async ({page}) => {
+  test.setTimeout(60000);
+  const sample = await sampler(page);
+  const corner = () => sample(0.05,0.09);
+  await page.keyboard.press('Alt+t');
+  await page.getByTestId('ft-mode-distort').click();
+  await drag(page,'nw',88,6);
+  const board = (await page.getByTestId('canvas-artboard').boundingBox())!;
+  await page.mouse.click(board.x + 3, board.y + 3);
+  await page.mouse.click(board.x + board.width / 2, board.y - 8);
+  await expect(page.getByTestId('free-transform-hud')).toBeVisible();
+  await expect.poll(corner).not.toEqual(red);
+  await page.getByTestId('ft-apply-btn').click();
+  await expect.poll(corner).not.toEqual(red);
+  await page.getByTestId('smart-transform-toggle').click();
+  await expect.poll(corner).toEqual(red);
+  await page.getByTestId('smart-transform-toggle').click();
+  await expect.poll(corner).not.toEqual(red);
+  await page.getByTestId('smart-transform-edit').click();
+  await expect(page.getByTestId('perspective-quad-svg')).toBeVisible();
+  await drag(page,'ne',-40,12);
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Archivo', exact: true }).click();
+  const copy = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Guardar una copia' }).click();
+  await page.locator('input[accept^=".cami"]').setInputFiles({ name:'Prueba.cami', mimeType:'application/zip', buffer: await (await import('node:fs/promises')).readFile(await (await copy).path()) });
+  await expect(page.getByTestId('document-tabs-bar').getByRole('tab')).toHaveCount(2);
+  await page.getByTestId('smart-transform-remove').click();
+  await expect(page.getByTestId('smart-transform-edit')).toHaveCount(0);
+  await expect.poll(corner).toEqual(red);
+  await page.keyboard.press('Control+z');
+  await expect.poll(corner).not.toEqual(red);
+});
+
+for (const raster of [true, false]) {
+  test('Aplicar desenfoque conserva el cambio y permite deshacer en ' + (raster ? 'raster' : 'objeto inteligente'), async ({ page }) => {
+    if (raster) {
+      await page.locator('[data-layer-id]').first().click({ button: 'right' });
+      await page.getByText('Rasterizar capa', { exact: true }).click();
+    }
+    const sample = await sampler(page);
+    const pixel = () => sample(0.498, 0.3);
+    const original = await pixel();
+    await page.getByRole('button', { name: 'Filtro', exact: true }).click();
+    await page.getByTestId('menu-filtro-cat-blur').hover();
+    await page.getByTestId('menu-filtro-item-gaussian-blur').click();
+    await expect.poll(pixel).not.toEqual(original);
+    const apply = page.getByTestId('filter-confirm-modal').getByRole('button', { name: 'Aplicar', exact: true });
+    await apply.click();
+    await expect(apply).toHaveCount(0);
+    await expect(page.locator('[data-testid^="smart-filter-row-"]')).toHaveCount(raster ? 0 : 1);
+    await expect.poll(pixel).not.toEqual(original);
+    await page.keyboard.press('Control+z');
+    await expect.poll(pixel).toEqual(original);
+    await page.keyboard.press('Control+y');
+    await expect.poll(pixel).not.toEqual(original);
+  });
+}

@@ -175,3 +175,47 @@ test('cambio de tema entre oscuro y claro actualiza variables CSS sin errores', 
   await expect.poll(() => readThemeState().then(s => s.surface)).toBe(darkTheme.surface);
   expect(errors).toEqual([]);
 });
+
+test('una base oculta suspende toda la cadena de recorte y conserva los ojos individuales', async ({page}) => {
+  await importSolidLayer(page, 'BaseClip', '#202020');
+  const layer = (name: string) => page.locator('[data-layer-id]').filter({ hasText: name }).first();
+  const eye = (name: string) => layer(name).locator('[data-eye-layer-id]').first();
+  const original = await sampleCanvasSum(page);
+  for (const name of ['ClipRojo', 'ClipAzul']) {
+    await importSolidLayer(page, name, name === 'ClipRojo' ? '#ff0000' : '#000080');
+    await layer(name).click({ button: 'right' });
+    await page.getByTestId('ctx-toggle-clipping-mask').click();
+  }
+  await expect.poll(() => sampleCanvasSum(page)).not.toBe(original);
+  const visible = await sampleCanvasSum(page);
+  await eye('BaseClip').click();
+  for (const name of ['ClipRojo', 'ClipAzul']) await expect(eye(name)).toHaveAttribute('aria-label', /^Mostrar/);
+  await expect.poll(() => sampleCanvasSum(page)).not.toBe(visible);
+  await eye('BaseClip').click();
+  await expect.poll(() => sampleCanvasSum(page)).toBe(visible);
+  await eye('ClipAzul').click();
+  await eye('BaseClip').click();
+  await eye('BaseClip').click();
+  await expect(eye('ClipAzul')).toHaveAttribute('aria-label', /^Mostrar/);
+  await expect(eye('ClipRojo')).toHaveAttribute('aria-label', /^Ocultar/);
+});
+
+test('el plugin Duotono actualiza el contenido y mantiene el objeto inteligente', async ({page}) => {
+  await importSolidLayer(page, 'Fuente', '#ca3232');
+  const before = await sampleCanvasSum(page);
+  await page.getByRole('button', { name: 'Ventana', exact: true }).click();
+  await page.getByTestId('menu-ventana-plugins-btn').click();
+  await page.getByTestId('plugin-install-starter-btn').click();
+  await page.getByTestId('confirm-plugin-install-btn').click();
+  await page.getByTestId('plugin-uninstall-camaleon-starter-duotone').waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Filtro', exact: true }).click();
+  await page.getByTestId('menu-filtro-plugins').hover();
+  await page.getByTestId('menu-plugin-filter-camaleon-starter-duotone-duotone-studio').click();
+  await page.getByTestId('plugin-filter-apply-btn').click();
+  await expect(page.getByTestId('plugin-filter-modal')).toHaveCount(0);
+  await expect.poll(() => sampleCanvasSum(page)).not.toBe(before);
+  await expect(page.locator('[data-layer-id]').first().getByTitle('Objeto Inteligente', { exact: true })).toBeVisible();
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => sampleCanvasSum(page)).toBe(before);
+});

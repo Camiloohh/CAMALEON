@@ -70,7 +70,9 @@ import { ActiveModalState, LayerEditTarget, MaskViewMode } from '../../state/edi
 import { buildOrUpdateLayerMaskFromSelection } from '../../engine/selectionEngine';
 import { surfaceStore } from '../../engine/SurfaceStore';
 import { TiledSurface, TileSurfaceDelta } from '../../engine/TiledSurface';
-import { renderDocumentToSurfaceSmart } from '../../engine/gpuExporter';
+import { rawFrame } from '../../filters/rawFrame';
+import { trimRgbaToTightBounds } from '../../utils/rasterBounds';
+import { renderEditablePixels, renderDocumentToSurfaceSmart } from '../../engine/gpuExporter';
 import { imageWorkerClient } from '../../engine/workerClient';
 import { createWhiteLayerMask } from '../../utils/maskEngine';
 import {
@@ -433,15 +435,10 @@ export function useFilterAndStyleOps({
         return;
       }
 
-      if (
-        activeL?.type === 'smart_object' &&
-        !isStage2PbrFilterType(type) &&
-        !isSpecialFilter
-      ) {
-        handleAddSmartFilter(activeL.id, type);
+      if (activeL?.type === 'smart_object' && activeL.smartFiltersEnabled === false && !isSpecialFilter) {
+        setProjectStatusError('Activa los filtros inteligentes de la capa.');
         return;
       }
-
       const fallbackTarget = activeL ?? currentLayers[currentLayers.length - 1];
       openModal({
         type: 'filter-confirm',
@@ -454,7 +451,7 @@ export function useFilterAndStyleOps({
     [
       activeLayerId,
       handleOpenCameraRaw,
-      handleAddSmartFilter,
+      setProjectStatusError,
       layersRef,
       onStartLiquifySession,
       openModal,
@@ -761,6 +758,50 @@ export function useFilterAndStyleOps({
         return;
       }
 
+      // Use the same composite as the live preview. Point/tile filters cannot see
+      // transparent margins or sample the full image for lens and displacement effects.
+      if (target.type === 'raster' && !selectionStateRef.current.hasSelection &&
+          !isStage2PbrFilterType(filterType) && filterType !== 'glassmorphism' &&
+          !(customData.type === 'bokeh-blur' && customData.depthSource === 'layer')) {
+        const frame = rawFrame(target, currentDoc);
+        const local = filterType === 'camera-raw' || frame.x < 0 || frame.y < 0 ||
+          frame.x + frame.width > currentDoc.width || frame.y + frame.height > currentDoc.height;
+        const x = local ? Math.floor(frame.x) : 0, y = local ? Math.floor(frame.y) : 0;
+        const width = local ? Math.ceil(frame.x + frame.width) - x : currentDoc.width;
+        const height = local ? Math.ceil(frame.y + frame.height) - y : currentDoc.height;
+        const filter = createSmartFilterItem(filterType, undefined, customData, currentDoc);
+        const isolated = addSmartFilterToLayer(asSmartFilterLayer({
+          ...target, visible: true, opacity: 1, parentId: null, blendMode: 'normal',
+          mask: undefined, layerStyles: undefined, clippingMask: false, x: target.x - x, y: target.y - y,
+        }), filter);
+        try {
+          const pixels = await renderEditablePixels(
+            { ...currentDoc, width, height, backgroundColor: 'transparent' },
+            [isolated], surfaceStore, { includeBackground: false }
+          );
+          if (docRef.current.id !== currentDoc.id || !layersRef.current.includes(target)) return;
+          const trimmed = trimRgbaToTightBounds(pixels, width, height, 0);
+          const bounds = trimmed?.bounds ?? { x: 0, y: 0, width, height };
+          const result = trimmed?.croppedRgba ?? pixels;
+          const surf = new TiledSurface('filter_' + crypto.randomUUID(), bounds.width, bounds.height, [0,0,0,0], 4);
+          if (result instanceof Uint8ClampedArray) surf.loadFromFullRgba(result);
+          else (await import('../../engine/highPrecision')).loadSamples(surf, result, currentDoc.workingProfile ?? currentDoc.colorSpace);
+          if (docRef.current.id !== currentDoc.id || !layersRef.current.includes(target)) return;
+          surfaceStore.set(surf);
+          const edited = layersAfterSurfaceEdit(layersRef.current, layerId, currentDoc, { surf, convertedToRaster: false });
+          const next = recomputeTechnicalDependencies(edited.map(l => l.id === layerId ? {
+            ...l, x: x + bounds.x, y: y + bounds.y, width: surf.width, height: surf.height,
+            rotation: 0, surfaceWidth: surf.width, surfaceHeight: surf.height,
+          } : l), [layerId]);
+          layersRef.current = next;
+          setLayers(next);
+          pushHistory(`Filtro (${filterName})`, next);
+        } catch {
+          setProjectStatusError('No se pudo aplicar el filtro. La capa se conserva intacta.');
+        }
+        return;
+      }
+
       // Destructive filter directly on raster surface (rasterizing vector/shape/text layers first)
       const editable = await resolveEditableSurface(target, currentDoc);
       if (!editable) {
@@ -929,6 +970,7 @@ export function useFilterAndStyleOps({
       createTechnicalLayerResolver,
       docRef,
       resolveEditableSurface,
+      selectionStateRef,
       layersRef,
       onOpenPropertiesPanel,
       pushHistory,

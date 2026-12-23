@@ -1,3 +1,4 @@
+import { applyPlacement } from '../../engine/smartTransform';
 import { DocumentSettings, Layer } from '../../types/editor';
 import { SurfaceStore } from '../../engine/SurfaceStore';
 import { TiledSurface } from '../../engine/TiledSurface';
@@ -197,5 +198,5 @@ export async function hydrateExtractedLayerSurfaces(params: {
     };
   }
 
-  return nextL;
+  return nextL.smartTransform ? applyPlacement(nextL, nextL.smartTransform, targetStore) : nextL;
 }

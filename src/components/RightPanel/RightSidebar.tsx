@@ -153,6 +153,7 @@ interface RightSidebarProps {
   onPasteFilterMask?: (layerId: string) => void;
   onDeleteFilterMask?: (layerId: string) => void;
   onToggleFilterMaskPreview?: (layerId?: string) => void;
+  onSmartTransform?: (id: string, action: 'edit' | 'toggle' | 'remove') => void;
   onOpenEditSmartObject?: (layerId: string) => void;
   onSelectPixelsFromThumbnail?: (
     layerId: string,
@@ -314,6 +315,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
   onPasteFilterMask,
   onDeleteFilterMask,
   onToggleFilterMaskPreview,
+  onSmartTransform,
   onOpenEditSmartObject,
   onSelectPixelsFromThumbnail,
   docWidth = 1920,
@@ -734,6 +736,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
         {/* Layers Content */}
         <div className="flex-1 overflow-hidden">
           <LayersPanel
+            onSmartTransform={onSmartTransform}
             layers={layers}
             activeLayerId={activeLayerId}
             activeEditTarget={activeEditTarget}

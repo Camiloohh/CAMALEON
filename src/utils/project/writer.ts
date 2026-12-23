@@ -133,6 +133,7 @@ export async function exportCamaleonProject(
       id: layer.id,
       name: layer.name,
       type: layer.type,
+      smartTransform: layer.smartTransform,
       visible: layer.visible,
       locked: layer.locked,
       opacity: layer.opacity,

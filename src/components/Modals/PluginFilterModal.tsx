@@ -94,8 +94,9 @@ export const PluginFilterModal: React.FC<PluginFilterModalProps> = ({
         const maxH = 210;
         let srcCanvas: HTMLCanvasElement | null = null;
 
-        if (activeLayer.type === 'raster' && activeLayer.surfaceId && surfaceStore.has(activeLayer.surfaceId)) {
-          const surf = surfaceStore.get(activeLayer.surfaceId)!;
+        const sourceId = activeLayer.transformSource?.surfaceId ?? activeLayer.surfaceId;
+        if ((activeLayer.type === 'raster' || activeLayer.type === 'smart_object') && sourceId && surfaceStore.has(sourceId)) {
+          const surf = surfaceStore.get(sourceId)!;
           const full = surf.readFullRgba();
           const tmp = document.createElement('canvas');
           tmp.width = surf.width;
@@ -227,7 +228,7 @@ export const PluginFilterModal: React.FC<PluginFilterModalProps> = ({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [isOpen, plugin, filter, params, compareOriginal, onPreviewFilterBuffer]);
+  }, [isOpen, plugin, filter, params, compareOriginal, onPreviewFilterBuffer, tr]);
 
   if (!isOpen || !plugin || !filter) return null;
 
@@ -443,6 +444,11 @@ export const PluginFilterModal: React.FC<PluginFilterModalProps> = ({
         </div>
       </div>
 
+      {activeLayer?.type === 'smart_object' && activeLayer.surfaceId && (
+        <p className="px-4 py-2 text-xs text-neutral-300">
+          {tr('El plugin modifica la imagen fuente y sus copias vinculadas.', 'This plugin edits the source image and its linked copies.')}
+        </p>
+      )}
       {/* Footer */}
       <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-neutral-800 bg-neutral-950/80">
         <button
@@ -461,7 +467,7 @@ export const PluginFilterModal: React.FC<PluginFilterModalProps> = ({
           className="px-4 py-1.5 rounded-md bg-[var(--camaleon-accent)] hover:brightness-110 text-[var(--camaleon-accent-contrast)] font-semibold text-xs inline-flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
         >
           <Sparkles className="w-3.5 h-3.5" />
-          <span>{isApplying ? tr('Aplicando...', 'Applying...') : tr('Aplicar filtro', 'Apply filter')}</span>
+          <span>{isApplying ? tr('Aplicando...', 'Applying...') : tr('Aplicar', 'Apply')}</span>
         </button>
       </div>
     </DraggableFloatingWindow>

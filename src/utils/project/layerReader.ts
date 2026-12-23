@@ -73,6 +73,7 @@ export function buildBaseReconstructedLayer(
       ? JSON.parse(JSON.stringify(layerEntry.gradientData))
       : undefined,
     smartObjectData: fields.smartObjectData,
+    smartTransform: layerEntry.smartTransform,
     smartFilters: layerEntry.smartFilters
       ? layerEntry.smartFilters.map(sf => ({
           ...JSON.parse(JSON.stringify(sf)),
