@@ -7,6 +7,16 @@ import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// Navigation requests ignore Workbox fetchOptions. Revalidate even if an older
+// deployment supplied a long browser cache lifetime for its HTML.
+const navigationOptions = (fallbackURL: string) => ({
+  precacheFallback: { fallbackURL },
+  plugins: [{
+    requestWillFetch: async ({ request }: { request: Request }) =>
+      new Request(request, { cache: 'no-cache' }),
+  }],
+});
+
 const parseHostList = (raw?: string): string[] =>
   (raw || '')
     .split(',')
@@ -47,7 +57,7 @@ export default defineConfig(() => {
       react(),
       tailwindcss(),
       VitePWA({
-        registerType: 'prompt',
+        registerType: 'autoUpdate',
         includeAssets: ['icon.svg'],
         manifest: {
           id: '/',
@@ -69,11 +79,30 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          navigateFallbackAllowlist: [/^\/(?:index\.html)?(?:\?.*)?$/],
+          navigateFallback: null,
+          // Workbox registers precache routes first. Keep offline HTML under
+          // separate keys so a navigation always asks the current deployment.
+          manifestTransforms: [async entries => ({
+            manifest: entries.map(entry => entry.url.endsWith('.html')
+              ? { ...entry, url: entry.url + '?offline' } : entry),
+            warnings: [],
+          })],
           globPatterns: ['**/*.{js,css,html,ico,svg,wasm,woff,woff2}'],
           globIgnores: ['**/ort-wasm*'],
           maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
           runtimeCaching: [
+            {
+              urlPattern: ({ request, sameOrigin, url }) =>
+                sameOrigin && request.mode === 'navigate' && /^\/(?:index\.html)?$/.test(url.pathname),
+              handler: 'NetworkOnly',
+              options: navigationOptions('/index.html?offline'),
+            },
+            {
+              urlPattern: ({ request, sameOrigin, url }) =>
+                sameOrigin && request.mode === 'navigate' && /^\/en(?:\/(?:index\.html)?)?$/.test(url.pathname),
+              handler: 'NetworkOnly',
+              options: navigationOptions('/en/index.html?offline'),
+            },
             {
               urlPattern: ({ url, sameOrigin }) =>
                 sameOrigin && /\/assets\/ort-wasm-.*\.(?:wasm|mjs)$/i.test(url.pathname),

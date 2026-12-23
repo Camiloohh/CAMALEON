@@ -9,8 +9,14 @@ import './index.css';
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   registerSW({
     immediate: true,
+    onRegisteredSW(_url, registration) {
+      if (registration?.active && !registration.installing) {
+        // Check on entry even when another tab keeps the worker alive.
+        void registration.update().catch(() => { /* Offline, keep the installed version. */ });
+      }
+    },
     onNeedReload() {
-      // Prevent forced mid-session page reloads when the service worker updates or claims control
+      // Navigations already fetch fresh HTML. Never reload someone else's open project.
     },
   });
 }
