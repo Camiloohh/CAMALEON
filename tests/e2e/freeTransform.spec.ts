@@ -281,3 +281,33 @@ for (const raster of [true, false]) {
     await expect.poll(pixel).not.toEqual(original);
   });
 }
+
+test('desenfoque de campo añade y edita puntos en el objeto inteligente', async ({ page }) => {
+  await page.getByRole('button', { name: 'Filtro', exact: true }).click();
+  await page.getByTestId('menu-filtro-cat-blur').hover();
+  await page.getByTestId('menu-filtro-item-field-blur').click();
+  const controls = page.getByTestId('filter-controls-field-blur');
+  await controls.getByRole('button', { name: '+ Punto', exact: true }).click();
+  const pins = page.getByTestId('field-blur-overlay').locator('circle');
+  await expect(pins).toHaveCount(2);
+  const radius = page.getByTestId('field-blur-radius-input');
+  await radius.fill('37');
+  await radius.blur();
+  await page.getByTestId('apply-filter-btn').click();
+  const row = page.locator('[data-testid^="smart-filter-row-"]').first();
+  await expect(row).toContainText('Desenfoque de campo');
+  await row.dblclick();
+  await expect(pins).toHaveCount(2);
+  await expect(radius).toHaveValue('37.0');
+  await controls.getByRole('button', { name: 'Quitar', exact: true }).click();
+  await expect(pins).toHaveCount(1);
+  const canvas = page.getByTestId('field-blur-overlay').locator('rect');
+  await canvas.click({ position: { x: 60, y: 65 } });
+  await expect(pins).toHaveCount(2);
+  const pin = await pins.last().boundingBox();
+  await page.mouse.move(pin!.x + pin!.width / 2, pin!.y + pin!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(pin!.x + 100, pin!.y + 90, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(async () => (await pins.last().boundingBox())!.x).toBeGreaterThan(pin!.x + 40);
+});

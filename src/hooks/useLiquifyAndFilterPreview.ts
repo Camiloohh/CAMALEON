@@ -134,6 +134,7 @@ export function useLiquifyAndFilterPreview({
     previewEnabled: boolean;
     compareOriginal: boolean;
     seq: number;
+    fromOverlay?: boolean;
   } | null>(null);
   const [liquifySession, setLiquifySession] = useState<ActiveLiquifySession | null>(null);
   const liquifySessionRef = useRef<ActiveLiquifySession | null>(null);
@@ -663,6 +664,7 @@ export function useLiquifyAndFilterPreview({
     const isHandleFilter = (d: ProfessionalFilterData): d is CreativeCanvasFilterData =>
       d.type === 'lens-flare' ||
       d.type === 'vignette' ||
+      d.type === 'field-blur' ||
       d.type === 'tilt-shift' ||
       d.type === 'chromatic-aberration' ||
       d.type === 'prism-dispersion';
@@ -681,6 +683,7 @@ export function useLiquifyAndFilterPreview({
             return {
               ...prev,
               data: { ...prev.data, ...partial } as ProfessionalFilterData,
+              fromOverlay: true,
               seq: filterPreviewSeqRef.current,
             };
           });

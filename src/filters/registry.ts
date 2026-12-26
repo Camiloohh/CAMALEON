@@ -57,7 +57,7 @@ export const FILTER_MENU_CATEGORIES: ReadonlyArray<FilterMenuCategoryGroup> = [
   {
     category: 'blur',
     label: 'Desenfoque',
-    items: ['gaussian-blur', 'motion-blur', 'bokeh-blur', 'tilt-shift'],
+    items: ['gaussian-blur', 'field-blur', 'motion-blur', 'bokeh-blur', 'tilt-shift'],
   },
   {
     category: 'sharpen-noise',
@@ -349,6 +349,8 @@ export function createDefaultFilterData(
   docSize?: { width: number; height: number }
 ): ProfessionalFilterData {
   switch (type) {
+    case 'field-blur':
+      return { type, version: 1, pins: [{ x: 0.5, y: 0.5, radius: 15 }], selected: 0 };
     case 'camera-raw': return rawSettings();
     case 'gaussian-blur':
       return { ...DEFAULT_GAUSSIAN_BLUR };
@@ -410,6 +412,11 @@ export const FILTER_REGISTRY: Record<ProfessionalFilterType, FilterDescriptor> =
     description: 'Revelado fotográfico', supportsSmartObject: true, supportsDestructive: false,
     isInteractiveWorkspace: true, createDefaultData: () => rawSettings(),
     builtInPresets: rawPresets.map(([name, values], i) => ({ id: 'raw-' + i, name, builtIn: true, data: rawSettings(values) })),
+  },
+  'field-blur': {
+    id: 'field-blur', name: 'Desenfoque de campo', category: 'blur', categoryLabel: 'Desenfoque',
+    description: 'Ajusta el desenfoque por puntos.', supportsSmartObject: true, supportsDestructive: true,
+    createDefaultData: () => createDefaultFilterData('field-blur'), builtInPresets: [],
   },
   'gaussian-blur': {
     id: 'gaussian-blur',
@@ -764,6 +771,13 @@ export function normalizeFilterData(
   if (!isProfessionalFilterType(type)) return null;
 
   switch (type) {
+    case 'field-blur': {
+      if (!Array.isArray(obj.pins) || !obj.pins.length) return createDefaultFilterData(type);
+      const pins = obj.pins.slice(0, 16).map(pin => ({
+        x: clamp(pin?.x, 0, 1, 0.5), y: clamp(pin?.y, 0, 1, 0.5), radius: clamp(pin?.radius, 0, 150, 0),
+      }));
+      return { type, version: 1, pins, selected: Math.round(clamp(obj.selected, 0, pins.length - 1, 0)) };
+    }
     case 'camera-raw': return rawSettings(obj);
     case 'gaussian-blur':
       return {
@@ -1143,6 +1157,10 @@ export function computeFilterMaxExtentPx(data: unknown): number {
       const raw = rawSettings(obj);
       const { before, after } = rawSteps(raw);
       return [...before, ...after].reduce((sum, f) => sum + computeFilterMaxExtentPx(f), (raw.clarity ? 26 : 0) + (raw.texture ? 5 : 0));
+    }
+    case 'field-blur': {
+      const field = normalizeFilterData(data);
+      return field?.type === 'field-blur' ? Math.ceil(Math.max(...field.pins.map(p => p.radius)) * 2.2) : 0;
     }
     case 'gaussian-blur': {
       const d = obj as GaussianBlurData;

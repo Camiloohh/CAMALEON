@@ -9,6 +9,7 @@ export type FilterCategoryId =
 
 export type ProfessionalFilterType =
   | 'camera-raw'
+  | 'field-blur'
   | 'gaussian-blur'
   | 'motion-blur'
   | 'smart-sharpen'
@@ -37,6 +38,7 @@ export type ProfessionalFilterType =
   | 'glassmorphism';
 
 export const STAGE1_FILTER_TYPES: ReadonlyArray<ProfessionalFilterType> = [
+  'field-blur',
   'gaussian-blur',
   'motion-blur',
   'smart-sharpen',
@@ -95,6 +97,13 @@ export type FilterQuality = 'fast' | 'balanced' | 'high';
 export type FilterEdgeMode = 'clamp' | 'transparent' | 'mirror';
 export type TechnicalEdgeMode = 'clamp' | 'mirror' | 'repeat';
 export type TechnicalBitDepth = 8 | 16;
+
+export interface FieldBlurData {
+  type: 'field-blur';
+  version?: number;
+  pins: { x: number; y: number; radius: number }[];
+  selected: number;
+}
 
 export interface GaussianBlurData {
   type: 'gaussian-blur';
@@ -388,6 +397,7 @@ export interface ChannelPackingData {
 
 export type ProfessionalFilterData =
   | import('./cameraRaw').CameraRawData
+  | FieldBlurData
   | GaussianBlurData
   | MotionBlurData
   | SmartSharpenData

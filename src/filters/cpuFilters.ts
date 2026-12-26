@@ -1108,6 +1108,38 @@ export function applyProfessionalFilterCpu(
       }
       return after.reduce(run, color);
     }
+    case 'field-blur': {
+      const max = Math.max(...filter.pins.map(p => p.radius));
+      if (!(max > 0)) return srcRgba.slice();
+      const original = toPremulFloat(srcRgba);
+      const sx = coord?.scaleX ?? 1, sy = coord?.scaleY ?? sx;
+      const blur = (r: number) => separableGaussianPremul(original, width, height, r / sx, 'clamp', r / sx > 26 ? 'fast' : 'high');
+      const mid = blur(max * 0.3), full = blur(max);
+      const points = filter.pins.map(p => ({
+        x: p.x * (coord?.docWidth ?? width), y: p.y * (coord?.docHeight ?? height), t: p.radius / max,
+      }));
+      // Inverse distance weighting in document space keeps cropped export bands aligned.
+      for (let y = 0; y < height; y++) {
+        const py = (coord?.offsetY ?? 0) + (y + 0.5) * sy;
+        for (let x = 0; x < width; x++) {
+          const px = (coord?.offsetX ?? 0) + (x + 0.5) * sx;
+          let weights = 0, sum = 0;
+          for (const p of points) {
+            const weight = 1 / Math.max(0.0001, (px - p.x) ** 2 + (py - p.y) ** 2) ** 2;
+            weights += weight;
+            sum += weight * p.t;
+          }
+          const t = sum / weights;
+          const a = t < 0.3 ? original : mid, b = t < 0.3 ? mid : full;
+          const f = t < 0.3 ? t / 0.3 : (t - 0.3) / 0.7;
+          const i = (y * width + x) * 4;
+          for (let k = i; k < i + 4; k++) original[k] = a[k] + f * (b[k] - a[k]);
+        }
+      }
+      const result = new Uint8ClampedArray(srcRgba.length);
+      premulFloatToRgba(original, result);
+      return result;
+    }
     case 'gaussian-blur':
       return applyGaussianBlurCpu(srcRgba, width, height, filter, coord);
     case 'motion-blur':

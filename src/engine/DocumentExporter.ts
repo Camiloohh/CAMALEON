@@ -1,3 +1,4 @@
+import { dissolveSilhouette } from './dissolve';
 import { passesBackdrop, mixGroup } from './passThrough';
 /**
  * Full-Resolution Banded & Worker-Accelerated Document Exporter & Surface Materializer.
@@ -592,6 +593,20 @@ async function renderLeafSilhouetteToCtx(
   return true;
 }
 
+function prepareComposite(
+  target: CanvasRenderingContext2D, source: HTMLCanvasElement, layer: Layer, offsetY: number
+) {
+  if (layer.blendMode === 'dissolve') {
+    dissolveSilhouette(source, layer.opacity, offsetY);
+    target.globalAlpha = 1;
+    target.globalCompositeOperation = 'source-over';
+  } else {
+    target.globalAlpha = layer.opacity;
+    target.globalCompositeOperation = layer.blendMode && layer.blendMode !== 'normal'
+      ? layer.blendMode as GlobalCompositeOperation : 'source-over';
+  }
+}
+
 async function renderLeafLayerBand(
   targetCtx: CanvasRenderingContext2D,
   layer: Layer,
@@ -637,11 +652,7 @@ async function renderLeafLayerBand(
       }
 
       targetCtx.save();
-      targetCtx.globalAlpha = layer.opacity;
-      targetCtx.globalCompositeOperation =
-        layer.blendMode && layer.blendMode !== 'normal'
-          ? (layer.blendMode as GlobalCompositeOperation)
-          : 'source-over';
+      prepareComposite(targetCtx, scratch.bandTemp, layer, bandY);
       targetCtx.drawImage(scratch.bandTemp, 0, 0, doc.width, bandH, 0, 0, doc.width, bandH);
       targetCtx.restore();
       return;
@@ -672,11 +683,7 @@ async function renderLeafLayerBand(
     scratch.bandTempCtx.putImageData(tempImg, 0, 0);
 
     targetCtx.save();
-    targetCtx.globalAlpha = layer.opacity;
-    targetCtx.globalCompositeOperation =
-      layer.blendMode && layer.blendMode !== 'normal'
-        ? (layer.blendMode as GlobalCompositeOperation)
-        : 'source-over';
+    prepareComposite(targetCtx, scratch.bandTemp, layer, bandY);
     targetCtx.drawImage(scratch.bandTemp, 0, 0, doc.width, bandH, 0, 0, doc.width, bandH);
     targetCtx.restore();
     return;
@@ -726,11 +733,7 @@ async function renderLeafLayerBand(
       const sourceCanvas =
         styleHalo > 0 ? renderLayerWithStylesCanvas2D(paddedCanvas, layer.layerStyles, 1) : paddedCanvas;
       targetCtx.save();
-      targetCtx.globalAlpha = layer.opacity;
-      targetCtx.globalCompositeOperation =
-        layer.blendMode && layer.blendMode !== 'normal'
-          ? (layer.blendMode as GlobalCompositeOperation)
-          : 'source-over';
+      prepareComposite(targetCtx, sourceCanvas, layer, win.srcY);
       targetCtx.drawImage(
         sourceCanvas,
         0,
@@ -764,11 +767,7 @@ async function renderLeafLayerBand(
   if (!drawn) return;
 
   targetCtx.save();
-  targetCtx.globalAlpha = layer.opacity;
-  targetCtx.globalCompositeOperation =
-    layer.blendMode && layer.blendMode !== 'normal'
-      ? (layer.blendMode as GlobalCompositeOperation)
-      : 'source-over';
+  prepareComposite(targetCtx, scratch.bandLayer, layer, bandY);
   targetCtx.drawImage(scratch.bandLayer, 0, 0, doc.width, bandH, 0, 0, doc.width, bandH);
   targetCtx.restore();
 }
@@ -984,11 +983,7 @@ export async function renderFullDocumentToCanvas(
                   ? renderLayerWithStylesCanvas2D(depGroup, dep.layerStyles, 1)
                   : depGroup;
                 stackCtx.save();
-                stackCtx.globalAlpha = dep.opacity;
-                stackCtx.globalCompositeOperation =
-                  dep.blendMode && dep.blendMode !== 'normal'
-                    ? (dep.blendMode as GlobalCompositeOperation)
-                    : 'source-over';
+                prepareComposite(stackCtx, styledDep, dep, win.srcY);
                 stackCtx.drawImage(styledDep, 0, 0);
                 stackCtx.restore();
               } else {
@@ -1017,11 +1012,7 @@ export async function renderFullDocumentToCanvas(
               : stackCanvas;
 
             targetCtx.save();
-            targetCtx.globalAlpha = base.opacity;
-            targetCtx.globalCompositeOperation =
-              base.blendMode && base.blendMode !== 'normal'
-                ? (base.blendMode as GlobalCompositeOperation)
-                : 'source-over';
+            prepareComposite(targetCtx, finalRun, base, win.srcY);
             targetCtx.drawImage(
               finalRun,
               0,
@@ -1065,11 +1056,7 @@ export async function renderFullDocumentToCanvas(
             ? renderLayerWithStylesCanvas2D(grpCanvas, base.layerStyles, 1)
             : grpCanvas;
           targetCtx.save();
-          targetCtx.globalAlpha = base.opacity;
-          targetCtx.globalCompositeOperation =
-            base.blendMode && base.blendMode !== 'normal'
-              ? (base.blendMode as GlobalCompositeOperation)
-              : 'source-over';
+          prepareComposite(targetCtx, finalGrp, base, win.srcY);
           targetCtx.drawImage(
             finalGrp,
             0,

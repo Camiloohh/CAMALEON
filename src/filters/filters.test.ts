@@ -497,3 +497,22 @@ test('4K (3840x2160) CPU filter throughput benchmark completes cleanly', () => {
     `[4K Benchmark] Mosaic(square,center): ${msMs.toFixed(1)} ms | GaussianBlur(r=6,fast): ${gbMs.toFixed(1)} ms`
   );
 });
+
+test('field blur preserves focus, spreads alpha, and anchors pins across export bands', () => {
+  const data = normalizeFilterData({ type: 'field-blur', selected: 99,
+    pins: [{ x: 0.5, y: 0.25, radius: -2 }, { x: 0.5, y: 0.75, radius: 5 }] });
+  assert.ok(data?.type === 'field-blur');
+  assert.equal(data.selected, 1);
+  assert.equal(data.pins[0].radius, 0);
+  const w = 31, h = 62;
+  const src = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) src.set([255, 255, 255, 255], (w * y + 15) * 4);
+  const out = applyProfessionalFilterCpu(src, w, h, data);
+  assert.equal(out[(w * 15 + 15) * 4 + 3], 255);
+  const edge = (w * 46 + 14) * 4;
+  assert.ok(out[edge + 3] > 0 && out[edge + 3] < 255);
+  assert.equal(out[edge], 255);
+  const band = applyProfessionalFilterCpu(src.slice(31 * w * 4), w, 31, data,
+    { docWidth: w, docHeight: h, offsetY: 31 });
+  assert.deepEqual(band, out.slice(31 * w * 4));
+});

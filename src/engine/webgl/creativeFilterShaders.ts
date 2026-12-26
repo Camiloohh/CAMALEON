@@ -666,6 +666,8 @@ uniform vec2 uDocSize;
 uniform int uMode; // 0=linear, 1=radial
 uniform float uAngleRad;
 uniform vec2 uCenterNorm;
+uniform vec3 uPins[16];
+uniform int uPinCount;
 uniform float uFocusWidth; // 0.02..0.8
 uniform float uTransSoftness; // 0.02..0.8
 uniform float uSatBoost; // -0.5..1.0
@@ -682,6 +684,21 @@ void main() {
   vec4 orig = texture(uOrigTex, fuv);
   vec4 halfB = texture(uHalfBlurTex, fuv);
   vec4 fullB = texture(uFullBlurTex, fuv);
+  if (uMode == 2) {
+    vec2 pos = uVisDocRect.xy + vUv * uVisDocRect.zw;
+    float sum = 0.0, weights = 0.0;
+    for (int i = 0; i < 16; ++i) {
+      if (i >= uPinCount) break;
+      vec2 delta = pos - uPins[i].xy;
+      float d2 = max(0.0001, dot(delta, delta));
+      float weight = 1.0 / (d2 * d2);
+      weights += weight;
+      sum += weight * uPins[i].z;
+    }
+    float t = sum / weights;
+    outColor = t < 0.3 ? mix(orig, halfB, t / 0.3) : mix(halfB, fullB, (t - 0.3) / 0.7);
+    return;
+  }
 
   vec2 docPos = uVisDocRect.xy + vUv * uVisDocRect.zw;
   vec2 normPos = docPos / max(vec2(1.0), uDocSize);

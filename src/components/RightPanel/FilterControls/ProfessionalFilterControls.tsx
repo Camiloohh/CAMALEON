@@ -80,6 +80,7 @@ export const ProfessionalFilterControls: React.FC<ProfessionalFilterControlsProp
     onChange(normalizeFilterData({ ...data, ...partial }, data.type) ?? data);
   };
 
+  const { tr } = useI18n();
   return (
     <div className="space-y-3" data-testid={`filter-controls-${data.type}`}>
       {showHeaderToolbar && (
@@ -95,6 +96,42 @@ export const ProfessionalFilterControls: React.FC<ProfessionalFilterControlsProp
         />
       )}
 
+      {data.type === 'field-blur' && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {data.pins.map((_, i) => (
+              <button key={i} type="button" aria-pressed={i === data.selected}
+                aria-label={tr('Punto', 'Pin') + ' ' + (i + 1)}
+                className="rounded-full bg-neutral-700 size-6 aria-pressed:bg-[var(--camaleon-accent)]"
+                onClick={() => patch({ selected: i })}>{i + 1}</button>
+            ))}
+            <button type="button" disabled={data.pins.length >= 16} className="disabled:opacity-40"
+              onClick={() => {
+                const positions = Array.from({ length: 16 }, (_, i) => ({
+                  x: (i % 4 + 1) / 5, y: (Math.floor(i / 4) + 1) / 5,
+                }));
+                const pos = positions.find(pt => data.pins.every(p => Math.hypot(pt.x - p.x, pt.y - p.y) > 0.08))!;
+                patch({ selected: data.pins.length, pins: [...data.pins, { ...pos, radius: 15 }] });
+              }}>
+              {tr('+ Punto', '+ Pin')}
+            </button>
+            <button type="button" disabled={data.pins.length === 1} className="disabled:opacity-40"
+              onClick={() => patch({ selected: Math.max(0, data.selected - 1),
+                pins: data.pins.filter((_, i) => i !== data.selected) })}>
+              {tr('Quitar', 'Remove')}
+            </button>
+          </div>
+          {(['radius', 'x', 'y'] as const).map(key => {
+            const radius = key === 'radius';
+            const scale = radius ? 1 : 100;
+            return <FilterSliderField key={key} label={radius ? tr('Radio', 'Radius') : key.toUpperCase()}
+              testId={'field-blur-' + key} value={data.pins[data.selected][key] * scale}
+              min={0} max={radius ? 150 : 100} step={0.5} precision={1} unit={radius ? 'px' : '%'}
+              onChange={value => patch({ pins: data.pins.map((pin, i) =>
+                i === data.selected ? { ...pin, [key]: value / scale } : pin) })} />;
+          })}
+        </div>
+      )}
       {data.type === 'gaussian-blur' && (
         <GaussianBlurFields data={data} onPatch={patch} />
       )}

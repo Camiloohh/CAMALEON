@@ -72,6 +72,7 @@ export const AdjustmentIcon: React.FC<AdjustmentIconProps> = ({ type, className 
       return <LayoutGrid className={`${className} text-teal-400`} />;
     case 'threshold':
       return <Binary className={`${className} text-violet-300`} />;
+    case 'field-blur':
     case 'gaussian-blur':
       return <Droplets className={`${className} text-sky-400`} />;
     case 'motion-blur':

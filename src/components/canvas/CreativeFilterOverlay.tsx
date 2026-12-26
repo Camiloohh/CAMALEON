@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { computeHandleInverseScale } from '../../state/canvasInteractionMachine';
 import type {
+  FieldBlurData,
   ChromaticAberrationData,
   LensFlareData,
   PrismDispersionData,
@@ -9,6 +10,7 @@ import type {
 } from '../../filters/types';
 
 export type CreativeCanvasFilterData =
+  | FieldBlurData
   | LensFlareData
   | VignetteData
   | TiltShiftData
@@ -30,6 +32,7 @@ interface CreativeFilterOverlayProps {
 }
 
 type DragKind =
+  | number
   | null
   | 'center'
   | 'flare-target'
@@ -51,17 +54,21 @@ export const CreativeFilterOverlay: React.FC<CreativeFilterOverlayProps> = ({
   const arm = 20 * invScale;
   const strokeW = Math.max(1, 1.5 * invScale);
 
-  const cx = d.centerX * docWidth;
-  const cy = d.centerY * docHeight;
+  const cx = d.type === 'field-blur' ? 0 : d.centerX * docWidth;
+  const cy = d.type === 'field-blur' ? 0 : d.centerY * docHeight;
 
   useEffect(() => {
-    if (!dragKind) return;
+    if (dragKind === null) return;
     const onMove = (e: PointerEvent) => {
       const pt = clientToDoc(e.clientX, e.clientY);
       const nx = pt.x / Math.max(1, docWidth);
       const ny = pt.y / Math.max(1, docHeight);
 
-      if (dragKind === 'center') {
+      if (typeof dragKind === 'number' && d.type === 'field-blur') {
+        state.onPatchData({ pins: d.pins.map((pin, i) => i !== dragKind ? pin : {
+          ...pin, x: Math.min(1, Math.max(0, nx)), y: Math.min(1, Math.max(0, ny)),
+        }) });
+      } else if (dragKind === 'center') {
         const minC = d.type === 'lens-flare' ? -0.25 : 0;
         const maxC = d.type === 'lens-flare' ? 1.25 : 1;
         state.onPatchData({
@@ -89,11 +96,13 @@ export const CreativeFilterOverlay: React.FC<CreativeFilterOverlayProps> = ({
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
     return () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
     };
-  }, [dragKind, clientToDoc, docWidth, docHeight, cx, cy, d.type, state]);
+  }, [dragKind, clientToDoc, docWidth, docHeight, cx, cy, d, state]);
 
   const startDrag = (kind: Exclude<DragKind, null>, e: React.PointerEvent<SVGElement>) => {
     e.preventDefault();
@@ -105,6 +114,29 @@ export const CreativeFilterOverlay: React.FC<CreativeFilterOverlayProps> = ({
     }
     setDragKind(kind);
   };
+
+  if (d.type === 'field-blur') {
+    return <g data-testid="field-blur-overlay" pointerEvents="all" style={{ touchAction: 'none' }}>
+      <rect width={docWidth} height={docHeight} fill="transparent" cursor="crosshair"
+        onPointerDown={e => {
+          if (e.button !== 0 || d.pins.length >= 16) return;
+          const pos = clientToDoc(e.clientX, e.clientY);
+          const pin = { x: pos.x / docWidth, y: pos.y / docHeight, radius: 15 };
+          state.onPatchData({ pins: [...d.pins, pin], selected: d.pins.length });
+          startDrag(d.pins.length, e);
+        }} />
+      {d.pins.map((pin, i) => (
+        <g key={i} transform={`translate(${pin.x * docWidth} ${pin.y * docHeight})`}
+          cursor="move" onPointerDown={e => {
+            state.onPatchData({ selected: i });
+            startDrag(i, e);
+          }}>
+          <circle r={r} fill={i === d.selected ? 'var(--camaleon-accent)' : '#222'} stroke="white" strokeWidth={strokeW} />
+          <text textAnchor="middle" dominantBaseline="central" fontSize={r * 1.15} fill="white">{i + 1}</text>
+        </g>
+      ))}
+    </g>;
+  }
 
   if (d.type === 'lens-flare') {
     const tx = d.targetX * docWidth;

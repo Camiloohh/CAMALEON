@@ -180,6 +180,7 @@ interface AppWorkspaceModalsProps {
     previewEnabled: boolean;
     compareOriginal: boolean;
     seq: number;
+    fromOverlay?: boolean;
   } | null;
   setFilterModalPreview: React.Dispatch<
     React.SetStateAction<{
@@ -188,6 +189,7 @@ interface AppWorkspaceModalsProps {
       previewEnabled: boolean;
       compareOriginal: boolean;
       seq: number;
+      fromOverlay?: boolean;
     } | null>
   >;
   onAdjustmentPreview: (layerId: string, data: import('../../types/adjustments').AdjustmentLayerData | null) => void;
@@ -570,6 +572,7 @@ export const AppWorkspaceModals: React.FC<AppWorkspaceModalsProps> = ({
             filterModalPreview.data.type === activeModal.filterType &&
             (filterModalPreview.data.type === 'lens-flare' ||
               filterModalPreview.data.type === 'vignette' ||
+              (filterModalPreview.data.type === 'field-blur' && filterModalPreview.fromOverlay) ||
               filterModalPreview.data.type === 'tilt-shift' ||
               filterModalPreview.data.type === 'chromatic-aberration' ||
               filterModalPreview.data.type === 'prism-dispersion')

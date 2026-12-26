@@ -1365,12 +1365,15 @@ export function renderWebGL2FilterPass(
     gl.uniform1f(getUniformLoc(gl, p, 'uMix'), Math.max(0, Math.min(1, (filter.mix ?? 100) / 100)));
     drawQuad(p, [0, 0, w, h], [w, h], 0, undefined, visArr);
     gl.bindTexture(gl.TEXTURE_2D, null);
-  } else if (filter.type === 'tilt-shift') {
+  } else if (filter.type === 'tilt-shift' || filter.type === 'field-blur') {
     pool.workC = ensureFbo(pool.workC, w, h);
     pool.workD = ensureFbo(pool.workD, w, h);
-    const blurR = Math.max(0, (filter.blurRadius ?? 18) * pxScale);
-    runGaussian(dst, pool.workC, blurR * 0.45, 'clamp', filter.quality);
-    runGaussian(dst, pool.workD, blurR, 'clamp', filter.quality);
+    const field = filter.type === 'field-blur';
+    const radius = field ? Math.max(...filter.pins.map(pin => pin.radius)) : filter.blurRadius;
+    const blurR = Math.max(0, radius * pxScale);
+    const quality = field ? 'high' : filter.quality;
+    runGaussian(dst, pool.workC, blurR * (field ? 0.3 : 0.45), 'clamp', quality);
+    runGaussian(dst, pool.workD, blurR, 'clamp', quality);
 
     const p = programs.filterTiltShiftProg;
     gl.bindFramebuffer(gl.FRAMEBUFFER, filteredFbo.fbo);
@@ -1387,13 +1390,20 @@ export function renderWebGL2FilterPass(
     gl.uniform1i(getUniformLoc(gl, p, 'uFullBlurTex'), 2);
     gl.uniform4f(getUniformLoc(gl, p, 'uVisDocRect'), ...visArr);
     gl.uniform2f(getUniformLoc(gl, p, 'uDocSize'), doc.width, doc.height);
-    gl.uniform1i(getUniformLoc(gl, p, 'uMode'), filter.mode === 'radial' ? 1 : 0);
-    gl.uniform1f(getUniformLoc(gl, p, 'uAngleRad'), ((filter.angle || 0) * Math.PI) / 180);
-    gl.uniform2f(getUniformLoc(gl, p, 'uCenterNorm'), filter.centerX ?? 0.5, filter.centerY ?? 0.5);
-    gl.uniform1f(getUniformLoc(gl, p, 'uFocusWidth'), (filter.focusWidth ?? 24) / 100);
-    gl.uniform1f(getUniformLoc(gl, p, 'uTransSoftness'), (filter.transitionSoftness ?? 28) / 100);
-    gl.uniform1f(getUniformLoc(gl, p, 'uSatBoost'), (filter.saturationBoost ?? 0) / 100);
-    gl.uniform1f(getUniformLoc(gl, p, 'uContrastBoost'), (filter.contrastBoost ?? 0) / 100);
+    if (field) {
+      gl.uniform1i(getUniformLoc(gl, p, 'uMode'), 2);
+      gl.uniform1i(getUniformLoc(gl, p, 'uPinCount'), filter.pins.length);
+      gl.uniform3fv(getUniformLoc(gl, p, 'uPins[0]'), filter.pins.flatMap(pin =>
+        [pin.x * doc.width, pin.y * doc.height, pin.radius / (radius || 1)]));
+    } else {
+      gl.uniform1i(getUniformLoc(gl, p, 'uMode'), filter.mode === 'radial' ? 1 : 0);
+      gl.uniform1f(getUniformLoc(gl, p, 'uAngleRad'), ((filter.angle || 0) * Math.PI) / 180);
+      gl.uniform2f(getUniformLoc(gl, p, 'uCenterNorm'), filter.centerX ?? 0.5, filter.centerY ?? 0.5);
+      gl.uniform1f(getUniformLoc(gl, p, 'uFocusWidth'), (filter.focusWidth ?? 24) / 100);
+      gl.uniform1f(getUniformLoc(gl, p, 'uTransSoftness'), (filter.transitionSoftness ?? 28) / 100);
+      gl.uniform1f(getUniformLoc(gl, p, 'uSatBoost'), (filter.saturationBoost ?? 0) / 100);
+      gl.uniform1f(getUniformLoc(gl, p, 'uContrastBoost'), (filter.contrastBoost ?? 0) / 100);
+    }
     drawQuad(p, [0, 0, w, h], [w, h], 0, undefined, visArr);
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, null);

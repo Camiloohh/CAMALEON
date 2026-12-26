@@ -29,6 +29,7 @@ function makeOffscreen(w: number, h: number, colorSpace: 'srgb' | 'display-p3', 
   return { c, ctx };
 }
 
+import { dissolveSilhouette } from '../dissolve';
 import { mapBlendModeToCanvas2D } from '../../utils/blendModes';
 
 function mapBlendMode(mode: string | undefined): GlobalCompositeOperation {
@@ -525,7 +526,8 @@ export function renderCompositorCanvas2DFallback(
   ) => {
     targetDocCtx.save();
     targetDocCtx.setTransform(1, 0, 0, 1, 0, 0);
-    targetDocCtx.globalAlpha = opacity;
+    if (blendMode === 'dissolve') dissolveSilhouette(srcCanvas, opacity, 0);
+    targetDocCtx.globalAlpha = blendMode === 'dissolve' ? 1 : opacity;
     targetDocCtx.globalCompositeOperation = mapBlendMode(blendMode);
     targetDocCtx.drawImage(srcCanvas, 0, 0);
     targetDocCtx.restore();
@@ -677,7 +679,7 @@ export function renderCompositorCanvas2DFallback(
       }
 
       // Single node (group, masked, or styled leaf)
-      if (base.type === 'group' || hasMask || useStyles) {
+      if (base.type === 'group' || hasMask || useStyles || base.blendMode === 'dissolve') {
         const sil = renderNodeSilhouetteViewportCanvas(base);
         if (sil) {
           const finalCanvas = useStyles ? renderLayerWithStylesCanvas2D(sil, effStyles, pxScale) : sil;

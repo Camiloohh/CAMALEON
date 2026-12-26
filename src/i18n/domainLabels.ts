@@ -63,6 +63,7 @@ export function getLocalizedFilterCategoryLabel(
 
 const FILTER_NAMES_EN: Partial<Record<ProfessionalFilterType, string>> = {
   'camera-raw': 'Camera Raw',
+  'field-blur': 'Field Blur',
   'gaussian-blur': 'Gaussian Blur',
   'motion-blur': 'Motion Blur',
   'bokeh-blur': 'Bokeh Blur',
