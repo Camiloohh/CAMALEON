@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { GripHorizontal, RotateCcw, Sparkles, X } from 'lucide-react';
 import { BlendMode, Layer } from '../../types/editor';
 import {
-  LayerStylesConfig,
+  LayerStylesConfig, SurfaceEffect, SURFACE_EFFECTS,
   StrokePosition,
   cloneLayerStyles,
   createDefaultLayerStyles,
@@ -17,9 +17,13 @@ import { useI18n } from '../../i18n/useI18n';
 import { getLocalizedBlendModeLabel } from '../../i18n/domainLabels';
 import { BLEND_MODE_OPTIONS_ES } from '../../utils/blendModes';
 
-type StyleTabKey = 'dropShadow' | 'outerGlow' | 'innerGlow' | 'stroke';
+type StyleTabKey = SurfaceEffect | 'dropShadow' | 'outerGlow' | 'innerGlow' | 'stroke';
 
 const STYLE_TABS: Array<{ key: StyleTabKey; es: string; en: string; hintEs: string; hintEn: string }> = [
+  { key: 'bevel', es: 'Bisel interior', en: 'Inner Bevel', hintEs: 'Relieve', hintEn: 'Relief' },
+  { key: 'innerShadow', es: 'Sombra interior', en: 'Inner Shadow', hintEs: 'Profundidad', hintEn: 'Depth' },
+  { key: 'satin', es: 'Satinado', en: 'Satin', hintEs: 'Reflejos', hintEn: 'Reflections' },
+  { key: 'gradientOverlay', es: 'Superposición de degradado', en: 'Gradient Overlay', hintEs: 'Bandas', hintEn: 'Bands' },
   { key: 'dropShadow', es: 'Sombra paralela', en: 'Drop Shadow', hintEs: 'Sombra', hintEn: 'Shadow' },
   { key: 'outerGlow', es: 'Resplandor exterior', en: 'Outer Glow', hintEs: 'Halo exterior', hintEn: 'Outer halo' },
   { key: 'innerGlow', es: 'Resplandor interior', en: 'Inner Glow', hintEs: 'Halo interior', hintEn: 'Inner halo' },
@@ -43,6 +47,7 @@ interface LayerStylesModalProps {
 }
 
 function resolveInitialTab(styles: LayerStylesConfig): StyleTabKey {
+  for (const k of SURFACE_EFFECTS) if (styles[k]?.enabled) return k;
   if (styles.dropShadow.enabled) return 'dropShadow';
   if (styles.outerGlow.enabled) return 'outerGlow';
   if (styles.innerGlow.enabled) return 'innerGlow';
@@ -216,7 +221,7 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
       {/* Body: Left Effect List + Right Inspector */}
       <div className="grid grid-cols-1 sm:grid-cols-[210px_1fr] min-h-[340px] max-h-[70vh]">
         {/* Left Sidebar */}
-        <div className="border-b sm:border-b-0 sm:border-r border-neutral-800 bg-neutral-950/50 p-2.5 flex flex-col gap-1.5">
+        <div className="border-b sm:border-b-0 sm:border-r border-neutral-800 bg-neutral-950/50 p-2.5 flex flex-col gap-1.5 overflow-y-auto min-h-0">
           <label className="flex items-center gap-2 px-2 py-1.5 rounded-md bg-neutral-900 border border-neutral-800 cursor-pointer text-xs text-neutral-200">
             <input
               type="checkbox"
@@ -438,6 +443,38 @@ export const LayerStylesModal: React.FC<LayerStylesModalProps> = ({
             />
           </div>
 
+          {SURFACE_EFFECTS.map(key => {
+            if (key !== activeTab) return null;
+            const effect = draft[key];
+            const update = (patch: Partial<typeof effect>) => applyDraft(prev => ({
+              ...prev, enabled: true, [key]: { ...prev[key], enabled: true, ...patch },
+            }));
+            const slider = (name: 'size' | 'distance' | 'angle' | 'depth' | 'choke', label: string, min: number, max: number, unit: string) =>
+              <div className="space-y-1 text-xs">
+                <div className="flex items-center justify-between">
+                  <span>{label}</span>
+                  <NumberStepper size="xs" dataTestId={`style-${key}-${name}`} ariaLabel={label}
+                    min={min} max={max} value={effect[name]} unit={unit} className="w-[110px]"
+                    onChange={e => update({ [name]: Number(e.target.value) })} />
+                </div>
+                <RangeSlider min={min} max={max} unit={unit} value={effect[name]} size="sm"
+                  aria-label={label} onValueChange={v => update({ [name]: v })} />
+              </div>;
+            const gradient = key === 'gradientOverlay';
+            return <div key={key} className="space-y-3" data-testid={'style-controls-' + key}>
+              {gradient && <label className="flex gap-3 items-center">{tr('Color final', 'End color')}
+                <input type="color" value={effect.endColor} onChange={e => update({ endColor: e.target.value })} /></label>}
+              {slider('angle', tr('Ángulo', 'Angle'), -180, 180, '°')}
+              {slider('size', gradient ? tr('Período', 'Period') : tr('Tamaño', 'Size'), 1, gradient ? 4096 : 200, 'px')}
+              {key === 'bevel' ? slider('depth', tr('Profundidad', 'Depth'), 0, 1000, '%')
+                : slider('distance', gradient ? tr('Fase', 'Phase') : tr('Distancia', 'Distance'), gradient ? -4096 : 0, gradient ? 4096 : 200, 'px')}
+              {key === 'innerShadow' && slider('choke', tr('Retracción', 'Choke'), 0, 100, '%')}
+              {(key === 'satin' || key === 'bevel') && <label className="flex items-center gap-2">
+                <input type="checkbox" checked={effect.double} onChange={e => update({ double: e.target.checked })} />
+                {tr('Contorno doble', 'Double contour')}
+              </label>}
+            </div>;
+          })}
           {/* Drop Shadow Specific Controls */}
           {activeTab === 'dropShadow' && (
             <div className="space-y-3 pt-1 border-t border-neutral-800/80">

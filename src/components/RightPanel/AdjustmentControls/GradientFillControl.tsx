@@ -16,6 +16,7 @@ const GRADIENT_PRESET_NAME_EN: Record<string, string> = {
 };
 
 interface Props {
+  map?: boolean;
   data: GradientFillData;
   onChange: (updates: Partial<GradientFillData>) => void;
   onReset: () => void;
@@ -73,7 +74,18 @@ const GRADIENT_PRESETS: Array<{
   },
 ];
 
-export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }) => {
+type MapParams = Pick<GradientFillData, 'stops' | 'reverse'>;
+
+export function GradientMapControl({ data, onChange, onReset }: {
+  data: MapParams;
+  onChange: (updates: Partial<MapParams>) => void;
+  onReset: () => void;
+}) {
+  return <GradientFillControl map data={{ ...data, type: 'gradient-fill', gradientType: 'linear', scale: 100, angle: 0 }}
+    onChange={onChange} onReset={onReset} />;
+}
+
+export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset, map }) => {
   const { locale, tr } = useI18n();
   const [selectedStopId, setSelectedStopId] = useState<string>(data.stops[0]?.id || '1');
 
@@ -128,7 +140,7 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }
 
   return (
     <div className="space-y-4">
-      {/* Type & Angle */}
+      {!map && (
       <div className="grid grid-cols-2 gap-2">
         <div>
           <label className="block text-[11px] text-neutral-400 mb-1">{tr('Estilo', 'Style')}</label>
@@ -162,6 +174,7 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }
         )}
       </div>
 
+      )}
       {/* Interactive Gradient Preview Bar */}
       <div className="space-y-2">
         <label className="text-[11px] text-neutral-400 font-semibold uppercase tracking-wider block">
@@ -320,7 +333,7 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }
         </div>
       )}
 
-      {/* Scale */}
+      {!map && (
       <div className="space-y-1">
         <div className="flex justify-between items-center text-[11px]">
           <span className="text-neutral-300">{tr('Escala', 'Scale')}</span>
@@ -336,6 +349,7 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }
         />
       </div>
 
+      )}
       {/* Presets */}
       <div className="space-y-1.5 pt-1">
         <span className="text-[11px] text-neutral-400 block">{tr('Ajustes preestablecidos:', 'Presets:')}</span>
@@ -346,7 +360,7 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset }
               type="button"
               onClick={() => {
                 onChange({
-                  gradientType: p.type,
+                  ...(!map ? { gradientType: p.type } : {}),
                   stops: JSON.parse(JSON.stringify(p.stops)),
                 });
                 setSelectedStopId(p.stops[0]?.id || '1');

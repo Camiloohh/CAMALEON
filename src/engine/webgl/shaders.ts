@@ -519,7 +519,9 @@ void main() {
   vec3 rgb = clamp(dst.rgb / dst.a, 0.0, 1.0);
   vec3 adj = rgb;
 
-  if (uAdjType == 9) {
+  if (uAdjType == 10) {
+    adj = sampleLut(vec3(dot(rgb, vec3(0.299, 0.587, 0.114))));
+  } else if (uAdjType == 9) {
     adj = sampleLut(sampleCube(rgb));
   } else if (uAdjType == 0) {
     adj = sampleLut(rgb);
@@ -1061,11 +1063,58 @@ uniform sampler2D uSeedOutTex; // nearest foreground pixel (a >= 0.5)
 uniform sampler2D uSeedInTex; // nearest background pixel (a < 0.5)
 uniform int uMode; // 0=outside stroke, 1=center stroke, 2=inside stroke, 3=dilate silhouette (spread)
 uniform float uRadius; // stroke width or dilation radius in FBO pixels
+${BLEND_FUNCTIONS_GLSL}
+uniform vec4 uSurfaceColor[4];
+uniform vec4 uSurfaceAxis[4]; // direction, size and distance in document pixels
+uniform ivec4 uSurfaceModes;
+uniform vec3 uEndColor;
+uniform vec2 uOrigin;
+uniform float uChoke;
+uniform vec3 uContour; // depth, double bevel, double satin
+float peak(float t) { return exp(-t*t); }
+float wave(float t) {
+  return cos(3.14159265 * (uContour.z > 0.5 ? 4.0 : 2.0) * clamp(t, 0.0, 1.0));
+}
+vec3 paint(vec3 base, vec3 color, int index, float strength) {
+  return mix(base, applyBlendMode(base, color, uSurfaceModes[index]),
+    clamp(strength, 0.0, 1.0) * uSurfaceColor[index].a);
+}
+ivec2 decodeCoord12(vec4 c);
+vec4 shadeSurface(ivec2 pixel) {
+  vec4 src = texelFetch(uAlphaTex, pixel, 0);
+  if (src.a < 0.0001) return src;
+  vec3 base = src.rgb / src.a;
+  vec2 pos = uOrigin + vec2(gl_FragCoord.x, float(textureSize(uAlphaTex, 0).y) - gl_FragCoord.y) / uRadius;
+  vec4 g = uSurfaceAxis[0];
+  float phase = (dot(pos, g.xy) + g.w) / g.z;
+  float f = 0.5 + 0.5 * cos(6.28318531 * phase);
+  base = paint(base, mix(uSurfaceColor[0].rgb, uEndColor, f*f), 0, 1.0);
+  vec4 seed = texelFetch(uSeedInTex, pixel, 0);
+  if (seed.a > 0.5) {
+    vec2 delta = vec2(decodeCoord12(seed) - pixel) * vec2(1.0, -1.0);
+    vec2 normal = delta / max(1.0, length(delta));
+    float d = max(0.0, length(delta) - 0.5) / uRadius;
+    vec4 s = uSurfaceAxis[1], t = uSurfaceAxis[2], b = uSurfaceAxis[3];
+    base = paint(base, uSurfaceColor[1].rgb, 1, (1.0 - (d - s.w * dot(normal, s.xy)) / s.z) / max(0.001, 1.0 - uChoke));
+    float shift = abs(dot(normal, t.xy)) * t.w / t.z;
+    base = paint(base, uSurfaceColor[2].rgb, 2, abs(wave(d/t.z - shift) - wave(d/t.z + shift)) * 0.5);
+    if (d < b.z) {
+      float q = d / b.z, l = dot(normal, b.xy) * 0.5 + 0.5;
+      float reflection = 0.18 + 0.92 * sqrt(max(base.r, max(base.g, base.b)));
+      float shine = peak((q - 0.18) / 0.145) * (0.25 + l)
+        + uContour.y * peak((q - 0.78) / 0.12) * (1.25 - l);
+      base = paint(base, vec3(0.0), 3, uContour.x * peak((q - 0.5) / 0.21) * 0.8);
+      base = paint(base, uSurfaceColor[3].rgb, 3, uContour.x * shine * reflection);
+    }
+  }
+  return vec4(base * src.a, src.a);
+}
 in vec2 vUv;
 out vec4 outColor;
 ${JFA_COORD_GLSL}
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
+  if (uMode == 4) { outColor = shadeSurface(p); return; }
   float srcA = clamp(texelFetch(uAlphaTex, p, 0).r, 0.0, 1.0);
   float cov = 0.0;
 

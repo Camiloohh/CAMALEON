@@ -23,6 +23,7 @@ export type PixelAdjustmentType =
   | 'black-white'
   | 'photo-filter'
   | 'invert'
+  | 'gradient-map'
   | 'posterize'
   | 'threshold';
 
@@ -43,6 +44,7 @@ export const PIXEL_ADJUSTMENT_TYPES: ReadonlyArray<PixelAdjustmentType> = [
   'black-white',
   'photo-filter',
   'invert',
+  'gradient-map',
   'posterize',
   'threshold',
 ];
@@ -195,6 +197,7 @@ export type AdjustmentLayerData =
   | BlackWhiteData
   | PhotoFilterData
   | InvertData
+  | { type: 'gradient-map'; reverse: boolean; stops: GradientStop[] }
   | PosterizeData
   | ThresholdData
   | ColorFillData
@@ -359,6 +362,8 @@ export function createDefaultAdjustmentData(type: AdjustmentType): AdjustmentLay
       return { ...DEFAULT_PHOTO_FILTER };
     case 'invert':
       return { ...DEFAULT_INVERT };
+    case 'gradient-map':
+      return { type, reverse: false, stops: DEFAULT_GRADIENT_FILL.stops.map(s => ({ ...s })) };
     case 'posterize':
       return { ...DEFAULT_POSTERIZE };
     case 'threshold':
@@ -390,6 +395,8 @@ export function getAdjustmentTypeName(type: AdjustmentType): string {
       return 'Invertir';
     case 'posterize':
       return 'Posterizar';
+    case 'gradient-map':
+      return 'Mapa de degradado';
     case 'threshold':
       return 'Umbral';
     case 'color-fill':

@@ -16,6 +16,7 @@ import { BlackWhiteControl } from '../RightPanel/AdjustmentControls/BlackWhiteCo
 import { PhotoFilterControl } from '../RightPanel/AdjustmentControls/PhotoFilterControl';
 import { InvertControl } from '../RightPanel/AdjustmentControls/InvertControl';
 import { PosterizeControl } from '../RightPanel/AdjustmentControls/PosterizeControl';
+import { GradientMapControl } from '../RightPanel/AdjustmentControls/GradientFillControl';
 import { ThresholdControl } from '../RightPanel/AdjustmentControls/ThresholdControl';
 import { AdjustmentIcon } from '../RightPanel/AdjustmentIcon';
 import { useI18n } from '../../i18n/useI18n';
@@ -174,6 +175,9 @@ export const RasterAdjustmentConfirmModal: React.FC<RasterAdjustmentConfirmModal
             <PhotoFilterControl data={data} onChange={handleDataChange} onReset={handleReset} />
           )}
           {data.type === 'invert' && <InvertControl data={data} />}
+          {data.type === 'gradient-map' && (
+            <GradientMapControl data={data} onChange={handleDataChange} onReset={handleReset} />
+          )}
           {data.type === 'posterize' && (
             <PosterizeControl data={data} onChange={handleDataChange} onReset={handleReset} />
           )}

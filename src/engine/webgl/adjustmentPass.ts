@@ -7,6 +7,7 @@ import {
 } from '../../types/adjustments';
 import {
   buildBrightnessContrastLut,
+  gradientMapLut,
   buildCurveLut,
   buildLevelsLut,
   buildPosterizeLut,
@@ -86,6 +87,9 @@ export function renderWebGL2AdjustmentPass(
       ch === 'rgb' || ch === 'blue' ? lut : idLut
     );
     adjType = 0;
+  } else if (adj.type === 'gradient-map') {
+    ctx.uploadLut(...gradientMapLut(adj));
+    adjType = 10;
   } else if (adj.type === 'curves') {
     const comp = buildCurveLut(adj.rgb);
     const rSrc = buildCurveLut(adj.red);

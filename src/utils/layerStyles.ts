@@ -1,3 +1,4 @@
+import { shadeSurface } from './surfaceStyles';
 import { BlendMode } from '../types/editor';
 import { ALLOWED_BLEND_MODES as VALID_BLEND_MODES, mapBlendModeToCanvas2D as mapBlendToCanvas2D } from './blendModes';
 
@@ -41,7 +42,28 @@ export interface StrokeStyle {
   blendMode: BlendMode;
 }
 
-export interface LayerStylesConfig {
+export const SURFACE_EFFECTS = ['gradientOverlay', 'innerShadow', 'satin', 'bevel'] as const;
+export type SurfaceEffect = typeof SURFACE_EFFECTS[number];
+export interface SurfaceStyle {
+  enabled: boolean;
+  color: string;
+  blendMode: BlendMode;
+  opacity: number;
+  angle: number;
+  size: number;
+  distance: number;
+  depth: number;
+  choke: number;
+  double: boolean;
+  endColor: string;
+}
+
+const surfaceDefaults: SurfaceStyle = {
+  enabled: false, color: '#000000', endColor: '#ffffff', blendMode: 'normal',
+  opacity: 100, angle: 120, size: 24, distance: 0, depth: 100, choke: 0, double: false,
+};
+
+export interface LayerStylesConfig extends Record<SurfaceEffect, SurfaceStyle> {
   enabled: boolean;
   dropShadow: DropShadowStyle;
   outerGlow: OuterGlowStyle;
@@ -90,6 +112,10 @@ export const DEFAULT_STROKE: StrokeStyle = {
 export function createDefaultLayerStyles(): LayerStylesConfig {
   return {
     enabled: true,
+    gradientOverlay: { ...surfaceDefaults, angle: 48, size: 360, color: '#151515' },
+    innerShadow: { ...surfaceDefaults, blendMode: 'multiply', opacity: 60, distance: 15 },
+    satin: { ...surfaceDefaults, blendMode: 'vivid-light', angle: -135, opacity: 50, distance: 3, size: 68, double: true },
+    bevel: { ...surfaceDefaults, color: '#ffffff', size: 30, depth: 1000, double: true },
     dropShadow: { ...DEFAULT_DROP_SHADOW },
     outerGlow: { ...DEFAULT_OUTER_GLOW },
     innerGlow: { ...DEFAULT_INNER_GLOW },
@@ -123,6 +149,19 @@ export function normalizeLayerStyles(raw: Partial<LayerStylesConfig> | undefined
   const def = createDefaultLayerStyles();
   if (!raw || typeof raw !== 'object') return def;
 
+  const surface = (key: SurfaceEffect): SurfaceStyle => {
+    const d = def[key], v = raw[key];
+    if (!v) return d;
+    return {
+      enabled: Boolean(v.enabled), color: normalizeColor(v.color, d.color),
+      endColor: normalizeColor(v.endColor, d.endColor), blendMode: normalizeBlendMode(v.blendMode, d.blendMode),
+      opacity: clampNum(v.opacity, 0, 100, d.opacity), angle: clampNum(v.angle, -180, 180, d.angle),
+      size: clampNum(v.size, 1, key === 'gradientOverlay' ? 4096 : 200, d.size),
+      distance: clampNum(v.distance, key === 'gradientOverlay' ? -4096 : 0, key === 'gradientOverlay' ? 4096 : 200, d.distance), depth: clampNum(v.depth, 0, 1000, d.depth),
+      choke: clampNum(v.choke, 0, 100, 0),
+      double: typeof v.double === "boolean" ? v.double : d.double,
+    };
+  };
   const ds: Partial<DropShadowStyle> = raw.dropShadow && typeof raw.dropShadow === 'object' ? raw.dropShadow : {};
   const og: Partial<OuterGlowStyle> = raw.outerGlow && typeof raw.outerGlow === 'object' ? raw.outerGlow : {};
   const ig: Partial<InnerGlowStyle> = raw.innerGlow && typeof raw.innerGlow === 'object' ? raw.innerGlow : {};
@@ -135,6 +174,8 @@ export function normalizeLayerStyles(raw: Partial<LayerStylesConfig> | undefined
 
   return {
     enabled: raw.enabled !== false,
+    bevel: surface('bevel'), innerShadow: surface('innerShadow'),
+    satin: surface('satin'), gradientOverlay: surface('gradientOverlay'),
     dropShadow: {
       enabled: Boolean(ds.enabled),
       color: normalizeColor(ds.color, DEFAULT_DROP_SHADOW.color),
@@ -180,6 +221,7 @@ export function cloneLayerStyles(styles: LayerStylesConfig | undefined | null): 
 export function hasAnyLayerStyleConfigured(styles: LayerStylesConfig | undefined | null): boolean {
   if (!styles) return false;
   return Boolean(
+    SURFACE_EFFECTS.some(k => styles[k]?.enabled) ||
     styles.dropShadow?.enabled ||
       styles.outerGlow?.enabled ||
       styles.innerGlow?.enabled ||
@@ -190,6 +232,7 @@ export function hasAnyLayerStyleConfigured(styles: LayerStylesConfig | undefined
 export function hasActiveLayerStyles(styles: LayerStylesConfig | undefined | null): boolean {
   if (!styles || styles.enabled === false) return false;
   return Boolean(
+    SURFACE_EFFECTS.some(k => styles[k]?.enabled && styles[k].opacity > 0) ||
     (styles.dropShadow?.enabled && styles.dropShadow.opacity > 0) ||
       (styles.outerGlow?.enabled && styles.outerGlow.opacity > 0 && styles.outerGlow.size >= 0) ||
       (styles.innerGlow?.enabled && styles.innerGlow.opacity > 0 && styles.innerGlow.size > 0) ||
@@ -202,6 +245,7 @@ export function serializeLayerStyles(styles: LayerStylesConfig | undefined | nul
   const s = normalizeLayerStyles(styles);
   return [
     s.enabled ? '1' : '0',
+    ...SURFACE_EFFECTS.filter(k => s[k].enabled).map(k => k + JSON.stringify(s[k])),
     s.dropShadow.enabled
       ? `ds:${s.dropShadow.color}:${s.dropShadow.opacity}:${s.dropShadow.blendMode}:${s.dropShadow.angle}:${s.dropShadow.distance}:${s.dropShadow.spread}:${s.dropShadow.size}`
       : 'ds:0',
@@ -238,6 +282,10 @@ export function computeLayerStyleAngleOffset(angleDeg: number, distance: number)
 export function computeLayerStyleMaxExtentPx(styles: LayerStylesConfig | undefined | null): number {
   if (!styles || !hasActiveLayerStyles(styles)) return 0;
   let maxPx = 0;
+  for (const k of SURFACE_EFFECTS) {
+    const effect = styles[k];
+    if (effect?.enabled) maxPx = Math.max(maxPx, k === 'gradientOverlay' ? 1 : Math.ceil(effect.size + effect.distance + 3));
+  }
   if (styles.dropShadow?.enabled && styles.dropShadow.opacity > 0) {
     maxPx = Math.max(
       maxPx,
@@ -407,7 +455,7 @@ export function renderLayerWithStylesCanvas2D(
   sourceCanvas: HTMLCanvasElement,
   styles: LayerStylesConfig | undefined | null,
   pxScale = 1,
-  bodyOverrideCanvas?: HTMLCanvasElement
+  bodyOverrideCanvas?: HTMLCanvasElement, offsetY = 0, offsetX = 0
 ): HTMLCanvasElement {
   const bodySrc = bodyOverrideCanvas ?? sourceCanvas;
   if (!styles || !hasActiveLayerStyles(styles)) return bodySrc;
@@ -475,6 +523,11 @@ export function renderLayerWithStylesCanvas2D(
   const bodyCtx = body.getContext('2d');
   if (bodyCtx) {
     bodyCtx.drawImage(bodySrc, 0, 0);
+    if (SURFACE_EFFECTS.some(k => styles[k]?.enabled)) {
+      const image = bodyCtx.getImageData(0, 0, w, h);
+      shadeSurface(image.data, w, h, normalizeLayerStyles(styles), pxScale, offsetX, offsetY, hexToRgbNormalized);
+      bodyCtx.putImageData(image, 0, 0);
+    }
     if (styles.innerGlow?.enabled && styles.innerGlow.opacity > 0 && styles.innerGlow.size > 0) {
       const inv = makeOffscreenCanvas(w, h);
       const invCtx = inv.getContext('2d');

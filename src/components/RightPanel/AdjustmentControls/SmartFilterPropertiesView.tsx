@@ -20,6 +20,7 @@ import { BlackWhiteControl } from './BlackWhiteControl';
 import { PhotoFilterControl } from './PhotoFilterControl';
 import { InvertControl } from './InvertControl';
 import { PosterizeControl } from './PosterizeControl';
+import { GradientMapControl } from './GradientFillControl';
 import { ThresholdControl } from './ThresholdControl';
 import { AdjustmentIcon } from '../AdjustmentIcon';
 import { LAYER_BLEND_MODES, BLEND_MODE_GROUPS } from '../LayersHeaderControls';
@@ -413,6 +414,9 @@ export const SmartFilterPropertiesView: React.FC<SmartFilterPropertiesViewProps>
                   )}
                 </p>
               </div>
+            )}
+            {data.type === 'gradient-map' && (
+              <GradientMapControl data={data} onChange={handleDataChange} onReset={handleReset} />
             )}
             {data.type === 'posterize' && (
               <PosterizeControl data={data} onChange={handleDataChange} onReset={handleReset} />

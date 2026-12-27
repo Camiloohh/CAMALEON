@@ -16,7 +16,7 @@ import { InvertControl } from './InvertControl';
 import { PosterizeControl } from './PosterizeControl';
 import { ThresholdControl } from './ThresholdControl';
 import { ColorFillControl } from './ColorFillControl';
-import { GradientFillControl } from './GradientFillControl';
+import { GradientFillControl, GradientMapControl } from './GradientFillControl';
 import { AdjustmentIcon } from '../AdjustmentIcon';
 import { CornerDownRight } from 'lucide-react';
 import { useI18n } from '../../../i18n/useI18n';
@@ -190,6 +190,9 @@ export const AdjustmentPropertiesView: React.FC<Props> = ({
         <PhotoFilterControl data={data} onChange={handleDataChange} onReset={handleReset} />
       )}
       {data.type === 'invert' && <InvertControl data={data} />}
+      {data.type === 'gradient-map' && (
+        <GradientMapControl data={data} onChange={handleDataChange} onReset={handleReset} />
+      )}
       {data.type === 'posterize' && (
         <PosterizeControl data={data} onChange={handleDataChange} onReset={handleReset} />
       )}

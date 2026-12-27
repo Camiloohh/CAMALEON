@@ -276,6 +276,24 @@ export interface NormalizedGradientStop {
 /**
  * Normalizes, reverses (by flipping stop positions 100 - pos), and sorts gradient fill stops.
  */
+export function gradientMapLut(data: Extract<AdjustmentLayerData, { type: 'gradient-map' }>) {
+  const stops = normalizeGradientStops(data.stops, data.reverse);
+  const channels = [new Uint8Array(256), new Uint8Array(256), new Uint8Array(256)] as const;
+  let j = 0;
+  for (let i = 0; i < 256; i++) {
+    const t = i * 100 / 255;
+    while (j < stops.length - 1 && t > stops[j].position) j++;
+    const a = stops[Math.max(0, j - 1)], b = stops[j];
+    const f = a === b ? 0 : Math.min(1, Math.max(0, (t - a.position) / (b.position - a.position || 1)));
+    const opacity = a.opacity + f * (b.opacity - a.opacity);
+    const sample = (x: number, y: number) => Math.round(i + opacity * (x + f * (y - x) - i));
+    channels[0][i] = sample(a.r, b.r);
+    channels[1][i] = sample(a.g, b.g);
+    channels[2][i] = sample(a.b, b.b);
+  }
+  return channels;
+}
+
 export function normalizeGradientStops(
   stops: GradientStop[] | undefined,
   reverse = false
@@ -472,6 +490,15 @@ export function applyAdjustmentLayer(
       break;
     }
 
+    case 'gradient-map': {
+      const [r, g, b] = gradientMapLut(adjustment);
+      for (let i = 0; i < len; i += 4) {
+        if (!data[i + 3]) continue;
+        const y = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+        data[i] = r[y]; data[i + 1] = g[y]; data[i + 2] = b[y];
+      }
+      break;
+    }
     case 'curves': {
       const cube = lookupCube(adjustment);
       const compLut = buildCurveLut(adjustment.rgb);

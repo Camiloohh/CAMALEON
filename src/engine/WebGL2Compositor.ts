@@ -312,8 +312,8 @@ export class WebGL2Compositor {
     renderFilterMaskBlendPass: (base, filt, out, vis, maskInfo) =>
       this.renderFilterMaskBlendPass(base, filt, out, vis, maskInfo),
     blendFboDirect: (s, d, op) => this.blendFboDirect(s, d, op, null),
-    runLayerStylesPass: (src, styles, pxScale, phase, bodyOverride) =>
-      this.runLayerStylesPass(src, styles, pxScale, phase, bodyOverride),
+    runLayerStylesPass: (src, styles, pxScale, phase, bodyOverride, origin) =>
+      this.runLayerStylesPass(src, styles, pxScale, phase, bodyOverride, origin),
     prepareClipBaseFbo: (b, c) => this.prepareClipBaseFbo(b, c),
     applyClipAlphaToFbo: (c, b, o) => this.applyClipAlphaToFbo(c, b, o),
   };
@@ -582,7 +582,8 @@ export class WebGL2Compositor {
     styles: LayerStylesConfig,
     pxScale: number,
     phase: LayerStylePassPhase = 'all',
-    bodyOverrideFbo?: FboTarget
+    bodyOverrideFbo?: FboTarget,
+    origin?: VisDocRect
   ): FboTarget {
     return renderWebGL2LayerStylesPass(
       {
@@ -607,7 +608,7 @@ export class WebGL2Compositor {
       styles,
       pxScale,
       phase,
-      bodyOverrideFbo
+      bodyOverrideFbo, origin
     );
   }
 
@@ -1717,7 +1718,7 @@ export class WebGL2Compositor {
 
       let maskTemp: FboTarget | null = null;
       const styleInput = maskInfo ? (maskTemp = applyMaskOntoScratch(srcFbo, maskInfo)) : srcFbo;
-      const styledOut = this.runLayerStylesPass(styleInput, effStyles!, pxScale, 'all');
+      const styledOut = this.runLayerStylesPass(styleInput, effStyles!, pxScale, 'all', undefined, renderVisDoc);
       if (!this.activeBlendLinear && layer.blendMode === 'normal') {
         this.blendFboDirect(styledOut, curA, layer.opacity, null);
         if (maskTemp) this.deleteFbo(maskTemp);
@@ -2006,7 +2007,7 @@ export class WebGL2Compositor {
           this.applyClipAlphaToFbo(clipAccA, baseSilhouetteFbo, clipOut);
 
           const finalClipped = useBStyles
-            ? this.runLayerStylesPass(baseSilhouetteFbo, bStyles!, pxScale, 'inner-on-body', clipOut)
+            ? this.runLayerStylesPass(baseSilhouetteFbo, bStyles!, pxScale, 'inner-on-body', clipOut, renderVisDoc)
             : clipOut;
 
           if (!this.activeBlendLinear && base.blendMode === 'normal') {

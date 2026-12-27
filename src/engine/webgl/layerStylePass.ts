@@ -1,6 +1,6 @@
 import { BlendMode } from '../../types/editor';
 import {
-  LayerStylesConfig,
+  LayerStylesConfig, SURFACE_EFFECTS, normalizeLayerStyles,
   computeLayerStyleAngleOffset,
   hasActiveLayerStyles,
   hexToRgbNormalized,
@@ -90,7 +90,8 @@ export function renderWebGL2LayerStylesPass(
   styles: LayerStylesConfig,
   pxScale: number,
   phase: LayerStylePassPhase = 'all',
-  bodySrcFbo?: FboTarget
+  bodySrcFbo?: FboTarget,
+  origin = { x: 0, y: 0 }
 ): FboTarget {
   if (!hasActiveLayerStyles(styles)) {
     return bodySrcFbo ?? srcFbo;
@@ -306,7 +307,7 @@ export function renderWebGL2LayerStylesPass(
   };
 
   const renderSdfCoverage = (
-    mode: 0 | 1 | 2 | 3,
+    mode: 0 | 1 | 2 | 3 | 4,
     radiusPx: number,
     outFbo: FboTarget,
     seedOut: FboTarget | null,
@@ -328,6 +329,22 @@ export function renderWebGL2LayerStylesPass(
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, (seedIn ?? ensureBaseAlpha()).tex);
     gl.uniform1i(getUniformLoc(gl, p, 'uSeedInTex'), 2);
+    if (mode === 4) {
+      const config = normalizeLayerStyles(styles);
+      const effects = SURFACE_EFFECTS.map(k => config[k]);
+      gl.uniform2f(getUniformLoc(gl, p, 'uOrigin'), origin.x, origin.y);
+      gl.uniform4fv(getUniformLoc(gl, p, 'uSurfaceColor[0]'), effects.flatMap(v =>
+        [...hexToRgbNormalized(v.color), v.enabled ? v.opacity / 100 : 0]));
+      gl.uniform4iv(getUniformLoc(gl, p, 'uSurfaceModes'), effects.map(v => BLEND_MODE_INDEX[v.blendMode]));
+      gl.uniform4fv(getUniformLoc(gl, p, 'uSurfaceAxis[0]'), effects.flatMap(v => {
+        const angle = v.angle * Math.PI / 180;
+        return [Math.cos(angle), -Math.sin(angle), v.size, v.distance];
+      }));
+      gl.uniform3fv(getUniformLoc(gl, p, 'uEndColor'), hexToRgbNormalized(config.gradientOverlay.endColor));
+      gl.uniform1f(getUniformLoc(gl, p, 'uChoke'), config.innerShadow.choke / 100);
+      gl.uniform3f(getUniformLoc(gl, p, 'uContour'), config.bevel.depth / 1000,
+        Number(config.bevel.double), Number(config.satin.double));
+    }
     gl.uniform1i(getUniformLoc(gl, p, 'uMode'), mode);
     gl.uniform1f(getUniformLoc(gl, p, 'uRadius'), radiusPx);
     drawQuad(p, [0, 0, w, h], [w, h]);
@@ -426,7 +443,15 @@ export function renderWebGL2LayerStylesPass(
   }
 
   // --- BODY + INNER GLOW ---
-  const activeBody = bodySrcFbo ?? srcFbo;
+  let activeBody = bodySrcFbo ?? srcFbo;
+  if (SURFACE_EFFECTS.some(k => styles[k]?.enabled)) {
+    const radius = Math.max(0, ...SURFACE_EFFECTS.map(k => k !== 'gradientOverlay' && styles[k]?.enabled
+      ? styles[k].size + styles[k].distance : 0));
+    const seed = radius ? ensureInSeed(radius * pxScale + 2) : null;
+    pool.workA = ensureFbo(pool.workA, w, h);
+    renderSdfCoverage(4, pxScale, pool.workA, null, seed, activeBody.tex);
+    activeBody = pool.workA;
+  }
   if (styles.innerGlow?.enabled && styles.innerGlow.opacity > 0 && styles.innerGlow.size > 0) {
     const ig = styles.innerGlow;
     const sizePx = Math.max(0.5, ig.size * pxScale);

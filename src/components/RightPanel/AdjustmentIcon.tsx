@@ -50,6 +50,7 @@ export const AdjustmentIcon: React.FC<AdjustmentIconProps> = ({ type, className 
     case 'camera-raw': return <Aperture className={className} />;
     case 'color-fill':
       return <PaintBucket className={`${className} text-rose-400`} />;
+    case 'gradient-map':
     case 'gradient-fill':
       return <Sparkles className={`${className} text-pink-400`} />;
     case 'brightness-contrast':

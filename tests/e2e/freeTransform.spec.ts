@@ -311,3 +311,27 @@ test('desenfoque de campo añade y edita puntos en el objeto inteligente', async
   await page.mouse.up();
   await expect.poll(async () => (await pins.last().boundingBox())!.x).toBeGreaterThan(pin!.x + 40);
 });
+
+test('los estilos de cromo y el mapa de degradado siguen editables', async ({ page }) => {
+  const open = async () => {
+    await page.locator('[data-layer-id]').first().click({ button: 'right' });
+    await page.getByTestId('ctx-open-layer-styles').click();
+  };
+  await open();
+  for (const key of ['bevel', 'innerShadow', 'satin', 'gradientOverlay']) {
+    await page.getByTestId('style-enable-' + key).check();
+    await expect(page.getByTestId('style-controls-' + key)).toBeVisible();
+  }
+  await page.getByTestId('style-gradientOverlay-size').fill('460');
+  await page.getByTestId('layer-styles-accept-btn').click();
+  await open();
+  await page.getByTestId('style-tab-gradientOverlay').click();
+  await expect(page.getByTestId('style-gradientOverlay-size')).toHaveValue('460');
+  await page.getByTestId('layer-styles-cancel-btn').click();
+  await page.getByTestId('add-adjustment-layer-btn').click();
+  await page.getByRole('button', { name: 'Mapa de degradado', exact: true }).click();
+  await page.getByRole('button', { name: 'Añadir parada' }).click();
+  await expect(page.getByRole('button', { name: /Parada de degradado/ })).toHaveCount(3);
+  await page.getByRole('checkbox', { name: 'Invertir' }).check();
+  await expect(page.getByTestId('gradient-fill-style-select')).toHaveCount(0);
+});

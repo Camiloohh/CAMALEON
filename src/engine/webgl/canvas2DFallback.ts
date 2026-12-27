@@ -599,7 +599,7 @@ export function renderCompositorCanvas2DFallback(
               const depSil = renderNodeSilhouetteViewportCanvas(dep);
               if (!depSil) continue;
               const styledDep = depUseStyles
-                ? renderLayerWithStylesCanvas2D(depSil, depStyles, pxScale)
+                ? renderLayerWithStylesCanvas2D(depSil, depStyles, pxScale, undefined, -pan.y / zoom, -pan.x / zoom)
                 : depSil;
               compositeViewportCanvasToDocTarget(styledDep, stackCtx, dep.opacity, dep.blendMode);
             }
@@ -611,7 +611,7 @@ export function renderCompositorCanvas2DFallback(
             stackCtx.restore();
 
             const finalRun = useStyles
-              ? renderLayerWithStylesCanvas2D(baseSil, effStyles, pxScale, stackCanvas)
+              ? renderLayerWithStylesCanvas2D(baseSil, effStyles, pxScale, stackCanvas, -pan.y / zoom, -pan.x / zoom)
               : stackCanvas;
             compositeViewportCanvasToDocTarget(finalRun, targetDocCtx, base.opacity, base.blendMode);
           }
@@ -682,7 +682,7 @@ export function renderCompositorCanvas2DFallback(
       if (base.type === 'group' || hasMask || useStyles || base.blendMode === 'dissolve') {
         const sil = renderNodeSilhouetteViewportCanvas(base);
         if (sil) {
-          const finalCanvas = useStyles ? renderLayerWithStylesCanvas2D(sil, effStyles, pxScale) : sil;
+          const finalCanvas = useStyles ? renderLayerWithStylesCanvas2D(sil, effStyles, pxScale, undefined, -pan.y / zoom, -pan.x / zoom) : sil;
           compositeViewportCanvasToDocTarget(finalCanvas, targetDocCtx, base.opacity, base.blendMode);
         }
       } else {

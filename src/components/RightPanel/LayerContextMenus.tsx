@@ -873,6 +873,7 @@ const ADJUSTMENT_MENU_SECTIONS: Array<{
     titleEn: 'Special Effects',
     items: [
       { type: 'invert' },
+      { type: 'gradient-map' },
       { type: 'posterize' },
       { type: 'threshold' },
     ],

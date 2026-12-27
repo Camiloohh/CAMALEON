@@ -99,7 +99,8 @@ export interface ExportRendererHost {
     styles: LayerStylesConfig,
     pxScale: number,
     phase: LayerStylePassPhase,
-    bodyOverrideFbo?: FboTarget
+    bodyOverrideFbo?: FboTarget,
+    origin?: VisDocRect
   ) => FboTarget;
   prepareClipBaseFbo: (baseSilhouetteFbo: FboTarget, clipAccFbo: FboTarget) => void;
   applyClipAlphaToFbo: (
@@ -420,7 +421,7 @@ export class WebGL2ExportRenderer {
 
       let maskTemp: FboTarget | null = null;
       const styleInput = maskInfo ? (maskTemp = applyMaskOffscreen(srcFbo, maskInfo)) : srcFbo;
-      const styledOut = host.runLayerStylesPass(styleInput, node.layerStyles!, pxScale, 'all');
+      const styledOut = host.runLayerStylesPass(styleInput, node.layerStyles!, pxScale, 'all', undefined, visDoc);
       if (!host.getActiveBlendLinear() && node.blendMode === 'normal') {
         host.blendFboDirect(styledOut, curA, node.opacity);
         if (maskTemp) host.deleteFbo(maskTemp);
@@ -606,7 +607,7 @@ export class WebGL2ExportRenderer {
           host.applyClipAlphaToFbo(clipAccA, baseSilhouette, clipOut);
 
           const finalClipped = useBStyles
-            ? host.runLayerStylesPass(baseSilhouette, base.layerStyles!, pxScale, 'inner-on-body', clipOut)
+            ? host.runLayerStylesPass(baseSilhouette, base.layerStyles!, pxScale, 'inner-on-body', clipOut, visDoc)
             : clipOut;
 
           if (!host.getActiveBlendLinear() && base.blendMode === 'normal') {

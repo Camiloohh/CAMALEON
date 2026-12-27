@@ -731,7 +731,7 @@ async function renderLeafLayerBand(
       );
       if (!drawn) return;
       const sourceCanvas =
-        styleHalo > 0 ? renderLayerWithStylesCanvas2D(paddedCanvas, layer.layerStyles, 1) : paddedCanvas;
+        styleHalo > 0 ? renderLayerWithStylesCanvas2D(paddedCanvas, layer.layerStyles, 1, undefined, win.srcY) : paddedCanvas;
       targetCtx.save();
       prepareComposite(targetCtx, sourceCanvas, layer, win.srcY);
       targetCtx.drawImage(
@@ -980,7 +980,7 @@ export async function renderFullDocumentToCanvas(
                 const depGroup = await renderGroupSilhouetteToCanvas(dep, win.srcY, win.srcH);
                 if (!depGroup) continue;
                 const styledDep = hasActiveLayerStyles(dep.layerStyles)
-                  ? renderLayerWithStylesCanvas2D(depGroup, dep.layerStyles, 1)
+                  ? renderLayerWithStylesCanvas2D(depGroup, dep.layerStyles, 1, undefined, win.srcY)
                   : depGroup;
                 stackCtx.save();
                 prepareComposite(stackCtx, styledDep, dep, win.srcY);
@@ -1008,7 +1008,7 @@ export async function renderFullDocumentToCanvas(
             stackCtx.restore();
 
             const finalRun = useStyles
-              ? renderLayerWithStylesCanvas2D(baseSil, base.layerStyles, 1, stackCanvas)
+              ? renderLayerWithStylesCanvas2D(baseSil, base.layerStyles, 1, stackCanvas, win.srcY)
               : stackCanvas;
 
             targetCtx.save();
@@ -1053,7 +1053,7 @@ export async function renderFullDocumentToCanvas(
         const grpCanvas = await renderGroupSilhouetteToCanvas(base, win.srcY, win.srcH);
         if (grpCanvas) {
           const finalGrp = useStyles
-            ? renderLayerWithStylesCanvas2D(grpCanvas, base.layerStyles, 1)
+            ? renderLayerWithStylesCanvas2D(grpCanvas, base.layerStyles, 1, undefined, win.srcY)
             : grpCanvas;
           targetCtx.save();
           prepareComposite(targetCtx, finalGrp, base, win.srcY);
