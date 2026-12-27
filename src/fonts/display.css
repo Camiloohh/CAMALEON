@@ -1,0 +1,12 @@
+/* Distinct family names keep the single-letter faces embedded in old .cami files isolated. */
+@font-face {
+  font-family: 'Cromo Nova CM';
+  src: url('./cromo-nova.woff') format('woff');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Tinta Fractura CM';
+  src: url('./tinta-fractura.woff') format('woff');
+  font-display: swap;
+}

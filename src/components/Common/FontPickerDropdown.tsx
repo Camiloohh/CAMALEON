@@ -260,7 +260,7 @@ export const FontPickerDropdown: React.FC<FontPickerDropdownProps> = ({
                   data-testid={`${testId}-search`}
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  placeholder="Buscar entre 44 fuentes..."
+                  placeholder={`Buscar entre ${DEFAULT_SYSTEM_FONTS.length} fuentes...`}
                   className="w-full pl-8 pr-7 py-1.5 bg-neutral-800/90 border border-neutral-700 rounded-lg text-xs text-white placeholder:text-neutral-500 focus:outline-none focus:border-[var(--camaleon-accent)]"
                 />
                 {searchQuery && (

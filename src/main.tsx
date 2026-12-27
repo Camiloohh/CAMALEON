@@ -5,6 +5,13 @@ import '@fontsource-variable/jetbrains-mono';
 import '@fontsource-variable/plus-jakarta-sans';
 import App from './App.tsx';
 import './index.css';
+import './fonts/display.css';
+
+// Warm the local faces before the first canvas text edit or project restore.
+void Promise.allSettled([
+  document.fonts.load('16px "Cromo Nova CM"'),
+  document.fonts.load('16px "Tinta Fractura CM"'),
+]);
 
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   registerSW({

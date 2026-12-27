@@ -57,7 +57,9 @@ export const DEFAULT_SYSTEM_FONTS: SystemFontDefinition[] = [
   { id: 'georgia', name: 'Georgia', family: 'Georgia, serif', category: 'serif' },
   { id: 'times', name: 'Times New Roman', family: "'Times New Roman', serif", category: 'serif' },
 
-  // Display (9)
+  // Display (11)
+  { id: 'cromo-nova', name: 'Cromo Nova CM', family: "'Cromo Nova CM', sans-serif", category: 'display' },
+  { id: 'tinta-fractura', name: 'Tinta Fractura CM', family: "'Tinta Fractura CM', serif", category: 'display' },
   { id: 'oswald', name: 'Oswald', family: 'Oswald, sans-serif', category: 'display' },
   { id: 'bebas-neue', name: 'Bebas Neue', family: "'Bebas Neue', sans-serif", category: 'display' },
   { id: 'anton', name: 'Anton', family: 'Anton, sans-serif', category: 'display' },

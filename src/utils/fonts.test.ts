@@ -19,8 +19,8 @@ import {
 } from './fonts';
 import type { CustomFont } from '../types/editor';
 
-test('DEFAULT_SYSTEM_FONTS provides exactly 44 unique categorized built-in fonts', () => {
-  assert.equal(DEFAULT_SYSTEM_FONTS.length, 44);
+test('DEFAULT_SYSTEM_FONTS provides exactly 46 unique categorized built-in fonts', () => {
+  assert.equal(DEFAULT_SYSTEM_FONTS.length, 46);
 
   const ids = new Set<string>();
   const names = new Set<string>();
