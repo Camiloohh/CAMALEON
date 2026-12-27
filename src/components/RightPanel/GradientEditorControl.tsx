@@ -1,3 +1,4 @@
+import { CHECKERBOARD_STYLE, GradientSwatch } from './GradientSwatch';
 import { GradientField } from './GradientField';
 import { gradientTrackPosition } from '../../utils/gradientEditing';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -39,14 +40,6 @@ type DragTarget =
   | { kind: 'color'; stopId: string }
   | { kind: 'opacity'; stopId: string }
   | { kind: 'midpoint'; leftStopId: string; minPos: number; maxPos: number };
-
-const CHECKERBOARD_STYLE: React.CSSProperties = {
-  backgroundColor: '#18181b',
-  backgroundImage:
-    'linear-gradient(45deg, #2c2c32 25%, transparent 25%), linear-gradient(-45deg, #2c2c32 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #2c2c32 75%), linear-gradient(-45deg, transparent 75%, #2c2c32 75%)',
-  backgroundSize: '10px 10px',
-  backgroundPosition: '0 0, 0 5px, 5px -5px, -5px 0',
-};
 
 function rgbToHex(r: number, g: number, b: number): string {
   const toHex = (v: number) =>
@@ -857,29 +850,16 @@ export const GradientEditorControl: React.FC<GradientEditorControlProps> = ({
           {presets.map(preset => {
             const isActive = preset.id === selectedPreset?.id;
             return (
-              <button
+              <GradientSwatch
                 key={preset.id}
-                type="button"
                 data-testid={`gradient-preset-${preset.id}`}
-                aria-pressed={isActive}
+                active={isActive}
+                preview={buildGradientCssPreview(preset.data, 20)}
+                custom={!preset.isBuiltin}
                 onClick={() => applyPreset(preset)}
-                className={`group relative h-7 rounded border overflow-hidden transition ${
-                  isActive
-                    ? 'border-[var(--camaleon-accent)] ring-1 ring-[var(--camaleon-accent)]/50'
-                    : 'border-neutral-700 hover:border-neutral-400'
-                }`}
-                style={CHECKERBOARD_STYLE}
                 title={`${preset.name}${preset.isBuiltin ? '' : tr(' (Personalizado)', ' (Custom)')}`}
                 aria-label={`Preset ${preset.name}`}
-              >
-                <div
-                  className="w-full h-full"
-                  style={{ background: buildGradientCssPreview(preset.data, 20) }}
-                />
-                {!preset.isBuiltin && (
-                  <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-[var(--camaleon-accent)] shadow" />
-                )}
-              </button>
+              />
             );
           })}
         </div>

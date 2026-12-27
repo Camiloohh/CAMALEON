@@ -163,7 +163,6 @@ interface RightSidebarProps {
   docWidth?: number;
   docHeight?: number;
   gradientPresets?: import('../../types/gradient').GradientPreset[];
-  onAddGradientLayer?: () => void;
   onUpdateGradientLayer?: (
     layerId: string,
     nextData: import('../../types/gradient').GradientLayerData,
@@ -321,7 +320,6 @@ export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
   docWidth = 1920,
   docHeight = 1080,
   gradientPresets = [],
-  onAddGradientLayer,
   onUpdateGradientLayer,
   onSaveGradientPreset,
   onRenameGradientPreset,
@@ -800,7 +798,6 @@ export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
             onToggleFilterMaskPreview={onToggleFilterMaskPreview}
             onOpenEditSmartObject={onOpenEditSmartObject}
             onSelectPixelsFromThumbnail={onSelectPixelsFromThumbnail}
-            onAddGradientLayer={onAddGradientLayer}
             onOpenGradientEditor={handleOpenGradientEditorSidebar}
             hasCopiedLayerStyle={hasCopiedLayerStyle}
             onToggleClippingMask={onToggleClippingMask}

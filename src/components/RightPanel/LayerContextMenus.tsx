@@ -832,7 +832,6 @@ interface AdjustmentLayerPortalMenuProps {
   adjustmentMenuRef: React.RefObject<HTMLDivElement | null>;
   pos: { bottom: number; right: number };
   onSelect: (type: AdjustmentType) => void;
-  onAddGradientLayer?: () => void;
   onClose: () => void;
 }
 
@@ -884,7 +883,6 @@ export const AdjustmentLayerPortalMenu: React.FC<AdjustmentLayerPortalMenuProps>
   adjustmentMenuRef,
   pos,
   onSelect,
-  onAddGradientLayer,
   onClose,
 }) => {
   const { locale, tr } = useI18n();
@@ -903,31 +901,10 @@ export const AdjustmentLayerPortalMenu: React.FC<AdjustmentLayerPortalMenuProps>
     >
       <div className="px-3 py-1.5 border-b border-neutral-800 text-[11px] uppercase font-bold tracking-wider text-neutral-400 flex items-center justify-between">
         <span>{tr('Capas de ajuste y relleno', 'Adjustment & fill layers')}</span>
-        <span className="text-[11px] text-[var(--camaleon-accent)] font-normal">
-          {onAddGradientLayer ? tr('13 opciones', '13 options') : tr('12 opciones', '12 options')}
-        </span>
       </div>
-
-      {onAddGradientLayer && (
-        <button
-          type="button"
-          onClick={() => {
-            onAddGradientLayer();
-            onClose();
-          }}
-          className="w-full text-left px-3 py-1.5 flex items-center gap-2.5 hover:bg-[var(--camaleon-accent)]/20 hover:text-[var(--camaleon-accent)] transition"
-        >
-          <span
-            className="w-4 h-4 rounded-sm border border-neutral-600 shrink-0"
-            style={{ background: 'linear-gradient(135deg, var(--camaleon-accent) 0%, #0f172a 100%)' }}
-          />
-          <span className="font-medium">{tr('Capa de degradado...', 'Gradient layer...')}</span>
-        </button>
-      )}
-
       {ADJUSTMENT_MENU_SECTIONS.map((section, idx) => (
         <React.Fragment key={section.titleEs}>
-          {(idx > 0 || Boolean(onAddGradientLayer)) && <div className="my-1 border-t border-neutral-800" />}
+          {idx > 0 && <div className="my-1 border-t border-neutral-800" />}
           <div className="px-3 pt-1.5 pb-0.5 text-[11px] uppercase tracking-wider text-neutral-500 font-semibold">
             {tr(section.titleEs, section.titleEn)}
           </div>

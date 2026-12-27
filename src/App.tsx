@@ -1433,7 +1433,6 @@ export default function App() {
           docWidth={doc.width}
           docHeight={doc.height}
           gradientPresets={prefs.gradientPresets}
-          onAddGradientLayer={actions.handleAddGradientLayerAction}
           onUpdateGradientLayer={layerOps.handleUpdateGradientLayer}
           onSaveGradientPreset={prefs.handleSaveGradientPreset}
           onRenameGradientPreset={prefs.handleRenameGradientPreset}

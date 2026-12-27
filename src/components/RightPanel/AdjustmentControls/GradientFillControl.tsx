@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import { gradientTrackPosition } from '../../../utils/gradientEditing';
+import { GradientSwatch } from '../GradientSwatch';
+import React, { useRef, useState } from 'react';
 import { GradientFillData, GradientStop } from '../../../types/adjustments';
 import { normalizeGradientStops } from '../../../utils/adjustmentEngine';
 import { Plus, Trash2, RotateCcw } from 'lucide-react';
@@ -9,6 +11,7 @@ import { useI18n } from '../../../i18n/useI18n';
 
 const GRADIENT_PRESET_NAME_EN: Record<string, string> = {
   'Blanco y negro': 'Black & White',
+  'Oro y violeta': 'Gold and violet',
   'Atardecer': 'Sunset',
   'Esmeralda Camaleón': 'Chameleon Emerald',
   'Arcoíris': 'Rainbow',
@@ -34,6 +37,12 @@ const GRADIENT_PRESETS: Array<{
       { id: '1', color: '#000000', position: 0, opacity: 1 },
       { id: '2', color: '#ffffff', position: 100, opacity: 1 },
     ],
+  },
+  {
+    name: 'Oro y violeta',
+    type: 'linear',
+    stops: ['#08080b', '#16092c', '#37066e', '#8500d9', '#dc14ca', '#ff6031', '#ffab44', '#ffdb85', '#fffdf0']
+      .map((color, i) => ({ id: 'tone' + i, color, position: [0, 10, 22, 35, 48, 65, 80, 91, 100][i], opacity: 1 })),
   },
   {
     name: 'Atardecer',
@@ -89,6 +98,7 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset, 
   const { locale, tr } = useI18n();
   const [selectedStopId, setSelectedStopId] = useState<string>(data.stops[0]?.id || '1');
 
+  const drag = useRef<{ id: string; pointer: number; offset: number } | null>(null);
   const stops = data.stops || [];
   const selectedStop = stops.find(s => s.id === selectedStopId) || stops[0];
 
@@ -98,6 +108,18 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset, 
       .map(s => (s.id === selectedStop.id ? { ...s, ...updates } : s))
       .sort((a, b) => a.position - b.position);
     onChange({ stops: updatedStops });
+  };
+
+  const moveStop = (e: React.PointerEvent<HTMLDivElement>) => {
+    const current = drag.current;
+    if (!current || e.pointerId !== current.pointer) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width) return;
+    const percent = (e.clientX - current.offset - rect.left) * 100 / rect.width;
+    const position = Math.max(0, Math.min(100, Math.round(gradientTrackPosition(percent, data.reverse))));
+    const stop = stops.find(s => s.id === current.id);
+    if (!stop || position === stop.position) return;
+    onChange({ stops: stops.map(s => s === stop ? { ...s, position } : s).sort((a,b) => a.position - b.position) });
   };
 
   const handleAddStop = () => {
@@ -194,17 +216,33 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset, 
         </div>
 
         {/* Color Stops Track */}
-        <div className="relative w-full h-6 flex items-center">
+        <div
+          className="relative w-full h-6 flex items-center"
+          data-testid="adjustment-stop-track"
+          onPointerMove={moveStop}
+          onPointerUp={e => { moveStop(e); drag.current = null; }}
+          onPointerCancel={() => { drag.current = null; }}
+          onLostPointerCapture={() => { drag.current = null; }}
+        >
           {stops.map(s => {
             const isSelected = s.id === selectedStop?.id;
-            const visualPos = data.reverse ? 100 - s.position : s.position;
+            const visualPos = gradientTrackPosition(s.position, data.reverse);
             return (
               <button
                 key={s.id}
                 type="button"
                 aria-label={tr(`Parada de degradado ${s.position}% ${s.color}`, `Gradient stop ${s.position}% ${s.color}`)}
+                onPointerDown={e => {
+                  if (!e.isPrimary || e.button !== 0) return;
+                  // Capture on the stable track. Sorting can move the handle in the DOM.
+                  const track = e.currentTarget.parentElement!;
+                  const rect = track.getBoundingClientRect();
+                  drag.current = { id: s.id, pointer: e.pointerId, offset: e.clientX - rect.left - rect.width * visualPos / 100 };
+                  track.setPointerCapture(e.pointerId);
+                  setSelectedStopId(s.id);
+                }}
                 onClick={() => setSelectedStopId(s.id)}
-                className={`absolute -translate-x-1/2 w-4 h-5 rounded-sm border-2 transition-transform ${
+                className={`absolute touch-none select-none cursor-ew-resize -translate-x-1/2 w-4 h-5 rounded-sm border-2 transition-transform ${
                   isSelected
                     ? 'border-white scale-125 z-10 shadow-lg ring-1 ring-[var(--camaleon-accent)]'
                     : 'border-neutral-900 hover:scale-110 z-0'
@@ -352,24 +390,29 @@ export const GradientFillControl: React.FC<Props> = ({ data, onChange, onReset, 
       )}
       {/* Presets */}
       <div className="space-y-1.5 pt-1">
-        <span className="text-[11px] text-neutral-400 block">{tr('Ajustes preestablecidos:', 'Presets:')}</span>
-        <div className="flex flex-wrap gap-1">
-          {GRADIENT_PRESETS.map(p => (
-            <button
-              key={p.name}
-              type="button"
-              onClick={() => {
-                onChange({
-                  ...(!map ? { gradientType: p.type } : {}),
-                  stops: JSON.parse(JSON.stringify(p.stops)),
-                });
-                setSelectedStopId(p.stops[0]?.id || '1');
-              }}
-              className="px-2 py-0.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 rounded text-[11px] transition"
-            >
-              {locale === 'en' ? (GRADIENT_PRESET_NAME_EN[p.name] ?? p.name) : p.name}
-            </button>
-          ))}
+        <span className="text-[11px] text-neutral-400 block">Presets ({GRADIENT_PRESETS.length})</span>
+        <div className="grid grid-cols-4 gap-1.5 max-h-28 overflow-y-auto pr-0.5">
+          {GRADIENT_PRESETS.map(p => {
+            const name = locale === 'en' ? (GRADIENT_PRESET_NAME_EN[p.name] ?? p.name) : p.name;
+            const active = (map || data.gradientType === p.type) && stops.length === p.stops.length &&
+              stops.every((s, i) => s.position === p.stops[i].position && s.color.toLowerCase() === p.stops[i].color &&
+                (s.opacity ?? 1) === (p.stops[i].opacity ?? 1));
+            const colors = normalizeGradientStops(p.stops, data.reverse)
+              .map(s => `rgba(${s.r},${s.g},${s.b},${s.opacity}) ${s.position}%`).join(', ');
+            return (
+              <GradientSwatch
+                key={p.name}
+                active={!!active}
+                title={name}
+                aria-label={`Preset ${name}`}
+                preview={`linear-gradient(90deg, ${colors})`}
+                onClick={() => {
+                  onChange({ ...(!map ? { gradientType: p.type } : {}), stops: p.stops.map(s => ({ ...s })) });
+                  setSelectedStopId(p.stops[0].id);
+                }}
+              />
+            );
+          })}
         </div>
       </div>
 

@@ -1080,6 +1080,21 @@ vec3 paint(vec3 base, vec3 color, int index, float strength) {
     clamp(strength, 0.0, 1.0) * uSurfaceColor[index].a);
 }
 ivec2 decodeCoord12(vec4 c);
+// Sample the distance field at the displaced point. Projecting the nearest
+// seed normal instead produces a discontinuity along the medial axis.
+float edgeDistance(ivec2 p) {
+  p = clamp(p, ivec2(0), textureSize(uSeedInTex, 0) - 1);
+  vec4 seed = texelFetch(uSeedInTex, p, 0);
+  if (seed.a < 0.5) return 65536.0;
+  return max(0.0, length(vec2(decodeCoord12(seed) - p)) - 0.5);
+}
+float shiftedDistance(ivec2 p, vec2 shift) {
+  vec2 v = shift * vec2(uRadius, -uRadius);
+  ivec2 a = p + ivec2(floor(v));
+  vec2 f = fract(v);
+  return mix(mix(edgeDistance(a), edgeDistance(a + ivec2(1,0)), f.x),
+             mix(edgeDistance(a + ivec2(0,1)), edgeDistance(a + ivec2(1)), f.x), f.y) / uRadius;
+}
 vec4 shadeSurface(ivec2 pixel) {
   vec4 src = texelFetch(uAlphaTex, pixel, 0);
   if (src.a < 0.0001) return src;
@@ -1089,22 +1104,32 @@ vec4 shadeSurface(ivec2 pixel) {
   float phase = (dot(pos, g.xy) + g.w) / g.z;
   float f = 0.5 + 0.5 * cos(6.28318531 * phase);
   base = paint(base, mix(uSurfaceColor[0].rgb, uEndColor, f*f), 0, 1.0);
-  vec4 seed = texelFetch(uSeedInTex, pixel, 0);
-  if (seed.a > 0.5) {
-    vec2 delta = vec2(decodeCoord12(seed) - pixel) * vec2(1.0, -1.0);
-    vec2 normal = delta / max(1.0, length(delta));
-    float d = max(0.0, length(delta) - 0.5) / uRadius;
-    vec4 s = uSurfaceAxis[1], t = uSurfaceAxis[2], b = uSurfaceAxis[3];
-    base = paint(base, uSurfaceColor[1].rgb, 1, (1.0 - (d - s.w * dot(normal, s.xy)) / s.z) / max(0.001, 1.0 - uChoke));
-    float shift = abs(dot(normal, t.xy)) * t.w / t.z;
-    base = paint(base, uSurfaceColor[2].rgb, 2, abs(wave(d/t.z - shift) - wave(d/t.z + shift)) * 0.5);
-    if (d < b.z) {
-      float q = d / b.z, l = dot(normal, b.xy) * 0.5 + 0.5;
+  vec4 s = uSurfaceAxis[1], t = uSurfaceAxis[2], b = uSurfaceAxis[3];
+  if (uSurfaceColor[1].a > 0.0) {
+    float d = shiftedDistance(pixel, s.xy * s.w);
+    base = paint(base, uSurfaceColor[1].rgb, 1, (1.0 - d / s.z) / max(0.001, 1.0 - uChoke));
+  }
+  if (uSurfaceColor[2].a > 0.0) {
+    float a = shiftedDistance(pixel, t.xy * t.w);
+    float c = shiftedDistance(pixel, -t.xy * t.w);
+    base = paint(base, uSurfaceColor[2].rgb, 2, abs(wave(a/t.z) - wave(c/t.z)) * 0.5);
+  }
+  if (uSurfaceColor[3].a > 0.0) {
+    float d = edgeDistance(pixel);
+    if (d < b.z * uRadius + 2.0) {
+      // Smooth the profile and differentiate over a wider footprint on large bevels.
+      int r = int(clamp(round(b.z * uRadius / 8.0), 1.0, 5.0));
+      ivec2 x = ivec2(r,0), y = ivec2(0,r);
+      float left = edgeDistance(pixel-x), right = edgeDistance(pixel+x);
+      float up = edgeDistance(pixel+y), down = edgeDistance(pixel-y);
+      vec2 n = vec2(left-right, up-down);
+      float l = dot(n / max(float(r), length(n)), b.xy) * 0.5 + 0.5;
+      float q = (4.0*d + left + right + up + down) / (8.0 * b.z * uRadius);
       float reflection = 0.18 + 0.92 * sqrt(max(base.r, max(base.g, base.b)));
       float shine = peak((q - 0.18) / 0.145) * (0.25 + l)
         + uContour.y * peak((q - 0.78) / 0.12) * (1.25 - l);
       base = paint(base, vec3(0.0), 3, uContour.x * peak((q - 0.5) / 0.21) * 0.8);
-      base = paint(base, uSurfaceColor[3].rgb, 3, uContour.x * shine * reflection);
+      base = paint(base, uSurfaceColor[3].rgb, 3, uContour.x * shine * reflection * (1.0 - smoothstep(0.88, 1.0, q)));
     }
   }
   return vec4(base * src.a, src.a);

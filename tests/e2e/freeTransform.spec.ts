@@ -335,3 +335,28 @@ test('los estilos de cromo y el mapa de degradado siguen editables', async ({ pa
   await page.getByRole('checkbox', { name: 'Invertir' }).check();
   await expect(page.getByTestId('gradient-fill-style-select')).toHaveCount(0);
 });
+
+test('mapa de degradado permite cruzar paradas y arrastrar en sentido inverso', async ({ page }) => {
+  await page.getByTestId('add-adjustment-layer-btn').click();
+  await expect(page.getByRole('button', { name: /^Capa de degradado/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Mapa de degradado', exact: true }).click();
+  const preset = page.getByRole('button', { name: 'Preset Oro y violeta' });
+  await preset.click();
+  await expect(preset).toHaveAttribute('aria-pressed', 'true');
+  const stop = page.getByRole('button', { name: /Parada de degradado .*#16092c/ });
+  const track = page.getByTestId('adjustment-stop-track');
+  async function dragStop(fraction: number) {
+    await stop.hover();
+    const box = (await track.boundingBox())!;
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * fraction, box.y + box.height / 2, { steps: 8 });
+    await page.mouse.up();
+  }
+  await dragStop(0.74);
+  await expect(stop).toHaveAccessibleName('Parada de degradado 74% #16092c');
+  await expect(preset).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('checkbox', { name: 'Invertir' }).check();
+  await dragStop(1.08);
+  await expect(stop).toHaveAccessibleName('Parada de degradado 0% #16092c');
+  await expect(page.getByLabel('Ubicación de parada (%)', { exact: true })).toHaveValue('0');
+});

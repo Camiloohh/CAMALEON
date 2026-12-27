@@ -139,7 +139,6 @@ interface LayersPanelProps {
     targetKind: ThumbnailPixelTarget,
     mode: SelectionMode
   ) => void;
-  onAddGradientLayer?: () => void;
   onOpenGradientEditor?: (layerId: string) => void;
   hasCopiedLayerStyle?: boolean;
   onToggleClippingMask?: (layerId?: string) => void;
@@ -216,7 +215,6 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
   onSmartTransform,
   onOpenEditSmartObject,
   onSelectPixelsFromThumbnail,
-  onAddGradientLayer,
   onOpenGradientEditor,
   hasCopiedLayerStyle = false,
   onToggleClippingMask,
@@ -2263,7 +2261,6 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
           adjustmentMenuRef={adjustmentMenuRef}
           pos={adjustmentMenuPos}
           onSelect={type => onAddAdjustmentLayer?.(type)}
-          onAddGradientLayer={onAddGradientLayer}
           onClose={closeOverlay}
         />
       )}

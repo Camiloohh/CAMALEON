@@ -60,6 +60,18 @@ export function shadeSurface(pixels: Uint8ClampedArray, w: number, h: number, st
   const shadow = rgb(s.color), satin = rgb(t.color), light = rgb(b.color);
   const axis = (angle: number) => [Math.cos(radians(angle)), -Math.sin(radians(angle))];
   const [gx, gy] = axis(g.angle), [sx, sy] = axis(s.angle), [tx, ty] = axis(t.angle), [bx, by] = axis(b.angle);
+  const distance = (x: number, y: number) => {
+    x = Math.min(w - 1, Math.max(0, x));
+    y = Math.min(h - 1, Math.max(0, y));
+    const seed = edge?.[y * w + x] ?? -1;
+    return seed < 0 ? 65536 : Math.max(0, Math.hypot(seed % w - x, Math.floor(seed / w) - y) - 0.5);
+  };
+  const shifted = (x: number, y: number) => {
+    const a = Math.floor(x), c = Math.floor(y), u = x - a, v = y - c;
+    return ((distance(a, c) * (1-u) + distance(a+1, c) * u) * (1-v)
+      + (distance(a, c+1) * (1-u) + distance(a+1, c+1) * u) * v) / scale;
+  };
+  const r = Math.min(5, Math.max(1, Math.round(b.size * scale / 8)));
   const paint = (base: RGB, color: RGB, effect: typeof g, strength: number) => {
     const a = sat(strength) * effect.opacity / 100;
     if (a <= 0) return;
@@ -77,30 +89,30 @@ export function shadeSurface(pixels: Uint8ClampedArray, w: number, h: number, st
       paint(base, [start[0] + f * (end[0] - start[0]), start[1] + f * (end[1] - start[1]),
         start[2] + f * (end[2] - start[2])], g, 1);
     }
-    if (edge && edge[p] >= 0) {
-      const dx = edge[p] % w - x, dy = Math.floor(edge[p] / w) - y;
-      const length = Math.hypot(dx, dy);
-      const d = Math.max(0, length - 0.5) / scale;
-      const nx = dx / Math.max(1, length), ny = dy / Math.max(1, length);
-      if (s.enabled) {
-        const falloff = 1 - (d - s.distance * (sx * nx + sy * ny)) / s.size;
-        paint(base, shadow, s, falloff / Math.max(0.001, 1 - s.choke / 100));
-      }
-      if (t.enabled) {
-        const shift = Math.abs(tx * nx + ty * ny) * t.distance / t.size;
-        const q = d / t.size;
-        const wave = (v: number) => Math.cos(Math.PI * (t.double ? 4 : 2) * sat(v));
-        paint(base, satin, t, Math.abs(wave(q - shift) - wave(q + shift)) * 0.5);
-      }
-      if (b.enabled && d < b.size) {
-        const q = d / b.size;
-        const l = (bx * nx + by * ny) * 0.5 + 0.5;
+    if (s.enabled) {
+      const d = shifted(x + sx * s.distance * scale, y + sy * s.distance * scale);
+      paint(base, shadow, s, (1 - d / s.size) / Math.max(0.001, 1 - s.choke / 100));
+    }
+    if (t.enabled) {
+      const dx = tx * t.distance * scale, dy = ty * t.distance * scale;
+      const wave = (v: number) => Math.cos(Math.PI * (t.double ? 4 : 2) * sat(v / t.size));
+      paint(base, satin, t, Math.abs(wave(shifted(x+dx,y+dy)) - wave(shifted(x-dx,y-dy))) * 0.5);
+    }
+    if (b.enabled) {
+      const d = distance(x, y);
+      if (d < b.size * scale + 2) {
+        const left = distance(x-r,y), right = distance(x+r,y);
+        const up = distance(x,y-r), down = distance(x,y+r);
+        const nx = left-right, ny = up-down;
+        const q = (4*d + left + right + up + down) / (8 * b.size * scale);
+        const l = (bx * nx + by * ny) / Math.max(r, Math.hypot(nx, ny)) * 0.5 + 0.5;
+        const fade = sat((1-q) / 0.12);
         const amount = Math.min(1, b.depth / 1000);
         const reflection = 0.18 + 0.92 * Math.sqrt(Math.max(...base));
         const shine = peak((q - 0.18) / 0.145) * (0.25 + l)
           + (b.double ? peak((q - 0.78) / 0.12) * (1.25 - l) : 0);
         paint(base, [0, 0, 0], b, amount * peak((q - 0.5) / 0.21) * 0.8);
-        paint(base, light, b, amount * shine * reflection);
+        paint(base, light, b, amount * shine * reflection * fade * fade * (3 - 2 * fade));
       }
     }
     for (let k = 0; k < 3; k++) pixels[i + k] = base[k] * 255;

@@ -29,3 +29,15 @@ test('surface effects preserve the silhouette and repeat across export band boun
   shadeSurface(band, 32, 64, s, 1, 0, 32, hexToRgbNormalized);
   assert.deepEqual(band, full.slice(32 * 4 * 32));
 });
+
+test('inner shadow follows the shifted edge continuously across the medial axis', () => {
+  const s = createDefaultLayerStyles();
+  Object.assign(s.innerShadow, { enabled: true, angle: 0, distance: 6, size: 24, opacity: 100,
+    blendMode: 'normal', color: '#000000', choke: 0 });
+  const pixels = new Uint8ClampedArray(41 * 4);
+  pixels.fill(255, 4, 40 * 4);
+  shadeSurface(pixels, 41, 1, s, 1, 0, 0, hexToRgbNormalized);
+  for (let x = 2; x < 40; x++) {
+    assert.ok(Math.abs(pixels[4*x] - pixels[4*x-4]) <= 11);
+  }
+});
