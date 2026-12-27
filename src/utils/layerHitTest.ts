@@ -147,6 +147,8 @@ export function hitTestVectorObject(
   }
 
   if (obj.type === 'text') {
+    // The guide is a baseline. Ascenders can sit outside its bounds.
+    if (obj.textPathData) pad += (obj.fontSize || 24);
     const hitH = Math.max(obj.height, (obj.fontSize || 32) * (obj.lineHeight || 1.25) * 1.1);
     return (
       testX >= obj.x - pad &&

@@ -181,6 +181,12 @@ export interface VectorObject {
   wordSpacing?: number;   // espaciado entre palabras en px
   textPathData?: string;  // SVG path `d` for text-on-path layout
   textPathOffset?: number; // startOffset percentage along path (0..100)
+  textPathBox?: { x: number; y: number; width: number; height: number };
+  textPathFit?: boolean;
+  textPathReverse?: boolean;
+  textPathPerspective?: number;
+  textPathTrail?: number;
+  textPathLines?: number;
   openTypeLigatures?: boolean;
   openTypeStylisticAlternates?: boolean;
   kerningMode?: 'auto' | 'normal' | 'none';

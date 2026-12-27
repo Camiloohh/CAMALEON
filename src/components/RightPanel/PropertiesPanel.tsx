@@ -830,7 +830,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                     </div>
                     <RangeSlider
                       min={-5}
-                      max={40}
+                      max={selectedObject.textPathData ? 200 : 40}
                       step={1}
                       value={selectedObject.letterSpacing ?? 0}
                       unit=" px"
@@ -907,14 +907,27 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                       testId="text-on-path-select"
                       value={
                         TEXT_ON_PATH_PRESETS.find(p => p.pathData === (selectedObject.textPathData ?? ''))?.id ??
-                        'none'
+                        'custom'
                       }
-                      options={TEXT_ON_PATH_PRESETS.map(p => ({ value: p.id, label: p.label }))}
+                      options={[
+                        ...TEXT_ON_PATH_PRESETS.map(p => ({ value: p.id, label: p.label })),
+                        ...(selectedObject.textPathData && !TEXT_ON_PATH_PRESETS.some(p => p.pathData === selectedObject.textPathData)
+                          ? [{ value: 'custom', label: tr('Forma del lienzo', 'Canvas shape') }] : []),
+                      ]}
                       onChange={presetId => {
+                        if (presetId === 'custom') return;
                         const preset = TEXT_ON_PATH_PRESETS.find(p => p.id === presetId);
+                        const ring = presetId === 'ring';
+                        const width = Math.max(selectedObject.width, (selectedObject.fontSize || 24) * (ring ? 4 : 2));
                         onUpdateObject(
                           selectedObject.id,
-                          { textPathData: preset?.pathData || undefined },
+                          {
+                            textPathData: preset?.pathData || undefined,
+                            textPathBox: ring ? { x: 0, y: 0, width: 900, height: 900 } : undefined,
+                            textPathFit: !!preset?.pathData, textPathOffset: 0,
+                            textPathPerspective: 0, textPathReverse: false,
+                            ...(preset?.pathData ? { width, height: ring ? width : width * 80 / 300 } : {}),
+                          },
                           'Texto sobre trazado'
                         );
                       }}
@@ -923,29 +936,42 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                   </div>
 
                   {selectedObject.textPathData && (
-                    <div>
-                      <div className="flex justify-between text-[11px] text-neutral-400 mb-0.5">
-                        <span>{tr('Desplazamiento en trazado', 'Path offset')}</span>
-                        <span className="font-mono text-white">{selectedObject.textPathOffset ?? 0}%</span>
+                    <div className="space-y-2">
+                      <div className="flex gap-2">
+                        {([
+                          ['textPathFit', tr('Ajustar al trazado', 'Fit to path')],
+                          ['textPathReverse', tr('Invertir', 'Reverse')],
+                        ] as const).map(([key, label]) => (
+                          <button key={key} type="button" aria-pressed={!!selectedObject[key]}
+                            className="flex-1 rounded border border-neutral-700 py-1 text-[11px] aria-pressed:border-[var(--camaleon-accent)] aria-pressed:text-[var(--camaleon-accent)]"
+                            onClick={() => onUpdateObject(selectedObject.id, { [key]: !selectedObject[key] }, label)}>
+                            {label}
+                          </button>
+                        ))}
                       </div>
-                      <RangeSlider
-                        min={0}
-                        max={80}
-                        step={1}
-                        value={selectedObject.textPathOffset ?? 0}
-                        unit="%"
-                        size="sm"
-                        onChange={e => {
-                          onUpdateObject(selectedObject.id, { textPathOffset: Number(e.target.value) }, null);
-                          pendingActionRef.current = 'Desplazar texto en trazado';
-                        }}
-                        onKeyUp={() => scheduleSettleCommit('Desplazar texto en trazado', 150)}
-                        onPointerUp={flushPendingCommit}
-                        className="w-full"
-                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        {([
+                          ['width', tr('Ancho', 'Width'), 1, 32000, 'px'],
+                          ['height', tr('Alto', 'Height'), 1, 32000, 'px'],
+                          ['textPathOffset', tr('Inicio', 'Offset'), 0, 100, '%'],
+                          ['textPathPerspective', tr('Perspectiva', 'Perspective'), 0, 80, '%'],
+                          ['textPathTrail', tr('Estela vertical', 'Vertical trail'), 0, 4000, 'px'],
+                          ['textPathLines', tr('Trama', 'Line pitch'), 0, 100, 'px'],
+                        ] as const).map(([key, label, min, max, unit]) => (
+                          <div key={key}>
+                            <div className="text-[11px] text-neutral-400">{label}</div>
+                            <NumberStepper size="sm" ariaLabel={label} min={min} max={max}
+                              unit={unit} value={selectedObject[key] ?? 0}
+                              onValueChange={value => {
+                                onUpdateObject(selectedObject.id, { [key]: value }, null);
+                                scheduleSettleCommit(label, 350);
+                              }}
+                              onBlur={flushPendingCommit} className="w-full" />
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   )}
-
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"

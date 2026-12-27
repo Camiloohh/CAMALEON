@@ -1105,6 +1105,13 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
       onPointerEnter={() => {
         viewport.refreshContainerRect();
       }}
+      onMouseDown={e => {
+        // Pointer-down may just have focused the inline editor. Do not let the
+        // following compatibility mouse event transfer focus back to the canvas.
+        if (activeTool === 'text' && editingTextIdRef.current && e.target !== inlineTextareaRef.current) {
+          e.preventDefault();
+        }
+      }}
       onPointerDown={e => {
         if (viewport.handleTouchPointerDown(e)) {
           return;

@@ -1947,7 +1947,7 @@ export function useLayerCrudAndVectorOps({
     }
 
     let resolvedObj = obj;
-    if (obj.type === 'text') {
+    if (obj.type === 'text' && !obj.textPathData) {
       const fitted = computeTextBoundingBox(obj, {
         constrainWidth: obj.textMode === 'box',
       });
@@ -2025,7 +2025,7 @@ export function useLayerCrudAndVectorOps({
               changed = true;
               objType = o.type === 'text' ? 'Texto' : o.shapeType || 'Forma';
               const merged = { ...o, ...updates };
-              if (merged.type === 'text') {
+              if (merged.type === 'text' && !merged.textPathData) {
                 const typographyChanged =
                   updates.text !== undefined ||
                   updates.fontFamily !== undefined ||
@@ -2035,7 +2035,7 @@ export function useLayerCrudAndVectorOps({
                   updates.letterSpacing !== undefined ||
                   updates.wordSpacing !== undefined ||
                   updates.textAlign !== undefined ||
-                  updates.textMode !== undefined;
+                  updates.textMode !== undefined || 'textPathData' in updates;
                 const widthEditedAlone =
                   updates.width !== undefined &&
                   updates.height === undefined &&

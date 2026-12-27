@@ -1,3 +1,4 @@
+import { drawPathText } from './pathText';
 import { BezierPoint, Point, VectorObject } from '../types/editor';
 import { loadMaskRawCanvas, renderProcessedMaskToDocumentCanvas } from './maskEngine';
 import { sanitizeSvgMarkup } from './svgSecurity';
@@ -390,6 +391,11 @@ export function renderVectorObjectToContext(
     const fontSize = obj.fontSize || 24;
     ctx.font = `${obj.fontWeight || 'normal'} ${fontSize}px ${obj.fontFamily || 'Inter, sans-serif'}`;
     ctx.fillStyle = obj.fill === 'none' ? '#000000' : obj.fill;
+    if (obj.textPathData) {
+      drawPathText(ctx, obj);
+      ctx.restore();
+      return;
+    }
 
     const letterSpacing = obj.letterSpacing ?? 0;
     const wordSpacing = obj.wordSpacing ?? 0;
@@ -715,3 +721,29 @@ export function getVisualLayerOrder(layers: import('../types/editor').Layer[]): 
   return result;
 }
 
+
+// Use the same geometry as the shape renderer, in the source object's coordinates.
+export function textGuide(obj: VectorObject): string {
+  if (obj.d) return obj.d;
+  if (obj.type === 'path') return bezierPointsToPathString(obj.points || [], obj.closed);
+  const { x, y, width: w, height: h } = obj;
+  const a = w / 2, b = h / 2, cx = x + a, cy = y + b;
+  switch (obj.shapeType) {
+    case 'ellipse':
+      return `M${cx} ${y + h} A${a} ${b} 0 1 0 ${cx} ${y} A${a} ${b} 0 1 0 ${cx} ${y + h} Z`;
+    case 'rect':
+      return buildRoundedRectSvgPath(x, y, w, h, resolveRectCornerRadii(obj));
+    case 'line':
+      return `M${x} ${obj.lineFlipped ? y + h : y} L${x + w} ${obj.lineFlipped ? y : y + h}`;
+    case 'star':
+    case 'polygon':
+    case 'triangle': {
+      const points = obj.shapeType === 'star'
+        ? generateStarPoints(cx, cy, a, b, a * 0.45, b * 0.45, obj.sides || 5)
+        : obj.shapeType === 'triangle' ? generateTrianglePoints(x, y, w, h)
+        : generatePolygonPoints(cx, cy, a, b, obj.sides || 6);
+      return buildRoundedPolygonSvgPath(points, resolveShapeVertexRadii(obj));
+    }
+    default: return '';
+  }
+}

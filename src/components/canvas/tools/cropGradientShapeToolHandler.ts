@@ -13,6 +13,9 @@ import {
   isLayerOrParentLocked,
   isLayerOrParentHiddenDeep,
 } from '../../../utils/layerHitTest';
+import { textGuide } from '../../../utils/vector';
+import { nearestPathOffset } from '../../../utils/pathText';
+import { getVisualLayersTopToBottom } from '../../../utils/layerHitTest';
 import { computeTextBoundingBox } from '../../../utils/textLayout';
 import { computeSnappedCropBoxUpdate } from '../canvasHelpers';
 import { surfaceStore } from '../../../engine/SurfaceStore';
@@ -498,6 +501,37 @@ export const cropGradientShapeToolHandler: CanvasToolHandler = {
         lineHeight: lineH,
         wordSpacing: toolSettings.wordSpacing ?? 0,
       };
+      // Only a click near the contour attaches text. Keep the source layer intact.
+      if (!isBoxDrag) {
+        const probe = window.document.createElement('canvas').getContext('2d');
+        for (const layer of getVisualLayersTopToBottom(layers)) {
+          if (!probe || !layer.objects || isLayerOrParentHiddenDeep(layers, layer) ||
+              isLayerOrParentLocked(layers, layer)) continue;
+          for (const shape of [...layer.objects].reverse()) {
+            if (shape.type !== 'shape' && shape.type !== 'path') continue;
+            const d = textGuide(shape);
+            if (!d) continue;
+            const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
+            const dx = tDrag.startX - layer.x - cx, dy = tDrag.startY - layer.y - cy;
+            const angle = -shape.rotation * Math.PI / 180;
+            const x = cx + (shape.mirrorX ? -1 : 1) * (dx * Math.cos(angle) - dy * Math.sin(angle));
+            const y = cy + (shape.mirrorY ? -1 : 1) * (dx * Math.sin(angle) + dy * Math.cos(angle));
+            probe.lineWidth = shape.strokeWidth + 12 / Math.max(0.01, params.zoomRef.current);
+            if (!probe.isPointInStroke(new Path2D(d), x, y)) continue;
+            const box = { x: shape.x, y: shape.y, width: Math.max(1, shape.width), height: Math.max(1, shape.height) };
+            onAddVectorObject(layer.id, {
+              ...baseTextObj, ...box, x: layer.x + box.x, y: layer.y + box.y,
+              rotation: shape.rotation, mirrorX: shape.mirrorX, mirrorY: shape.mirrorY,
+              textPathBox: box, textPathData: d, textPathFit: false,
+              textPathOffset: nearestPathOffset(d, x, y), textAlign: 'left',
+            });
+            onSelectVectorObject(baseTextObj.id);
+            setEditingTextId(baseTextObj.id);
+            setEditingContent(defaultText);
+            return true;
+          }
+        }
+      }
       const fitted = computeTextBoundingBox(baseTextObj, { constrainWidth: isBoxDrag });
       const newTextObj: VectorObject = {
         ...baseTextObj,

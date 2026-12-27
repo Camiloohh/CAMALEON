@@ -5,6 +5,7 @@ import type { VectorObject } from '../types/editor';
 
 export const TEXT_ON_PATH_PRESETS: Array<{ id: string; label: string; pathData: string }> = [
   { id: 'none', label: 'Ninguno (recto)', pathData: '' },
+  { id: 'ring', label: 'Círculo / Elipse', pathData: 'M450 900 A450 450 0 1 0 450 0 A450 450 0 1 0 450 900 Z' },
   { id: 'arc-up', label: 'Arco superior', pathData: 'M 0 60 Q 150 -40 300 60' },
   { id: 'arc-down', label: 'Arco inferior', pathData: 'M 0 20 Q 150 120 300 20' },
   { id: 'wave', label: 'Onda suave', pathData: 'M 0 40 C 75 -10 150 90 225 40 C 262 15 288 40 300 40' },

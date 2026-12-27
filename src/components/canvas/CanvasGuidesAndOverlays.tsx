@@ -447,6 +447,12 @@ export const CanvasGuidesAndOverlays: React.FC<CanvasGuidesAndOverlaysProps> = R
                   wordBreak: isWrappedBox ? 'break-word' : 'normal',
                   overflowWrap: isWrappedBox ? 'break-word' : 'normal',
                   whiteSpace: isWrappedBox ? 'pre-wrap' : 'pre',
+                  ...(editingObj.textPathData ? {
+                    height: '1.6em', fontSize: Math.max(14, Math.min(32, boxWidth / 12)),
+                    width: Math.max(150, boxWidth), background: '#171717', color: '#fff',
+                    letterSpacing: 0, wordSpacing: 0, lineHeight: 1.5, fontFamily: 'sans-serif',
+                    top: boxHeight / 2, position: 'absolute' as const,
+                  } : {}),
                 }}
               />
             </div>

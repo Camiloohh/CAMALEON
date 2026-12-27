@@ -181,7 +181,7 @@ export function TextOptions({
           ariaLabel={tr('Tracking / Interletrado', 'Tracking / Letter spacing')}
           dataTestId="text-tracking-input"
           min={-10}
-          max={50}
+          max={selectedVectorObject?.textPathData ? 200 : 50}
           unit="px"
           value={
             selectedVectorObject?.type === 'text'

@@ -1342,7 +1342,7 @@ export const transformAndSelectToolHandler: CanvasToolHandler = {
               }
 
               const ownerObj = l?.objects?.find(o => o.id === el.id);
-              const isSingleText = ownerObj?.type === 'text';
+              const isSingleText = ownerObj?.type === 'text' && !ownerObj.textPathData;
               const isHorizontalResize =
                 dragSnapshot.handle === 'e' || dragSnapshot.handle === 'w';
               let resolvedWidth = upd.width;
