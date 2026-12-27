@@ -1,0 +1,25 @@
+{
+  "kind": "feature",
+  "files": [
+    "package.json",
+    "scripts/ai-docs.ts",
+    "scripts/ui-bindings.ts",
+    "src/App.tsx",
+    "src/core/commandRegistry.ts",
+    "src/core/documentInspector.ts",
+    "src/core/documentInspector.test.ts",
+    "src/core/editorCatalog.ts",
+    "src/core/editorCatalog.test.ts",
+    "src/core/uiBindings.ts",
+    "src/core/uiInventory.ts",
+    "src/utils/inspectorThumbnail.ts",
+    "tests/e2e/inspector.spec.ts"
+  ],
+  "capabilities": [
+    "doc.inspect",
+    "doc.thumbnail",
+    "ui.inventory"
+  ],
+  "change": "Añade inspección local de la pestaña, vínculos, selección, restricciones y miniaturas de origen. Genera y valida las acciones de interfaz e incorpora los atajos configurados.",
+  "verification": "Comprobar el árbol sintético, el rechazo de parámetros y destinos externos, el inventario y la prueba del navegador. En Órbita comparar las once capas y las cuatro dependencias sin alterar el historial."
+}

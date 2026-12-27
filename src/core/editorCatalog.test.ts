@@ -15,11 +15,17 @@ test('catalog.get exposes exactly the built-in commands and never invokes editin
     'app.openMacros': spy('app.openMacros'),
     'app.openPbr3dPreview': spy('app.openPbr3dPreview'),
     'app.openSettings': spy('app.openSettings'),
+    'doc.inspect': spy('doc.inspect'),
+    'doc.thumbnail': spy('doc.thumbnail'),
+    'ui.inventory': spy('ui.inventory'),
     'doc.getInfo': spy('doc.getInfo'),
     'history.undo': spy('history.undo'),
     'history.redo': spy('history.redo'),
   };
   const dispose = registerEditorCommands(registry, handlers);
+  await assert.rejects(registry.execute('doc.inspect', { tabId: 'other' }), /desconocido/);
+  await assert.rejects(registry.execute('doc.thumbnail', { surfaceId: 'other' }), /desconocido/);
+  await assert.rejects(registry.execute('doc.thumbnail', { layerId: 3 }));
   const response = await dispatchAutomationMessage(registry, {
     source: 'camaleon-automation', action: 'execute-command', commandId: 'catalog.get', requestId: 'list',
   });

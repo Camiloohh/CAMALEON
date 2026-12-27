@@ -26,6 +26,7 @@ export interface CommandParamSchema {
 }
 
 export interface CommandDefinition<TParams = Record<string, unknown>, TResult = unknown> {
+  localOnly?: boolean;
   id: string;
   title: string;
   category: CommandCategory;
@@ -184,6 +185,9 @@ export class CommandRegistry {
     cmd: CommandDefinition,
     raw: Record<string, unknown>
   ): Record<string, unknown> {
+    if (cmd.localOnly && Object.keys(raw).some(k => !Object.hasOwn(cmd.paramsSchema ?? {}, k))) {
+      throw Error('Parámetro desconocido para ' + cmd.id);
+    }
     if (!cmd.paramsSchema) return { ...raw };
     const next: Record<string, unknown> = { ...raw };
     for (const [key, schema] of Object.entries(cmd.paramsSchema)) {
@@ -328,6 +332,7 @@ export function attachWindowAutomationBridge(
     if (event.origin !== window.location.origin && !allowed.has(event.origin)) {
       return;
     }
+    if (event.source !== window && registry.get(event.data?.commandId)?.localOnly) return;
     const response = await dispatchAutomationMessage(registry, event.data);
     if (!response) return;
     const target = event.source as Window | null;

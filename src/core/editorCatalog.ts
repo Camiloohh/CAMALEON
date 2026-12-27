@@ -65,7 +65,7 @@ const adjustments = {
   'gradient-fill': 'Para crear un degradado usar la herramienta Degradado. Conservar los rellenos anteriores.',
 } satisfies Record<AdjustmentType, string>;
 
-type Spec = { title: string; category: CommandCategory; description: string; requires: string;
+type Spec = { localOnly?: boolean; title: string; category: CommandCategory; description: string; requires: string;
   verify: string; effect: 'read' | 'dialog' | 'history'; shortcut?: string;
   paramsSchema?: Record<string, CommandParamSchema> };
 const idle = 'Documento abierto sin diálogo ni transformación pendiente.';
@@ -86,6 +86,19 @@ const specs = {
     requires: idle + ' Debe existir un paso anterior.', description: 'Solicita retroceder un paso del historial.', verify: 'Confirmar que cambió el historial. ok solo confirma la solicitud.' },
   'history.redo': { title: 'Rehacer', category: 'edit', effect: 'history', shortcut: 'Ctrl+' + keys.redo.toUpperCase(),
     requires: idle + ' Debe existir un paso posterior.', description: 'Solicita restaurar el siguiente paso deshecho.', verify: 'Confirmar el paso restaurado en el historial.' },
+  'doc.inspect': { title: 'Inspeccionar sesión', category: 'automation', effect: 'read', localOnly: true,
+    requires: 'Ventana local de CAMALEON. Sin parámetros.',
+    description: 'Consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.',
+    verify: 'Comparar tabId, document.id, revision y destino antes de intervenir. Revisar blocked, pending y modal.' },
+  'doc.thumbnail': { title: 'Miniatura de origen', category: 'automation', effect: 'read', localOnly: true,
+    requires: 'Documento activo estable en la ventana local.',
+    paramsSchema: { layerId: { type: 'string', description: 'ID de capa de esta pestaña. Omitir para usar el destino activo, incluida su máscara.' } },
+    description: 'Leer una miniatura PNG de hasta 128 px de la fuente sin componer los efectos. Devuelve reason si falta la fuente.',
+    verify: 'Comprobar layerId, kind y dataUrl. Nunca usar como exportación.' },
+  'ui.inventory': { title: 'Inventario de interfaz', category: 'automation', effect: 'read', localOnly: true,
+    requires: 'Ventana local de CAMALEON. Sin parámetros.',
+    description: 'Listar IDs de acciones, gestos, atajos vigentes, diálogos y guías con cobertura y prueba de contrato.',
+    verify: 'Usar solo command registrado para ejecutar. ui-only requiere intervención en pantalla.' },
   'catalog.get': { title: 'Consultar catálogo', category: 'automation', effect: 'read', requires: 'Puente de comandos activo',
     description: 'Devuelve las guías de interfaz y los comandos documentados de esta versión.', verify: 'Comprobar schemaVersion y consultar getManifest antes de actuar.' },
 } satisfies Record<string, Spec>;

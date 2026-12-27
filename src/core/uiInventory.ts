@@ -1,0 +1,51 @@
+import { bindings } from './uiBindings';
+import { CTRL_SHIFT_SHORTCUT_KEYS, CTRL_SHORTCUT_KEYS, SHIFT_SHORTCUT_KEYS, DEFAULT_KEYBOARD_SHORTCUTS } from '../constants/shortcuts';
+import { getEditorCatalog } from './editorCatalog';
+
+const commands: Record<string, string> = {
+  'menu.Navbar.onUndo': 'history.undo', 'menu.Navbar.onRedo': 'history.redo',
+  'shortcut.undo': 'history.undo', 'shortcut.redo': 'history.redo',
+  'menu.Navbar.onOpenExportModal': 'app.openExport', 'modal.export': 'app.openExport',
+  'menu.Navbar.onOpenSettingsModal': 'app.openSettings', 'modal.settings': 'app.openSettings',
+  'menu.Navbar.onOpenMacrosBatch': 'app.openMacros', 'modal.macros-batch': 'app.openMacros',
+  'menu.Navbar.onOpenPbr3dPreview': 'app.openPbr3dPreview', 'modal.pbr-3d-preview': 'app.openPbr3dPreview',
+  'panel.PropertiesPanel.onOpenCameraRaw': 'app.openCameraRaw', 'panel.RightSidebar.onOpenCameraRaw': 'app.openCameraRaw',
+  'modal.camera-raw': 'app.openCameraRaw', 'filter.camera-raw': 'app.openCameraRaw',
+};
+const gestures = {
+  'viewport.zoom': 'Girar la rueda sobre el lienzo para cambiar el zoom',
+  'viewport.pan': 'Espacio y arrastrar o arrastrar con el botón central para desplazar la vista',
+  'brush.sample': 'Alt + clic con el pincel para tomar una muestra temporal',
+  'select.duplicate': 'Alt y arrastrar para duplicar al mover',
+  'marquee.square': 'Shift y arrastrar para mantener proporción 1 a 1',
+  'marquee.center': 'Alt y arrastrar para extender el marco desde el centro',
+  'pen.angle': 'Shift al colocar otro nodo para ajustar el segmento a múltiplos de 45 grados',
+  'pen.close': 'Clic sobre el primer nodo tras colocar al menos tres para cerrar el trazado',
+  'gradient.bypassSnap': 'Ctrl o Cmd al arrastrar el degradado para omitir el ajuste a guías',
+  'gradient.angle': 'Shift al ajustar la dirección del degradado para fijar el ángulo',
+  'select.axis': 'Shift y arrastrar para mover en un eje',
+  'brush.segment': 'Clic inicial y Shift + clic para encadenar segmentos',
+  'eraser.segment': 'Clic inicial y Shift + clic para borrar en línea',
+  'clone.sample': 'Alt + clic para fijar el origen',
+  'layers.range': 'Shift + clic para seleccionar un intervalo',
+  'layers.toggle': 'Ctrl + clic para alternar una capa',
+  'gradient.stops': 'Arrastrar una parada para cambiar su ubicación',
+};
+
+export function inventory(shortcuts: typeof DEFAULT_KEYBOARD_SHORTCUTS) {
+  function entry(id: string, action: string) {
+    const command = commands[id] ?? null;
+    return { id, action, command, coverage: command ? 'command' : 'ui-only',
+      test: 'src/core/documentInspector.test.ts#inventory/' + id };
+  }
+  return [
+    ...Object.entries(bindings).flatMap(([group, actions]) => actions.map(a => entry(group + '.' + a, a))),
+    ...Object.entries(gestures).map(([key, action]) => entry('gesture.' + key, action)),
+    ...getEditorCatalog().ui.map(g => entry(g.id, g.title)),
+    ...(Object.keys(DEFAULT_KEYBOARD_SHORTCUTS) as (keyof typeof shortcuts)[]).map(k => {
+      const prefix = CTRL_SHIFT_SHORTCUT_KEYS.includes(k) ? 'Ctrl+Shift+' : CTRL_SHORTCUT_KEYS.includes(k) ?
+        'Ctrl+' : SHIFT_SHORTCUT_KEYS.includes(k) ? 'Shift+' : '';
+      return { ...entry('shortcut.' + k, k), shortcut: shortcuts[k] ? prefix + shortcuts[k] : null };
+    }),
+  ];
+}

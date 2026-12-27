@@ -2,7 +2,7 @@
 
 **Objetivo** — Una persona debe poder abrir el proyecto, entender cómo se construyó, modificar cada elemento y repetir las operaciones con las herramientas del editor. La IA debe poder explicar qué hizo, sobre qué capa y cómo lo verificó.
 
-**Estado inicial** — Fase 1 implementada. Quedan por desarrollar el inspector completo, la ejecución de todas las herramientas, el historial reproducible y la conexión MCP. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
+**Estado actual** — Fases 1 y 2 implementadas. Quedan por desarrollar los controladores compartidos, la ejecución de todas las herramientas, el historial reproducible y la conexión MCP. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
 
 ## Regla de trabajo
 
@@ -55,7 +55,7 @@ Para el puente de mensajes existente usar `execute-command` con `commandId` igua
 
 **Flujo de contribución**
 
-1. Editar la fuente y ejecutar `npm run ai:generate`. Revisar los cambios en `docs/ia/Catalogo.md` y `public/ai/catalog.json`.
+1. Editar la fuente y ejecutar `npm run ai:generate`. Revisar los cambios en `src/core/uiBindings.ts`, `docs/ia/Catalogo.md` y `public/ai/catalog.json`.
 2. Añadir una nota JSON con nombre único en `docs/ia/cambios/`. Consultar el [primer ejemplo](ia/cambios/001-catalogo.json). La ruta de cada archivo se expresa desde la raíz del repositorio.
 3. Ejecutar `npm run ai:check`, `npm run typecheck`, `npm test` y `npm run build`. Tras hacer el commit, ejecutar `npm run ai:check -- --base <SHA-base>` para revisar el intervalo completo hasta HEAD.
 4. Revisar que el agente pueda seguir las instrucciones y que los ejemplos funcionen. Actualizar esta lista de trabajo si cambia el alcance.
@@ -78,12 +78,51 @@ Las notas `feature` deben identificar fichas existentes y al menos una modificad
 
 ## Fase 2 · Inspector de solo lectura
 
-- [ ] Inventariar menús, paneles, modales, atajos configurables, gestos y acciones contextuales. Asignar a cada acción un ID, estado de cobertura y prueba.
-- [ ] Consultar pestaña, ID y revisión del documento, motor de renderizado, dimensiones, unidades, color y herramienta activa.
-- [ ] Leer árbol de capas con orden, grupos, bloqueos, visibilidad, máscaras, destino activo, vínculos, filtros y ajustes. Distinguir selección de capas y selección de píxeles.
-- [ ] Exponer el estado de los diálogos, operaciones pendientes y motivos de deshabilitación. Ofrecer miniaturas bajo demanda y limitar los datos a la sesión autorizada.
+- [x] Inventariar menús, paneles, modales, atajos configurables, gestos y acciones contextuales. Asignar a cada acción un ID, estado de cobertura y prueba.
+- [x] Consultar pestaña, ID y revisión del documento, motor de renderizado, dimensiones, unidades, color y herramienta activa.
+- [x] Leer árbol de capas con orden, grupos, bloqueos, visibilidad, máscaras, destino activo, vínculos, filtros y ajustes. Distinguir selección de capas y selección de píxeles.
+- [x] Exponer el estado de los diálogos, operaciones pendientes y motivos de deshabilitación. Ofrecer miniaturas bajo demanda y limitar los datos a la sesión autorizada.
 
 **Cierre** — Identificar en Órbita las once capas, las tres estelas, el texto y el contorno vinculado sin modificar documento, historial ni pestaña. Distinguir un lienzo sin selección de otro con una máscara activa.
+
+### Cómo inspeccionar antes de actuar
+
+Desde la ventana local del editor, abrir el documento, esperar a que termine la carga y consultar la sesión. Este ejemplo sigue los vínculos por ID aunque se hayan renombrado las capas.
+
+```js
+const editor = window.__CAMALEON_COMMANDS__
+const state = await editor.execute('doc.inspect')
+if (!state.available) throw Error(state.reason)
+const byId = new Map(state.layers.map(l => [l.id, l]))
+for (const layer of state.layers) {
+  for (const obj of layer.objects.filter(o => o.type === 'text')) {
+    console.log(layer.name, obj.dependentLayerIds.map(id => byId.get(id).name))
+  }
+}
+const preview = await editor.execute('doc.thumbnail', { layerId: state.target.activeLayerId })
+const targetPreview = await editor.execute('doc.thumbnail')
+const inventory = await editor.execute('ui.inventory')
+console.table(inventory.filter(row => row.id.startsWith('shortcut.')))
+```
+
+| Lectura | Interpretación y decisión |
+| --- | --- |
+| `tabId`, `document.id`, `revision`, `history` | Comparar pestaña, documento y versión de mutación del historial. La selección y el destino pueden cambiar sin crear un paso. Volver a leerlos antes de editar. |
+| `document`, `renderer`, `tool` | Las dimensiones son píxeles. `unit` es la unidad de trabajo. Revisar DPI, modo, perfil, profundidad, motor y limitaciones. |
+| `rootIds`, `layers`, `childIds` | Recorrer raíces e hijos de arriba abajo. Distinguir bloqueos y visibilidad propios y heredados. Comprobar recorte, máscaras, estilos, filtros y ajustes. Los parámetros son resúmenes, no permiten reconstruir el archivo. |
+| `textSourceId`, `sourceId`, `mapSourceId` | El primero apunta al objeto de texto. El segundo identifica instancias compartidas y el tercero la capa fuente de un mapa técnico. El vínculo de texto mantiene independientes los filtros de cada copia. |
+| `target`, `pixelSelection` | Leer las capas seleccionadas, la activa, objeto, filtro y destino efectivo (`layer`, `mask` o `filter-mask`). Una máscara activa permite que `pixelSelection.active` sea falso. |
+| `modal`, `pending`, `blocked` | Resolver el diálogo o esperar importación, guardado, IA o transformación. Las restricciones cubren historial, transformación, combinación, copiar, cortar, selección, filtro de píxeles y soporte de máscaras y ajustes. Un valor nulo solo indica que esa comprobación no detectó un impedimento. |
+
+**Privacidad y límites.** Las tres lecturas se ofrecen en la ventana del editor. El puente ignora sus solicitudes por mensaje desde otras ventanas. El inspector omite el documento en Inicio y durante transiciones. Nunca enviar a servicios externos los nombres, textos ni miniaturas sin autorización. Se excluyen las superficies internas, archivos, perfiles binarios e instantáneas. La miniatura es un PNG de origen de hasta 128 px sin composición final. Sin ID se respeta la máscara activa. Con ID se lee la capa indicada de la pestaña activa. Si falta una fuente compatible se recibe `reason` y `dataUrl: null`.
+
+### Qué cubre el inventario
+
+La fase 2 registra 576 entradas. Son rutas a funciones y guías, varias pueden llevar a la misma operación. Incluye 81 de menú, 275 de paneles y barras, 41 contextuales, 35 diálogos, 49 atajos configurables, 17 gestos y 78 guías. Cada entrada expone ID, acción, cobertura, comando asociado y prueba de contrato. Solo se pasa a `execute` el valor de `command` si está registrado. `ui-only` exige usar la interfaz. Las pruebas de contrato revisan identificación y correspondencia. La paridad funcional de cada variante y los complementos dinámicos se completarán en fases posteriores.
+
+**Mantenimiento obligatorio.** Al crear un panel o menú, incluir su contrato en `scripts/ui-bindings.ts`. El generador lee las propiedades de acción y la unión de diálogos con Babel durante el desarrollo. Registrar gestos y asociaciones en `src/core/uiInventory.ts`, actualizar las fichas y añadir la prueba de comportamiento. Regenerar también `src/core/uiBindings.ts`. La comprobación falla si la salida quedó desactualizada. Incluir las rutas en una nota nueva.
+
+**Verificación.** En Órbita se encontraron once capas. El objeto de BLUR EFFECT TEXT alimenta Contorno y las estelas inicio, media y fondo. Las estelas conservan respectivamente uno, dos y dos filtros. La segunda lectura tras pedir la miniatura coincidió con la primera, incluido el historial limpio en el paso inicial. El archivo privado queda fuera del repositorio. [Pruebas sintéticas](../src/core/documentInspector.test.ts) comprueban grupos, vínculos, máscaras, restricciones y aislamiento. [Prueba de navegador](../tests/e2e/inspector.spec.ts) comprueba Inicio, destino, miniaturas, historial y selección de píxeles.
 
 ## Fase 3 · Comandos compartidos e historial
 
@@ -136,4 +175,4 @@ Las notas `feature` deben identificar fichas existentes y al menos una modificad
 
 ## Próximo incremento
 
-Empezar la fase 2 por el árbol de capas y los destinos de edición. Usar `Orbita-Capas.cami` como caso de aceptación privado y una composición mínima sintética en CI. El primer resultado esperado es que el agente pueda indicar qué cambiaría al editar el texto principal y qué capas conservarían sus ajustes independientes.
+Empezar la fase 3 por seleccionar, duplicar y renombrar una capa con los controladores de la interfaz. Comprobar pestaña, documento, revisión y destino antes de cada operación. Probar que un cambio de pestaña invalida la solicitud y que deshacer y rehacer conservan los vínculos.

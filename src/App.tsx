@@ -4,6 +4,9 @@
  */
 
 import { UpdateNotice } from './components/UpdateNotice';
+import { inspectDocument, inspectLayers, restrictions } from './core/documentInspector';
+import { inventory } from './core/uiInventory';
+import { inspectorThumbnail } from './utils/inspectorThumbnail';
 import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { CanvasWorkspace, EyedropperSampleDetail } from './components/CanvasWorkspace';
@@ -781,7 +784,10 @@ export default function App() {
   });
 
   // Register core editor commands and attach safe same-origin automation bridge
-  useEffect(() => {
+  React.useLayoutEffect(() => {
+    const tabId = workspaceDocs.activeTabId;
+    const available = () => !homeVisible && !!tabId && !projectLifecycle.importProgress &&
+      tabId === workspaceDocs.activeTabIdRef.current && doc === docRef.current && layers === layersRef.current;
     const unregister = registerEditorCommands(editorCommandRegistry, {
       'app.openExport': () => {
         actions.handleOpenExportModal();
@@ -802,6 +808,33 @@ export default function App() {
       'app.openSettings': () => {
         actions.handleOpenSettingsModal();
         return { opened: 'settings' };
+      },
+      'ui.inventory': () => inventory(shortcuts),
+      'doc.thumbnail': ({ layerId }) => {
+        if (!available()) throw Error('Se necesita un documento activo estable');
+        return inspectorThumbnail(layers, activeLayerId, effectiveEditTarget, layerId);
+      },
+      'doc.inspect': () => {
+        const modal = activeModal.type;
+        const pending = [
+          ...(projectLifecycle.importProgress ? ['import'] : []),
+          ...(projectLifecycle.savingProgressByTabId[tabId] ? ['save'] : []),
+          ...(selectionAi.aiProcessingStatus ? ['ai'] : []),
+          ...(freeTransform?.active ? ['transform'] : []),
+        ];
+        if (!available()) return { available: false, modal, pending, reason: homeVisible ? 'Inicio' : 'Pestaña en transición' };
+        const flags = { undo: selectCanUndo(historyState), redo: selectCanRedo(historyState),
+          pixels: selectionAi.selectionState.hasSelection, transform: canTransform, merge: canMerge,
+          copy: canCopyPixels(activeLayerObj), cut: canCutPixels(activeLayerObj) };
+        return {
+          available: true, tabId, revision: historyState.mutationVersion, modal, pending,
+          history: { index: historyState.index, length: historyState.stack.length, dirty: historyState.hasUnsavedChanges },
+          renderer: { ...rendererCapabilities }, tool: prefs.activeTool,
+          ...inspectDocument(doc, selectionAi.selectionState), ...inspectLayers(layers),
+          target: { activeLayerId, selectedLayerIds: [...selectedLayerIds], selectedVectorObjectId,
+            selectedSmartFilterId: layerOps.selectedSmartFilterId, edit: effectiveEditTarget, maskViewMode },
+          blocked: restrictions(rendererCapabilities, activeLayerObj, layerLocked, flags, modal, pending),
+        };
       },
       'doc.getInfo': () => ({
         id: docRef.current.id,
@@ -827,7 +860,7 @@ export default function App() {
       detachBridge();
       unregister();
     };
-  }, [actions, docRef, layersRef, openModal, activeLayerId, handleOpenCameraRaw, homeVisible, activeModal, freeTransform?.active]);
+  });
 
   return (
     <div

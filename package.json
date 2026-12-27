@@ -42,6 +42,7 @@
     "vite": "^8.3.0"
   },
   "devDependencies": {
+    "@babel/parser": "^7.29.21",
     "@playwright/test": "^1.65.2",
     "@types/jszip": "^3.4.0",
     "@types/node": "^22.14.0",

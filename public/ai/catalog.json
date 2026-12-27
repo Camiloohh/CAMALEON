@@ -117,6 +117,56 @@
       }
     },
     {
+      "id": "doc.inspect",
+      "title": "Inspeccionar sesión",
+      "category": "automation",
+      "effect": "read",
+      "localOnly": true,
+      "requires": "Ventana local de CAMALEON. Sin parámetros.",
+      "description": "Consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.",
+      "verify": "Comparar tabId, document.id, revision y destino antes de intervenir. Revisar blocked, pending y modal.",
+      "paramsSchema": {},
+      "example": {
+        "commandId": "doc.inspect",
+        "params": {}
+      }
+    },
+    {
+      "id": "doc.thumbnail",
+      "title": "Miniatura de origen",
+      "category": "automation",
+      "effect": "read",
+      "localOnly": true,
+      "requires": "Documento activo estable en la ventana local.",
+      "paramsSchema": {
+        "layerId": {
+          "type": "string",
+          "description": "ID de capa de esta pestaña. Omitir para usar el destino activo, incluida su máscara."
+        }
+      },
+      "description": "Leer una miniatura PNG de hasta 128 px de la fuente sin componer los efectos. Devuelve reason si falta la fuente.",
+      "verify": "Comprobar layerId, kind y dataUrl. Nunca usar como exportación.",
+      "example": {
+        "commandId": "doc.thumbnail",
+        "params": {}
+      }
+    },
+    {
+      "id": "ui.inventory",
+      "title": "Inventario de interfaz",
+      "category": "automation",
+      "effect": "read",
+      "localOnly": true,
+      "requires": "Ventana local de CAMALEON. Sin parámetros.",
+      "description": "Listar IDs de acciones, gestos, atajos vigentes, diálogos y guías con cobertura y prueba de contrato.",
+      "verify": "Usar solo command registrado para ejecutar. ui-only requiere intervención en pantalla.",
+      "paramsSchema": {},
+      "example": {
+        "commandId": "ui.inventory",
+        "params": {}
+      }
+    },
+    {
       "id": "catalog.get",
       "title": "Consultar catálogo",
       "category": "automation",

@@ -69,6 +69,30 @@ Solicita restaurar el siguiente paso deshecho.
 
 **Control** — Confirmar el paso restaurado en el historial.
 
+### Inspeccionar sesión · `doc.inspect`
+
+Consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.
+
+**Requisito** — Ventana local de CAMALEON. Sin parámetros.
+
+**Control** — Comparar tabId, document.id, revision y destino antes de intervenir. Revisar blocked, pending y modal.
+
+### Miniatura de origen · `doc.thumbnail`
+
+Leer una miniatura PNG de hasta 128 px de la fuente sin componer los efectos. Devuelve reason si falta la fuente.
+
+**Requisito** — Documento activo estable en la ventana local.
+
+**Control** — Comprobar layerId, kind y dataUrl. Nunca usar como exportación.
+
+### Inventario de interfaz · `ui.inventory`
+
+Listar IDs de acciones, gestos, atajos vigentes, diálogos y guías con cobertura y prueba de contrato.
+
+**Requisito** — Ventana local de CAMALEON. Sin parámetros.
+
+**Control** — Usar solo command registrado para ejecutar. ui-only requiere intervención en pantalla.
+
 ### Consultar catálogo · `catalog.get`
 
 Devuelve las guías de interfaz y los comandos documentados de esta versión.

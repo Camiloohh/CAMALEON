@@ -1,3 +1,4 @@
+import { generateBindings } from './ui-bindings';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { getEditorCatalog } from '../src/core/editorCatalog';
@@ -24,7 +25,7 @@ const manual = [
     '\n\n' + c.steps + '\n\n**Control** — ' + c.verify + '\n'),
 ].join('\n');
 
-for (const [file, content] of [['public/ai/catalog.json', json], ['docs/ia/Catalogo.md', manual]]) {
+for (const [file, content] of [['src/core/uiBindings.ts', generateBindings()], ['public/ai/catalog.json', json], ['docs/ia/Catalogo.md', manual]]) {
   if (process.argv.includes('--write')) {
     mkdirSync(file.slice(0, file.lastIndexOf('/')), { recursive: true });
     writeFileSync(file, content);

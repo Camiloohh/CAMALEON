@@ -1,0 +1,111 @@
+import type { DocumentSettings, Layer, LayerMask, SelectionState } from '../types/editor';
+import type { LayerEditTarget } from '../state/editorMachines';
+import { getClippingBaseLayer } from '../utils/clippingMasks';
+import { pixelRestriction } from '../filters/target';
+import { canPerformOperationWithCapabilities, type RendererCapabilities } from '../engine/rendererCapabilities';
+
+function mask(m?: LayerMask) {
+  if (!m) return null;
+  const { id, enabled, linked, density, feather, x, y, width, height, rotation } = m;
+  return { id, enabled, linked, density, feather, x, y, width, height, rotation };
+}
+
+function settings(data?: object) {
+  if (!data) return null;
+  // Never forward plugin payloads, LUT files, embedded images or custom profiles.
+  return Object.fromEntries(Object.entries(data).filter(([k, v]) =>
+    typeof v === 'number' || typeof v === 'boolean' ||
+    (typeof v === 'string' && ['type', 'mode', 'shape', 'channel', 'interpolation'].includes(k))));
+}
+
+export function inspectLayers(layers: Layer[]) {
+  const topDown = layers.slice().reverse();
+  const byId = new Map(layers.map(l => [l.id, l]));
+  const children = new Map<string | null, string[]>();
+  const dependents = new Map<string, string[]>();
+  for (const l of topDown) {
+    const parent = l.parentId && byId.has(l.parentId) ? l.parentId : null;
+    if (!children.has(parent)) children.set(parent, []);
+    children.get(parent)!.push(l.id);
+    const source = l.smartObjectData?.textSourceId;
+    if (source) {
+      if (!dependents.has(source)) dependents.set(source, []);
+      dependents.get(source)!.push(l.id);
+    }
+  }
+  const rows = topDown.map(l => {
+    let effectiveLocked = l.locked, effectiveVisible = l.visible;
+    const seen = new Set([l.id]);
+    let parent = l.parentId;
+    while (parent && !seen.has(parent)) {
+      seen.add(parent);
+      const group = byId.get(parent);
+      if (!group) break;
+      effectiveLocked ||= group.locked;
+      effectiveVisible &&= group.visible;
+      parent = group.parentId;
+    }
+    const { id, name, type, visible, locked, opacity, blendMode, x, y, width, height, rotation } = l;
+    const smart = l.smartObjectData;
+    return {
+      id, name, type, visible, locked, effectiveVisible, effectiveLocked, opacity, blendMode, x, y, width, height, rotation,
+      parentId: l.parentId ?? null, childIds: children.get(id) ?? [], collapsed: !!l.collapsed,
+      clippingBaseId: l.clippingMask ? getClippingBaseLayer(layers, id)?.id ?? null : null,
+      mask: mask(l.mask), filterMask: mask(l.smartFiltersMask),
+      sourceId: smart?.sourceId ?? null, textSourceId: smart?.textSourceId ?? null,
+      originalType: smart?.originalType, mapSourceId: l.technicalMapMeta?.sourceLayerId ?? null,
+      objects: (l.objects ?? []).map(o => ({
+        id: o.id, type: o.type, shape: o.shapeType,
+        ...(o.type === 'text' && { text: o.text, font: o.fontFamily, size: o.fontSize,
+          dependentLayerIds: dependents.get(o.id) ?? [] }),
+      })),
+      adjustment: settings(l.adjustmentData), gradient: settings(l.gradientData),
+      stylesEnabled: l.layerStyles?.enabled ?? false,
+      styles: Object.entries(l.layerStyles ?? {}).filter(([, v]) => v?.enabled).map(([key]) => key),
+      filtersEnabled: l.smartFiltersEnabled !== false,
+      filters: (l.smartFilters ?? []).map(f => ({
+        id: f.id, type: f.type, name: f.name, enabled: f.enabled, opacity: f.opacity,
+        blendMode: f.blendMode, settings: settings(f.data),
+      })),
+    };
+  });
+  return structuredClone({ rootIds: children.get(null) ?? [], layers: rows });
+}
+
+export function inspectDocument(doc: DocumentSettings, selection: SelectionState) {
+  const { id, name, width, height, dpi, unit, mode, bitDepth, colorSpace, workingProfile, workingProfileName } = doc;
+  const b = selection.bounds;
+  return {
+    document: { id, name, width, height, dpi, unit, mode, bitDepth: bitDepth ?? 8, colorSpace, workingProfile, workingProfileName },
+    pixelSelection: { active: selection.hasSelection, version: selection.surfaceVersion,
+      bounds: selection.hasSelection && b ? { x: b.x, y: b.y, width: b.width, height: b.height } : null },
+  };
+}
+
+export function restrictions(renderer: RendererCapabilities, active: Layer | undefined, locked: boolean,
+  flags: { undo: boolean; redo: boolean; transform: boolean; merge: boolean; copy: boolean; cut: boolean; pixels: boolean },
+  modal: string, pending: string[]) {
+  const busy = modal !== 'none' ? 'Resolver diálogo ' + modal : pending.length ? 'Esperar o resolver ' + pending.join(', ') : null;
+  const reasons = {
+    'history.undo': !flags.undo && 'Sin paso anterior', 'history.redo': !flags.redo && 'Sin paso posterior',
+    deselect: !flags.pixels && 'Sin selección de píxeles',
+    invertSelection: !flags.pixels && 'Sin selección de píxeles',
+    modifySelection: !flags.pixels && 'Sin selección de píxeles',
+    transform: locked ? 'Desbloquea la capa o su grupo' : !flags.transform && 'Selecciona una capa visible y transformable',
+    merge: !flags.merge && 'Revisa la selección y los bloqueos de las capas',
+    copy: !flags.copy && 'Selecciona contenido copiable', cut: !flags.cut && 'Selecciona contenido que se pueda cortar',
+    pixelFilter: pixelRestriction(active?.type, locked),
+    addMask: canPerformOperationWithCapabilities('add-mask', renderer).reason,
+    addAdjustment: canPerformOperationWithCapabilities('add-adjustment', renderer).reason,
+  };
+  return Object.fromEntries(Object.entries(reasons).map(([key, value]) => [key, busy || value || null]));
+}
+
+export function thumbnailSource(layers: Layer[], activeId: string, target: LayerEditTarget, layerId: unknown) {
+  const id = layerId === undefined ? activeId : layerId;
+  const layer = layers.find(l => l.id === id);
+  if (!layer) throw Error('Capa fuera del documento activo');
+  const kind = layerId === undefined ? target : 'layer';
+  const source = kind === 'mask' ? layer.mask : kind === 'filter-mask' ? layer.smartFiltersMask : layer;
+  return { layer, kind, surfaceId: source?.surfaceId };
+}
