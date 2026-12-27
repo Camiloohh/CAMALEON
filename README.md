@@ -23,6 +23,12 @@
 
 ---
 
+## Automatización y documentación para IA
+
+[Plan por fases](docs/Plan-IA-CAMALEON.md) · [Catálogo de herramientas](docs/ia/Catalogo.md) · [JSON](public/ai/catalog.json)
+
+Cada cambio de implementación requiere una nota nueva en `docs/ia/cambios/`. Para cambios de comportamiento, actualiza la ficha y ejecuta `npm run ai:generate` y `npm run ai:check`. Consulta las reglas en [AGENTS.md](AGENTS.md).
+
 ## Ejemplo NEOBOT
 
 En **Inicio → Abrir ejemplo** puedes probar [NEOBOT.psd](public/examples/NEOBOT.psd), una copia ligera del trabajo de Camilo Carreño. Se descarga al abrirlo y utiliza el mismo importador que los archivos locales.

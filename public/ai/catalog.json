@@ -1,0 +1,1635 @@
+{
+  "schemaVersion": 1,
+  "locale": "es",
+  "commands": [
+    {
+      "id": "app.openExport",
+      "title": "Exportar",
+      "category": "file",
+      "effect": "dialog",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente.",
+      "description": "Solicita el diálogo de exportación. La descarga requiere confirmación.",
+      "verify": "Esperar el diálogo antes de elegir formato.",
+      "paramsSchema": {},
+      "example": {
+        "commandId": "app.openExport",
+        "params": {}
+      }
+    },
+    {
+      "id": "app.openCameraRaw",
+      "title": "Camera Raw",
+      "category": "filter",
+      "effect": "dialog",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Elegir una capa compatible.",
+      "description": "Abre el revelado de la capa activa.",
+      "verify": "Detenerse si opened es false. Revisar la vista previa.",
+      "paramsSchema": {},
+      "example": {
+        "commandId": "app.openCameraRaw",
+        "params": {}
+      }
+    },
+    {
+      "id": "app.openMacros",
+      "title": "Macros y lotes",
+      "category": "macro",
+      "effect": "dialog",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente.",
+      "description": "Abre el panel de macros sin ejecutar un lote.",
+      "verify": "Comprobar el diálogo macros-batch.",
+      "paramsSchema": {},
+      "example": {
+        "commandId": "app.openMacros",
+        "params": {}
+      }
+    },
+    {
+      "id": "app.openPbr3dPreview",
+      "title": "Vista 3D PBR",
+      "category": "view",
+      "effect": "dialog",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente.",
+      "description": "Solicita una vista previa de materiales en 3D.",
+      "verify": "Comprobar el diálogo pbr-3d-preview.",
+      "paramsSchema": {},
+      "example": {
+        "commandId": "app.openPbr3dPreview",
+        "params": {}
+      }
+    },
+    {
+      "id": "app.openSettings",
+      "title": "Configuración",
+      "category": "view",
+      "effect": "dialog",
+      "requires": "Sin otro diálogo abierto",
+      "description": "Abre las preferencias del editor.",
+      "verify": "Comprobar el diálogo settings.",
+      "paramsSchema": {},
+      "example": {
+        "commandId": "app.openSettings",
+        "params": {}
+      }
+    },
+    {
+      "id": "doc.getInfo",
+      "title": "Información del documento",
+      "category": "file",
+      "effect": "read",
+      "requires": "Documento abierto",
+      "description": "Lee identificador, nombre, tamaño, DPI y recuentos del documento activo.",
+      "verify": "Comparar id, width, height y layerCount con el documento esperado.",
+      "paramsSchema": {},
+      "example": {
+        "commandId": "doc.getInfo",
+        "params": {}
+      }
+    },
+    {
+      "id": "history.undo",
+      "title": "Deshacer",
+      "category": "edit",
+      "effect": "history",
+      "shortcut": "Ctrl+Z",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Debe existir un paso anterior.",
+      "description": "Solicita retroceder un paso del historial.",
+      "verify": "Confirmar que cambió el historial. ok solo confirma la solicitud.",
+      "paramsSchema": {},
+      "example": {
+        "commandId": "history.undo",
+        "params": {}
+      }
+    },
+    {
+      "id": "history.redo",
+      "title": "Rehacer",
+      "category": "edit",
+      "effect": "history",
+      "shortcut": "Ctrl+Y",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Debe existir un paso posterior.",
+      "description": "Solicita restaurar el siguiente paso deshecho.",
+      "verify": "Confirmar el paso restaurado en el historial.",
+      "paramsSchema": {},
+      "example": {
+        "commandId": "history.redo",
+        "params": {}
+      }
+    },
+    {
+      "id": "catalog.get",
+      "title": "Consultar catálogo",
+      "category": "automation",
+      "effect": "read",
+      "requires": "Puente de comandos activo",
+      "description": "Devuelve las guías de interfaz y los comandos documentados de esta versión.",
+      "verify": "Comprobar schemaVersion y consultar getManifest antes de actuar.",
+      "paramsSchema": {},
+      "example": {
+        "commandId": "catalog.get",
+        "params": {}
+      }
+    }
+  ],
+  "ui": [
+    {
+      "id": "tool.select",
+      "route": "Barra de herramientas",
+      "title": "Mover y seleccionar",
+      "requires": "Documento abierto",
+      "steps": "Seleccionar el objeto y arrastrar. Shift limita el movimiento a un eje.",
+      "verify": "Revisar posición y capas seleccionadas."
+    },
+    {
+      "id": "tool.direct-select",
+      "route": "Barra de herramientas",
+      "title": "Selección directa",
+      "requires": "Trazado vectorial editable",
+      "steps": "Elegir un nodo y moverlo o ajustar sus tiradores.",
+      "verify": "Comprobar la curva del segmento."
+    },
+    {
+      "id": "tool.marquee-rect",
+      "route": "Barra de herramientas",
+      "title": "Marco rectangular",
+      "requires": "Documento abierto. Revisar el modo de combinación y el desvanecimiento.",
+      "steps": "Arrastrar entre esquinas opuestas.",
+      "verify": "Comprobar el contorno de la selección antes de modificar píxeles."
+    },
+    {
+      "id": "tool.marquee-ellipse",
+      "route": "Barra de herramientas",
+      "title": "Marco elíptico",
+      "requires": "Documento abierto. Revisar el modo de combinación y el desvanecimiento.",
+      "steps": "Arrastrar la caja que contiene la elipse.",
+      "verify": "Comprobar el contorno de la selección antes de modificar píxeles."
+    },
+    {
+      "id": "tool.magic-wand",
+      "route": "Barra de herramientas",
+      "title": "Varita mágica",
+      "requires": "Documento abierto. Revisar el modo de combinación y el desvanecimiento.",
+      "steps": "Ajustar tolerancia y contigüidad. Pulsar el color de muestra.",
+      "verify": "Comprobar el contorno de la selección antes de modificar píxeles."
+    },
+    {
+      "id": "tool.select-brush",
+      "route": "Barra de herramientas",
+      "title": "Pincel de selección",
+      "requires": "Documento abierto. Revisar el modo de combinación y el desvanecimiento.",
+      "steps": "Elegir tamaño y dureza. Pintar la zona de interés.",
+      "verify": "Comprobar el contorno de la selección antes de modificar píxeles."
+    },
+    {
+      "id": "tool.lasso",
+      "route": "Barra de herramientas",
+      "title": "Lazo",
+      "requires": "Documento abierto. Revisar el modo de combinación y el desvanecimiento.",
+      "steps": "Dibujar el borde a mano alzada y soltar.",
+      "verify": "Comprobar el contorno de la selección antes de modificar píxeles."
+    },
+    {
+      "id": "tool.poly-lasso",
+      "route": "Barra de herramientas",
+      "title": "Lazo poligonal",
+      "requires": "Documento abierto. Revisar el modo de combinación y el desvanecimiento.",
+      "steps": "Marcar vértices y cerrar el polígono.",
+      "verify": "Comprobar el contorno de la selección antes de modificar píxeles."
+    },
+    {
+      "id": "tool.magnetic-lasso",
+      "route": "Barra de herramientas",
+      "title": "Lazo magnético",
+      "requires": "Documento abierto. Revisar el modo de combinación y el desvanecimiento.",
+      "steps": "Ajustar contraste y ancho. Recorrer el borde y cerrar.",
+      "verify": "Comprobar el contorno de la selección antes de modificar píxeles."
+    },
+    {
+      "id": "tool.ai-select",
+      "route": "Barra de herramientas",
+      "title": "Selección inteligente",
+      "requires": "Imagen y modelo disponible",
+      "steps": "Indicar el sujeto y esperar el resultado del modelo.",
+      "verify": "Comprobar el contorno de la selección antes de modificar píxeles."
+    },
+    {
+      "id": "tool.brush",
+      "route": "Barra de herramientas",
+      "title": "Pincel",
+      "requires": "Destino pintable y desbloqueado. Comprobar máscara y selección activas.",
+      "steps": "Elegir color y tamaño. Arrastrar o usar Shift y clic desde un punto previo.",
+      "verify": "Verificar trazo, opacidad y capa afectada."
+    },
+    {
+      "id": "tool.eraser",
+      "route": "Barra de herramientas",
+      "title": "Borrador",
+      "requires": "Destino pintable y desbloqueado. Comprobar máscara y selección activas.",
+      "steps": "Proteger el original. Arrastrar o conectar puntos con Shift y clic.",
+      "verify": "Revisar transparencia o máscara resultante."
+    },
+    {
+      "id": "tool.clone-stamp",
+      "route": "Barra de herramientas",
+      "title": "Tampón de clonar",
+      "requires": "Destino pintable y desbloqueado. Comprobar máscara y selección activas.",
+      "steps": "Definir origen con Alt y clic. Pintar en destino.",
+      "verify": "Comprobar alineación de la muestra."
+    },
+    {
+      "id": "tool.healing-brush",
+      "route": "Barra de herramientas",
+      "title": "Pincel corrector",
+      "requires": "Destino pintable y desbloqueado. Comprobar máscara y selección activas.",
+      "steps": "Seleccionar la muestra y pintar la imperfección.",
+      "verify": "Revisar la integración de textura y tono."
+    },
+    {
+      "id": "tool.fill",
+      "route": "Barra de herramientas",
+      "title": "Bote de pintura",
+      "requires": "Destino pintable y desbloqueado. Comprobar máscara y selección activas.",
+      "steps": "Elegir color y pulsar en la región de destino.",
+      "verify": "Comprobar los límites del relleno."
+    },
+    {
+      "id": "tool.gradient",
+      "route": "Barra de herramientas",
+      "title": "Degradado",
+      "requires": "Documento abierto",
+      "steps": "Elegir destino, tipo y paradas. Arrastrar del inicio al final.",
+      "verify": "Comprobar destino, dirección y transparencia."
+    },
+    {
+      "id": "tool.eyedropper",
+      "route": "Barra de herramientas",
+      "title": "Cuentagotas",
+      "requires": "Documento abierto",
+      "steps": "Pulsar el píxel que se quiere muestrear.",
+      "verify": "Leer el color frontal."
+    },
+    {
+      "id": "tool.pen",
+      "route": "Barra de herramientas",
+      "title": "Pluma",
+      "requires": "Documento abierto",
+      "steps": "Marcar anclas y arrastrar para definir tangentes.",
+      "verify": "Verificar nodos y cierre del trazado."
+    },
+    {
+      "id": "tool.pen-freeform",
+      "route": "Barra de herramientas",
+      "title": "Pluma de forma libre",
+      "requires": "Documento abierto",
+      "steps": "Dibujar el recorrido y soltar.",
+      "verify": "Revisar los nodos generados."
+    },
+    {
+      "id": "tool.pen-curvature",
+      "route": "Barra de herramientas",
+      "title": "Pluma de curvatura",
+      "requires": "Documento abierto",
+      "steps": "Marcar puntos sucesivos de la curva.",
+      "verify": "Revisar la interpolación."
+    },
+    {
+      "id": "tool.pen-add-point",
+      "route": "Barra de herramientas",
+      "title": "Añadir punto de ancla",
+      "requires": "Trazado vectorial editable",
+      "steps": "Pulsar un segmento.",
+      "verify": "Verificar un nodo adicional."
+    },
+    {
+      "id": "tool.pen-delete-point",
+      "route": "Barra de herramientas",
+      "title": "Eliminar punto de ancla",
+      "requires": "Trazado vectorial editable",
+      "steps": "Pulsar el ancla que se quiere retirar.",
+      "verify": "Verificar la continuidad restante."
+    },
+    {
+      "id": "tool.pen-convert-point",
+      "route": "Barra de herramientas",
+      "title": "Convertir punto de ancla",
+      "requires": "Trazado vectorial editable",
+      "steps": "Modificar la tangencia del nodo elegido.",
+      "verify": "Revisar los tiradores."
+    },
+    {
+      "id": "tool.shape",
+      "route": "Barra de herramientas",
+      "title": "Formas",
+      "requires": "Documento abierto",
+      "steps": "Elegir una variante y arrastrar en el lienzo.",
+      "verify": "Verificar forma vectorial, relleno y contorno."
+    },
+    {
+      "id": "tool.text",
+      "route": "Barra de herramientas",
+      "title": "Texto",
+      "requires": "Documento abierto",
+      "steps": "Pulsar para texto libre, arrastrar para caja o pulsar el borde de una forma para seguirlo.",
+      "verify": "Editar una letra y comprobar que se conserva el trazado."
+    },
+    {
+      "id": "tool.crop",
+      "route": "Barra de herramientas",
+      "title": "Recortar",
+      "requires": "Documento abierto",
+      "steps": "Ajustar el marco y confirmar después de revisar los bordes.",
+      "verify": "Comprobar dimensiones del documento."
+    },
+    {
+      "id": "tool.hand",
+      "route": "Barra de herramientas",
+      "title": "Mano",
+      "requires": "Documento abierto",
+      "steps": "Arrastrar la vista.",
+      "verify": "Verificar el encuadre sin mover las capas."
+    },
+    {
+      "id": "tool.rotate-view",
+      "route": "Barra de herramientas",
+      "title": "Rotar lienzo",
+      "requires": "Documento abierto",
+      "steps": "Arrastrar para girar la vista.",
+      "verify": "Comprobar el ángulo de vista."
+    },
+    {
+      "id": "tool.zoom",
+      "route": "Barra de herramientas",
+      "title": "Zoom",
+      "requires": "Documento abierto",
+      "steps": "Pulsar sobre la zona de interés.",
+      "verify": "Leer la escala de visualización."
+    },
+    {
+      "id": "shape.rect",
+      "route": "Barra de herramientas → Formas",
+      "title": "Rectángulo",
+      "requires": "Documento abierto",
+      "steps": "Elegir una variante y arrastrar en el lienzo.",
+      "verify": "Verificar forma vectorial, relleno y contorno."
+    },
+    {
+      "id": "shape.ellipse",
+      "route": "Barra de herramientas → Formas",
+      "title": "Elipse",
+      "requires": "Documento abierto",
+      "steps": "Elegir una variante y arrastrar en el lienzo.",
+      "verify": "Verificar forma vectorial, relleno y contorno."
+    },
+    {
+      "id": "shape.triangle",
+      "route": "Barra de herramientas → Formas",
+      "title": "Triángulo",
+      "requires": "Documento abierto",
+      "steps": "Elegir una variante y arrastrar en el lienzo.",
+      "verify": "Verificar forma vectorial, relleno y contorno."
+    },
+    {
+      "id": "shape.star",
+      "route": "Barra de herramientas → Formas",
+      "title": "Estrella",
+      "requires": "Documento abierto",
+      "steps": "Elegir una variante y arrastrar en el lienzo.",
+      "verify": "Verificar forma vectorial, relleno y contorno."
+    },
+    {
+      "id": "shape.polygon",
+      "route": "Barra de herramientas → Formas",
+      "title": "Polígono",
+      "requires": "Documento abierto",
+      "steps": "Elegir una variante y arrastrar en el lienzo.",
+      "verify": "Verificar forma vectorial, relleno y contorno."
+    },
+    {
+      "id": "shape.line",
+      "route": "Barra de herramientas → Formas",
+      "title": "Línea",
+      "requires": "Documento abierto",
+      "steps": "Elegir una variante y arrastrar en el lienzo.",
+      "verify": "Verificar forma vectorial, relleno y contorno."
+    },
+    {
+      "id": "adjustment.brightness-contrast",
+      "title": "Brillo / Contraste",
+      "steps": "Ajustar brillo y contraste revisando luces y sombras.",
+      "route": "Capa → Nueva capa de ajuste",
+      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
+      "defaults": {
+        "type": "brightness-contrast",
+        "brightness": 0,
+        "contrast": 0
+      },
+      "pixelAdjustment": true
+    },
+    {
+      "id": "adjustment.levels",
+      "title": "Niveles",
+      "steps": "Fijar puntos negro y blanco, gamma y niveles de salida.",
+      "route": "Capa → Nueva capa de ajuste",
+      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
+      "defaults": {
+        "type": "levels",
+        "inBlack": 0,
+        "inWhite": 255,
+        "gamma": 1,
+        "outBlack": 0,
+        "outWhite": 255,
+        "channel": "rgb"
+      },
+      "pixelAdjustment": true
+    },
+    {
+      "id": "adjustment.curves",
+      "title": "Curvas",
+      "steps": "Elegir canal y mover puntos de la curva tonal.",
+      "route": "Capa → Nueva capa de ajuste",
+      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
+      "defaults": {
+        "type": "curves",
+        "activeChannel": "rgb",
+        "rgb": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 255,
+            "y": 255
+          }
+        ],
+        "red": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 255,
+            "y": 255
+          }
+        ],
+        "green": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 255,
+            "y": 255
+          }
+        ],
+        "blue": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 255,
+            "y": 255
+          }
+        ]
+      },
+      "pixelAdjustment": true
+    },
+    {
+      "id": "adjustment.hue-saturation",
+      "title": "Tono / Saturación",
+      "steps": "Elegir rango cromático y ajustar tono, saturación y luminosidad.",
+      "route": "Capa → Nueva capa de ajuste",
+      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
+      "defaults": {
+        "type": "hue-saturation",
+        "activeRange": "master",
+        "colorize": false,
+        "colorizeHue": 30,
+        "colorizeSaturation": 25,
+        "colorizeLightness": 0,
+        "ranges": {
+          "master": {
+            "hue": 0,
+            "saturation": 0,
+            "lightness": 0
+          },
+          "reds": {
+            "hue": 0,
+            "saturation": 0,
+            "lightness": 0
+          },
+          "yellows": {
+            "hue": 0,
+            "saturation": 0,
+            "lightness": 0
+          },
+          "greens": {
+            "hue": 0,
+            "saturation": 0,
+            "lightness": 0
+          },
+          "cyans": {
+            "hue": 0,
+            "saturation": 0,
+            "lightness": 0
+          },
+          "blues": {
+            "hue": 0,
+            "saturation": 0,
+            "lightness": 0
+          },
+          "magentas": {
+            "hue": 0,
+            "saturation": 0,
+            "lightness": 0
+          }
+        }
+      },
+      "pixelAdjustment": true
+    },
+    {
+      "id": "adjustment.color-balance",
+      "title": "Equilibrio de color",
+      "steps": "Equilibrar los colores del intervalo tonal elegido.",
+      "route": "Capa → Nueva capa de ajuste",
+      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
+      "defaults": {
+        "type": "color-balance",
+        "activeTone": "midtones",
+        "preserveLuminosity": true,
+        "shadows": {
+          "cyanRed": 0,
+          "magentaGreen": 0,
+          "yellowBlue": 0
+        },
+        "midtones": {
+          "cyanRed": 0,
+          "magentaGreen": 0,
+          "yellowBlue": 0
+        },
+        "highlights": {
+          "cyanRed": 0,
+          "magentaGreen": 0,
+          "yellowBlue": 0
+        }
+      },
+      "pixelAdjustment": true
+    },
+    {
+      "id": "adjustment.black-white",
+      "title": "Blanco y negro",
+      "steps": "Ajustar la contribución de cada color al gris.",
+      "route": "Capa → Nueva capa de ajuste",
+      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
+      "defaults": {
+        "type": "black-white",
+        "preset": "Por defecto",
+        "reds": 40,
+        "yellows": 60,
+        "greens": 40,
+        "cyans": 60,
+        "blues": 20,
+        "magentas": 80,
+        "tintEnabled": false,
+        "tintColor": "#d2a679",
+        "tintSaturation": 25
+      },
+      "pixelAdjustment": true
+    },
+    {
+      "id": "adjustment.photo-filter",
+      "title": "Filtro de fotografía",
+      "steps": "Elegir filtro y densidad de color.",
+      "route": "Capa → Nueva capa de ajuste",
+      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
+      "defaults": {
+        "type": "photo-filter",
+        "color": "#ec8a14",
+        "density": 25,
+        "preserveLuminosity": true,
+        "presetName": "Filtro caliente (85)"
+      },
+      "pixelAdjustment": true
+    },
+    {
+      "id": "adjustment.invert",
+      "title": "Invertir",
+      "steps": "Invertir los valores de los canales.",
+      "route": "Capa → Nueva capa de ajuste",
+      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
+      "defaults": {
+        "type": "invert"
+      },
+      "pixelAdjustment": true
+    },
+    {
+      "id": "adjustment.gradient-map",
+      "title": "Mapa de degradado",
+      "steps": "Asignar colores por luminosidad mediante paradas. Revisar si se invierte el mapa.",
+      "route": "Capa → Nueva capa de ajuste",
+      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
+      "defaults": {
+        "type": "gradient-map",
+        "reverse": false,
+        "stops": [
+          {
+            "id": "1",
+            "color": "#000000",
+            "position": 0,
+            "opacity": 1
+          },
+          {
+            "id": "2",
+            "color": "#ffffff",
+            "position": 100,
+            "opacity": 1
+          }
+        ]
+      },
+      "pixelAdjustment": true
+    },
+    {
+      "id": "adjustment.posterize",
+      "title": "Posterizar",
+      "steps": "Reducir la cantidad de niveles tonales.",
+      "route": "Capa → Nueva capa de ajuste",
+      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
+      "defaults": {
+        "type": "posterize",
+        "levels": 4
+      },
+      "pixelAdjustment": true
+    },
+    {
+      "id": "adjustment.threshold",
+      "title": "Umbral",
+      "steps": "Elegir el corte entre blanco y negro.",
+      "route": "Capa → Nueva capa de ajuste",
+      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
+      "defaults": {
+        "type": "threshold",
+        "threshold": 128
+      },
+      "pixelAdjustment": true
+    },
+    {
+      "id": "adjustment.color-fill",
+      "title": "Color uniforme",
+      "steps": "Elegir el color de la capa de relleno.",
+      "route": "Capas → Nueva capa de ajuste o de relleno",
+      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
+      "defaults": {
+        "type": "color-fill",
+        "color": "#3b82f6"
+      },
+      "pixelAdjustment": false
+    },
+    {
+      "id": "adjustment.gradient-fill",
+      "title": "Degradado",
+      "steps": "Para crear un degradado usar la herramienta Degradado. Conservar los rellenos anteriores.",
+      "route": "Degradado",
+      "requires": "Documento abierto",
+      "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
+      "defaults": {
+        "type": "gradient-fill",
+        "gradientType": "linear",
+        "angle": 90,
+        "scale": 100,
+        "reverse": false,
+        "stops": [
+          {
+            "id": "1",
+            "color": "#000000",
+            "position": 0,
+            "opacity": 1
+          },
+          {
+            "id": "2",
+            "color": "#ffffff",
+            "position": 100,
+            "opacity": 1
+          }
+        ]
+      },
+      "pixelAdjustment": false
+    },
+    {
+      "id": "filter.gaussian-blur",
+      "title": "Desenfoque gaussiano",
+      "route": "Filtro → Desenfoque",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Desenfoque separable preciso con control de bordes y transparencia limpia.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "gaussian-blur",
+        "version": 1,
+        "radius": 8,
+        "intensity": 100,
+        "edgeMode": "clamp",
+        "quality": "balanced"
+      }
+    },
+    {
+      "id": "filter.field-blur",
+      "title": "Desenfoque de campo",
+      "route": "Filtro → Desenfoque",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Ajusta el desenfoque por puntos.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "field-blur",
+        "version": 1,
+        "pins": [
+          {
+            "x": 0.5,
+            "y": 0.5,
+            "radius": 15
+          }
+        ],
+        "selected": 0
+      }
+    },
+    {
+      "id": "filter.motion-blur",
+      "title": "Desenfoque de movimiento",
+      "route": "Filtro → Desenfoque",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Simulación de movimiento Lineal, Radial o Zoom con punto focal editable en el lienzo.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "motion-blur",
+        "version": 1,
+        "mode": "linear",
+        "distance": 24,
+        "angle": 0,
+        "centerX": 0.5,
+        "centerY": 0.5,
+        "samples": 24,
+        "quality": "balanced",
+        "directionBalance": 0
+      }
+    },
+    {
+      "id": "filter.bokeh-blur",
+      "title": "Desenfoque Bokeh / Lente",
+      "route": "Filtro → Desenfoque",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Simulación real de diafragma óptico (hexágono, octágono, anamórfico, estrella, corazón) con realce especular y mapa de profundidad.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "bokeh-blur",
+        "version": 1,
+        "radius": 16,
+        "apertureShape": "hexagon",
+        "bladeRotation": 0,
+        "bladeCurvature": 22,
+        "highlightBoost": 115,
+        "highlightThreshold": 62,
+        "quality": "balanced",
+        "edgeOcclusion": 55,
+        "depthSource": "uniform",
+        "sourceLayerId": null,
+        "invertDepth": false,
+        "focalDistance": 50,
+        "focalRange": 30,
+        "focusCenterX": 0.5,
+        "focusCenterY": 0.5,
+        "focusRadius": 35
+      }
+    },
+    {
+      "id": "filter.tilt-shift",
+      "title": "Tilt-Shift",
+      "route": "Filtro → Desenfoque",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Plano focal selectivo lineal o radial con efecto maqueta miniatura, ángulo editable en lienzo y realce cromático.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "tilt-shift",
+        "version": 1,
+        "mode": "linear",
+        "blurRadius": 18,
+        "angle": 0,
+        "centerX": 0.5,
+        "centerY": 0.5,
+        "focusWidth": 24,
+        "transitionSoftness": 28,
+        "saturationBoost": 15,
+        "contrastBoost": 8,
+        "quality": "balanced"
+      }
+    },
+    {
+      "id": "filter.smart-sharpen",
+      "title": "Enfoque inteligente",
+      "route": "Filtro → Nitidez y ruido",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Realce perceptual controlado con protección de bordes, reducción de halos y guardia contra ruido.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "smart-sharpen",
+        "version": 1,
+        "amount": 80,
+        "radius": 1.6,
+        "threshold": 4,
+        "edgeProtection": 45,
+        "haloReduction": 40,
+        "noiseGuard": 25
+      }
+    },
+    {
+      "id": "filter.reduce-noise",
+      "title": "Reducir ruido",
+      "route": "Filtro → Nitidez y ruido",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Filtrado bilateral algorítmico con separación independiente de luminancia y crominancia.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "reduce-noise",
+        "version": 1,
+        "luminanceStrength": 40,
+        "chromaStrength": 55,
+        "detailPreservation": 60,
+        "edgePreservation": 65,
+        "quality": "balanced"
+      }
+    },
+    {
+      "id": "filter.add-noise",
+      "title": "Añadir ruido / Grano fotográfico",
+      "route": "Filtro → Nitidez y ruido",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Grano fílmico orgánico, ruido digital ISO y textura escaneada determinista en espacio documento (presets estilizados).",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "add-noise",
+        "version": 1,
+        "mode": "film-grain",
+        "amount": 26,
+        "grainSize": 1.35,
+        "density": 85,
+        "roughness": 50,
+        "softness": 28,
+        "chromaStrength": 22,
+        "shadowWeight": 115,
+        "midtoneWeight": 100,
+        "highlightWeight": 70,
+        "blendMode": "overlay",
+        "opacity": 100,
+        "seed": 4219
+      }
+    },
+    {
+      "id": "filter.bloom",
+      "title": "Resplandor (Bloom)",
+      "route": "Filtro → Efectos",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Halo luminoso multirresolución sobre altas luces respetando la gestión de color.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "bloom",
+        "version": 1,
+        "threshold": 62,
+        "intensity": 85,
+        "radius": 28,
+        "softness": 60,
+        "tintEnabled": false,
+        "tintColor": "#ffe3a8",
+        "saturation": 110,
+        "mix": 100
+      }
+    },
+    {
+      "id": "filter.halftone",
+      "title": "Semitono (Halftone)",
+      "route": "Filtro → Efectos",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Trama gráfica en coordenadas del documento (puntos, líneas y simulación CMYK).",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "halftone",
+        "version": 1,
+        "mode": "circle",
+        "dotSize": 10,
+        "frequency": 1,
+        "angle": 45,
+        "contrast": 15,
+        "shapeSoftness": 12,
+        "inkColor": "#111111",
+        "paperColor": "#f8f6f0",
+        "preserveSourceColor": false,
+        "cmykAngles": {
+          "c": 15,
+          "m": 75,
+          "y": 0,
+          "k": 45
+        },
+        "channelSeparation": 100
+      }
+    },
+    {
+      "id": "filter.mosaic",
+      "title": "Mosaico / Pixelado",
+      "route": "Filtro → Efectos",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Teselado uniforme estable en coordenadas del documento (cuadrados, rectángulos y hexágonos).",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "mosaic",
+        "version": 1,
+        "mode": "square",
+        "cellSize": 16,
+        "aspectRatio": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "rotation": 0,
+        "sampling": "average"
+      }
+    },
+    {
+      "id": "filter.chromatic-aberration",
+      "title": "Aberración cromática",
+      "route": "Filtro → Efectos",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Separación óptica y estilizada de canales R/G/B (óptico, lineal, radial o glitch) con bordes limpios.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "chromatic-aberration",
+        "version": 1,
+        "mode": "optical",
+        "intensity": 65,
+        "shiftR": 8,
+        "shiftG": 0,
+        "shiftB": -8,
+        "angle": 0,
+        "centerX": 0.5,
+        "centerY": 0.5,
+        "radius": 25,
+        "softness": 55,
+        "edgeDistortion": 45,
+        "mix": 100
+      }
+    },
+    {
+      "id": "filter.lens-flare",
+      "title": "Lens Flare",
+      "route": "Filtro → Efectos",
+      "requires": "Documento abierto",
+      "steps": "Destellos ópticos 100% procedurales con halos anamórficos, anillos de iris, rayos starburst y dispersión espectral.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "lens-flare",
+        "version": 1,
+        "centerX": 0.28,
+        "centerY": 0.28,
+        "targetX": 0.5,
+        "targetY": 0.5,
+        "intensity": 110,
+        "scale": 1,
+        "exposure": 1.05,
+        "temperature": 28,
+        "mainColor": "#ffd99e",
+        "anamorphicStrength": 48,
+        "anamorphicWidth": 68,
+        "starburstRays": 8,
+        "starburstStrength": 62,
+        "angle": 12,
+        "irisCount": 7,
+        "irisSpacing": 0.85,
+        "irisSize": 1,
+        "dispersion": 55,
+        "softness": 45,
+        "opacity": 100,
+        "blendMode": "screen",
+        "trackBrightest": false
+      }
+    },
+    {
+      "id": "filter.glassmorphism",
+      "title": "Glassmorphism",
+      "route": "Filtro → Efectos",
+      "requires": "Documento abierto",
+      "steps": "Cristal esmerilado con muestreo real del fondo detrás del elemento, refracción en bordes, reflejo especular y sombra.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "glassmorphism",
+        "version": 1,
+        "blurRadius": 22,
+        "refraction": 38,
+        "edgeBevel": 14,
+        "saturation": 122,
+        "brightness": 6,
+        "tintColor": "#e6f4ff",
+        "tintOpacity": 18,
+        "frostedGrain": 14,
+        "rimWidth": 2.5,
+        "rimIntensity": 78,
+        "rimColor": "#ffffff",
+        "specularAngle": -38,
+        "specularIntensity": 48,
+        "shadowEnabled": true,
+        "shadowOpacity": 28,
+        "shadowBlur": 24,
+        "shadowOffsetY": 10
+      }
+    },
+    {
+      "id": "filter.neon-glow",
+      "title": "Glow / Neon",
+      "route": "Filtro → Efectos",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Resplandor neón interior y exterior sobre silueta alfa o luminancia con radio, expansión y mezcla independiente de Bloom.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "neon-glow",
+        "version": 1,
+        "sourceMode": "silhouette",
+        "threshold": 45,
+        "outerRadius": 28,
+        "innerRadius": 10,
+        "intensity": 135,
+        "spread": 32,
+        "softness": 55,
+        "color": "#00e5ff",
+        "secondaryColor": "#ffffff",
+        "blendMode": "screen",
+        "opacity": 100,
+        "knockoutCore": false
+      }
+    },
+    {
+      "id": "filter.vignette",
+      "title": "Viñeta",
+      "route": "Filtro → Efectos",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Viñeta óptica personalizable con centro móvil, redondez, suavidad y modos oscurecer, iluminar o teñir.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "vignette",
+        "version": 1,
+        "mode": "darken",
+        "intensity": 58,
+        "radius": 68,
+        "roundness": 0,
+        "softness": 55,
+        "centerX": 0.5,
+        "centerY": 0.5,
+        "color": "#080a0f",
+        "respectAspectRatio": true
+      }
+    },
+    {
+      "id": "filter.duotone-tritone",
+      "title": "Duotono / Tritono",
+      "route": "Filtro → Efectos",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Mapeo tonal artístico de sombras, medios tonos y altas luces en espacio perceptual OKLab o RGB con presets guardables.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "duotone-tritone",
+        "version": 1,
+        "mode": "tritone",
+        "shadowColor": "#0e172a",
+        "midtoneColor": "#2563eb",
+        "highlightColor": "#fef08a",
+        "midtonePosition": 0.5,
+        "contrast": 10,
+        "curveBias": 0,
+        "interpolation": "oklab",
+        "mix": 100
+      }
+    },
+    {
+      "id": "filter.liquify",
+      "title": "Licuar",
+      "route": "Filtro → Distorsión",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Deformación interactiva por campo de desplazamiento con reconstrucción y máscara congelada.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "liquify",
+        "version": 1,
+        "gridWidth": 192,
+        "gridHeight": 108,
+        "maxDisplacementPx": 256,
+        "meshIntensity": 100,
+        "edgeMode": "clamp",
+        "lastTool": "push",
+        "brushSize": 96,
+        "brushStrength": 55,
+        "brushHardness": 35,
+        "brushSpeed": 65
+      }
+    },
+    {
+      "id": "filter.glass",
+      "title": "Vidrio",
+      "route": "Filtro → Distorsión",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Desplaza la imagen según una textura de luminosidad.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "glass",
+        "version": 1,
+        "distortion": 19,
+        "smoothness": 5,
+        "scale": 100,
+        "angle": 0,
+        "twist": 0,
+        "invert": true,
+        "texture": null
+      }
+    },
+    {
+      "id": "filter.rgb-glitch",
+      "title": "Glitch RGB",
+      "route": "Filtro → Distorsión",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Corrupción digital discreta con bloques desplazados, desgarro RGB, bandas de interferencia y scanlines.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "rgb-glitch",
+        "version": 1,
+        "amount": 55,
+        "blockSize": 28,
+        "sliceDisplacement": 34,
+        "rgbTear": 22,
+        "scanlineIntensity": 30,
+        "interferenceDensity": 45,
+        "digitalNoise": 20,
+        "verticalGlitch": 15,
+        "seed": 1337,
+        "mix": 100
+      }
+    },
+    {
+      "id": "filter.prism-dispersion",
+      "title": "Prisma / Dispersión",
+      "route": "Filtro → Distorsión",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Refracción geométrica multifaceta en cristal con dispersión espectral arcoíris.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "prism-dispersion",
+        "version": 1,
+        "mode": "linear-facets",
+        "strength": 42,
+        "dispersion": 68,
+        "angle": 22,
+        "centerX": 0.5,
+        "centerY": 0.5,
+        "facetCount": 7,
+        "softness": 42,
+        "mix": 100
+      }
+    },
+    {
+      "id": "filter.normal-map",
+      "title": "Normal Map",
+      "route": "Filtro → Mapas técnicos",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Genera normales en Tangent Space (OpenGL Y+ / DirectX Y-) desde mapa de altura o luminancia.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "normal-map",
+        "version": 1,
+        "sourceLayerId": null,
+        "strength": 3.5,
+        "scaleX": 1,
+        "scaleY": 1,
+        "sampleRadius": 2,
+        "smoothing": 0,
+        "detailLevel": 65,
+        "invertX": false,
+        "invertY": false,
+        "convention": "opengl",
+        "normalizeVectors": true,
+        "edgeMode": "clamp",
+        "bitDepth": 8,
+        "lightPreviewEnabled": false,
+        "lightAzimuthDeg": -45,
+        "lightElevationDeg": 45,
+        "lightIntensity": 120
+      }
+    },
+    {
+      "id": "filter.height-map",
+      "title": "Height Map",
+      "route": "Filtro → Mapas técnicos",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Mapa de desplazamiento en escala de grises con curvas de altura, microdetalle y precisión de hasta 16 bits.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "height-map",
+        "version": 1,
+        "sourceLayerId": null,
+        "sourceChannel": "luminance",
+        "contrast": 10,
+        "minLevel": 0,
+        "maxLevel": 1,
+        "invert": false,
+        "smoothing": 0,
+        "detailPreservation": 75,
+        "microDetail": 25,
+        "noiseReduction": 15,
+        "curvePoints": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ],
+        "bitDepth": 16,
+        "reliefPreviewEnabled": false,
+        "lightAzimuthDeg": -45,
+        "lightElevationDeg": 45
+      }
+    },
+    {
+      "id": "filter.roughness-map",
+      "title": "Roughness Map",
+      "route": "Filtro → Mapas técnicos",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Estimación artística de rugosidad/brillo basada en varianza superficial y niveles editables.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "roughness-map",
+        "version": 1,
+        "sourceLayerId": null,
+        "baseRoughness": 55,
+        "varianceWeight": 55,
+        "contrast": 15,
+        "minLevel": 0.05,
+        "maxLevel": 0.95,
+        "invert": false,
+        "detailStrength": 50,
+        "smoothing": 1,
+        "noiseReduction": 20,
+        "outputMode": "roughness",
+        "bitDepth": 8,
+        "specularPreviewEnabled": false,
+        "lightAzimuthDeg": -40,
+        "lightElevationDeg": 50
+      }
+    },
+    {
+      "id": "filter.ambient-occlusion",
+      "title": "Ambient Occlusion",
+      "route": "Filtro → Mapas técnicos",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Oclusión ambiental direccional (HBAO 2D) por trazado de horizontes sobre mapa de altura.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "ambient-occlusion",
+        "version": 1,
+        "sourceLayerId": null,
+        "radius": 14,
+        "intensity": 120,
+        "samples": 12,
+        "smoothing": 1,
+        "contrast": 10,
+        "distanceAttenuation": 65,
+        "invert": false,
+        "quality": "balanced",
+        "edgeMode": "clamp",
+        "bitDepth": 8,
+        "litPreviewEnabled": false
+      }
+    },
+    {
+      "id": "filter.curvature-map",
+      "title": "Curvature Map",
+      "route": "Filtro → Mapas técnicos",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Curvatura diferencial convexa/cóncava desde altura o normales para máscaras de desgaste y suciedad.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "curvature-map",
+        "version": 1,
+        "sourceLayerId": null,
+        "sourceKind": "auto",
+        "mode": "combined",
+        "radius": 2,
+        "intensity": 2.5,
+        "convexWeight": 100,
+        "concaveWeight": 100,
+        "contrast": 15,
+        "smoothing": 0.5,
+        "threshold": 2,
+        "invert": false,
+        "edgeMode": "clamp",
+        "bitDepth": 8
+      }
+    },
+    {
+      "id": "filter.seamless-texture",
+      "title": "Seamless Texture",
+      "route": "Filtro → Mapas técnicos",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Textura repetible H/V con separación de frecuencias y preservación de microdetalle sin desenfoque global.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "seamless-texture",
+        "version": 1,
+        "sourceLayerId": null,
+        "mode": "smart-edge-blend",
+        "offsetX": 50,
+        "offsetY": 50,
+        "blendWidth": 18,
+        "softness": 65,
+        "detailPreservation": 80,
+        "luminanceEqualization": 60,
+        "tileHorizontal": true,
+        "tileVertical": true,
+        "patternScale": 1,
+        "preview3x3": false,
+        "showSeamGuides": false
+      }
+    },
+    {
+      "id": "filter.channel-packing",
+      "title": "Channel Packing",
+      "route": "Filtro → Mapas técnicos",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Empaquetado exacto por canales (ORM, RMA, Unity/Unreal) en datos lineales sin alteración sRGB.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "channel-packing",
+        "version": 1,
+        "preset": "orm",
+        "r": {
+          "kind": "self",
+          "layerId": null,
+          "sourceChannel": "r",
+          "constantValue": 1,
+          "invert": false,
+          "minOut": 0,
+          "maxOut": 1
+        },
+        "g": {
+          "kind": "self",
+          "layerId": null,
+          "sourceChannel": "g",
+          "constantValue": 0.5,
+          "invert": false,
+          "minOut": 0,
+          "maxOut": 1
+        },
+        "b": {
+          "kind": "constant",
+          "layerId": null,
+          "sourceChannel": "luminance",
+          "constantValue": 0,
+          "invert": false,
+          "minOut": 0,
+          "maxOut": 1
+        },
+        "a": {
+          "kind": "constant",
+          "layerId": null,
+          "sourceChannel": "a",
+          "constantValue": 1,
+          "invert": false,
+          "minOut": 0,
+          "maxOut": 1
+        },
+        "resampleMode": "bilinear",
+        "bitDepth": 8,
+        "previewChannel": "rgba"
+      }
+    },
+    {
+      "id": "filter.camera-raw",
+      "title": "Camera Raw",
+      "route": "Filtro → Camera Raw",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Revelado fotográfico",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": false,
+      "defaults": {
+        "exposure": 0,
+        "contrast": 0,
+        "highlights": 0,
+        "shadows": 0,
+        "whites": 0,
+        "blacks": 0,
+        "temperature": 0,
+        "tint": 0,
+        "vibrance": 0,
+        "saturation": 0,
+        "texture": 0,
+        "clarity": 0,
+        "dehaze": 0,
+        "glow": 0,
+        "sharpen": 0,
+        "radius": 1,
+        "masking": 0,
+        "luminanceNoise": 0,
+        "colorNoise": 0,
+        "detail": 50,
+        "vignette": 0,
+        "midpoint": 65,
+        "roundness": 0,
+        "feather": 65,
+        "grain": 0,
+        "grainSize": 1.4,
+        "roughness": 50,
+        "shadowHue": 0,
+        "shadowSat": 0,
+        "shadowLight": 0,
+        "midHue": 0,
+        "midSat": 0,
+        "midLight": 0,
+        "highHue": 0,
+        "highSat": 0,
+        "highLight": 0,
+        "balance": 0,
+        "blending": 50,
+        "redHue": 0,
+        "redSat": 0,
+        "greenHue": 0,
+        "greenSat": 0,
+        "blueHue": 0,
+        "blueSat": 0,
+        "redFringe": 0,
+        "blueFringe": 0,
+        "blur": 0,
+        "focusX": 50,
+        "focusY": 50,
+        "focusWidth": 30,
+        "transition": 32,
+        "type": "camera-raw",
+        "version": 1,
+        "mono": false,
+        "curves": {
+          "type": "curves",
+          "activeChannel": "rgb",
+          "rgb": [
+            {
+              "x": 0,
+              "y": 0
+            },
+            {
+              "x": 255,
+              "y": 255
+            }
+          ],
+          "red": [
+            {
+              "x": 0,
+              "y": 0
+            },
+            {
+              "x": 255,
+              "y": 255
+            }
+          ],
+          "green": [
+            {
+              "x": 0,
+              "y": 0
+            },
+            {
+              "x": 255,
+              "y": 255
+            }
+          ],
+          "blue": [
+            {
+              "x": 0,
+              "y": 0
+            },
+            {
+              "x": 255,
+              "y": 255
+            }
+          ]
+        },
+        "mixer": [
+          {
+            "hue": 0,
+            "saturation": 0,
+            "lightness": 0
+          },
+          {
+            "hue": 0,
+            "saturation": 0,
+            "lightness": 0
+          },
+          {
+            "hue": 0,
+            "saturation": 0,
+            "lightness": 0
+          },
+          {
+            "hue": 0,
+            "saturation": 0,
+            "lightness": 0
+          },
+          {
+            "hue": 0,
+            "saturation": 0,
+            "lightness": 0
+          },
+          {
+            "hue": 0,
+            "saturation": 0,
+            "lightness": 0
+          },
+          {
+            "hue": 0,
+            "saturation": 0,
+            "lightness": 0
+          },
+          {
+            "hue": 0,
+            "saturation": 0,
+            "lightness": 0
+          }
+        ],
+        "masks": []
+      }
+    },
+    {
+      "id": "text.separateTrail",
+      "route": "Propiedades → Texto sobre trazado",
+      "title": "Crear estela por capas",
+      "requires": "Texto editable sobre trazado, capa desbloqueada.",
+      "steps": "Pulsar Crear estela por capas. Ajustar los desenfoques inteligentes, la pluma y el semitono por separado.",
+      "verify": "Editar la frase y verificar las tres estelas. Si había trazo, comprobar también Contorno."
+    }
+  ]
+}

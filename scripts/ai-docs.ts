@@ -1,0 +1,67 @@
+import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { getEditorCatalog } from '../src/core/editorCatalog';
+import { type ChangeNote, validateCatalog, validateChanges } from '../src/core/catalogValidation';
+
+const catalog = getEditorCatalog();
+const ids = validateCatalog(catalog);
+const json = JSON.stringify(catalog, null, 2) + '\n';
+const manual = [
+  '# Catálogo de CAMALEON para agentes',
+  '',
+  'Generado con `npm run ai:generate`. Edita las fuentes indicadas en el [plan](../Plan-IA-CAMALEON.md).',
+  'Consulta [el JSON](../../public/ai/catalog.json) para ver parámetros y valores iniciales. El manifiesto de la sesión determina qué comandos están registrados.',
+  '',
+  '## Comandos del editor',
+  '',
+  ...catalog.commands.map(c => '### ' + c.title + ' · `' + c.id + '`\n\n' + c.description +
+    '\n\n**Requisito** — ' + c.requires + '\n\n**Control** — ' + c.verify + '\n'),
+  '## Guías de interfaz',
+  '',
+  'Estos identificadores sirven para consultar instrucciones. No los pases a execute.',
+  '',
+  ...catalog.ui.map(c => '### ' + c.title + ' · `' + c.id + '`\n\n' + c.route + ' · ' + c.requires +
+    '\n\n' + c.steps + '\n\n**Control** — ' + c.verify + '\n'),
+].join('\n');
+
+for (const [file, content] of [['public/ai/catalog.json', json], ['docs/ia/Catalogo.md', manual]]) {
+  if (process.argv.includes('--write')) {
+    mkdirSync(file.slice(0, file.lastIndexOf('/')), { recursive: true });
+    writeFileSync(file, content);
+  } else if (readFileSync(file, 'utf8').replace(/\r\n/g, '\n') !== content) {
+    throw new Error(file + ' está desactualizado. Ejecuta npm run ai:generate y revisa el cambio.');
+  }
+}
+
+const arg = process.argv.indexOf('--base');
+if (arg !== -1) {
+  const base = process.argv[arg + 1];
+  if (!base || !/^[a-f0-9]{7,64}$/i.test(base)) throw new Error('Indica el SHA base de la revisión.');
+  const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' });
+  const from = /^0+$/.test(base) ? git('hash-object', '-t', 'tree', '/dev/null').trim() : base;
+  const changed = (status: string) => git('diff', '--no-renames', '--name-only', '-z', '--diff-filter=' + status, from, 'HEAD', '--')
+    .split('\0').filter(Boolean);
+  const files = changed('ACDMRT').filter(f => !/^(docs\/|.*\.md$|public\/ai\/catalog\.json$)/i.test(f));
+  const fresh = changed('A').filter(f => /^docs\/ia\/cambios\/[\w.-]+\.json$/.test(f));
+  const notes: ChangeNote[] = fresh.map(f => JSON.parse(readFileSync(f, 'utf8')));
+  validateChanges(files, notes, ids);
+  const catalogPath = 'public/ai/catalog.json';
+  if (git('ls-tree', '--name-only', from, '--', catalogPath).trim()) {
+    const previous = JSON.parse(git('show', from + ':' + catalogPath)) as typeof catalog;
+    const old = new Map([...previous.commands, ...previous.ui].map(row => [row.id, JSON.stringify(row)]));
+    const updated = new Set([...catalog.commands, ...catalog.ui]
+      .filter(row => old.get(row.id) !== JSON.stringify(row)).map(row => row.id));
+    const features = notes.filter(n => n.kind === 'feature');
+    for (const note of features) {
+      if (!note.capabilities.some(id => updated.has(id))) {
+        throw new Error('Actualiza la ficha de la función modificada ' + note.capabilities.join(', '));
+      }
+    }
+    const covered = new Set(features.flatMap(n => n.capabilities));
+    for (const id of updated) {
+      if (!covered.has(id)) throw new Error('Falta una nota de función para ' + id);
+    }
+  }
+  console.log(files.length + ' archivos cubiertos por ' + fresh.length + ' notas nuevas.');
+}
+console.log(catalog.commands.length + ' comandos y ' + catalog.ui.length + ' guías de interfaz.');

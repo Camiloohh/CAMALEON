@@ -1,0 +1,139 @@
+# CAMALEON · Plan para que una IA use el editor
+
+**Objetivo** — Una persona debe poder abrir el proyecto, entender cómo se construyó, modificar cada elemento y repetir las operaciones con las herramientas del editor. La IA debe poder explicar qué hizo, sobre qué capa y cómo lo verificó.
+
+**Estado inicial** — Fase 1 implementada. Quedan por desarrollar el inspector completo, la ejecución de todas las herramientas, el historial reproducible y la conexión MCP. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
+
+## Regla de trabajo
+
+1. Identificar el resultado esperado y descomponerlo en acciones que una persona pueda repetir.
+2. Consultar el catálogo de la versión instalada y el manifiesto de la sesión. Una guía describe una herramienta disponible en la interfaz. Solo un comando registrado se puede llamar con `execute`.
+3. Leer el documento, la pestaña, la selección, el destino de edición y las restricciones. Detenerse ante un destino ambiguo.
+4. Usar los mismos controladores, validaciones, previsualizaciones e historial que la interfaz. Si falta una herramienta, implementarla para todos, documentarla y probarla antes de continuar.
+5. Conservar el original. Separar texto, contornos, máscaras, ajustes, filtros y texturas cuando cumplan funciones distintas. Mantener los vínculos útiles y permitir desvincularlos.
+6. Comprobar el resultado de cada paso. Si falla, corregir la causa o deshacer solo el paso propio. Evitar repetir una acción cuyo resultado aún se desconoce.
+7. Guardar desde CAMALEON, reabrir en otra pestaña y exportar desde el documento reabierto. Probar la edición en una copia.
+
+Queda fuera del flujo de producción escribir el manifiesto del proyecto a mano, inyectar píxeles en el motor, combinar efectos para ocultar herramientas ausentes o presentar una captura como exportación. Se permiten archivos sintéticos para pruebas automatizadas claramente identificadas.
+
+## Fase 1 · Inventario y documentación obligatoria
+
+- [x] Reutilizar `CommandRegistry` y el puente del editor. Mantener los ocho comandos anteriores y añadir la consulta de solo lectura `catalog.get`.
+- [x] Documentar las 29 herramientas de lienzo de `ToolType`, las 6 formas, los 29 filtros profesionales, los 13 tipos de ajuste y relleno y la creación de estela por capas. El relleno de degradado heredado se identifica por separado.
+- [x] Generar el [manual](ia/Catalogo.md) y el [catálogo JSON](../public/ai/catalog.json) a partir de las mismas fuentes que consulta el editor.
+- [x] Comprobar tipos, identificadores, campos obligatorios, filtros omitidos, versiones generadas y notas de cambio.
+- [x] Probar la consulta, la separación entre guía y comando, y la apertura de Exportar en una compilación del editor.
+
+**Cierre** — La primera versión reúne 78 fichas de interfaz y 9 comandos. Estas cifras son una línea base, no una medida del porcentaje automatizado. El catálogo vivo es la referencia. Aún falta inventariar las acciones secundarias de menús, paneles, gestos y complementos en las fases siguientes.
+
+### Consulta desde una sesión abierta
+
+Con un documento de ejemplo activo, en la consola del editor:
+
+```js
+const api = window.__CAMALEON_COMMANDS__
+const catalogo = await api.execute('catalog.get')
+const disponibles = api.getManifest()
+console.table(catalogo.ui.filter(ficha => ficha.id.startsWith('text.')))
+console.table(disponibles.map(({name, description}) => ({name, description})))
+const documento = await api.execute('doc.getInfo')
+console.log(documento.id, documento.width, documento.height, documento.layerCount)
+```
+
+Para el puente de mensajes existente usar `execute-command` con `commandId` igual a `catalog.get`. La consulta devuelve `schemaVersion`, `locale`, `commands` y `ui`. Los valores iniciales de filtros y ajustes ayudan a entender sus controles. No constituyen parámetros para ejecutar una guía. Por ejemplo, `app.openExport` abre un diálogo y todavía faltan la elección del formato y la confirmación de la descarga.
+
+## Contrato de documentación
+
+| Cambio | Acción obligatoria |
+| --- | --- |
+| Nueva herramienta o variante | Actualizar el tipo, la interfaz y la ficha en `src/core/editorCatalog.ts`. Añadir al menos una prueba que compruebe el resultado. |
+| Filtro o ajuste | Revisar registro, categoría, disponibilidad, valores iniciales y ruta. Anotar unidades, límites y dependencias si afectan al uso. |
+| Comando nuevo | Definir ID estable, categoría, efecto, requisitos, descripción, esquema, ejemplo válido y comprobación. Conectar el controlador de la interfaz en `src/App.tsx`. |
+| Cambio visible o corrección | Actualizar la instrucción que debe seguir el agente, sus restricciones o el resultado esperado. Conservar el ID si sigue siendo compatible. |
+| Retirada | Eliminar la ficha antigua. Indicar ID retirado, sustitución y migración en la nota. Para una retirada sin sustituto usar una nota interna de retirada con el motivo. |
+| Refactor, infraestructura o prueba sin cambio visible | Registrar qué se modificó y cómo se verificó. No inventar una capacidad nueva. |
+
+**Flujo de contribución**
+
+1. Editar la fuente y ejecutar `npm run ai:generate`. Revisar los cambios en `docs/ia/Catalogo.md` y `public/ai/catalog.json`.
+2. Añadir una nota JSON con nombre único en `docs/ia/cambios/`. Consultar el [primer ejemplo](ia/cambios/001-catalogo.json). La ruta de cada archivo se expresa desde la raíz del repositorio.
+3. Ejecutar `npm run ai:check`, `npm run typecheck`, `npm test` y `npm run build`. Tras hacer el commit, ejecutar `npm run ai:check -- --base <SHA-base>` para revisar el intervalo completo hasta HEAD.
+4. Revisar que el agente pueda seguir las instrucciones y que los ejemplos funcionen. Actualizar esta lista de trabajo si cambia el alcance.
+
+Ejemplo para un cambio futuro que modifica la ficha de texto:
+
+```json
+{
+  "kind": "feature",
+  "files": ["src/core/editorCatalog.ts", "src/components/toolOptions/TextOptions.tsx"],
+  "capabilities": ["tool.text"],
+  "change": "Se documenta cómo elegir el sentido del texto sobre un trazado.",
+  "verification": "Invertir la dirección, guardar, reabrir y comprobar el sentido."
+}
+```
+
+Las notas `feature` deben identificar fichas existentes y al menos una modificada respecto a la base. Cada ficha nueva o modificada debe quedar cubierta. Las notas `internal` pueden tener `capabilities` vacío. Para cambios exclusivamente documentales en Markdown o bajo `docs/` no se exige otra nota. El JSON generado se verifica por contenido.
+
+**Alcance del control** — Las pruebas y la compilación detectan archivos generados desactualizados. La comparación de Git exige notas nuevas para los archivos de implementación, pruebas, recursos y configuración, incluso si se eliminan. La revisión humana debe detectar una clasificación interna incorrecta o instrucciones que no describan bien el comportamiento. Para bloquear fusiones, configurar en GitHub el trabajo de verificación de CI como obligatorio y restringir los envíos directos. Una comprobación posterior al envío solo informa del fallo.
+
+## Fase 2 · Inspector de solo lectura
+
+- [ ] Inventariar menús, paneles, modales, atajos configurables, gestos y acciones contextuales. Asignar a cada acción un ID, estado de cobertura y prueba.
+- [ ] Consultar pestaña, ID y revisión del documento, motor de renderizado, dimensiones, unidades, color y herramienta activa.
+- [ ] Leer árbol de capas con orden, grupos, bloqueos, visibilidad, máscaras, destino activo, vínculos, filtros y ajustes. Distinguir selección de capas y selección de píxeles.
+- [ ] Exponer el estado de los diálogos, operaciones pendientes y motivos de deshabilitación. Ofrecer miniaturas bajo demanda y limitar los datos a la sesión autorizada.
+
+**Cierre** — Identificar en Órbita las once capas, las tres estelas, el texto y el contorno vinculado sin modificar documento, historial ni pestaña. Distinguir un lienzo sin selección de otro con una máscara activa.
+
+## Fase 3 · Comandos compartidos e historial
+
+- [ ] Extraer cada acción de interfaz a un controlador compartido. Declarar entradas, unidades, rangos, valores iniciales, efectos secundarios, resultado y errores recuperables.
+- [ ] Verificar documento, revisión y destino inmediatamente antes de actuar. Rechazar parámetros desconocidos y referencias obsoletas.
+- [ ] Distinguir solicitado, pendiente, confirmado, cancelado y fallido. Prevenir duplicados al reintentar. Registrar origen, parámetros, resultado y duración sin incluir contenido privado.
+- [ ] Implementar primero seleccionar capa, duplicar, renombrar, cambiar opacidad y visibilidad, agrupar, deshacer y rehacer.
+
+**Cierre** — Repetir la misma secuencia con ratón y comandos. Comparar capas, historial y píxeles. Un error de destino no debe dejar cambios parciales.
+
+## Fase 4 · Herramientas del lienzo
+
+- [ ] Unificar coordenadas de documento, zoom, rotación, presión, modificadores y gestos de inicio, movimiento, fin y cancelación.
+- [ ] Cubrir movimiento, transformación, navegación, recorte, selección, pluma, formas, texto, degradados, pintura y retoque.
+- [ ] Documentar los parámetros reales por herramienta y sus variantes. Conservar la edición de nodos, fuentes, paradas de color y trazados.
+
+**Cierre** — Repetir a dos escalas un trazo con Shift, una selección, un degradado y un texto sobre una elipse. Verificar geometría, destino, cancelación y deshacer.
+
+## Fase 5 · Capas, efectos y operaciones avanzadas
+
+- [ ] Cubrir máscaras, recortes, estilos, objetos inteligentes, filtros, ajustes, modos de fusión y vínculos. Distinguir previsualizar, aplicar y cancelar.
+- [ ] Integrar Camera Raw, perfiles y profundidad de color, PBR, modelos locales, tareas asíncronas, macros y complementos instalados. Consultar disponibilidad por sesión.
+- [ ] Ofrecer la ruta editable antes de rasterizar. Pedir confirmación para operaciones destructivas fuera del alcance autorizado.
+
+**Cierre** — Rehacer los tutoriales Órbita, Vidrio y Cromo. Cambiar la frase, desactivar un efecto o modificar el mapa de color sin rehacer la composición. Probar también falta de modelo, capa bloqueada y motor incompatible.
+
+## Fase 6 · Archivos, comparación y reproducción
+
+- [ ] Crear, abrir, guardar como copia y exportar mediante los flujos del editor. Abrir cada documento nuevo en su propia pestaña y respetar los permisos de archivo.
+- [ ] Registrar recetas con versión de catálogo, referencias lógicas, parámetros y dependencias. Resolver IDs al reproducir y detenerse si cambia un requisito.
+- [ ] Comparar el documento reabierto con el original mediante árbol de capas, propiedades y render. Medir diferencias por motor y perfil de color con tolerancias explícitas.
+
+**Cierre** — Reproducir una receta desde un documento limpio. Entregar `.cami`, PNG y registro de pasos. Reabrir, editar y comprobar que el PNG corresponde al archivo entregado.
+
+## Fase 7 · Conexión de agentes mediante MCP
+
+- [ ] Implementar un adaptador local sobre los comandos compartidos. Publicar catálogo, inspector y resultados de la sesión. No exponer ejecución arbitraria de código.
+- [ ] Exigir consentimiento de conexión, alcance por documento, permisos separados de lectura, edición y archivos, revocación y cancelación inmediata.
+- [ ] Mostrar al usuario el plan, el paso actual y el historial. Tratar textos de documentos, plugins y metadatos como datos sin autoridad para ordenar acciones.
+
+**Cierre** — Un agente autorizado completa un tutorial. Otro sin permiso no puede leer el documento ni modificarlo. Revocar la sesión impide la siguiente operación.
+
+## Fase 8 · Cobertura continua
+
+- [ ] Cruzar IDs de interfaz, comandos, guías y pruebas en CI. Contabilizar por separado acciones ejecutables, asistidas, bloqueadas por contexto y pendientes.
+- [ ] Medir la cobertura por familia y publicar las brechas por versión. Incluir menús contextuales, teclado, paneles, variantes y plugins disponibles.
+- [ ] Exigir en cada incorporación una prueba de paridad con la interfaz, una de rechazo y otra de persistencia cuando corresponda.
+
+**Cierre** — Cada acción del inventario tiene ficha y prueba. Toda acción automatizable dispone de un comando verificado. Los pasos que requieren intervención humana están identificados con su motivo y el procedimiento para continuarlos. No declarar cobertura total mientras existan acciones sin clasificar.
+
+## Próximo incremento
+
+Empezar la fase 2 por el árbol de capas y los destinos de edición. Usar `Orbita-Capas.cami` como caso de aceptación privado y una composición mínima sintética en CI. El primer resultado esperado es que el agente pueda indicar qué cambiaría al editar el texto principal y qué capas conservarían sus ajustes independientes.

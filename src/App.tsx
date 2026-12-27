@@ -28,6 +28,7 @@ import { getRendererCapabilities, RendererBackend } from './engine/rendererCapab
 import { canCopyPixels, canCutPixels } from './engine/selectionClipboard';
 import { surfaceStore } from './engine/SurfaceStore';
 import { compressOldHistoryDeltas } from './engine/tileDeltaCompression';
+import { registerEditorCommands } from './core/editorCatalog';
 import { attachWindowAutomationBridge, editorCommandRegistry } from './core/commandRegistry';
 import {
   appendDocumentComment,
@@ -781,92 +782,50 @@ export default function App() {
 
   // Register core editor commands and attach safe same-origin automation bridge
   useEffect(() => {
-    const unregisters = [
-      editorCommandRegistry.register({
-        id: 'app.openExport',
-        title: 'Abrir diálogo de exportación',
-        category: 'file',
-        execute: () => {
-          actions.handleOpenExportModal();
-          return { opened: 'export' };
-        },
+    const unregister = registerEditorCommands(editorCommandRegistry, {
+      'app.openExport': () => {
+        actions.handleOpenExportModal();
+        return { opened: 'export' };
+      },
+      'app.openCameraRaw': () => {
+        if (homeVisible || isModalOpen(activeModal) || freeTransform?.active) return { opened: false };
+        return { opened: handleOpenCameraRaw(activeLayerId) };
+      },
+      'app.openMacros': () => {
+        openModal({ type: 'macros-batch' });
+        return { opened: 'macros-batch' };
+      },
+      'app.openPbr3dPreview': () => {
+        openModal({ type: 'pbr-3d-preview' });
+        return { opened: 'pbr-3d-preview' };
+      },
+      'app.openSettings': () => {
+        actions.handleOpenSettingsModal();
+        return { opened: 'settings' };
+      },
+      'doc.getInfo': () => ({
+        id: docRef.current.id,
+        name: docRef.current.name,
+        width: docRef.current.width,
+        height: docRef.current.height,
+        dpi: docRef.current.dpi,
+        layerCount: layersRef.current.length,
+        snapshotCount: docRef.current.snapshots?.length ?? 0,
+        commentCount: docRef.current.comments?.length ?? 0,
       }),
-      editorCommandRegistry.register({
-        id: 'app.openCameraRaw',
-        title: 'Abrir Camera Raw',
-        category: 'filter',
-        execute: () => {
-          if (homeVisible || isModalOpen(activeModal) || freeTransform?.active) return { opened: false };
-          return { opened: handleOpenCameraRaw(activeLayerId) };
-        },
-      }),
-      editorCommandRegistry.register({
-        id: 'app.openMacros',
-        title: 'Abrir macros y procesamiento por lotes',
-        category: 'macro',
-        execute: () => {
-          openModal({ type: 'macros-batch' });
-          return { opened: 'macros-batch' };
-        },
-      }),
-      editorCommandRegistry.register({
-        id: 'app.openPbr3dPreview',
-        title: 'Abrir vista previa 3D PBR',
-        category: 'view',
-        execute: () => {
-          openModal({ type: 'pbr-3d-preview' });
-          return { opened: 'pbr-3d-preview' };
-        },
-      }),
-      editorCommandRegistry.register({
-        id: 'app.openSettings',
-        title: 'Abrir configuración',
-        category: 'view',
-        execute: () => {
-          actions.handleOpenSettingsModal();
-          return { opened: 'settings' };
-        },
-      }),
-      editorCommandRegistry.register({
-        id: 'doc.getInfo',
-        title: 'Obtener información del documento activo',
-        category: 'file',
-        execute: () => ({
-          id: docRef.current.id,
-          name: docRef.current.name,
-          width: docRef.current.width,
-          height: docRef.current.height,
-          dpi: docRef.current.dpi,
-          layerCount: layersRef.current.length,
-          snapshotCount: docRef.current.snapshots?.length ?? 0,
-          commentCount: docRef.current.comments?.length ?? 0,
-        }),
-      }),
-      editorCommandRegistry.register({
-        id: 'history.undo',
-        title: 'Deshacer',
-        category: 'edit',
-        shortcut: 'Ctrl+Z',
-        execute: () => {
-          actions.handleUndo();
-          return { ok: true };
-        },
-      }),
-      editorCommandRegistry.register({
-        id: 'history.redo',
-        title: 'Rehacer',
-        category: 'edit',
-        shortcut: 'Ctrl+Shift+Z',
-        execute: () => {
-          actions.handleRedo();
-          return { ok: true };
-        },
-      }),
-    ];
+      'history.undo': () => {
+        actions.handleUndo();
+        return { ok: true };
+      },
+      'history.redo': () => {
+        actions.handleRedo();
+        return { ok: true };
+      },
+    });
     const detachBridge = attachWindowAutomationBridge(editorCommandRegistry);
     return () => {
       detachBridge();
-      for (const unreg of unregisters) unreg();
+      unregister();
     };
   }, [actions, docRef, layersRef, openModal, activeLayerId, handleOpenCameraRaw, homeVisible, activeModal, freeTransform?.active]);
 

@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { CommandRegistry, dispatchAutomationMessage } from './commandRegistry';
+import { getEditorCatalog, registerEditorCommands } from './editorCatalog';
+import type { EditorHandlers } from './editorCatalog';
+import { validateCatalog, validateChanges } from './catalogValidation';
+
+test('catalog.get exposes exactly the built-in commands and never invokes editing handlers', async () => {
+  const registry = new CommandRegistry();
+  const called: string[] = [];
+  const spy = (id: keyof EditorHandlers) => () => called.push(id);
+  const handlers: EditorHandlers = {
+    'app.openExport': spy('app.openExport'),
+    'app.openCameraRaw': spy('app.openCameraRaw'),
+    'app.openMacros': spy('app.openMacros'),
+    'app.openPbr3dPreview': spy('app.openPbr3dPreview'),
+    'app.openSettings': spy('app.openSettings'),
+    'doc.getInfo': spy('doc.getInfo'),
+    'history.undo': spy('history.undo'),
+    'history.redo': spy('history.redo'),
+  };
+  const dispose = registerEditorCommands(registry, handlers);
+  const response = await dispatchAutomationMessage(registry, {
+    source: 'camaleon-automation', action: 'execute-command', commandId: 'catalog.get', requestId: 'list',
+  });
+  assert.equal(response?.ok, true);
+  assert.deepEqual(response?.result, getEditorCatalog());
+  assert.deepEqual(called, []);
+  const catalog = getEditorCatalog();
+  assert.deepEqual(registry.list().map(c => c.id).sort(), catalog.commands.map(c => c.id).sort());
+  for (const entry of catalog.commands) {
+    const manifest = registry.toToolManifest().find(c => c.name === entry.id)!;
+    assert.deepEqual(manifest.inputSchema.properties, entry.paramsSchema);
+    await registry.execute(entry.example.commandId, entry.example.params);
+  }
+  assert.deepEqual(called, catalog.commands.filter(c => c.id !== 'catalog.get').map(c => c.id));
+  for (const ui of catalog.ui) assert.equal(registry.has(ui.id), false);
+  await assert.rejects(registry.execute('tool.text'), /no registrado/);
+  dispose();
+  assert.equal(registry.list().length, 0);
+});
+
+test('catalog rejects duplicate identifiers, missing documentation and omitted filters', () => {
+  const catalog = getEditorCatalog();
+  validateCatalog(catalog);
+  assert.throws(() => validateCatalog({ ...catalog, ui: [...catalog.ui, catalog.ui[0]] }), /duplicado/);
+  assert.throws(() => validateCatalog({ ...catalog, ui: catalog.ui.filter(c => c.id !== 'filter.glass') }), /sin guía/);
+  catalog.ui[0].verify = ' ';
+  assert.throws(() => validateCatalog(catalog), /incompleta/);
+  validateCatalog(getEditorCatalog());
+});
+
+test('every changed file requires a new note and a feature needs a known ID', () => {
+  const ids = validateCatalog(getEditorCatalog());
+  const files = ['src/App.tsx', 'src/core/editorCatalog.ts'];
+  const note = { kind: 'feature' as const, files, capabilities: ['catalog.get'],
+    change: 'Consultar el catálogo desde la sesión.', verification: 'Contrastar con el manifiesto activo.' };
+  validateChanges(files, [note], ids);
+  assert.throws(() => validateChanges(files, [], ids), /Falta una nota/);
+  assert.throws(() => validateChanges([...files, 'extra.ts'], [note], ids), /extra.ts/);
+  assert.throws(() => validateChanges(files, [{ ...note, capabilities: [] }], ids), /Nota inválida/);
+  assert.throws(() => validateChanges(files, [{ ...note, capabilities: ['inventado'] }], ids), /ausente/);
+});

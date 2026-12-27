@@ -1,0 +1,15 @@
+{
+  "kind": "feature",
+  "files": [
+    ".github/workflows/ci.yml",
+    "package.json",
+    "scripts/ai-docs.ts",
+    "src/App.tsx",
+    "src/core/editorCatalog.ts",
+    "src/core/catalogValidation.ts",
+    "src/core/editorCatalog.test.ts"
+  ],
+  "capabilities": ["catalog.get", "doc.getInfo", "app.openExport", "app.openCameraRaw", "app.openMacros", "app.openPbr3dPreview", "app.openSettings", "history.undo", "history.redo"],
+  "change": "Se documentan los ocho comandos existentes y se añade una lectura del catálogo. El editor y los manuales comparten definiciones. La integración continua exige notas de cambio y comprueba el catálogo generado.",
+  "verification": "Comparar catalog.get con el JSON publicado y getManifest. Abrir el diálogo de exportación con el ejemplo. Verificar que fallen las guías incompletas, los archivos sin nota y las fichas obsoletas."
+}
