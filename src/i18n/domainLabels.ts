@@ -83,6 +83,7 @@ const FILTER_NAMES_EN: Partial<Record<ProfessionalFilterType, string>> = {
   vignette: 'Vignette',
   'duotone-tritone': 'Duotone / Tritone',
   liquify: 'Liquify',
+  glass: 'Glass',
   'rgb-glitch': 'RGB Glitch',
   'prism-dispersion': 'Prism Dispersion',
   'normal-map': 'Normal Map',

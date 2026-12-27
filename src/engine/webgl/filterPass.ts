@@ -1,3 +1,4 @@
+import { glassMap } from '../../filters/glass';
 import { BlendMode, DocumentSettings } from '../../types/editor';
 import { hexToRgb } from '../../utils/adjustmentEngine';
 import {
@@ -41,6 +42,7 @@ export interface FilterPrograms {
   filterNeonGlowProg: WebGLProgram;
   filterVignetteProg: WebGLProgram;
   filterDuotoneTritoneProg: WebGLProgram;
+  filterGlassProg: WebGLProgram;
   filterRgbGlitchProg: WebGLProgram;
   filterTiltShiftProg: WebGLProgram;
   filterPrismDispersionProg: WebGLProgram;
@@ -1343,6 +1345,31 @@ export function renderWebGL2FilterPass(
     gl.uniform1i(getUniformLoc(gl, p, 'uInterpolation'), filter.interpolation === 'rgb' ? 1 : 0);
     gl.uniform1f(getUniformLoc(gl, p, 'uMix'), Math.max(0, Math.min(1, (filter.mix ?? 100) / 100)));
     drawQuad(p, [0, 0, w, h], [w, h], 0, undefined, visArr);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+  } else if (filter.type === 'glass') {
+    const p = programs.filterGlassProg;
+    const m = glassMap(filter, doc.width, doc.height);
+    const map = gl.createTexture();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, filteredFbo.fbo);
+    gl.viewport(0, 0, w, h);
+    gl.useProgram(p);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, map);
+    const alignment = gl.getParameter(gl.UNPACK_ALIGNMENT);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, m.width, m.height, 0, gl.RED, gl.UNSIGNED_BYTE, m.pixels);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, alignment);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.uniform1i(getUniformLoc(gl, p, 'uMap'), 1);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, dst.tex);
+    gl.uniform1i(getUniformLoc(gl, p, 'uTex'), 0);
+    gl.uniform4f(getUniformLoc(gl, p, 'uVisDocRect'), ...visArr);
+    gl.uniform4f(getUniformLoc(gl, p, 'uTile'), m.cx, m.cy, m.tileX, m.tileY);
+    gl.uniform4f(getUniformLoc(gl, p, 'uWarp'), m.angle, m.twist, m.radius, m.strength);
+    drawQuad(p, [0, 0, w, h], [w, h], 0, undefined, visArr);
+    gl.deleteTexture(map);
     gl.bindTexture(gl.TEXTURE_2D, null);
   } else if (filter.type === 'rgb-glitch') {
     const p = programs.filterRgbGlitchProg;

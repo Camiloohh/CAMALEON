@@ -52,6 +52,7 @@ import {
   FILTER_LENS_FLARE_FRAG,
   FILTER_NEON_GLOW_FRAG,
   FILTER_PRISM_DISPERSION_FRAG,
+  FILTER_GLASS_FRAG,
   FILTER_RGB_GLITCH_FRAG,
   FILTER_TILT_SHIFT_FRAG,
   FILTER_VIGNETTE_FRAG,
@@ -130,6 +131,7 @@ export function linkFilterPrograms(gl: WebGL2RenderingContext): FilterPrograms |
   const fNeonGlow = linkProgram(gl, QUAD_VERTEX_SHADER, FILTER_NEON_GLOW_FRAG);
   const fVignette = linkProgram(gl, QUAD_VERTEX_SHADER, FILTER_VIGNETTE_FRAG);
   const fDuotoneTritone = linkProgram(gl, QUAD_VERTEX_SHADER, FILTER_DUOTONE_TRITONE_FRAG);
+  const fGlass = linkProgram(gl, QUAD_VERTEX_SHADER, FILTER_GLASS_FRAG);
   const fRgbGlitch = linkProgram(gl, QUAD_VERTEX_SHADER, FILTER_RGB_GLITCH_FRAG);
   const fTiltShift = linkProgram(gl, QUAD_VERTEX_SHADER, FILTER_TILT_SHIFT_FRAG);
   const fPrismDispersion = linkProgram(gl, QUAD_VERTEX_SHADER, FILTER_PRISM_DISPERSION_FRAG);
@@ -161,6 +163,7 @@ export function linkFilterPrograms(gl: WebGL2RenderingContext): FilterPrograms |
     fNeonGlow &&
     fVignette &&
     fDuotoneTritone &&
+    fGlass &&
     fRgbGlitch &&
     fTiltShift &&
     fPrismDispersion &&
@@ -192,6 +195,7 @@ export function linkFilterPrograms(gl: WebGL2RenderingContext): FilterPrograms |
       filterNeonGlowProg: fNeonGlow,
       filterVignetteProg: fVignette,
       filterDuotoneTritoneProg: fDuotoneTritone,
+      filterGlassProg: fGlass,
       filterRgbGlitchProg: fRgbGlitch,
       filterTiltShiftProg: fTiltShift,
       filterPrismDispersionProg: fPrismDispersion,

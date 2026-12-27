@@ -116,6 +116,7 @@ export const AdjustmentIcon: React.FC<AdjustmentIconProps> = ({ type, className 
       return <Circle className={`${className} text-neutral-400`} />;
     case 'duotone-tritone':
       return <Palette className={`${className} text-violet-400`} />;
+    case 'glass':
     case 'rgb-glitch':
       return <Tv className={`${className} text-fuchsia-400`} />;
     case 'tilt-shift':

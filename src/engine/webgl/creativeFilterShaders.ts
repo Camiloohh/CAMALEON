@@ -1070,3 +1070,22 @@ void main() {
 
   outColor = vec4(glassRgb * glassCov, glassCov);
 }`;
+
+export const FILTER_GLASS_FRAG = `#version 300 es
+precision highp float;
+uniform sampler2D uTex, uMap;
+uniform vec4 uVisDocRect, uTile, uWarp;
+in vec2 vUv;
+out vec4 outColor;
+void main() {
+  vec2 d = uVisDocRect.xy + vUv * uVisDocRect.zw - uTile.xy;
+  float falloff = max(0., 1. - length(d) / uWarp.z);
+  float a = uWarp.x + uWarp.y * falloff * falloff;
+  vec2 axis = vec2(cos(a), sin(a));
+  vec2 tangent = vec2(-axis.y, axis.x);
+  vec2 uv = vec2(dot(d, axis), dot(d, tangent)) / uTile.zw + 0.5;
+  float shift = (texture(uMap, uv).r * 2. - 1.) * uWarp.w;
+  vec2 q = vUv + shift * axis / uVisDocRect.zw;
+  outColor = texture(uTex, vec2(q.x, 1. - q.y));
+}
+`;

@@ -82,7 +82,7 @@ export const FILTER_MENU_CATEGORIES: ReadonlyArray<FilterMenuCategoryGroup> = [
   {
     category: 'distort',
     label: 'Distorsión',
-    items: ['liquify', 'rgb-glitch', 'prism-dispersion'],
+    items: ['liquify', 'glass', 'rgb-glitch', 'prism-dispersion'],
   },
   {
     category: 'technical-pbr',

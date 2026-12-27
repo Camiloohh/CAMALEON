@@ -1,3 +1,4 @@
+import { glassMap } from './glass';
 import { hexToRgba } from '../utils/color';
 import {
   linearSrgbToOklab,
@@ -1773,6 +1774,42 @@ export function applyCreativeFilterCpu(
       return runVignetteCpu(srcRgba, width, height, filter, coord);
     case 'duotone-tritone':
       return runDuotoneTritoneCpu(srcRgba, filter);
+    case 'glass': {
+      if (!filter.distortion) return srcRgba.slice();
+      const { docW, docH, offX, offY, sx, sy } = getCoordScale(coord, width, height);
+      const m = glassMap(filter, docW, docH);
+      const src = toPremulFloat(srcRgba);
+      const out = new Uint8ClampedArray(srcRgba.length);
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const dx = offX + (x + 0.5) * sx - m.cx;
+          const dy = offY + (y + 0.5) * sy - m.cy;
+          const theta = m.angle + m.twist * Math.max(0, 1 - Math.hypot(dx, dy) / m.radius) ** 2;
+          const c = Math.cos(theta), s = Math.sin(theta);
+          const u = fract((dx * c + dy * s) / m.tileX + 0.5) * m.width;
+          const v = fract((dy * c - dx * s) / m.tileY + 0.5) * m.height;
+          // Match WebGL LINEAR filtering at texel centers across the repeat seam.
+          const ix = Math.floor(u - 0.5), iy = Math.floor(v - 0.5);
+          const tx = u - 0.5 - ix, ty = v - 0.5 - iy;
+          const x0 = (ix + m.width) % m.width, x1 = (ix + 1) % m.width;
+          const y0 = ((iy + m.height) % m.height) * m.width, y1 = ((iy + 1) % m.height) * m.width;
+          const top = m.pixels[y0 + x0] * (1 - tx) + m.pixels[y0 + x1] * tx;
+          const bottom = m.pixels[y1 + x0] * (1 - tx) + m.pixels[y1 + x1] * tx;
+          const value = top * (1 - ty) + bottom * ty;
+          const shift = (value / 127.5 - 1) * m.strength;
+          const [r, g, b, a] = samplePremulFast(src, width, height,
+            x + shift * c / sx, y + shift * s / sy);
+          const i = (y * width + x) * 4;
+          if (a > 0) {
+            out[i] = r * 255 / a;
+            out[i + 1] = g * 255 / a;
+            out[i + 2] = b * 255 / a;
+            out[i + 3] = a * 255;
+          }
+        }
+      }
+      return out;
+    }
     case 'rgb-glitch':
       return runRgbGlitchCpu(srcRgba, width, height, filter, coord);
     case 'tilt-shift':

@@ -31,6 +31,7 @@ export type ProfessionalFilterType =
   | 'neon-glow'
   | 'vignette'
   | 'duotone-tritone'
+  | 'glass'
   | 'rgb-glitch'
   | 'tilt-shift'
   | 'prism-dispersion'
@@ -56,6 +57,7 @@ export type Stage15CreativeFilterType =
   | 'neon-glow'
   | 'vignette'
   | 'duotone-tritone'
+  | 'glass'
   | 'rgb-glitch'
   | 'tilt-shift'
   | 'prism-dispersion'
@@ -69,6 +71,7 @@ export const STAGE1_5_CREATIVE_FILTER_TYPES: ReadonlyArray<Stage15CreativeFilter
   'neon-glow',
   'vignette',
   'duotone-tritone',
+  'glass',
   'rgb-glitch',
   'tilt-shift',
   'prism-dispersion',
@@ -419,6 +422,7 @@ export type ProfessionalFilterData =
   | NeonGlowData
   | VignetteData
   | DuotoneTritoneData
+  | GlassData
   | RgbGlitchData
   | TiltShiftData
   | PrismDispersionData
@@ -557,6 +561,18 @@ export interface DuotoneTritoneData {
   curveBias: number; // -50 .. 50
   interpolation: DuotoneInterpolation;
   mix: number; // 0 .. 100 %
+}
+
+export interface GlassData {
+  type: 'glass';
+  version: 1;
+  distortion: number;
+  smoothness: number;
+  scale: number;
+  angle: number;
+  twist: number;
+  invert: boolean;
+  texture: { width: number; height: number; pixels: string } | null;
 }
 
 export interface RgbGlitchData {

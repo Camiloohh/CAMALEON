@@ -1,3 +1,4 @@
+import { DEFAULT_GLASS, validGlassTexture } from './glass';
 import {
   AddNoiseData,
   BokehBlurData,
@@ -258,6 +259,8 @@ export function createDefaultCreativeFilterData(type: Stage15FilterType): Profes
       return { ...DEFAULT_VIGNETTE };
     case 'duotone-tritone':
       return { ...DEFAULT_DUOTONE_TRITONE };
+    case 'glass':
+      return { ...DEFAULT_GLASS };
     case 'rgb-glitch':
       return { ...DEFAULT_RGB_GLITCH };
     case 'tilt-shift':
@@ -441,6 +444,17 @@ export function normalizeCreativeFilterData(
         mix: clampNum(obj.mix, 0, 100, DEFAULT_DUOTONE_TRITONE.mix),
       };
     }
+    case 'glass':
+      return {
+        ...DEFAULT_GLASS,
+        distortion: clampNum(obj.distortion, 0, 20, DEFAULT_GLASS.distortion),
+        smoothness: clampNum(obj.smoothness, 0, 15, DEFAULT_GLASS.smoothness),
+        scale: clampNum(obj.scale, 10, 400, 100),
+        angle: clampNum(obj.angle, -180, 180, 0),
+        twist: clampNum(obj.twist, -360, 360, 0),
+        invert: typeof obj.invert === 'boolean' ? obj.invert : true,
+        texture: validGlassTexture(obj.texture) ? obj.texture : null,
+      };
     case 'rgb-glitch':
       return {
         type: 'rgb-glitch',
@@ -569,6 +583,8 @@ export function computeCreativeFilterMaxExtentPx(data: ProfessionalFilterData): 
       return 0;
     case 'duotone-tritone':
       return 0;
+    case 'glass':
+      return Math.ceil(data.distortion * 4);
     case 'rgb-glitch':
       return Math.min(180, Math.ceil((data.sliceDisplacement + data.rgbTear) * ((data.amount || 100) / 100)));
     case 'tilt-shift':
@@ -697,6 +713,17 @@ export const CREATIVE_FILTER_REGISTRY: Record<Stage15FilterType, FilterDescripto
       { id: 'dt-cyber-pink', name: 'Neón Ultravioleta', builtIn: true, data: { ...DEFAULT_DUOTONE_TRITONE, mode: 'tritone', shadowColor: '#19082e', midtoneColor: '#7c3aed', highlightColor: '#f472b6' } },
       { id: 'dt-sepia-duo', name: 'Plata & Sepia Clásico', builtIn: true, data: { ...DEFAULT_DUOTONE_TRITONE, mode: 'duotone', shadowColor: '#1c140d', midtoneColor: '#85603f', highlightColor: '#f5ebd6' } },
       { id: 'dt-camaleon', name: 'Obsidiana & Lima', builtIn: true, data: { ...DEFAULT_DUOTONE_TRITONE, mode: 'duotone', shadowColor: '#09110a', midtoneColor: '#3f7d20', highlightColor: '#b7f57a' } },
+    ],
+  },
+  glass: {
+    id: 'glass', name: 'Vidrio', shortName: 'Vidrio', category: 'distort',
+    categoryLabel: 'Distorsión', description: 'Desplaza la imagen según una textura de luminosidad.',
+    supportsSmartObject: true, supportsDestructive: true,
+    createDefaultData: () => ({ ...DEFAULT_GLASS }),
+    builtInPresets: [
+      { id: 'glass-ribs', name: 'Estrías', builtIn: true, data: { ...DEFAULT_GLASS } },
+      { id: 'glass-diagonal', name: 'Diagonal', builtIn: true, data: { ...DEFAULT_GLASS, angle: 17, scale: 175 } },
+      { id: 'glass-swirl', name: 'Remolino', builtIn: true, data: { ...DEFAULT_GLASS, twist: 220, scale: 185 } },
     ],
   },
   'rgb-glitch': {

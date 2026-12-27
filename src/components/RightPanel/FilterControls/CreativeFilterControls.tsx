@@ -1,3 +1,4 @@
+import { GlassFields } from './GlassFields';
 import React, { useMemo } from 'react';
 import { Crosshair, Dices, Info, Sparkles } from 'lucide-react';
 import type { Layer } from '../../../types/editor';
@@ -91,6 +92,8 @@ export const CreativeFilterControls: React.FC<CreativeFilterControlsProps> = ({
       return <VignetteFields data={data} onPatch={patch} />;
     case 'duotone-tritone':
       return <DuotoneTritoneFields data={data} onPatch={patch} />;
+    case 'glass':
+      return <GlassFields data={data} onPatch={patch} />;
     case 'rgb-glitch':
       return <RgbGlitchFields data={data} onPatch={patch} />;
     case 'tilt-shift':

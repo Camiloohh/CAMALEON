@@ -68,8 +68,8 @@ function makePointLight(w: number, h: number, cx: number, cy: number, radius = 2
   return buf;
 }
 
-test('Stage 1.5 menu categories & registry integrate all 11 creative filters cleanly without duplicates', () => {
-  assert.equal(STAGE1_5_CREATIVE_FILTER_TYPES.length, 11);
+test('Stage 1.5 menu categories & registry integrate all 12 creative filters cleanly without duplicates', () => {
+  assert.equal(STAGE1_5_CREATIVE_FILTER_TYPES.length, 12);
 
   const blurCat = FILTER_MENU_CATEGORIES.find(c => c.category === 'blur')!;
   const sharpCat = FILTER_MENU_CATEGORIES.find(c => c.category === 'sharpen-noise')!;
@@ -670,4 +670,25 @@ test('4K (3840x2160) Stage 1.5 CPU creative filter throughput benchmark complete
       1
     )}ms | Bokeh(r=18,fast): ${bokehMs.toFixed(1)}ms`
   );
+});
+
+test('Vidrio preserves a custom map, clamps malformed settings and repeats across export bands', () => {
+  const texture = { width: 3, height: 2, pixels: btoa('\x00\x80\xff\x20\xe0\x80') };
+  const glass = normalizeFilterData({ type: 'glass', texture, distortion: 42, smoothness: 0, angle: 12, twist: 45 });
+  assert.ok(glass?.type === 'glass');
+  assert.deepEqual(glass.texture, texture);
+  assert.equal(glass.distortion, 20);
+  const invalid = normalizeFilterData({ ...glass, texture: { ...texture, pixels: '!!!' } });
+  assert.ok(invalid?.type === 'glass' && invalid.texture === null);
+  const w = 200, h = 256;
+  const src = makeOpaqueGradient(w, h);
+  const render = (data: typeof glass) => applyCreativeFilterCpu(src, w, h, data);
+  assert.deepEqual(render({ ...glass, distortion: 0 }), src);
+  const full = render(glass);
+  assert.notDeepEqual(full, src);
+  assert.notDeepEqual(render({ ...glass, invert: !glass.invert }), full);
+  const band = applyCreativeFilterCpu(src.slice(16 * w * 4, 240 * w * 4), w, 224, glass, {
+    docWidth: w, docHeight: h, offsetY: 16,
+  });
+  assert.deepEqual(band.slice(80 * w * 4, 144 * w * 4), full.slice(96 * w * 4, 160 * w * 4));
 });
