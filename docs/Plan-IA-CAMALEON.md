@@ -2,7 +2,7 @@
 
 **Objetivo** — Una persona debe poder abrir el proyecto, entender cómo se construyó, modificar cada elemento y repetir las operaciones con las herramientas del editor. La IA debe poder explicar qué hizo, sobre qué capa y cómo lo verificó.
 
-**Estado actual** — Fases 1 y 2 implementadas. Quedan por desarrollar los controladores compartidos, la ejecución de todas las herramientas, el historial reproducible y la conexión MCP. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
+**Estado actual** — Fases 1 a 3 implementadas. Quedan por desarrollar los gestos del lienzo, las operaciones avanzadas, el historial reproducible y la conexión MCP. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
 
 ## Regla de trabajo
 
@@ -126,12 +126,81 @@ La fase 2 registra 576 entradas. Son rutas a funciones y guías, varias pueden l
 
 ## Fase 3 · Comandos compartidos e historial
 
-- [ ] Extraer cada acción de interfaz a un controlador compartido. Declarar entradas, unidades, rangos, valores iniciales, efectos secundarios, resultado y errores recuperables.
-- [ ] Verificar documento, revisión y destino inmediatamente antes de actuar. Rechazar parámetros desconocidos y referencias obsoletas.
-- [ ] Distinguir solicitado, pendiente, confirmado, cancelado y fallido. Prevenir duplicados al reintentar. Registrar origen, parámetros, resultado y duración sin incluir contenido privado.
-- [ ] Implementar primero seleccionar capa, duplicar, renombrar, cambiar opacidad y visibilidad, agrupar, deshacer y rehacer.
+- [x] Conectar cada acción de esta fase a un controlador compartido. Declarar entradas, unidades, rangos, valores iniciales, efectos secundarios, resultado y errores recuperables.
+- [x] Verificar documento, revisión y destino inmediatamente antes de actuar. Rechazar parámetros desconocidos y referencias obsoletas.
+- [x] Distinguir solicitado, pendiente, confirmado, cancelado y fallido. Prevenir duplicados al reintentar. Registrar origen, parámetros, resultado y duración sin incluir contenido privado.
+- [x] Implementar primero seleccionar capa, duplicar, renombrar, cambiar opacidad y visibilidad, agrupar, deshacer y rehacer.
 
 **Cierre** — Repetir la misma secuencia con ratón y comandos. Comparar capas, historial y píxeles. Un error de destino no debe dejar cambios parciales.
+
+### Contrato de edición
+
+La fase 3 cubre ocho acciones. La ventana local expone ahora 20 comandos y 78 guías. El inventario contiene 578 entradas al separar el doble clic en el nombre y el control de opacidad de la actualización general de capa. Las fases 4 y 5 ampliarán los controladores compartidos al lienzo y a los efectos.
+
+1. Consultar `doc.inspect`. Si `available` es falso, hay un diálogo o el editor está ocupado, resolverlo antes de continuar. Comprobar también la pestaña, el documento y la selección esperados por la tarea.
+2. Enviar `context` exactamente como se recibió y un `requestId` UUID nuevo para cada intención. El contexto es opaco. Cambia con la pestaña, el documento, la revisión, las capas, la selección, el destino o el objeto y filtro seleccionados. Una lectura reciente no sustituye la comprobación humana del destino.
+3. Esperar el resultado. Solo `status === 'confirmed'` acredita la operación. Verificar la revisión, las capas y el destino resultantes antes de preparar la orden siguiente. Un mensaje aceptado por el puente solo confirma la entrega.
+4. Si se pierde la respuesta, recuperar el estado con `operations.list` o repetir la misma orden con los mismos parámetros, contexto y UUID. Si cambió la intención, volver a inspeccionar y generar otro UUID.
+
+**Migración.** Desde esta fase `history.undo` y `history.redo` también requieren contexto y UUID. Las llamadas anteriores sin parámetros se rechazan. Los botones y atajos siguen usando sus controladores habituales. Los ejemplos del [catálogo](ia/Catalogo.md) muestran la estructura de cada solicitud. Sustituir los valores de ejemplo por los de la sesión.
+
+| Comando | Equivalente y alcance | Historial |
+| --- | --- | --- |
+| `layer.select` | Clic en `layerId`. El modo predeterminado `replace` selecciona una capa. `toggle` equivale a Ctrl + clic y conserva al menos una. Vuelve al contenido de capa. | Sin paso |
+| `layer.duplicate` | Capa → Duplicar capa o capas. Usa la selección de capas y activa las copias. La selección de píxeles se trata por separado. | Un paso |
+| `layer.rename` | Doble clic en el nombre. Usa `name` sin espacios exteriores en la capa activa. | Un paso |
+| `layer.opacity` | Confirmar `percent` entre 0 y 100 en Capas. El inspector devuelve una fracción de 0 a 1. | Un paso |
+| `layer.visibility` | Ojo de la capa activa. Fija `visible` en verdadero o falso. La visibilidad heredada depende del grupo. | Un paso si cambia |
+| `layer.group` | Capa → Agrupar capas. Crea una carpeta raíz y activa el grupo. Revisar los recortes tras el cambio de padre. | Un paso |
+| `history.undo`, `history.redo` | Edición → Deshacer o Rehacer. Comprueban el paso disponible antes de restaurarlo. | Mueven el índice y aumentan la revisión |
+
+### Ejemplo reproducible
+
+En la demo básica, con el editor libre, seleccionar el rectángulo, duplicarlo y modificar solo la copia. Ejecutar una vez. El ejemplo se detiene si cambia la pestaña o la selección prevista.
+
+```js
+const api3 = window.__CAMALEON_COMMANDS__
+const read3 = () => api3.execute('doc.inspect')
+const start3 = await read3()
+if (!start3.available || !start3.layers.some(l => l.id === 'layer_rect')) throw Error('Abrir la demo básica')
+async function apply3(state, command, params = {}) {
+  if (!state.available || state.tabId !== start3.tabId || state.document.id !== start3.document.id ||
+      state.modal !== 'none' || state.pending.length) throw Error('Revisar la sesión')
+  const request = { ...params, context: state.context, requestId: crypto.randomUUID() }
+  const result = await api3.execute(command, request)
+  if (result.status !== 'confirmed') throw Error(result.code ?? result.status)
+  const next = await read3()
+  if (!next.available || next.revision !== result.revision) throw Error('Revisar el historial')
+  return next
+}
+let s3 = await apply3(start3, 'layer.select', { layerId: 'layer_rect' })
+if (s3.target.activeLayerId !== 'layer_rect' || s3.target.selectedLayerIds.length !== 1) throw Error('Revisar selección')
+s3 = await apply3(s3, 'layer.duplicate')
+const copy3 = s3.target.activeLayerId
+if (start3.layers.some(l => l.id === copy3)) throw Error('Verificar la copia')
+s3 = await apply3(s3, 'layer.rename', { name: 'Reflejo' })
+if (s3.target.activeLayerId !== copy3) throw Error('Cambió el destino')
+s3 = await apply3(s3, 'layer.opacity', { percent: 42 })
+console.log(s3.layers.find(l => l.id === copy3))
+```
+
+### Estados, privacidad y recuperación
+
+`operations.list` devuelve hasta 384 eventos locales de edición de la sesión. Cada evento incluye origen, comando, UUID, estado, parámetros seguros (modo, porcentaje o visibilidad), duración en milisegundos, revisión y código cuando corresponde. Se omiten nombres, textos, IDs de capa e imágenes. Este registro es independiente del historial del proyecto. La caché privada de reintentos compara los argumentos de hasta 128 solicitudes en memoria. No se guarda en el archivo ni sobrevive a una recarga. Fuera de esa ventana, inspeccionar el resultado antes de decidir si hace falta otra operación.
+
+Se registra `requested` al recibir una solicitud válida y `pending` mientras espera. Para cancelar antes de entrar al controlador, invocar `operations.cancel` con el mismo `requestId`. Si devuelve `cancelled: false`, comprobar el estado. Los estados finales son `confirmed`, `cancelled` y `failed`. Una segunda orden concurrente distinta recibe `BUSY`. La cancelación no revierte una operación confirmada.
+
+| Señal | Qué hacer |
+| --- | --- |
+| Parámetro ausente, desconocido, tipo o rango incorrecto, UUID inválido | Corregir el esquema. El rechazo ocurre antes de ejecutar el controlador. |
+| `STALE_CONTEXT`, `MISSING_LAYER`, `WRONG_TARGET` | Inspeccionar otra vez y confirmar el destino. Al editar una máscara, seleccionar explícitamente el contenido antes de actuar sobre la capa. |
+| `BUSY`, `LOCKED` | Terminar el gesto, campo, diálogo u operación en curso. Revisar bloqueos y grupos sin desbloquearlos automáticamente. |
+| `EMPTY_NAME`, `NO_UNDO`, `NO_REDO` | Corregir el nombre o revisar los pasos disponibles. |
+| `REQUEST_CONFLICT` | El UUID ya identifica otra solicitud. Recuperar su resultado antes de crear una nueva. |
+| `UNCHANGED` | La visibilidad solicitada ya estaba aplicada. No aumenta la revisión. |
+| `VERIFY_STATE` | No se pudo confirmar la poscondición. Inspeccionar el documento y el historial. No reintentar a ciegas ni deshacer cambios ajenos. |
+
+**Pruebas de cierre.** La [prueba de navegador](../tests/e2e/editCommands.spec.ts) compara dos sesiones de la demo. Ejecuta los ocho comandos y sus equivalentes en pantalla, compara la estructura y el índice tras cada paso, los nombres del historial y la captura final del lienzo. [Las pruebas de sesión](../src/core/editSession.test.ts) cubren concurrencia, cancelación, reintentos y cambios de destino. En una copia privada de Órbita se modificaron nombre y opacidad de la estela media, se deshizo y rehízo el último cambio y se comprobaron los dos filtros y los cuatro vínculos. Al cambiar de pestaña se rechazó una duplicación con el contexto anterior sin alterar el proyecto.
 
 ## Fase 4 · Herramientas del lienzo
 
@@ -175,4 +244,4 @@ La fase 2 registra 576 entradas. Son rutas a funciones y guías, varias pueden l
 
 ## Próximo incremento
 
-Empezar la fase 3 por seleccionar, duplicar y renombrar una capa con los controladores de la interfaz. Comprobar pestaña, documento, revisión y destino antes de cada operación. Probar que un cambio de pestaña invalida la solicitud y que deshacer y rehacer conservan los vínculos.
+Empezar la fase 4 con los gestos de pincel y borrador. Definir coordenadas en píxeles de documento y comprobar Shift, presión, zoom, cancelación y deshacer en dos escalas antes de ampliar el contrato a las demás herramientas.

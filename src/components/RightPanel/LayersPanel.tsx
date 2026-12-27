@@ -1,3 +1,4 @@
+import { renameLayer } from '../../core/layerProperties';
 import React, { useState, useEffect, useMemo, useRef, useReducer } from 'react';
 import { Layer, SelectionMode } from '../../types/editor';
 import { LayerEditTarget, MaskViewMode, canLayerHaveMask } from '../../state/editorMachines';
@@ -509,9 +510,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
   };
 
   const handleFinishRename = (id: string) => {
-    if (editName.trim()) {
-      onUpdateLayer(id, { name: editName.trim() }, 'Renombrar Capa');
-    }
+    renameLayer(onUpdateLayer, id, editName);
     setEditingId(null);
   };
 

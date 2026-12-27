@@ -1,3 +1,4 @@
+import { opacityLabel, setLayerOpacity } from '../../core/layerProperties';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BlendMode, Layer } from '../../types/editor';
@@ -393,18 +394,13 @@ export const LayersHeaderControls: React.FC<LayersHeaderControlsProps> = ({
               onSetOpacityInputStr(e.target.value);
               const val = Number(e.target.value);
               if (e.target.value !== '' && !isNaN(val)) {
-                const clamped = Math.max(0, Math.min(100, val));
-                onUpdateLayer(activeLayer.id, { opacity: clamped / 100 }, null);
+                setLayerOpacity(onUpdateLayer, activeLayer.id, val, true);
               }
             }}
             onStep={nextVal => {
               onSetIsEditingOpacity(false);
               const clamped = Math.max(0, Math.min(100, Math.round(nextVal)));
-              onUpdateLayer(
-                activeLayer.id,
-                { opacity: clamped / 100 },
-                'Cambiar Opacidad de Capa'
-              );
+              setLayerOpacity(onUpdateLayer, activeLayer.id, clamped);
             }}
             onBlur={() => {
               onSetIsEditingOpacity(false);
@@ -413,11 +409,7 @@ export const LayersHeaderControls: React.FC<LayersHeaderControlsProps> = ({
                 opacityInputStr.trim() === '' || isNaN(val)
                   ? Math.round(activeLayer.opacity * 100)
                   : Math.max(0, Math.min(100, val));
-              onUpdateLayer(
-                activeLayer.id,
-                { opacity: clamped / 100 },
-                'Cambiar Opacidad de Capa'
-              );
+              setLayerOpacity(onUpdateLayer, activeLayer.id, clamped);
             }}
             onKeyDown={e => {
               if (e.key === 'Enter') {
@@ -458,14 +450,14 @@ export const LayersHeaderControls: React.FC<LayersHeaderControlsProps> = ({
             onPointerDown={() => {
               isDraggingOpacityRef.current = true;
             }}
-            onChange={e => onUpdateLayer(activeLayer.id, { opacity: Number(e.target.value) / 100 }, null)}
+            onChange={e => setLayerOpacity(onUpdateLayer, activeLayer.id, Number(e.target.value), true)}
             onPointerUp={() => {
               isDraggingOpacityRef.current = false;
-              onCommitHistory?.('Cambiar Opacidad de Capa');
+              onCommitHistory?.(opacityLabel);
             }}
             onKeyUp={e => {
               if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) {
-                onCommitHistory?.('Cambiar Opacidad de Capa');
+                onCommitHistory?.(opacityLabel);
               }
             }}
             className="w-full"

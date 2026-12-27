@@ -66,9 +66,19 @@ const adjustments = {
 } satisfies Record<AdjustmentType, string>;
 
 type Spec = { localOnly?: boolean; title: string; category: CommandCategory; description: string; requires: string;
-  verify: string; effect: 'read' | 'dialog' | 'history'; shortcut?: string;
+  verify: string; effect: 'read' | 'dialog' | 'history' | 'selection' | 'control';
+  sample?: Record<string, unknown>; shortcut?: string;
   paramsSchema?: Record<string, CommandParamSchema> };
 const idle = 'Documento abierto sin diálogo ni transformación pendiente.';
+const requestId: CommandParamSchema = { type: 'string', required: true, description: 'UUID único de la operación. Repetir exactamente para consultar el mismo resultado.' };
+const sampleId = '00000000-0000-4000-8000-000000000001';
+function edit(title: string, description: string, verify: string,
+  fields: Record<string, CommandParamSchema> = {}, sample: Record<string, unknown> = {}, shortcut?: string): Spec {
+  return { title, description, verify, localOnly: true, category: shortcut ? 'edit' : 'layer',
+    effect: 'history', shortcut, requires: idle + ' Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.',
+    paramsSchema: { requestId, context: { type: 'string', required: true, description: 'context de doc.inspect para esta pestaña, revisión y destino.' }, ...fields },
+    sample: { requestId: sampleId, context: '<doc.inspect.context>', ...sample } };
+}
 const specs = {
   'app.openExport': { title: 'Exportar', category: 'file', effect: 'dialog', requires: idle,
     description: 'Solicita el diálogo de exportación. La descarga requiere confirmación.', verify: 'Esperar el diálogo antes de elegir formato.' },
@@ -82,13 +92,32 @@ const specs = {
     description: 'Abre las preferencias del editor.', verify: 'Comprobar el diálogo settings.' },
   'doc.getInfo': { title: 'Información del documento', category: 'file', effect: 'read', requires: doc,
     description: 'Lee identificador, nombre, tamaño, DPI y recuentos del documento activo.', verify: 'Comparar id, width, height y layerCount con el documento esperado.' },
-  'history.undo': { title: 'Deshacer', category: 'edit', effect: 'history', shortcut: 'Ctrl+' + keys.undo.toUpperCase(),
-    requires: idle + ' Debe existir un paso anterior.', description: 'Solicita retroceder un paso del historial.', verify: 'Confirmar que cambió el historial. ok solo confirma la solicitud.' },
-  'history.redo': { title: 'Rehacer', category: 'edit', effect: 'history', shortcut: 'Ctrl+' + keys.redo.toUpperCase(),
-    requires: idle + ' Debe existir un paso posterior.', description: 'Solicita restaurar el siguiente paso deshecho.', verify: 'Confirmar el paso restaurado en el historial.' },
+  'layer.select': { ...edit('Seleccionar capa', 'Capas → clic. Reemplaza la selección o alterna con Ctrl. Activa el contenido de capa sin añadir historial.',
+    'Leer target.selectedLayerIds, activeLayerId y edit.', {
+      layerId: { type: 'string', required: true, description: 'ID existente en layers de la pestaña activa.' },
+      mode: { type: 'string', enum: ['replace', 'toggle'], default: 'replace', description: 'replace selecciona solo esta capa. toggle equivale a Ctrl + clic.' },
+    }, { layerId: 'layer_star' }), effect: 'selection' },
+  'layer.duplicate': edit('Duplicar capas', 'Capa → Duplicar capa. Duplica las capas seleccionadas, incluso con selección de píxeles.',
+    'Comprobar nuevos IDs seleccionados y un paso en el historial.'),
+  'layer.rename': edit('Renombrar capa', 'Capas → doble clic en el nombre de la capa activa. Recorta espacios exteriores.',
+    'Comprobar el nombre y la revisión.', { name: { type: 'string', required: true, description: 'Nombre no vacío.' } }, { name: 'Contorno' }),
+  'layer.opacity': edit('Cambiar opacidad', 'Capas → Opacidad. Confirma el porcentaje en la capa activa.',
+    'Comparar opacity con percent dividido por 100.', { percent: { type: 'number', required: true, minimum: 0, maximum: 100, description: 'Porcentaje de opacidad de 0 a 100.' } }, { percent: 65 }),
+  'layer.visibility': edit('Fijar visibilidad', 'Capas → ojo de la capa activa. Si ya coincide, conserva el historial.',
+    'Consultar visible y effectiveVisible.', { visible: { type: 'boolean', required: true, description: 'Visibilidad propia deseada.' } }, { visible: false }),
+  'layer.group': edit('Agrupar capas', 'Capa → Agrupar capas. Requiere capa activa desbloqueada. Crea una carpeta raíz con la selección.',
+    'Verificar childIds de la nueva carpeta y los recortes.'),
+  'history.undo': edit('Deshacer', 'Edición → Deshacer. Requiere paso anterior.', 'Comprobar índice anterior y nueva revisión.', {}, {}, 'Ctrl+' + keys.undo.toUpperCase()),
+  'history.redo': edit('Rehacer', 'Edición → Rehacer. Requiere paso posterior.', 'Comprobar índice posterior y nueva revisión.', {}, {}, 'Ctrl+' + keys.redo.toUpperCase()),
+  'operations.list': { title: 'Consultar operaciones', category: 'automation', effect: 'read', localOnly: true,
+    requires: 'Ventana local del editor.', description: 'Lee los últimos 384 eventos de automatización de edición de la sesión sin nombres ni contenido.',
+    verify: 'Filtrar por requestId y comprobar el último estado.' },
+  'operations.cancel': { title: 'Cancelar operación pendiente', category: 'automation', effect: 'control', localOnly: true,
+    requires: 'Solicitud pendiente en la ventana local.', description: 'Cancela antes de iniciar el controlador. Devuelve cancelled falso si ya empezó o no existe.',
+    paramsSchema: { requestId }, sample: { requestId: sampleId }, verify: 'Consultar el estado final mediante operations.list.' },
   'doc.inspect': { title: 'Inspeccionar sesión', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Ventana local de CAMALEON. Sin parámetros.',
-    description: 'Consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.',
+    description: 'Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.',
     verify: 'Comparar tabId, document.id, revision y destino antes de intervenir. Revisar blocked, pending y modal.' },
   'doc.thumbnail': { title: 'Miniatura de origen', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Documento activo estable en la ventana local.',
@@ -97,7 +126,7 @@ const specs = {
     verify: 'Comprobar layerId, kind y dataUrl. Nunca usar como exportación.' },
   'ui.inventory': { title: 'Inventario de interfaz', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Ventana local de CAMALEON. Sin parámetros.',
-    description: 'Listar IDs de acciones, gestos, atajos vigentes, diálogos y guías con cobertura y prueba de contrato.',
+    description: 'Listar acciones, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.',
     verify: 'Usar solo command registrado para ejecutar. ui-only requiere intervención en pantalla.' },
   'catalog.get': { title: 'Consultar catálogo', category: 'automation', effect: 'read', requires: 'Puente de comandos activo',
     description: 'Devuelve las guías de interfaz y los comandos documentados de esta versión.', verify: 'Comprobar schemaVersion y consultar getManifest antes de actuar.' },
@@ -113,8 +142,8 @@ export function registerEditorCommands(registry: CommandRegistry, handlers: Edit
 }
 
 export function getEditorCatalog() {
-  const commands = Object.entries(specs).map(([id, spec]: [string, Spec]) => ({
-    id, ...spec, paramsSchema: spec.paramsSchema ?? {}, example: { commandId: id, params: {} },
+  const commands = Object.entries(specs).map(([id, { sample, ...spec }]: [string, Spec]) => ({
+    id, ...spec, paramsSchema: spec.paramsSchema ?? {}, example: { commandId: id, params: sample ?? {} },
   }));
   const ui = [
     ...Object.entries(tools).map(([id, entry]) => ({ id: 'tool.' + id, route: 'Barra de herramientas', ...entry })),

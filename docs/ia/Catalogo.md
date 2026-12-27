@@ -53,25 +53,156 @@ Lee identificador, nombre, tamaño, DPI y recuentos del documento activo.
 
 **Control** — Comparar id, width, height y layerCount con el documento esperado.
 
+### Seleccionar capa · `layer.select`
+
+Capas → clic. Reemplaza la selección o alterna con Ctrl. Activa el contenido de capa sin añadir historial.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `layerId` (string, obligatorio) — ID existente en layers de la pestaña activa.
+- `mode` (string, opcional) — replace selecciona solo esta capa. toggle equivale a Ctrl + clic.
+
+```json
+{"commandId":"layer.select","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","layerId":"layer_star"}}
+```
+
+**Control** — Leer target.selectedLayerIds, activeLayerId y edit.
+
+### Duplicar capas · `layer.duplicate`
+
+Capa → Duplicar capa. Duplica las capas seleccionadas, incluso con selección de píxeles.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+
+```json
+{"commandId":"layer.duplicate","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>"}}
+```
+
+**Control** — Comprobar nuevos IDs seleccionados y un paso en el historial.
+
+### Renombrar capa · `layer.rename`
+
+Capas → doble clic en el nombre de la capa activa. Recorta espacios exteriores.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `name` (string, obligatorio) — Nombre no vacío.
+
+```json
+{"commandId":"layer.rename","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","name":"Contorno"}}
+```
+
+**Control** — Comprobar el nombre y la revisión.
+
+### Cambiar opacidad · `layer.opacity`
+
+Capas → Opacidad. Confirma el porcentaje en la capa activa.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `percent` (number, obligatorio) — Porcentaje de opacidad de 0 a 100.
+
+```json
+{"commandId":"layer.opacity","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","percent":65}}
+```
+
+**Control** — Comparar opacity con percent dividido por 100.
+
+### Fijar visibilidad · `layer.visibility`
+
+Capas → ojo de la capa activa. Si ya coincide, conserva el historial.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `visible` (boolean, obligatorio) — Visibilidad propia deseada.
+
+```json
+{"commandId":"layer.visibility","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","visible":false}}
+```
+
+**Control** — Consultar visible y effectiveVisible.
+
+### Agrupar capas · `layer.group`
+
+Capa → Agrupar capas. Requiere capa activa desbloqueada. Crea una carpeta raíz con la selección.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+
+```json
+{"commandId":"layer.group","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>"}}
+```
+
+**Control** — Verificar childIds de la nueva carpeta y los recortes.
+
 ### Deshacer · `history.undo`
 
-Solicita retroceder un paso del historial.
+Edición → Deshacer. Requiere paso anterior.
 
-**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Debe existir un paso anterior.
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
 
-**Control** — Confirmar que cambió el historial. ok solo confirma la solicitud.
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+
+```json
+{"commandId":"history.undo","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>"}}
+```
+
+**Control** — Comprobar índice anterior y nueva revisión.
 
 ### Rehacer · `history.redo`
 
-Solicita restaurar el siguiente paso deshecho.
+Edición → Rehacer. Requiere paso posterior.
 
-**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Debe existir un paso posterior.
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
 
-**Control** — Confirmar el paso restaurado en el historial.
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+
+```json
+{"commandId":"history.redo","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>"}}
+```
+
+**Control** — Comprobar índice posterior y nueva revisión.
+
+### Consultar operaciones · `operations.list`
+
+Lee los últimos 384 eventos de automatización de edición de la sesión sin nombres ni contenido.
+
+**Requisito** — Ventana local del editor.
+
+**Control** — Filtrar por requestId y comprobar el último estado.
+
+### Cancelar operación pendiente · `operations.cancel`
+
+Cancela antes de iniciar el controlador. Devuelve cancelled falso si ya empezó o no existe.
+
+**Requisito** — Solicitud pendiente en la ventana local.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+
+```json
+{"commandId":"operations.cancel","params":{"requestId":"00000000-0000-4000-8000-000000000001"}}
+```
+
+**Control** — Consultar el estado final mediante operations.list.
 
 ### Inspeccionar sesión · `doc.inspect`
 
-Consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.
+Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.
 
 **Requisito** — Ventana local de CAMALEON. Sin parámetros.
 
@@ -83,11 +214,17 @@ Leer una miniatura PNG de hasta 128 px de la fuente sin componer los efectos. De
 
 **Requisito** — Documento activo estable en la ventana local.
 
+- `layerId` (string, opcional) — ID de capa de esta pestaña. Omitir para usar el destino activo, incluida su máscara.
+
+```json
+{"commandId":"doc.thumbnail","params":{}}
+```
+
 **Control** — Comprobar layerId, kind y dataUrl. Nunca usar como exportación.
 
 ### Inventario de interfaz · `ui.inventory`
 
-Listar IDs de acciones, gestos, atajos vigentes, diálogos y guías con cobertura y prueba de contrato.
+Listar acciones, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.
 
 **Requisito** — Ventana local de CAMALEON. Sin parámetros.
 

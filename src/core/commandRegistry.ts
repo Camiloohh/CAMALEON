@@ -138,7 +138,7 @@ export class CommandRegistry {
       const result = (await cmd.execute(validatedParams)) as TResult;
       this.emit({
         commandId: id,
-        params: validatedParams,
+        params: cmd.localOnly ? {} : validatedParams,
         ok: true,
         durationMs: Math.max(0, Date.now() - start),
       });
@@ -147,7 +147,7 @@ export class CommandRegistry {
       const message = err instanceof Error ? err.message : String(err);
       this.emit({
         commandId: id,
-        params: validatedParams,
+        params: cmd.localOnly ? {} : validatedParams,
         ok: false,
         durationMs: Math.max(0, Date.now() - start),
         error: message,

@@ -1,0 +1,144 @@
+import type { Layer } from '../types/editor';
+
+export const edits = ['layer.select', 'layer.duplicate', 'layer.rename', 'layer.opacity',
+  'layer.visibility', 'layer.group', 'history.undo', 'history.redo'] as const;
+type Edit = typeof edits[number];
+type Params = Record<string, unknown>;
+type Status = 'requested' | 'pending' | 'confirmed' | 'cancelled' | 'failed';
+type Receipt = {
+  requestId: string; command: Edit; origin: 'automation'; status: Status;
+  params: Params; durationMs: number; revision?: number; code?: string;
+};
+export interface EditFrame {
+  tabId: string; documentId: string; revision: number; index: number;
+  layers: Layer[]; active: string; selected: string[]; target: string;
+  vector: string | null; filter: string | null; selectionVersion: number;
+  locked: boolean; undo: boolean; redo: boolean;
+  ready: () => boolean;
+  apply: (command: Edit, params: Params) => void;
+}
+
+function validate(f: EditFrame, command: Edit, p: Params) {
+  if (!f.ready()) return 'BUSY';
+  if (command === 'history.undo') return f.undo ? null : 'NO_UNDO';
+  if (command === 'history.redo') return f.redo ? null : 'NO_REDO';
+  if (command === 'layer.select') {
+    return f.layers.some(l => l.id === p.layerId) ? null : 'MISSING_LAYER';
+  }
+  if (f.target !== 'layer') return 'WRONG_TARGET';
+  if (!f.active || !f.layers.some(l => l.id === f.active) ||
+      f.selected.some(id => !f.layers.some(l => l.id === id)) ||
+      (f.selected.length && !f.selected.includes(f.active))) return 'MISSING_LAYER';
+  if (command === 'layer.group' && f.locked) return 'LOCKED';
+  if (command === 'layer.rename' && !String(p.name).trim()) return 'EMPTY_NAME';
+  return null;
+}
+
+function confirmed(before: EditFrame, after: EditFrame, command: Edit, p: Params) {
+  if (after.tabId !== before.tabId || after.documentId !== before.documentId) return false;
+  const active = after.layers.find(l => l.id === after.active);
+  if (command === 'layer.select') {
+    const removed = p.mode === 'toggle' && before.selected.length > 1 && before.selected.includes(String(p.layerId));
+    return after.target === 'layer' && (removed ? !after.selected.includes(String(p.layerId)) :
+      after.active === p.layerId && after.selected.includes(after.active));
+  }
+  if (after.revision !== before.revision + 1) return false;
+  switch (command) {
+    case 'history.undo': return after.index === before.index - 1;
+    case 'history.redo': return after.index === before.index + 1;
+    case 'layer.group': return active?.type === 'group' && after.layers.length === before.layers.length + 1 &&
+      (before.selected.length ? before.selected : [before.active]).every(id =>
+        after.layers.some(l => l.id === id && l.parentId === after.active));
+    case 'layer.duplicate': return after.layers.length > before.layers.length &&
+      !!active && !before.layers.some(l => l.id === active.id);
+    case 'layer.rename': return active?.name === String(p.name).trim();
+    case 'layer.opacity': return active?.opacity === Number(p.percent) / 100;
+    case 'layer.visibility': return active?.visible === p.visible;
+  }
+}
+
+// One instance per mounted editor. Receipts are local, detached and never serialized into .cami.
+export class EditSession {
+  private frame?: EditFrame;
+  private token = '';
+  private log: Receipt[] = [];
+  private requests = new Map<string, { signature: string; result: Promise<Receipt>; cancel: () => boolean }>();
+  private running?: string;
+  private readonly prefix = crypto.getRandomValues(new Uint32Array(4)).join('-');
+  private serial = 0;
+
+  update(next: EditFrame) {
+    const prev = this.frame;
+    if (!prev || prev.layers !== next.layers || prev.selected !== next.selected ||
+      (['tabId','documentId','revision','index','active','target','vector','filter','selectionVersion'] as const)
+        .some(key => prev[key] !== next[key])) this.token = this.prefix + '-' + ++this.serial;
+    this.frame = next;
+    return this.token;
+  }
+
+  list() { return structuredClone(this.log); }
+  cancel(id: string) { return { cancelled: this.requests.get(id)?.cancel() ?? false }; }
+
+  run(command: Edit, params: Params): Promise<Receipt> {
+    const id = String(params.requestId);
+    if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) throw Error('Usa un UUID en requestId');
+    const signature = JSON.stringify([command, Object.entries(params).sort(([a], [b]) => a.localeCompare(b))]);
+    const existing = this.requests.get(id);
+    if (existing) {
+      if (signature !== existing.signature) throw Error('REQUEST_CONFLICT');
+      return existing.result.then(r => structuredClone(r));
+    }
+    const start = performance.now();
+    const safe = Object.fromEntries(Object.entries(params).filter(([key]) => ['percent','visible','mode'].includes(key)));
+    const record = (status: Status, code?: string): Receipt => {
+      const event: Receipt = { requestId: id, command, origin: 'automation', status, params: safe,
+        durationMs: Math.round(performance.now() - start), revision: this.frame?.revision, code };
+      this.log.push(event);
+      if (this.log.length > 384) this.log.shift();
+      return event;
+    };
+    record('requested');
+    let cancelled = false;
+    let pending = !this.running;
+    const cancel = () => {
+      if (!pending || cancelled) return false;
+      cancelled = true;
+      return true;
+    };
+    const execute = async () => {
+      if (!pending) return record('failed', 'BUSY');
+      this.running = id;
+      record('pending');
+      try {
+        // Allow cancellation until the synchronous UI transaction starts.
+        await new Promise(resolve => setTimeout(resolve, 0));
+        pending = false;
+        if (cancelled) return record('cancelled');
+        const f = this.frame;
+        if (!f || params.context !== this.token) return record('failed', 'STALE_CONTEXT');
+        const reason = validate(f, command, params);
+        if (reason) return record('failed', reason);
+        if (command === 'layer.visibility' && f.layers.find(l => l.id === f.active)?.visible === params.visible)
+          return record('confirmed', 'UNCHANGED');
+        f.apply(command, params);
+        return confirmed(f, this.frame!, command, params) ? record('confirmed') : record('failed', 'VERIFY_STATE');
+      } catch {
+        return record('failed', 'VERIFY_STATE');
+      } finally {
+        this.running = undefined;
+      }
+    };
+    const result = execute();
+    this.requests.set(id, { signature, result, cancel });
+    if (this.requests.size > 128) {
+      // Never evict the in-flight request on a burst of rejected calls.
+      for (const key of this.requests.keys()) {
+        if (key !== this.running) {
+          this.requests.delete(key);
+          break;
+        }
+      }
+    }
+    return result.then(r => structuredClone(r));
+  }
+}

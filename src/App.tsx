@@ -3,6 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { flushSync } from 'react-dom';
+import { renameLayer, setLayerOpacity } from './core/layerProperties';
+import { EditSession } from './core/editSession';
 import { UpdateNotice } from './components/UpdateNotice';
 import { inspectDocument, inspectLayers, restrictions } from './core/documentInspector';
 import { inventory } from './core/uiInventory';
@@ -783,11 +786,37 @@ export default function App() {
     onToggleClippingMask: layerOps.handleToggleClippingMask,
   });
 
+  const [session] = useState(() => new EditSession());
   // Register core editor commands and attach safe same-origin automation bridge
   React.useLayoutEffect(() => {
     const tabId = workspaceDocs.activeTabId;
     const available = () => !homeVisible && !!tabId && !projectLifecycle.importProgress &&
       tabId === workspaceDocs.activeTabIdRef.current && doc === docRef.current && layers === layersRef.current;
+    let mounted = true;
+    const context = session.update({
+      tabId, documentId: doc.id, revision: historyState.mutationVersion, index: historyState.index,
+      layers, active: activeLayerId, selected: selectedLayerIds, target: effectiveEditTarget,
+      vector: selectedVectorObjectId, filter: layerOps.selectedSmartFilterId,
+      selectionVersion: selectionAi.selectionState.surfaceVersion, locked: layerLocked,
+      undo: selectCanUndo(historyState), redo: selectCanRedo(historyState),
+      ready: () => mounted && available() && historyStateRef.current === historyState &&
+        activeLayerIdRef.current === activeLayerId && !isModalOpen(activeModal) && !freeTransform?.active &&
+        !projectLifecycle.savingProgressByTabId[tabId] && !selectionAi.aiProcessingStatus &&
+        !document.querySelector('[data-doc-canvas="true"][data-interaction]:not([data-interaction="idle"])') &&
+        !document.activeElement?.matches('input:not([type=range]),textarea,[contenteditable=true]'),
+      apply: (command, p) => flushSync(() => {
+        switch (command) {
+          case 'layer.select': return layerOps.handleSelectLayer(String(p.layerId), { ctrlKey: p.mode === 'toggle' });
+          case 'layer.duplicate': return layerOps.handleDuplicateSelectedLayers();
+          case 'layer.rename': return renameLayer(layerOps.handleUpdateLayer, activeLayerId, String(p.name));
+          case 'layer.opacity': return setLayerOpacity(layerOps.handleUpdateLayer, activeLayerId, Number(p.percent));
+          case 'layer.visibility': return layerOps.handleToggleVisibility(activeLayerId);
+          case 'layer.group': return layerOps.handleGroupSelectedLayers();
+          case 'history.undo': return actions.handleUndo();
+          case 'history.redo': return actions.handleRedo();
+        }
+      }),
+    });
     const unregister = registerEditorCommands(editorCommandRegistry, {
       'app.openExport': () => {
         actions.handleOpenExportModal();
@@ -827,7 +856,7 @@ export default function App() {
           pixels: selectionAi.selectionState.hasSelection, transform: canTransform, merge: canMerge,
           copy: canCopyPixels(activeLayerObj), cut: canCutPixels(activeLayerObj) };
         return {
-          available: true, tabId, revision: historyState.mutationVersion, modal, pending,
+          available: true, context, tabId, revision: historyState.mutationVersion, modal, pending,
           history: { index: historyState.index, length: historyState.stack.length, dirty: historyState.hasUnsavedChanges },
           renderer: { ...rendererCapabilities }, tool: prefs.activeTool,
           ...inspectDocument(doc, selectionAi.selectionState), ...inspectLayers(layers),
@@ -846,17 +875,20 @@ export default function App() {
         snapshotCount: docRef.current.snapshots?.length ?? 0,
         commentCount: docRef.current.comments?.length ?? 0,
       }),
-      'history.undo': () => {
-        actions.handleUndo();
-        return { ok: true };
-      },
-      'history.redo': () => {
-        actions.handleRedo();
-        return { ok: true };
-      },
+      'layer.select': p => session.run('layer.select', p),
+      'layer.duplicate': p => session.run('layer.duplicate', p),
+      'layer.rename': p => session.run('layer.rename', p),
+      'layer.opacity': p => session.run('layer.opacity', p),
+      'layer.visibility': p => session.run('layer.visibility', p),
+      'layer.group': p => session.run('layer.group', p),
+      'history.undo': p => session.run('history.undo', p),
+      'history.redo': p => session.run('history.redo', p),
+      'operations.list': () => session.list(),
+      'operations.cancel': p => session.cancel(String(p.requestId)),
     });
     const detachBridge = attachWindowAutomationBridge(editorCommandRegistry);
     return () => {
+      mounted = false;
       detachBridge();
       unregister();
     };

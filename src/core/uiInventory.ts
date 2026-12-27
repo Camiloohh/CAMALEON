@@ -3,6 +3,15 @@ import { CTRL_SHIFT_SHORTCUT_KEYS, CTRL_SHORTCUT_KEYS, SHIFT_SHORTCUT_KEYS, DEFA
 import { getEditorCatalog } from './editorCatalog';
 
 const commands: Record<string, string> = {
+  'panel.LayersPanel.rename': 'layer.rename', 'panel.LayersHeaderControls.opacity': 'layer.opacity',
+  'menu.Navbar.onDuplicateActiveLayer': 'layer.duplicate', 'menu.Navbar.onGroupLayers': 'layer.group',
+  'shortcut.groupLayers': 'layer.group', 'gesture.layers.toggle': 'layer.select',
+  'panel.LayersPanel.onSelectLayer': 'layer.select', 'panel.RightSidebar.onSelectLayer': 'layer.select',
+  'panel.LayersPanel.onToggleVisibility': 'layer.visibility', 'panel.RightSidebar.onToggleVisibility': 'layer.visibility',
+  'context.LayerContextMenu.onStartRename': 'layer.rename', 'context.LayerContextMenu.onSelectLayer': 'layer.select',
+  ...Object.fromEntries(['panel.LayersPanel', 'panel.RightSidebar', 'context.LayerContextMenu'].flatMap(prefix => [
+    [prefix + '.onDuplicateSelectedLayers', 'layer.duplicate'], [prefix + '.onGroupSelectedLayers', 'layer.group'],
+  ])),
   'menu.Navbar.onUndo': 'history.undo', 'menu.Navbar.onRedo': 'history.redo',
   'shortcut.undo': 'history.undo', 'shortcut.redo': 'history.redo',
   'menu.Navbar.onOpenExportModal': 'app.openExport', 'modal.export': 'app.openExport',
@@ -39,6 +48,8 @@ export function inventory(shortcuts: typeof DEFAULT_KEYBOARD_SHORTCUTS) {
       test: 'src/core/documentInspector.test.ts#inventory/' + id };
   }
   return [
+    entry('panel.LayersPanel.rename', 'Doble clic para renombrar'),
+    entry('panel.LayersHeaderControls.opacity', 'Confirmar opacidad de capa en porcentaje'),
     ...Object.entries(bindings).flatMap(([group, actions]) => actions.map(a => entry(group + '.' + a, a))),
     ...Object.entries(gestures).map(([key, action]) => entry('gesture.' + key, action)),
     ...getEditorCatalog().ui.map(g => entry(g.id, g.title)),

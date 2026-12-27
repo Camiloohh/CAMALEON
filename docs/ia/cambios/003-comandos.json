@@ -1,0 +1,33 @@
+{
+  "kind": "feature",
+  "files": [
+    "src/App.tsx",
+    "src/components/RightPanel/LayersHeaderControls.tsx",
+    "src/components/RightPanel/LayersPanel.tsx",
+    "src/core/commandRegistry.ts",
+    "src/core/editSession.ts",
+    "src/core/editSession.test.ts",
+    "src/core/editorCatalog.ts",
+    "src/core/editorCatalog.test.ts",
+    "src/core/layerProperties.ts",
+    "src/core/uiInventory.ts",
+    "tests/e2e/editCommands.spec.ts",
+    "scripts/ai-docs.ts"
+  ],
+  "capabilities": [
+    "layer.select",
+    "layer.duplicate",
+    "layer.rename",
+    "layer.opacity",
+    "layer.visibility",
+    "layer.group",
+    "history.undo",
+    "history.redo",
+    "operations.list",
+    "operations.cancel",
+    "doc.inspect",
+    "ui.inventory"
+  ],
+  "change": "Conecta seis acciones de capa, deshacer y rehacer con los controladores de la interfaz. Las ocho requieren context de doc.inspect y requestId UUID. Incorpora cancelación, registro local, reintentos y ejemplos generados.",
+  "verification": "Comparar estructura, selección, historial y captura en dos sesiones. Probar rechazo de contextos obsoletos, cancelación, privacidad, parámetros y reintentos. En Órbita verificar vínculos y filtros después de deshacer y rehacer."
+}

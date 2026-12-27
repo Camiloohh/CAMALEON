@@ -16,7 +16,11 @@ const manual = [
   '## Comandos del editor',
   '',
   ...catalog.commands.map(c => '### ' + c.title + ' · `' + c.id + '`\n\n' + c.description +
-    '\n\n**Requisito** — ' + c.requires + '\n\n**Control** — ' + c.verify + '\n'),
+    '\n\n**Requisito** — ' + c.requires +
+    (Object.keys(c.paramsSchema).length ? '\n\n' + Object.entries(c.paramsSchema).map(([key, field]) =>
+      '- `' + key + '` (' + field.type + ', ' + (field.required ? 'obligatorio' : 'opcional') + ') — ' + field.description
+    ).join('\n') + '\n\n```json\n' + JSON.stringify(c.example) + '\n```' : '') +
+    '\n\n**Control** — ' + c.verify + '\n'),
   '## Guías de interfaz',
   '',
   'Estos identificadores sirven para consultar instrucciones. No los pases a execute.',

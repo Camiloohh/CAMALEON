@@ -87,33 +87,310 @@
       }
     },
     {
+      "id": "layer.select",
+      "title": "Seleccionar capa",
+      "description": "Capas → clic. Reemplaza la selección o alterna con Ctrl. Activa el contenido de capa sin añadir historial.",
+      "verify": "Leer target.selectedLayerIds, activeLayerId y edit.",
+      "localOnly": true,
+      "category": "layer",
+      "effect": "selection",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "layerId": {
+          "type": "string",
+          "required": true,
+          "description": "ID existente en layers de la pestaña activa."
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "replace",
+            "toggle"
+          ],
+          "default": "replace",
+          "description": "replace selecciona solo esta capa. toggle equivale a Ctrl + clic."
+        }
+      },
+      "example": {
+        "commandId": "layer.select",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "layerId": "layer_star"
+        }
+      }
+    },
+    {
+      "id": "layer.duplicate",
+      "title": "Duplicar capas",
+      "description": "Capa → Duplicar capa. Duplica las capas seleccionadas, incluso con selección de píxeles.",
+      "verify": "Comprobar nuevos IDs seleccionados y un paso en el historial.",
+      "localOnly": true,
+      "category": "layer",
+      "effect": "history",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        }
+      },
+      "example": {
+        "commandId": "layer.duplicate",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>"
+        }
+      }
+    },
+    {
+      "id": "layer.rename",
+      "title": "Renombrar capa",
+      "description": "Capas → doble clic en el nombre de la capa activa. Recorta espacios exteriores.",
+      "verify": "Comprobar el nombre y la revisión.",
+      "localOnly": true,
+      "category": "layer",
+      "effect": "history",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "name": {
+          "type": "string",
+          "required": true,
+          "description": "Nombre no vacío."
+        }
+      },
+      "example": {
+        "commandId": "layer.rename",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "name": "Contorno"
+        }
+      }
+    },
+    {
+      "id": "layer.opacity",
+      "title": "Cambiar opacidad",
+      "description": "Capas → Opacidad. Confirma el porcentaje en la capa activa.",
+      "verify": "Comparar opacity con percent dividido por 100.",
+      "localOnly": true,
+      "category": "layer",
+      "effect": "history",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "percent": {
+          "type": "number",
+          "required": true,
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Porcentaje de opacidad de 0 a 100."
+        }
+      },
+      "example": {
+        "commandId": "layer.opacity",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "percent": 65
+        }
+      }
+    },
+    {
+      "id": "layer.visibility",
+      "title": "Fijar visibilidad",
+      "description": "Capas → ojo de la capa activa. Si ya coincide, conserva el historial.",
+      "verify": "Consultar visible y effectiveVisible.",
+      "localOnly": true,
+      "category": "layer",
+      "effect": "history",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "visible": {
+          "type": "boolean",
+          "required": true,
+          "description": "Visibilidad propia deseada."
+        }
+      },
+      "example": {
+        "commandId": "layer.visibility",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "visible": false
+        }
+      }
+    },
+    {
+      "id": "layer.group",
+      "title": "Agrupar capas",
+      "description": "Capa → Agrupar capas. Requiere capa activa desbloqueada. Crea una carpeta raíz con la selección.",
+      "verify": "Verificar childIds de la nueva carpeta y los recortes.",
+      "localOnly": true,
+      "category": "layer",
+      "effect": "history",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        }
+      },
+      "example": {
+        "commandId": "layer.group",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>"
+        }
+      }
+    },
+    {
       "id": "history.undo",
       "title": "Deshacer",
+      "description": "Edición → Deshacer. Requiere paso anterior.",
+      "verify": "Comprobar índice anterior y nueva revisión.",
+      "localOnly": true,
       "category": "edit",
       "effect": "history",
       "shortcut": "Ctrl+Z",
-      "requires": "Documento abierto sin diálogo ni transformación pendiente. Debe existir un paso anterior.",
-      "description": "Solicita retroceder un paso del historial.",
-      "verify": "Confirmar que cambió el historial. ok solo confirma la solicitud.",
-      "paramsSchema": {},
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        }
+      },
       "example": {
         "commandId": "history.undo",
-        "params": {}
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>"
+        }
       }
     },
     {
       "id": "history.redo",
       "title": "Rehacer",
+      "description": "Edición → Rehacer. Requiere paso posterior.",
+      "verify": "Comprobar índice posterior y nueva revisión.",
+      "localOnly": true,
       "category": "edit",
       "effect": "history",
       "shortcut": "Ctrl+Y",
-      "requires": "Documento abierto sin diálogo ni transformación pendiente. Debe existir un paso posterior.",
-      "description": "Solicita restaurar el siguiente paso deshecho.",
-      "verify": "Confirmar el paso restaurado en el historial.",
-      "paramsSchema": {},
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        }
+      },
       "example": {
         "commandId": "history.redo",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>"
+        }
+      }
+    },
+    {
+      "id": "operations.list",
+      "title": "Consultar operaciones",
+      "category": "automation",
+      "effect": "read",
+      "localOnly": true,
+      "requires": "Ventana local del editor.",
+      "description": "Lee los últimos 384 eventos de automatización de edición de la sesión sin nombres ni contenido.",
+      "verify": "Filtrar por requestId y comprobar el último estado.",
+      "paramsSchema": {},
+      "example": {
+        "commandId": "operations.list",
         "params": {}
+      }
+    },
+    {
+      "id": "operations.cancel",
+      "title": "Cancelar operación pendiente",
+      "category": "automation",
+      "effect": "control",
+      "localOnly": true,
+      "requires": "Solicitud pendiente en la ventana local.",
+      "description": "Cancela antes de iniciar el controlador. Devuelve cancelled falso si ya empezó o no existe.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        }
+      },
+      "verify": "Consultar el estado final mediante operations.list.",
+      "example": {
+        "commandId": "operations.cancel",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001"
+        }
       }
     },
     {
@@ -123,7 +400,7 @@
       "effect": "read",
       "localOnly": true,
       "requires": "Ventana local de CAMALEON. Sin parámetros.",
-      "description": "Consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.",
+      "description": "Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.",
       "verify": "Comparar tabId, document.id, revision y destino antes de intervenir. Revisar blocked, pending y modal.",
       "paramsSchema": {},
       "example": {
@@ -158,7 +435,7 @@
       "effect": "read",
       "localOnly": true,
       "requires": "Ventana local de CAMALEON. Sin parámetros.",
-      "description": "Listar IDs de acciones, gestos, atajos vigentes, diálogos y guías con cobertura y prueba de contrato.",
+      "description": "Listar acciones, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.",
       "verify": "Usar solo command registrado para ejecutar. ui-only requiere intervención en pantalla.",
       "paramsSchema": {},
       "example": {
