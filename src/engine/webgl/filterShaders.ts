@@ -498,6 +498,13 @@ float evalDotCov(vec2 docPos, float pitch, float angleRad, float intensity, int 
   vec2 f = fract(uv) - 0.5;
   float dist = 0.0;
   float maxR = 0.7071;
+  if (shapeMode == 4) {
+    int row = int(floor(uv.y * 3.0));
+    int cell = int(floor(uv.x + float(row) * 0.37));
+    uint h = uint(row) * 1597334677u ^ uint(cell) * 3812015801u;
+    float threshold = float((h ^ (h >> 16u)) * 2246822519u) / 4294967296.0;
+    return clamp((intensity - threshold) / (0.05 + soft * 0.45) + 0.5, 0.0, 1.0);
+  }
   if (shapeMode == 1) {
     dist = abs(f.y);
     maxR = 0.5;
@@ -548,7 +555,7 @@ void main() {
   } else {
     float lum = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
     float darkness = applyContrast(1.0 - lum);
-    float cov = evalDotCov(docPos, uPitch, uAngleRad, darkness, uMode, uSoftness);
+    float cov = evalDotCov(docPos - vec2(0.5), uPitch, uAngleRad, darkness, uMode, uSoftness);
     vec3 inkCol = uPreserveColor > 0.5 ? rgb : uInkColor;
     outRgb = mix(uPaperColor, inkCol, cov);
   }

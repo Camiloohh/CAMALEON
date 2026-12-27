@@ -1343,6 +1343,7 @@ export default function App() {
           onRequestApplyMask={layerOps.handleRequestApplyMask}
           selectedVectorObject={selectedVectorObject}
           onUpdateVectorObject={actions.handleUpdateActiveVectorObject}
+          onSeparateTrail={layerOps.handleSeparateTrail}
           onApplyAdjustments={layerOps.handleApplyAdjustments}
           onOpenCurvesModal={layerOps.handleOpenCurvesModal}
           history={historyState.entries}

@@ -203,6 +203,7 @@ export interface VectorObject {
 }
 
 export interface SmartObjectData {
+  textSourceId?: string; // Live typography source for independent effect layers.
   sourceId?: string; // Shared by placed instances in the same document.
   originalType: 'empty' | 'raster' | 'vector' | 'shape' | 'text' | 'adjustment' | 'gradient';
   originalObjects?: VectorObject[];

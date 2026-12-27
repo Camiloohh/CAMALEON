@@ -324,6 +324,38 @@ function applyMotionBlurCpu(
   const centerDocY = data.centerY * docH;
   const maxDiag = Math.max(1, Math.hypot(docW, docH) * 0.5);
 
+  // Coalesce bilinear samples by row, keeping transparent rows in the denominator.
+  if (data.mode === 'linear' && Math.abs(cosA) < 1e-8) {
+    const taps = new Map<number, number>();
+    let total = 0;
+    for (let i = 0; i < samples; i++) {
+      const u = i / (samples - 1);
+      const weight = 1 - Math.abs(u * 2 - 1) * 0.35;
+      const delta = sinA * distance * (tMin + u) / scaleY;
+      const row = Math.floor(delta);
+      const fraction = delta - row;
+      taps.set(row, (taps.get(row) || 0) + weight * (1 - fraction));
+      if (fraction) taps.set(row + 1, (taps.get(row + 1) || 0) + weight * fraction);
+      total += weight;
+    }
+    const stride = w * 4;
+    const visible = new Uint8Array(h);
+    for (let i = 3; i < src.length; i += 4) {
+      if (src[i]) visible[Math.floor(i / stride)] = 1;
+    }
+    for (let y = 0; y < h; y++) {
+      const dst = y * stride;
+      for (const [dy, weight] of taps) {
+        const row = Math.max(0, Math.min(h - 1, y + dy));
+        if (!visible[row]) continue;
+        const start = row * stride, f = weight / total;
+        for (let j = 0; j < stride; j++) res[dst + j] += premul[start + j] * f;
+      }
+    }
+    premulFloatToRgba(res, out);
+    return out;
+  }
+
   for (let y = 0; y < h; y++) {
     const docY = offY + y * scaleY;
     for (let x = 0; x < w; x++) {
@@ -871,7 +903,7 @@ function halftoneCoverage(
   pitch: number,
   angleDeg: number,
   intensity01: number,
-  mode: 'circle' | 'line' | 'square',
+  mode: 'circle' | 'line' | 'pen' | 'square',
   softness01: number
 ): number {
   const rad = (angleDeg * Math.PI) / 180;
@@ -884,6 +916,14 @@ function halftoneCoverage(
 
   let dist = 0;
   let maxRadius = 0.7;
+  if (mode === 'pen') {
+    // Stagger short strokes along the pen direction in document coordinates.
+    const row = Math.floor(v * 3);
+    const cell = Math.floor(u + row * 0.37);
+    const hash = Math.imul(row, 1597334677) ^ Math.imul(cell, 3812015801);
+    const threshold = (Math.imul(hash ^ (hash >>> 16), 2246822519) >>> 0) / 4294967296;
+    return clamp01((intensity01 - threshold) / (0.05 + softness01 * 0.45) + 0.5);
+  }
   if (mode === 'line') {
     dist = Math.abs(fv);
     maxRadius = 0.5;

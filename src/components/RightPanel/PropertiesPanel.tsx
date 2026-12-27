@@ -91,6 +91,7 @@ interface PropertiesPanelProps {
   maskViewMode?: MaskViewMode;
   hasCopiedMask?: boolean;
   selectedObject?: VectorObject | null;
+  onSeparateTrail?: (objectId: string) => void;
   onUpdateObject?: (id: string, updates: Partial<VectorObject>, actionName?: string | null) => void;
   onUpdateLayer?: (id: string, updates: Partial<Layer>, actionName?: string | null) => void;
   onUpdateMask?: (layerId: string, updates: Partial<LayerMask>, actionName?: string | null) => void;
@@ -178,6 +179,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
   maskViewMode = 'normal',
   hasCopiedMask = false,
   selectedObject,
+  onSeparateTrail,
   onUpdateObject,
   onUpdateLayer,
   onUpdateMask,
@@ -534,12 +536,22 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
               {tr('No destructivo', 'Non-destructive')}
             </span>
           </div>
-          <p className="text-[11px] text-neutral-300 leading-relaxed">
-            {tr(
-              'Preserva la resolución y los vectores originales al escalar, rotar o aplicar Filtros inteligentes.',
-              'Preserves original resolution and vectors when scaling, rotating, or applying Smart Filters.'
-            )}
-          </p>
+          {activeLayer.smartObjectData?.textSourceId && onUpdateLayer ? (
+            <button type="button" disabled={activeLayer.locked}
+              className="flex items-center gap-1 text-[11px] text-purple-200 hover:text-white"
+              onClick={() => onUpdateLayer(activeLayer.id, {
+                smartObjectData: { ...activeLayer.smartObjectData!, textSourceId: undefined },
+              }, 'Desvincular texto')}>
+              <Unlink className="w-3 h-3" /> {tr('Desvincular del texto', 'Unlink from text')}
+            </button>
+          ) : (
+            <p className="text-[11px] text-neutral-300 leading-relaxed">
+              {tr(
+                'Preserva la resolución y los vectores originales al escalar, rotar o aplicar Filtros inteligentes.',
+                'Preserves original resolution and vectors when scaling, rotating, or applying Smart Filters.'
+              )}
+            </p>
+          )}
           <div className="flex items-center gap-1.5 pt-1">
             {onOpenEditSmartObject && (
               <button
@@ -955,8 +967,10 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                           ['height', tr('Alto', 'Height'), 1, 32000, 'px'],
                           ['textPathOffset', tr('Inicio', 'Offset'), 0, 100, '%'],
                           ['textPathPerspective', tr('Perspectiva', 'Perspective'), 0, 80, '%'],
-                          ['textPathTrail', tr('Estela vertical', 'Vertical trail'), 0, 4000, 'px'],
-                          ['textPathLines', tr('Trama', 'Line pitch'), 0, 100, 'px'],
+                          ...((selectedObject.textPathTrail || selectedObject.textPathLines) ? [
+                            ['textPathTrail', tr('Estela vertical', 'Vertical trail'), 0, 4000, 'px'],
+                            ['textPathLines', tr('Trama', 'Line pitch'), 0, 100, 'px'],
+                          ] as const : []),
                         ] as const).map(([key, label, min, max, unit]) => (
                           <div key={key}>
                             <div className="text-[11px] text-neutral-400">{label}</div>
@@ -969,6 +983,13 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
                               onBlur={flushPendingCommit} className="w-full" />
                           </div>
                         ))}
+                        {onSeparateTrail && activeLayer.type === 'text' && !activeLayer.locked && (
+                          <button type="button" data-testid="separate-trail"
+                            className="col-span-2 w-full rounded border border-neutral-700 py-1 text-[11px] hover:border-[var(--camaleon-accent)]"
+                            onClick={() => onSeparateTrail(selectedObject.id)}>
+                            {tr('Crear estela por capas', 'Create layered trail')}
+                          </button>
+                        )}
                       </div>
                     </div>
                   )}

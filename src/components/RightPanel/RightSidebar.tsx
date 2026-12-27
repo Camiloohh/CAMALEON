@@ -83,6 +83,7 @@ interface RightSidebarProps {
   onDeleteSelectedLayers?: (layerIds?: string[]) => void;
   onDuplicateSelectedLayers?: () => void;
   selectedVectorObject?: VectorObject | null;
+  onSeparateTrail?: (objectId: string) => void;
   onUpdateVectorObject?: (id: string, updates: Partial<VectorObject>, actionName?: string | null) => void;
   onApplyAdjustments: (adjustments: ImageAdjustments) => void;
   onOpenCurvesModal: () => void;
@@ -258,6 +259,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
   onDeleteSelectedLayers,
   onDuplicateSelectedLayers,
   selectedVectorObject,
+  onSeparateTrail,
   onUpdateVectorObject,
   onApplyAdjustments: _onApplyAdjustments,
   onOpenCurvesModal: _onOpenCurvesModal,
@@ -569,6 +571,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
               hasCopiedMask={hasCopiedMask}
               selectedObject={selectedVectorObject}
               onUpdateObject={onUpdateVectorObject}
+              onSeparateTrail={onSeparateTrail}
               onUpdateLayer={onUpdateLayer}
               onUpdateMask={onUpdateLayerMask}
               onToggleMaskEnabled={onToggleMaskEnabled}

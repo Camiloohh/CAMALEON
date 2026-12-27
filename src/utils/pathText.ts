@@ -62,7 +62,7 @@ function drawRun(ctx: CanvasRenderingContext2D, obj: VectorObject) {
       ctx.lineWidth = obj.strokeWidth * Math.max(1, 1 - (origin.y / obj.height - 0.5) * (obj.textPathPerspective || 0) * 0.073);
       ctx.strokeText(letters[i], 0, 0);
     }
-    ctx.fillText(letters[i], 0, 0);
+    if (obj.fill !== 'none') ctx.fillText(letters[i], 0, 0);
     ctx.restore();
   });
 }

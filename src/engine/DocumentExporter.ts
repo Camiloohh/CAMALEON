@@ -698,7 +698,7 @@ async function renderLeafLayerBand(
   const filterHalo = hasActiveSmartFilters(layer)
     ? computeSmartFiltersMaxExtentPx(layer.smartFilters)
     : 0;
-  const totalHalo = Math.min(320, styleHalo + filterHalo) + (hasActiveSmartFilters(layer)
+  const totalHalo = Math.min(doc.height, styleHalo + filterHalo) + (hasActiveSmartFilters(layer)
     ? lensPadding(layer.smartFilters, layer.width || doc.width, layer.height || doc.height) : 0);
 
   if (totalHalo > 0) {

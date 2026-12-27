@@ -229,6 +229,7 @@ export async function exportCamaleonProject(
 
     if (layer.smartObjectData) {
       const smartCopy: SmartObjectData = {
+        textSourceId: layer.smartObjectData.textSourceId,
         sourceId: layer.smartObjectData.sourceId,
         originalType: layer.smartObjectData.originalType,
         originalWidth: layer.smartObjectData.originalWidth,

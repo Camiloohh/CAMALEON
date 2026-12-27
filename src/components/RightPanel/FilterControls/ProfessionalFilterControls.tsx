@@ -252,7 +252,7 @@ const MotionBlurFields: React.FC<{
         label={data.mode === 'linear' ? tr('Distancia', 'Distance') : tr('Intensidad', 'Intensity')}
         value={data.distance}
         min={0}
-        max={300}
+        max={data.mode === 'linear' ? 2000 : 250}
         unit={data.mode === 'linear' ? 'px' : ''}
         testId="filter-motion-distance"
         onChange={distance => onPatch({ distance })}
@@ -562,6 +562,7 @@ const HalftoneFields: React.FC<{
         options={[
           { value: 'circle', label: tr('Puntos', 'Dots') },
           { value: 'line', label: tr('Líneas', 'Lines') },
+          { value: 'pen', label: tr('Pluma gráfica', 'Graphic pen') },
           { value: 'cmyk', label: 'CMYK' },
           { value: 'square', label: tr('Cuadrados', 'Squares') },
         ]}

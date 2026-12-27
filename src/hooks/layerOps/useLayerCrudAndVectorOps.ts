@@ -1,3 +1,4 @@
+import { separateTrail, syncTrailCopies } from '../../utils/layeredTrail';
 import { applyPlacement, originalLayer, updatePlacedLayer } from '../../engine/smartTransform';
 /**
  * @license
@@ -954,6 +955,7 @@ export function useLayerCrudAndVectorOps({
 
       const changed: string[] = [];
       const replaced = nextSurfaceId !== target.surfaceId;
+      if (replaced || updates.objects) nextSmartData.textSourceId = undefined;
       const updatedLayers = layersRef.current.map(l => {
         const selected = l.id === layerId;
         if (!selected && !(replaced && sharedId && l.type === 'smart_object' && l.smartObjectData?.sourceId === sharedId)) return l;
@@ -2008,6 +2010,14 @@ export function useLayerCrudAndVectorOps({
     pushHistory(`Nueva Capa: ${desiredName}`, nextLayers);
   };
 
+  const handleSeparateTrail = (id: string) => {
+    const next = separateTrail(layersRef.current, id, doc.width, doc.height);
+    if (next === layersRef.current) return;
+    layersRef.current = next;
+    setLayers(next);
+    pushHistory('Crear estela por capas', next);
+  };
+
   const handleUpdateVectorObject = (
     layerId: string,
     objId: string,
@@ -2016,7 +2026,7 @@ export function useLayerCrudAndVectorOps({
   ) => {
     let changed = false;
     let objType = 'Objeto';
-    const nextLayers = layersRef.current.map(l => {
+    const updated = layersRef.current.map(l => {
       if ((l.id === layerId || l.objects?.some(o => o.id === objId)) && l.objects) {
         return {
           ...l,
@@ -2064,6 +2074,7 @@ export function useLayerCrudAndVectorOps({
     });
 
     if (!changed) return;
+    const nextLayers = syncTrailCopies(updated, objId);
     layersRef.current = nextLayers;
     setLayers(nextLayers);
 
@@ -2134,6 +2145,7 @@ export function useLayerCrudAndVectorOps({
           return changed ? { ...l, objects: newObjects } : l;
         });
       }
+      for (const update of vectorUpdates) next = syncTrailCopies(next, update.objId);
       layersRef.current = next;
       setLayers(next);
       if (actionName) {
@@ -2330,6 +2342,7 @@ export function useLayerCrudAndVectorOps({
     handleCommitRasterChange,
     handleAddVectorObject,
     handleUpdateVectorObject,
+    handleSeparateTrail,
     handleBatchUpdateElements,
     handleDeleteVectorObject,
     handleFlipHorizontal,

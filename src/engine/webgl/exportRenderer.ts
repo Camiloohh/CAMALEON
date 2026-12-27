@@ -675,14 +675,14 @@ export class WebGL2ExportRenderer {
     const opticalPadding = layers.reduce((n, l) => l.visible && hasActiveSmartFilters(l)
       ? Math.max(n, lensPadding(l.smartFilters, l.width || docW, l.height || docH)) : n, 0);
     const maxStyleHalo = opticalPadding + Math.min(
-      256,
+      docH,
       layers.reduce(
         (acc, l) =>
           l.visible && l.opacity > 0
             ? Math.max(
                 acc,
-                computeLayerStyleMaxExtentPx(l.layerStyles),
-                hasActiveSmartFilters(l) ? computeSmartFiltersMaxExtentPx(l.smartFilters) : 0
+                computeLayerStyleMaxExtentPx(l.layerStyles) +
+                (hasActiveSmartFilters(l) ? computeSmartFiltersMaxExtentPx(l.smartFilters) : 0)
               )
             : acc,
         0

@@ -797,7 +797,7 @@ export function normalizeFilterData(
         type: 'motion-blur',
         version: 1,
         mode,
-        distance: clamp(obj.distance, 0, 250, DEFAULT_MOTION_BLUR.distance),
+        distance: clamp(obj.distance, 0, mode === 'linear' ? 2000 : 250, DEFAULT_MOTION_BLUR.distance),
         angle: clamp(obj.angle, -180, 180, DEFAULT_MOTION_BLUR.angle),
         centerX: clamp(obj.centerX, 0, 1, DEFAULT_MOTION_BLUR.centerX),
         centerY: clamp(obj.centerY, 0, 1, DEFAULT_MOTION_BLUR.centerY),
@@ -862,7 +862,7 @@ export function normalizeFilterData(
       };
     case 'halftone': {
       const mode =
-        obj.mode === 'circle' || obj.mode === 'line' || obj.mode === 'cmyk' || obj.mode === 'square'
+        obj.mode === 'circle' || obj.mode === 'line' || obj.mode === 'pen' || obj.mode === 'cmyk' || obj.mode === 'square'
           ? obj.mode
           : DEFAULT_HALFTONE.mode;
       const rawAngles = (obj.cmykAngles && typeof obj.cmykAngles === 'object'
@@ -1169,7 +1169,7 @@ export function computeFilterMaxExtentPx(data: unknown): number {
     }
     case 'motion-blur': {
       const d = obj as MotionBlurData;
-      return Math.min(200, Math.ceil(Math.max(0, d.distance || 0)));
+      return Math.min(2000, Math.ceil(Math.max(0, d.distance || 0)));
     }
     case 'smart-sharpen': {
       const d = obj as SmartSharpenData;
@@ -1241,7 +1241,8 @@ export function computeSmartFiltersMaxExtentPx(
   let maxExt = 0;
   for (const f of filters) {
     if (f.enabled === false || (f.opacity ?? 1) <= 0) continue;
-    maxExt = Math.max(maxExt, computeFilterMaxExtentPx(f.data));
+    // Each spatial pass reads the previous pass, so their margins add up.
+    maxExt += computeFilterMaxExtentPx(f.data);
   }
   return maxExt;
 }

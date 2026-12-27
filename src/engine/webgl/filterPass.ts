@@ -662,7 +662,7 @@ export function renderWebGL2FilterPass(
         ? 1
         : filter.mode === 'cmyk'
         ? 2
-        : filter.mode === 'square'
+        : filter.mode === 'pen' ? 4 : filter.mode === 'square'
         ? 3
         : 0;
     const pitch = Math.max(2, (filter.dotSize || 10) / Math.max(0.2, filter.frequency || 1));

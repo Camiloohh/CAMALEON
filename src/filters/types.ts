@@ -123,7 +123,7 @@ export interface MotionBlurData {
   type: 'motion-blur';
   version?: number;
   mode: MotionBlurMode;
-  distance: number; // 0 .. 250 (px for linear, radial angle/arc intensity, zoom distance)
+  distance: number; // 0 .. 2000 for linear, otherwise 0 .. 250 (px for linear, radial angle/arc intensity, zoom distance)
   angle: number; // -180 .. 180 deg
   centerX: number; // 0 .. 1 normalized document X
   centerY: number; // 0 .. 1 normalized document Y
@@ -166,7 +166,7 @@ export interface BloomData {
   mix: number; // 0 .. 100 %
 }
 
-export type HalftoneMode = 'circle' | 'line' | 'cmyk' | 'square';
+export type HalftoneMode = 'circle' | 'line' | 'pen' | 'cmyk' | 'square';
 
 export interface HalftoneData {
   type: 'halftone';
