@@ -18,5 +18,22 @@ test('las fuentes de los tutoriales se pueden seleccionar sin Google Fonts', asy
       return faces.some(face => face.status === 'loaded');
     }, name);
     expect(loaded).toBe(true);
+
+    const sameOutlines = await page.evaluate(family => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 640;
+      canvas.height = 80;
+      const ctx = canvas.getContext('2d')!;
+      ctx.font = `48px "${family}"`;
+      const render = (text: string) => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillText(text, 5, 55);
+        return canvas.toDataURL();
+      };
+      return ['abcdefghij', 'klmnopqrst', 'uvwxyz', 'áéíóúüñ'].every(
+        text => render(text) === render(text.toUpperCase())
+      );
+    }, name);
+    expect(sameOutlines).toBe(true);
   }
 });
