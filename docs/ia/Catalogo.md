@@ -5,6 +5,21 @@ Versión de recetas 6.0 · Esquema 1.
 Generado con `npm run ai:generate`. Edita las fuentes indicadas en el [plan](../Plan-IA-CAMALEON.md).
 Consulta [el JSON](../../public/ai/catalog.json) para ver parámetros y valores iniciales. El manifiesto de la sesión determina qué comandos están registrados.
 
+## Adaptador MCP local
+
+Ver [instalación, permisos y ejemplo](../Plan-IA-CAMALEON.md#fase-7--conexión-de-agentes-mediante-mcp). El proceso publica catalog.get y los siguientes controles por stdio. Consultar tools/list para obtener los esquemas efectivos.
+
+- `session.request` — Solicitar autorización una sola vez. Enviar goal (1 a 240 caracteres) y plan (hasta 128 comandos de edición y archivos en orden). Las lecturas no consumen pasos.
+- `session.status` — Consultar estado, permisos, índice y paso en curso. Con edición se incluye el contexto vigente. Esperar active antes de actuar.
+- `session.results` — Consultar los últimos 128 resultados de esta conexión mientras siga autorizada.
+- `session.cancel` — Cancelar el trabajo pendiente y cerrar el acceso de esta conexión sin deshacer los pasos confirmados.
+
+- **read** — `doc.inspect`, `doc.thumbnail`
+- **edit** — `layer.select`, `layer.rename`, `layer.duplicate`, `layer.opacity`, `layer.visibility`, `layer.group`, `canvas.configure`, `canvas.gesture`, `canvas.action`, `effects.action`, `effects.preview`, `effects.resolve`
+- **files** — `files.copy`, `app.openExport`
+
+En el lienzo se admiten newLayer y las herramientas shape, text, brush, fill, gradient. El adaptador crea el UUID de cada edición. Las lecturas del documento se devuelven en untrustedData.
+
 ## Comandos del editor
 
 ### Crear documento en otra pestaña · `files.create`
@@ -40,7 +55,7 @@ Archivo → Abrir. Entregar un File .cami, .camaleon o .psd ya elegido. Sin arch
 
 ### Guardar una copia editable · `files.copy`
 
-Archivo → Guardar una copia. Descargar un .cami sin modificar el archivo vinculado ni marcar el original como guardado.
+Archivo → Guardar una copia. En MCP requiere permiso de archivos y se comprueba la autorización antes de descargar. Descargar un .cami sin modificar el archivo vinculado ni marcar el original como guardado.
 
 **Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
 
@@ -569,7 +584,7 @@ Leer una miniatura PNG de hasta 128 px de la fuente sin componer los efectos. De
 
 ### Inventario de interfaz · `ui.inventory`
 
-Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.
+Consultar también la guía mcp.session. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.
 
 **Requisito** — Ventana local de CAMALEON. Sin parámetros.
 
@@ -577,7 +592,7 @@ Listar acciones de archivos, efectos y diálogos avanzados, herramientas configu
 
 ### Consultar catálogo · `catalog.get`
 
-Devuelve las guías y comandos documentados. Los cambios de contrato de parámetros requieren otra versión de recetas en ai:check --base.
+Incluye guías, comandos y permisos MCP. Consultar tools/list para los esquemas del adaptador. Los cambios de contrato de parámetros requieren otra versión de recetas en ai:check --base.
 
 **Requisito** — Puente de comandos activo
 
@@ -1454,6 +1469,14 @@ Filtro → Camera Raw · Capa compatible, desbloqueada y opción habilitada.
 Revelado fotográfico
 
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
+
+### Autorizar una sesión MCP · `mcp.session`
+
+Panel MCP → Solicitud de acceso · Abrir el editor desde el servidor local y elegir un documento.
+
+Revisar solicitante y plan. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.
+
+**Control** — Comprobar paso actual e historial. Otra pestaña requiere una sesión nueva.
 
 ### Crear estela por capas · `text.separateTrail`
 

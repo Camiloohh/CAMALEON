@@ -1,3 +1,6 @@
+import { AgentPanel } from './components/AgentPanel';
+import { McpSession } from './core/mcpSession';
+import { connectMcp, mcpWindow } from './core/mcpLink';
 import { RecipeSession } from './core/recipe';
 import { captureProject, compareProject } from './core/projectReview';
 import { canLayerBeClipped } from './utils/clippingMasks';
@@ -1028,6 +1031,11 @@ export default function App() {
   const reference = useRef<Awaited<ReturnType<typeof captureProject>> | null>(null);
   const fileJob = useRef(false);
   const [session] = useState(() => new EditSession());
+  const [agent] = useState(() => mcpWindow ?
+    new McpSession(editorCommandRegistry, () => setDraftEffect(null)) : null);
+  useEffect(() => agent ? connectMcp(agent) : undefined,[agent]);
+  const canConnect = !homeVisible && !isModalOpen(activeModal) && !effectPreview && !projectLifecycle.importProgress &&
+    !freeTransform?.active && !recipe.active && !recipe.busy && !session.busy && !fileJob.current;
   // Register core editor commands and attach safe same-origin automation bridge
   React.useLayoutEffect(() => {
     const tabId = workspaceDocs.activeTabId;
@@ -1062,6 +1070,8 @@ export default function App() {
         }
       }),
     });
+    agent?.update(available() ? {tab:tabId,doc:doc.id,context,ready:!isModalOpen(activeModal) &&
+      !recipe.active && !recipe.busy && !fileJob.current && !freeTransform?.active} : undefined);
     const gradientOptions = prefs.gradientSettings;
     recipe.frame = {tab:tabId,context,doc,layers,active:activeLayerId,selected:selectedLayerIds,target:effectiveEditTarget,
       vector:selectedVectorObjectId,engine:rendererCapabilities.backend,tool:prefs.activeTool,
@@ -1126,7 +1136,7 @@ export default function App() {
       },
       'files.copy': p => {
         fileReady(p);
-        return exclusive(async () => ({downloadRequested:await projectLifecycle.handleSaveProjectCopy()}));
+        return exclusive(async () => ({downloadRequested:await projectLifecycle.handleSaveProjectCopy(agent?.downloadGuard())}));
       },
       'recipe.start': p => { fileReady(p); return recipe.start(); },
       'recipe.stop': p => {
@@ -1267,6 +1277,7 @@ export default function App() {
       }
       className="camaleon-ui-chrome flex flex-col h-screen w-screen bg-neutral-950 text-neutral-100 overflow-hidden font-sans"
     >
+      {agent && <AgentPanel key={workspaceDocs.activeTabId} session={agent} name={homeVisible ? "" : doc.name} ready={canConnect}/>}
       {homeVisible ? (
         <HomeScreen
           workspace={workspaceDocs}

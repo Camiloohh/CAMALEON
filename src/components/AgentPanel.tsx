@@ -1,0 +1,72 @@
+import { useState, useSyncExternalStore } from 'react';
+import { Cable, ChevronDown, ChevronUp } from 'lucide-react';
+import { useI18n } from '../i18n/useI18n';
+import type { McpSession, Permission } from '../core/mcpSession';
+import { editorCommandRegistry } from '../core/commandRegistry';
+
+export function AgentPanel({session,name,ready}:{session:McpSession;name:string;ready:boolean}) {
+  const state = useSyncExternalStore(session.subscribe,session.snapshot);
+  const [grants,setGrants] = useState<Permission[]>([]);
+  const [fold,setFold] = useState(false);
+  const {tr} = useI18n();
+  const {plan,status,index,current,history} = state;
+  const pending = status === 'pending', active = status === 'active';
+  const labels = {read:tr('Leer capas y miniaturas','Read layers and thumbnails'),
+    edit:tr('Editar el documento','Edit document'), files:tr('Descargar copias y abrir exportación','Download copies and open export')};
+  const states = {waiting:tr('En espera','Waiting'),pending:tr('Solicitud de acceso','Access request'),active:tr('Conectado','Connected'),
+    cancelled:tr('Cancelado','Cancelled'),revoked:tr('Acceso revocado','Access revoked'),disconnected:tr('Desconectado','Disconnected')};
+  const title = (cmd:string) => editorCommandRegistry.get(cmd)?.title || cmd;
+  const results:Record<string,string> = {confirmed:tr('Confirmado','Confirmed'),failed:tr('Falló','Failed'),cancelled:tr('Cancelado','Cancelled')};
+  const button = 'rounded-md px-3 py-1.5 bg-[var(--camaleon-card)] hover:brightness-125 disabled:opacity-40';
+  const muted = 'text-[var(--camaleon-text-muted)]';
+  const accent = 'text-[var(--camaleon-accent)]';
+  return <aside aria-label="MCP" data-testid="mcp-panel" data-status={status}
+    className="fixed bottom-8 right-4 z-[9999] max-w-[94vw] rounded-xl border border-[var(--camaleon-border)] bg-[var(--camaleon-panel)] text-[var(--camaleon-text)] shadow-2xl text-xs">
+    <div className="flex items-center gap-2 p-2">
+      <button className="flex items-center gap-2 p-1" aria-expanded={!fold} onClick={()=>setFold(!fold)}>
+        <Cable className={accent} size={16}/><strong>MCP</strong>{states[status]}
+        {active && <span className={muted}>{index}/{plan.length}</span>}
+        {fold ? <ChevronUp size={15}/> : <ChevronDown size={15}/>}
+      </button>
+      {active && <button className={button} onClick={()=>session.stop('revoked')}>{tr('Revocar','Revoke')}</button>}
+    </div>
+    {!fold && status !== 'waiting' && <div className="w-80 max-w-[92vw] max-h-[68vh] overflow-auto px-4 pb-4 space-y-3">
+      <div className="border-t border-[var(--camaleon-border)] pt-3">
+        <div className={muted}>{tr('Solicitante declarado','Reported client')}</div>
+        <bdi className="break-all font-semibold">{state.client}</bdi>
+        <p dir="auto" className="mt-1 break-words">{state.goal}</p>
+      </div>
+      {(pending || active) && <div className={accent}>{name ? <bdi className="break-all">{name}</bdi> : tr('Abre o crea un documento','Open or create a document')}</div>}
+      {!!plan.length && <details>
+        <summary className="cursor-pointer">{tr('Plan de trabajo','Plan')} · {plan.length}</summary>
+        <ol className="mt-2 max-h-32 overflow-auto space-y-1">
+          {plan.map((cmd,i)=><li key={i} className={i===index?accent:muted}>{i+1}. {title(cmd)}</li>)}
+        </ol>
+      </details>}
+      {pending && <fieldset className="space-y-2">
+        <legend className={muted}>{tr('Solo para esta pestaña','Only for this tab')}</legend>
+        {(Object.keys(labels) as Permission[]).map(k=><label key={k} className="flex gap-2 items-center">
+          <input type="checkbox" checked={grants.includes(k)} onChange={e=>setGrants(e.target.checked ? [...grants,k] : grants.filter(g=>g!==k))}/>
+          {labels[k]}
+        </label>)}
+        {!!plan.length && <p className={muted}>{tr('El plan fija el orden. El agente elige los parámetros.','The plan fixes the order. The agent chooses the parameters.')}</p>}
+        <div className="flex gap-2 pt-2">
+          <button className={button} onClick={()=>session.stop('revoked')}>{tr('Rechazar','Deny')}</button>
+          <button disabled={!ready || !grants.length} className={button+' flex-1 font-semibold'}
+            style={{background:'var(--camaleon-accent)',color:'var(--camaleon-accent-contrast)'}}
+            onClick={()=>session.approve(grants)}>{tr('Autorizar','Allow')}</button>
+        </div>
+      </fieldset>}
+      {active && <>
+        <div className={muted}>{state.grants.map(k=>labels[k]).join(' · ')}</div>
+        <div aria-live="polite">{current ? title(current) : plan[index] ? tr('Siguiente · ','Next · ')+title(plan[index]) : tr('Plan completado','Plan completed')}</div>
+        <button className={button} onClick={()=>session.stop('cancelled')}>{tr('Cancelar sesión','Cancel session')}</button>
+      </>}
+      {!!history.length && <details>
+        <summary className="cursor-pointer">{tr('Historial','History')} · {history.length}</summary>
+        <ol className="mt-2 max-h-36 overflow-auto">{history.slice().reverse().map((row,i)=>
+          <li className="py-1 flex justify-between gap-2" key={i}>{title(row.command)}<span className={muted}>{results[row.status]}</span></li>)}</ol>
+      </details>}
+    </div>}
+  </aside>;
+}

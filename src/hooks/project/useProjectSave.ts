@@ -475,12 +475,13 @@ export function useProjectSave(
     ]
   );
 
-  const handleSaveProjectCopy = useCallback(async () => {
+  const handleSaveProjectCopy = useCallback(async (canDownload?:()=>boolean) => {
     const targetDoc = docRef.current;
     const targetLayers = layersRef.current;
     try {
       const owner = activeOwner(getWorkspaceTabsState);
       const blob = await buildCamaleonProjectArchive(targetDoc, targetLayers, owner);
+      if (canDownload && !canDownload()) return false;
       const cleanName = `${targetDoc.name.trim()}_Copia`.replace(/[\\/:*?"<>|]/g, '_');
       triggerDownloadBlob(blob, `${cleanName}.cami`);
       return true;

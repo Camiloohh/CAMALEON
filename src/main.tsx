@@ -1,3 +1,4 @@
+import { mcpWindow } from './core/mcpLink';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import '@fontsource-variable/inter';
@@ -13,7 +14,7 @@ void Promise.allSettled([
   document.fonts.load('16px "Tinta Fractura CM"'),
 ]);
 
-if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+if (!mcpWindow && typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   registerSW({
     immediate: true,
     onRegisteredSW(_url, registration) {

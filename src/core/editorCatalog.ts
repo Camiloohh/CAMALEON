@@ -1,3 +1,4 @@
+import { access, mcpTools, mcpControl } from './mcpSession';
 import { catalogVersion } from './recipe';
 import { previewFields } from './effects';
 import { PROFESSIONAL_FILTER_TYPES } from '../types/adjustments';
@@ -107,7 +108,7 @@ const specs = {
   'files.open': local('Abrir proyecto autorizado','Archivo → Abrir. Entregar un File .cami, .camaleon o .psd ya elegido. Sin archivo, solicitar el selector del navegador mediante un gesto de usuario.',
     'Esperar una pestaña distinta, available verdadero y pending vacío. La solicitud al selector puede cancelarse.',
     {file:{type:'object',description:'Objeto File local. No se admiten rutas, URL ni identificadores de disco.'}},{},false),
-  'files.copy': local('Guardar una copia editable','Archivo → Guardar una copia. Descargar un .cami sin modificar el archivo vinculado ni marcar el original como guardado.',
+  'files.copy': local('Guardar una copia editable','Archivo → Guardar una copia. En MCP requiere permiso de archivos y se comprueba la autorización antes de descargar. Descargar un .cami sin modificar el archivo vinculado ni marcar el original como guardado.',
     'Verificar la descarga y reabrir la copia. El editor solo confirma el inicio de la descarga.'),
   'recipe.start': local('Empezar receta','Registrar hasta 128 pasos en memoria. Se admiten capas, efectos, newLayer y configuración o gestos de forma, texto, pincel, relleno y degradado. Empezar sin selección de píxeles y configurar la herramienta antes del gesto.',
     'Esperar recording y catalogVersion. No intercalar acciones manuales.'),
@@ -204,10 +205,10 @@ const specs = {
     verify: 'Comprobar layerId, kind y dataUrl. Nunca usar como exportación.' },
   'ui.inventory': { title: 'Inventario de interfaz', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Ventana local de CAMALEON. Sin parámetros.',
-    description: 'Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.',
+    description: 'Consultar también la guía mcp.session. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.',
     verify: 'Usar solo command registrado para ejecutar. ui-only requiere intervención en pantalla.' },
   'catalog.get': { title: 'Consultar catálogo', category: 'automation', effect: 'read', requires: 'Puente de comandos activo',
-    description: 'Devuelve las guías y comandos documentados. Los cambios de contrato de parámetros requieren otra versión de recetas en ai:check --base.', verify: 'Comprobar schemaVersion, catalogVersion y consultar getManifest antes de actuar.' },
+    description: 'Incluye guías, comandos y permisos MCP. Consultar tools/list para los esquemas del adaptador. Los cambios de contrato de parámetros requieren otra versión de recetas en ai:check --base.', verify: 'Comprobar schemaVersion, catalogVersion y consultar getManifest antes de actuar.' },
 } satisfies Record<string, Spec>;
 
 export type EditorHandlers = Record<Exclude<keyof typeof specs, 'catalog.get'>, (params: Record<string, unknown>) => unknown>;
@@ -241,10 +242,14 @@ export function getEditorCatalog() {
         steps: f.description, verify: 'Revisar la previsualización y confirmar el destino antes de aplicar.',
         smartObject: f.supportsSmartObject, destructive: f.supportsDestructive, defaults: f.createDefaultData() };
     })),
+    { id:'mcp.session',route:'Panel MCP → Solicitud de acceso',
+      ...guide('Autorizar una sesión MCP','Abrir el editor desde el servidor local y elegir un documento.',
+        'Revisar solicitante y plan. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.',
+        'Comprobar paso actual e historial. Otra pestaña requiere una sesión nueva.') },
     { id: 'text.separateTrail', route: 'Propiedades → Texto sobre trazado',
       ...guide('Crear estela por capas', 'Texto editable sobre trazado, capa desbloqueada.',
         'Pulsar Crear estela por capas. Ajustar los desenfoques inteligentes, la pluma y el semitono por separado.',
         'Editar la frase y verificar las tres estelas. Si había trazo, comprobar también Contorno.') },
   ];
-  return structuredClone({ schemaVersion: 1, catalogVersion, locale: 'es', commands, ui });
+  return structuredClone({ schemaVersion: 1, catalogVersion, mcp:{access,tools:mcpTools,control:mcpControl}, locale: 'es', commands, ui });
 }

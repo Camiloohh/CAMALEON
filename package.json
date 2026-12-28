@@ -18,6 +18,7 @@
     "plugin:validate": "node scripts/validate-plugin.mjs",
     "plugin:pack": "node scripts/pack-plugin.mjs",
     "fixtures:golden": "node --import tsx scripts/generate-golden-fixtures.ts",
+    "mcp": "node --import tsx scripts/mcp.ts",
     "ai:generate": "node --import tsx scripts/ai-docs.ts --write",
     "ai:check": "node --import tsx scripts/ai-docs.ts"
   },

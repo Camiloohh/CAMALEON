@@ -1,0 +1,25 @@
+{
+  "kind": "feature",
+  "files": [
+    "package.json",
+    "scripts/ai-docs.ts",
+    "scripts/mcp.ts",
+    "src/App.tsx",
+    "src/components/AgentPanel.tsx",
+    "src/core/editorCatalog.ts",
+    "src/core/mcpLink.ts",
+    "src/core/mcpSession.test.ts",
+    "src/core/mcpSession.ts",
+    "src/hooks/project/useProjectSave.ts",
+    "src/main.tsx",
+    "tests/e2e/mcp.spec.ts"
+  ],
+  "capabilities": [
+    "files.copy",
+    "ui.inventory",
+    "catalog.get",
+    "mcp.session"
+  ],
+  "change": "Adaptador MCP local y panel de consentimiento por documento con permisos separados, plan ordenado, historial, cancelación y revocación. El catálogo describe las herramientas permitidas y la copia protegida.",
+  "verification": "Pruebas de sesión y cliente stdio con Chromium. Se rechazaron accesos indebidos y se canceló un efecto. Pulso conservó las 21 capas y el PNG idéntico tras 67 pasos, descarga de copia y apertura de exportación."
+}
