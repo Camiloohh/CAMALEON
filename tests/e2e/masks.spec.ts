@@ -213,7 +213,7 @@ test('máscaras conservan píxeles y eliminaciones en copias editables',async ({
   expect(await state(page)).toMatchObject({edit:'layer',mask:false,filterMask:false,filters:1});
 });
 
-test('la receta 6.1 repite ediciones de máscara en un documento nuevo',async ({page})=>{
+test('la receta 6.2 repite ediciones de máscara en un documento nuevo',async ({page})=>{
   test.setTimeout(60000);
   await open(page);
   const control = async (id:string,args={})=>run(page,id,{context:(await inspect(page)).context,...args});
@@ -227,7 +227,7 @@ test('la receta 6.1 repite ediciones de máscara en un documento nuevo',async ({
   await edit(page,'mask.invert',{target:'mask'});
   const expected = await state(page);
   const recipe = await control('recipe.stop');
-  expect(recipe.catalogVersion).toBe('6.1');
+  expect(recipe.catalogVersion).toBe('6.2');
   expect(recipe.steps).toHaveLength(5);
   await open(page);
   const baseline = (await state(page)).history;
@@ -238,4 +238,194 @@ test('la receta 6.1 repite ediciones de máscara en un documento nuevo',async ({
   expect(expected.history-initial).toBe(recipe.steps.length);
   expect(actual.history-baseline).toBe(recipe.steps.length);
   expect({...actual,history:actual.history-baseline}).toEqual({...expected,history:expected.history-initial});
+});
+
+async function transferPair(page:Page) {
+  await open(page);
+  const source = (await inspect(page)).target.activeLayerId;
+  await edit(page,'layer.duplicate');
+  const dest = (await inspect(page)).target.activeLayerId;
+  await edit(page,'layer.select',{layerId:source});
+  await add(page,'mask');
+  return {source,dest};
+}
+
+test('transferencia de máscaras por panel, menú y arrastre',async ({page,context})=>{
+  test.setTimeout(150000);
+  const agent = await context.newPage();
+  const ui = await transferPair(page);
+  const via = await transferPair(agent);
+  const routes = {
+    'context.LayerContextMenu.onPasteMask':'mask.paste',
+    'context.LayerContextMenu.onCopyMask':'mask.copy',
+    'context.LayerContextMenu.onRequestApplyMask':'mask.requestApply',
+    'context.LayerContextMenu.onCopyFilterMask':'mask.copy',
+    'context.LayerContextMenu.onPasteFilterMask':'mask.paste',
+    'panel.LayersPanel.onCopyMask':'mask.copy',
+    'panel.LayersPanel.onPasteMask':'mask.paste',
+    'panel.LayersPanel.onCopyMaskToLayer':'mask.copyTo',
+    'panel.LayersPanel.onRequestApplyMask':'mask.requestApply',
+    'panel.LayersPanel.onCopyFilterMask':'mask.copy',
+    'panel.LayersPanel.onPasteFilterMask':'mask.paste',
+    'panel.PropertiesPanel.onCopyMask':'mask.copy',
+    'panel.PropertiesPanel.onPasteMask':'mask.paste',
+    'panel.PropertiesPanel.onRequestApplyMask':'mask.requestApply',
+    'panel.PropertiesPanel.onCopyFilterMask':'mask.copy',
+    'panel.PropertiesPanel.onPasteFilterMask':'mask.paste',
+    'panel.RightSidebar.onCopyMask':'mask.copy',
+    'panel.RightSidebar.onPasteMask':'mask.paste',
+    'panel.RightSidebar.onCopyMaskToLayer':'mask.copyTo',
+    'panel.RightSidebar.onRequestApplyMask':'mask.requestApply',
+    'panel.RightSidebar.onCopyFilterMask':'mask.copy',
+    'panel.RightSidebar.onPasteFilterMask':'mask.paste',
+    'modal.apply-mask-confirm':'mask.requestApply',
+  };
+  const inventory = await run(agent,'ui.inventory');
+  for (const [id,command] of Object.entries(routes))
+    expect(inventory.find((r:{id:string})=>r.id===id)).toMatchObject({command,maskTarget:id.includes('Filter')?'filter-mask':'mask'});
+  // Tool preferences are shared between pages. Measure history from the prepared pair.
+  const startUi = (await state(page)).history;
+  const startAgent = (await state(agent)).history;
+  const compare = async ()=>{
+    const a = await state(agent), b = await state(page);
+    expect({...a,history:a.history-startAgent}).toEqual({...b,history:b.history-startUi});
+  };
+  const row = (id:string)=>page.locator('[data-layer-id="'+id+'"]').first();
+  const menu = async (name:string)=>{
+    await row((await inspect(page)).target.activeLayerId).click({button:'right'});
+    await page.getByTestId('layer-context-menu').getByText(name,{exact:true}).click();
+  };
+  const target = 'mask';
+  const original = (await state(page)).image;
+  await page.getByTestId('copy-mask-btn').click();
+  await edit(agent,'mask.copy',{target});
+  for (const p of [page,agent]) await edit(p,'mask.invert',{target});
+  await row(ui.dest).click();
+  await edit(agent,'layer.select',{layerId:via.dest});
+  await menu('Pegar máscara copiada');
+  await edit(agent,'mask.paste',{target,replace:false});
+  await compare();
+  expect((await state(agent)).image).toBe(original);
+  await page.getByTestId('mask-thumb-'+ui.source).dragTo(row(ui.dest));
+  await edit(agent,'layer.select',{layerId:via.source});
+  await edit(agent,'effects.action',{action:'target',target});
+  await edit(agent,'mask.copyTo',{target,layerId:via.dest,replace:true});
+  await compare();
+  expect((await state(agent)).image).not.toBe(original);
+  for (const kind of ['mask','filter-mask'] as const) {
+    const filter = kind==='filter-mask';
+    if (filter) for (const p of [page,agent]) {
+      await edit(p,'effects.action',{action:'target',target:'layer'});
+      await smart(p);
+      await add(p,kind);
+    }
+    for (const contextual of [true,false]) {
+      if (contextual) await menu(filter?'Copiar máscara de filtros':'Copiar máscara');
+      else await page.getByTestId('copy-mask-btn').click();
+      await edit(agent,'mask.copy',{target:kind});
+      await page.getByTestId('invert-mask-btn').click();
+      await edit(agent,'mask.invert',{target:kind});
+      if (contextual) await menu(filter?'Pegar en máscara de filtros':'Pegar máscara');
+      else await page.getByTestId('paste-mask-btn').click();
+      await edit(agent,'mask.paste',{target:kind,replace:true});
+      await compare();
+    }
+    if (!filter) for (const contextual of [true,false]) {
+      if (contextual) await menu('Aplicar máscara');
+      else await page.getByTestId('apply-mask-btn').click();
+      expect((await submit(agent,'mask.requestApply',{target})).code).toBe('DIALOG_OPEN');
+      for (const p of [page,agent]) {
+        await expect(p.getByTestId('apply-mask-confirm-modal')).toBeVisible();
+        await p.getByTestId('apply-mask-confirm-modal').getByText('Cancelar',{exact:true}).click();
+      }
+      await compare();
+    }
+  }
+});
+
+test('transferencias rechazan destinos y copias no autorizadas',async ({page})=>{
+  test.setTimeout(60000);
+  const {source,dest} = await transferPair(page);
+  const target = 'mask';
+  const before = await inspect(page);
+  expect((await submit(page,'mask.paste',{target,replace:true})).code).toBe('COPY_REQUIRED');
+  expect((await submit(page,'mask.copy',{target:'filter-mask'})).code).toBe('NO_MASK');
+  expect((await submit(page,'mask.copyTo',{target,layerId:source,replace:true})).code).toBe('INVALID_TARGET');
+  expect((await submit(page,'mask.copyTo',{target,layerId:dest,replace:true})).code).toBe('DESTINATION_CHANGED');
+  await expect(submit(page,'mask.requestApply',{target:'filter-mask'})).rejects.toThrow();
+  expect(await inspect(page)).toEqual(before);
+  await edit(page,'mask.copy',{target});
+  expect((await submit(page,'mask.paste',{target,replace:false})).code).toBe('DESTINATION_CHANGED');
+  await page.getByTestId('copy-mask-btn').click();
+  expect((await submit(page,'mask.paste',{target,replace:true})).code).toBe('COPY_REQUIRED');
+  await edit(page,'mask.copy',{target});
+  await run(page,'files.create',{width:120,height:90,name:'Otro',background:'#663399'});
+  await expect.poll(async ()=>(await inspect(page)).available).toBe(true);
+  expect((await submit(page,'mask.paste',{target,replace:false})).code).toBe('COPY_REQUIRED');
+});
+
+test('persisten copias independientes y aplicación confirmada',async ({page},info)=>{
+  test.setTimeout(120000);
+  const {source,dest} = await transferPair(page);
+  const target = 'mask';
+  await edit(page,'mask.copy',{target});
+  await edit(page,'mask.invert',{target});
+  const black = (await state(page)).image;
+  await edit(page,'mask.copyTo',{target,layerId:dest,replace:false});
+  expect((await state(page)).image).toBe(black);
+  await edit(page,'effects.action',{action:'target',target:'layer'});
+  await smart(page);
+  await add(page,'filter-mask');
+  await edit(page,'mask.reset',{target:'filter-mask',color:'black'});
+  await edit(page,'mask.paste',{target:'filter-mask',replace:true});
+  const white = (await state(page)).image;
+  expect(white).not.toBe(black);
+  await edit(page,'layer.select',{layerId:source});
+  await edit(page,'effects.action',{action:'target',target});
+  await edit(page,'mask.paste',{target,replace:true});
+  expect((await state(page)).image).toBe(white);
+  await edit(page,'mask.invert',{target});
+  await run(page,'review.capture',{context:(await inspect(page)).context});
+  await edit(page,'mask.requestApply',{target});
+  await page.getByTestId('confirm-apply-mask-btn').click();
+  await expect.poll(async ()=>(await state(page)).mask).toBe(false);
+  const applied = (await inspect(page)).layers.find((l:{id:string})=>l.id===source);
+  expect(applied).toMatchObject({type:'raster',mask:null});
+  const appliedReview = await run(page,'review.compare',{context:(await inspect(page)).context});
+  expect(appliedReview.render.changedPixels).toBe(0);
+  await run(page,'review.capture',{context:(await inspect(page)).context});
+  const download = page.waitForEvent('download',{timeout:60000});
+  await run(page,'files.copy',{context:(await inspect(page)).context});
+  const path = info.outputPath('Transferencia.cami');
+  await (await download).saveAs(path);
+  const file = await page.evaluateHandle(()=>Object.assign(document.createElement('input'),{type:'file'}));
+  await file.setInputFiles(path);
+  const result = await file.evaluate(i=>Reflect.get(window,'__CAMALEON_COMMANDS__').execute('files.open',{file:i.files![0]}));
+  expect(result.opened).toBe(true);
+  await expect.poll(async ()=>(await inspect(page)).available).toBe(true);
+  const layers = (await inspect(page)).layers;
+  expect(layers.find((l:{name:string})=>l.name===applied.name)).toMatchObject({type:'raster',mask:null});
+  const restored = await run(page,'review.compare',{context:(await inspect(page)).context});
+  expect(restored.render.changedPixels).toBe(0);
+  const obj = layers.find((l:{type:string})=>l.type==='smart_object');
+  await edit(page,'layer.select',{layerId:obj.id});
+  await edit(page,'effects.action',{action:'target',target});
+  expect((await state(page)).image).toBe(black);
+  await edit(page,'effects.action',{action:'target',target:'filter-mask'});
+  expect((await state(page)).image).toBe(white);
+});
+
+test('el portapapeles exige otra copia al cambiar el tamaño del lienzo',async ({page})=>{
+  test.setTimeout(60000);
+  await open(page);
+  await add(page,'mask');
+  await edit(page,'mask.copy',{target:'mask'});
+  await edit(page,'effects.action',{action:'target',target:'layer'});
+  await edit(page,'canvas.configure',{tool:'crop'});
+  await edit(page,'canvas.gesture',{tool:'crop',cropHandle:'se',ctrl:true,points:[{x:320,y:240},{x:240,y:180}]});
+  await edit(page,'canvas.action',{action:'applyCrop'});
+  await expect.poll(async ()=>(await inspect(page)).document.width).toBe(240);
+  const before = await inspect(page);
+  expect((await submit(page,'mask.paste',{target:'mask',replace:true})).code).toBe('SIZE_CHANGED');
+  expect(await inspect(page)).toEqual(before);
 });

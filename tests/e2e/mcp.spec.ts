@@ -183,3 +183,24 @@ test('MCP respeta el plan de edición de máscaras y sus destinos',async ({page}
   expect((await local('doc.inspect')).target.edit).toBe('layer');
   expect((await call('session.status')).index).toBe(6);
 });
+
+test('MCP solo solicita aplicar tras copiar y pegar en los pasos autorizados',async ({page})=>{
+  test.setTimeout(60000);
+  const {call,local,authorize} = await client(page);
+  await local('files.create',{width:320,height:240,name:'Recorte',background:'#735FC4'});
+  await page.getByTestId('canvas-artboard').waitFor();
+  const step = async (id:string,args={})=>call(id,{...args,context:(await call('session.status')).context});
+  const target = 'mask';
+  await authorize(['canvas.action','effects.action','mask.copy','mask.paste','mask.requestApply'],[1]);
+  expect((await step('canvas.action',{action:'newLayer'})).status).toBe('confirmed');
+  expect((await step('effects.action',{action:'mask'})).status).toBe('confirmed');
+  expect((await step('mask.requestApply',{target})).error).toBe('OUT_OF_PLAN');
+  expect((await step('mask.copy',{target})).code).toBe('COPIED');
+  expect((await step('mask.paste',{target,replace:false})).error).toBe('DESTINATION_CHANGED');
+  expect((await step('mask.paste',{target,replace:true})).status).toBe('confirmed');
+  const before = await local('doc.inspect');
+  expect((await step('mask.requestApply',{target})).code).toBe('DIALOG_OPEN');
+  expect((await call('mask.confirm',{target})).error).toBe(-32602);
+  await page.getByTestId('apply-mask-confirm-modal').getByText('Cancelar',{exact:true}).click();
+  expect((await local('doc.inspect')).revision).toBe(before.revision);
+});

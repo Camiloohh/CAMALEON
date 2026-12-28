@@ -1,0 +1,29 @@
+{
+  "kind": "feature",
+  "files": [
+    "scripts/ai-coverage.ts",
+    "src/App.tsx",
+    "src/core/editSession.ts",
+    "src/core/editorCatalog.test.ts",
+    "src/core/editorCatalog.ts",
+    "src/core/effects.ts",
+    "src/core/mcpSession.ts",
+    "src/core/recipe.test.ts",
+    "src/core/recipe.ts",
+    "src/core/uiInventory.test.ts",
+    "src/core/uiInventory.ts",
+    "src/hooks/layerOps/useMaskOps.ts",
+    "tests/e2e/masks.spec.ts",
+    "tests/e2e/mcp.spec.ts"
+  ],
+  "capabilities": [
+    "recipe.play",
+    "mask.copy",
+    "mask.paste",
+    "mask.copyTo",
+    "mask.requestApply",
+    "ui.inventory"
+  ],
+  "change": "23 rutas de máscaras pasan a cuatro comandos locales y MCP. Copia independiente protegida frente a limpieza de memoria, pegado con validación de tamaño, pestaña y reemplazo, arrastre directo y diálogo de aplicación reservado a la persona. Catálogo 6.2 compatible con recetas 6.1 y 6.0.",
+  "verification": "Comparar Propiedades, menú contextual y arrastre en Chromium. Probar recorte, otra pestaña, sustitución del portapapeles, rechazo de destinos, aplicación cancelada y confirmada. Verificar dos máscaras, rasterización y composición al reabrir el .cami y autorización del plan MCP."
+}

@@ -523,6 +523,10 @@ export function useMaskOps({
       surfaceStore,
       { includeBackground: false }
     );
+    if (layersRef.current !== currentLayers || docRef.current !== currentDoc) {
+      surfaceStore.delete(bakedSurfId);
+      return;
+    }
     const bakedThumb = surfaceStore.renderThumbnailDataUrl(bakedSurfId);
     const bakedBounds = bakedSurf.computeContentBounds();
 
@@ -613,19 +617,21 @@ export function useMaskOps({
     setSelectedVectorObjectId,
   ]);
 
-  const handleCopyMask = useCallback(
-    (layerId: string) => {
-      const target = layersRef.current.find(l => l.id === layerId);
-      if (!target?.mask) return;
-      let clipSurfId = target.mask.surfaceId;
-      if (target.mask.surfaceId && surfaceStore.has(target.mask.surfaceId)) {
-        clipSurfId = `clip_mask_${Date.now()}`;
-        surfaceStore.clone(target.mask.surfaceId, clipSurfId);
-      }
-      setCopiedMask({ ...target.mask, surfaceId: clipSurfId });
-    },
-    [layersRef]
-  );
+  const copySnapshot = useCallback((layerId:string, filter:boolean) => {
+    const layer = layersRef.current.find(l=>l.id===layerId);
+    const source = filter ? layer?.smartFiltersMask : layer?.mask;
+    if (!source) return;
+    const snapshot = {...source};
+    if (source.surfaceId) {
+      const id = 'clip_mask_'+crypto.randomUUID();
+      if (!surfaceStore.clone(source.surfaceId,id)) return;
+      snapshot.surfaceId = id;
+    }
+    setCopiedMask(snapshot);
+    return snapshot;
+  },[layersRef]);
+  const handleCopyMask = useCallback((id:string)=>copySnapshot(id,false),[copySnapshot]);
+  const handleCopyFilterMask = useCallback((id:string)=>copySnapshot(id,true),[copySnapshot]);
 
   const handlePasteMask = useCallback(
     (targetLayerId: string) => {
@@ -636,9 +642,9 @@ export function useMaskOps({
 
       const pastedId = `mask_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
       let pastedSurfId = copiedMask.surfaceId;
-      if (copiedMask.surfaceId && surfaceStore.has(copiedMask.surfaceId)) {
+      if (copiedMask.surfaceId) {
         pastedSurfId = `surf_${pastedId}`;
-        surfaceStore.clone(copiedMask.surfaceId, pastedSurfId);
+        if (!surfaceStore.clone(copiedMask.surfaceId, pastedSurfId)) return;
       }
       const pasted: LayerMask = {
         ...copiedMask,
@@ -678,9 +684,9 @@ export function useMaskOps({
 
       const clonedMaskId = `mask_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
       let clonedSurfId = src.mask.surfaceId;
-      if (src.mask.surfaceId && surfaceStore.has(src.mask.surfaceId)) {
+      if (src.mask.surfaceId) {
         clonedSurfId = `surf_${clonedMaskId}`;
-        surfaceStore.clone(src.mask.surfaceId, clonedSurfId);
+        if (!surfaceStore.clone(src.mask.surfaceId, clonedSurfId)) return;
       }
       const clonedMask: LayerMask = {
         ...src.mask,
@@ -1037,20 +1043,6 @@ export function useMaskOps({
     ]
   );
 
-  const handleCopyFilterMask = useCallback(
-    (layerId: string) => {
-      const target = layersRef.current.find(l => l.id === layerId);
-      if (!target?.smartFiltersMask) return;
-      let clipSurfId = target.smartFiltersMask.surfaceId;
-      if (target.smartFiltersMask.surfaceId && surfaceStore.has(target.smartFiltersMask.surfaceId)) {
-        clipSurfId = `clip_fmask_${Date.now()}`;
-        surfaceStore.clone(target.smartFiltersMask.surfaceId, clipSurfId);
-      }
-      setCopiedMask({ ...target.smartFiltersMask, surfaceId: clipSurfId });
-    },
-    [layersRef]
-  );
-
   const handlePasteFilterMask = useCallback(
     (targetLayerId: string) => {
       if (!copiedMask) return;
@@ -1060,9 +1052,9 @@ export function useMaskOps({
 
       const pastedId = `fmask_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
       let pastedSurfId = copiedMask.surfaceId;
-      if (copiedMask.surfaceId && surfaceStore.has(copiedMask.surfaceId)) {
+      if (copiedMask.surfaceId) {
         pastedSurfId = `surf_${pastedId}`;
-        surfaceStore.clone(copiedMask.surfaceId, pastedSurfId);
+        if (!surfaceStore.clone(copiedMask.surfaceId, pastedSurfId)) return;
       }
       const pasted: LayerMask = {
         ...copiedMask,

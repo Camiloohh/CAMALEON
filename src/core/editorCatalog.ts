@@ -86,6 +86,8 @@ function edit(title: string, description: string, verify: string,
 }
 const maskTarget: CommandParamSchema = { type:'string', required:true, enum:['mask','filter-mask'],
   description:'Miniatura activa de una sola capa desbloqueada. Usar effects.action con action target para seleccionarla. Requiere soporte de máscaras.' };
+const layerMaskOnly:CommandParamSchema = {...maskTarget,enum:['mask'],description:'Selecciona la miniatura de máscara de capa. No admite la máscara de filtros.'};
+const replaceMask:CommandParamSchema = {type:'boolean',required:true,description:'false exige un destino sin máscara. true exige una máscara existente y autoriza sustituirla.'};
 const toolField: CommandParamSchema = { type: 'string', required: true, enum: Object.keys(tools), description: 'ID sin prefijo tool. Usar solo los parámetros indicados en la ficha de la herramienta.' };
 function canvas(title: string, description: string, verify: string, fields: Record<string, CommandParamSchema>, sample: Record<string, unknown>): Spec {
   return { ...edit(title, description, verify, fields, sample), category: 'automation', effect: 'control',
@@ -119,7 +121,7 @@ const specs = {
     {discard:{type:'boolean',description:'Descartar la receta incluso si el destino cambió.'}}),
   'recipe.play': local('Reproducir receta revisada','Repetir comandos del catálogo con referencias resueltas en la pestaña actual. Se detiene al primer requisito o resultado distinto.',
     'Leer ok, log y step. Los pasos ya confirmados quedan en el historial.',{
-      recipe:{type:'object',required:true,description:'Objeto completo devuelto por recipe.stop. Recetas revisadas 6.1 o 6.0 sin comandos mask.*.'}
+      recipe:{type:'object',required:true,description:'Objeto completo devuelto por recipe.stop. Recetas 6.2 y 6.1 o 6.0 sin mask.*. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.'}
     },{recipe:{from:'recipe.stop'}}),
   'review.capture': local('Tomar referencia del proyecto','Guardar en memoria el árbol lógico, propiedades y render del exportador PNG a tamaño original. Sustituye la referencia anterior.',
     'Comprobar dimensiones, perfil, motor y número de capas. Máximo 16 777 216 píxeles.'),
@@ -127,6 +129,17 @@ const specs = {
     'Revisar match, changedLayers, engines, profiles, render y file. Las diferencias de perfil impiden aprobar.',
     {png:{type:'object',description:'File PNG a escala 100 %, perfil del documento e ICC incrustado.'}}),
 
+  'mask.copy': {...edit('Copiar máscara', 'Propiedades o menú de Capas → Copiar máscara. Captura independiente de la miniatura activa para esta pestaña. No cambia el historial ni usa el portapapeles del sistema.',
+    'Esperar COPIED. Si cambia el portapapeles o la pestaña repetir la copia.',{target:maskTarget},{target:'mask'}),effect:'control'},
+  'mask.paste': edit('Pegar máscara','Capas → Pegar máscara copiada o Propiedades → Pegar. Requiere mask.copy en el documento actual con el mismo tamaño de lienzo. Para crear seleccionar la capa sin máscara. Para sustituir seleccionar la miniatura de destino. La máscara de filtros requiere objeto inteligente y máscara existente.',
+    'Verificar destino, ID nuevo y doc.thumbnail. Se conservan tamaño y posición de la copia.',
+    {target:{...maskTarget,description:'mask para la capa o filter-mask para la máscara compartida de filtros.'},replace:replaceMask},{target:'mask',replace:false}),
+  'mask.copyTo': edit('Duplicar máscara en otra capa','Capas → Arrastrar la miniatura de la máscara a otra capa desbloqueada del documento. Conserva el portapapeles.',
+    'Comprobar que se seleccionó la máscara independiente en la capa de destino.',
+    {target:layerMaskOnly,layerId:{type:'string',required:true,description:'ID de otra capa que admita máscara.'},replace:replaceMask},{target:'mask',layerId:'layer_rect',replace:false}),
+  'mask.requestApply': {...edit('Solicitar aplicación de máscara','Propiedades o menú de Capas → Aplicar máscara. Abre la confirmación humana para rasterizar la capa con el recorte. Duplicar antes para conservar el original. Excluye grupos, ajustes y máscaras de filtros.',
+    'DIALOG_OPEN solo confirma la apertura. Esperar a que la persona cierre el diálogo y comprobar la capa y el historial.',
+    {target:layerMaskOnly},{target:'mask'}),effect:'dialog'},
   'mask.invert': edit('Invertir máscara', 'Capas → menú contextual o Propiedades → Invertir. Invierte los grises de la máscara activa ya cargada. Conserva el vínculo.',
     'Comprobar doc.thumbnail, destino e historial. Deshacer para restaurar.', {target:maskTarget},{target:'mask'}),
   'mask.reset': edit('Rellenar máscara', 'Propiedades → Blanco o Negro. Sustituye todos los píxeles de la máscara activa cargada. Usar white para revelar y black para ocultar.',
@@ -217,7 +230,7 @@ const specs = {
     verify: 'Comprobar layerId, kind y dataUrl. Nunca usar como exportación.' },
   'ui.inventory': { title: 'Inventario de interfaz', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Ventana local de CAMALEON. Sin parámetros.',
-    description: 'Consultar docs/ia/Cobertura.md y la guía mcp.session. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.',
+    description: 'Consultar docs/ia/Cobertura.md y la guía mcp.session. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.',
     verify: 'Comprobar reason con doc.inspect y volver a consultar tras resolverlo. Usar solo command registrado. assisted requiere seguir la guía y pending requiere revisión humana. La cobertura local no otorga acceso MCP.' },
   'catalog.get': { title: 'Consultar catálogo', category: 'automation', effect: 'read', requires: 'Puente de comandos activo',
     description: 'Incluye guías, comandos y permisos MCP. Consultar tools/list para los esquemas del adaptador. Los cambios de contrato de parámetros requieren otra versión de recetas en ai:check --base.', verify: 'Comprobar schemaVersion, catalogVersion y consultar getManifest antes de actuar.' },

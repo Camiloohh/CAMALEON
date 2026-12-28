@@ -136,6 +136,19 @@ export class EditSession {
           if (error) return record('failed', error);
           const after = this.frame!;
           if (after.tabId !== f.tabId || after.documentId !== f.documentId) return record('failed', 'VERIFY_STATE');
+          if (command === 'mask.requestApply') return after.canvasInputs?.modal==='apply-mask-confirm' &&
+            after.revision===f.revision ? record('confirmed','DIALOG_OPEN') : record('failed','VERIFY_STATE');
+          if (command === 'mask.copy') return after.canvasInputs?.maskClipboard &&
+            after.canvasInputs.maskClipboard!==f.canvasInputs?.maskClipboard && after.revision===f.revision
+            ? record('confirmed','COPIED') : record('failed','VERIFY_STATE');
+          if (command === 'mask.paste' || command === 'mask.copyTo') {
+            const key = params.target==='mask' ? 'mask' : 'smartFiltersMask';
+            const dest = command==='mask.paste' ? f.active : params.layerId;
+            const prev = f.layers.find(l=>l.id===dest)?.[key];
+            const next = after.layers.find(l=>l.id===dest)?.[key];
+            return next && next.id!==prev?.id && after.active===dest && after.target===params.target &&
+              after.revision!==f.revision ? record('confirmed','HISTORY_CHANGED') : record('failed','VERIFY_STATE');
+          }
           if (command === 'mask.view') {
             const wanted = params.visible ? 'grayscale-preview' : 'normal';
             return after.canvasInputs?.maskViewMode === wanted && after.target === params.target && after.revision === f.revision

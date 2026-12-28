@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "6.1",
+  "catalogVersion": "6.2",
   "mcp": {
     "access": {
       "read": [
@@ -8,6 +8,10 @@
         "doc.thumbnail"
       ],
       "edit": [
+        "mask.copy",
+        "mask.paste",
+        "mask.copyTo",
+        "mask.requestApply",
         "mask.invert",
         "mask.reset",
         "mask.delete",
@@ -201,7 +205,7 @@
         "recipe": {
           "type": "object",
           "required": true,
-          "description": "Objeto completo devuelto por recipe.stop. Recetas revisadas 6.1 o 6.0 sin comandos mask.*."
+          "description": "Objeto completo devuelto por recipe.stop. Recetas 6.2 y 6.1 o 6.0 sin mask.*. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas."
         }
       },
       "example": {
@@ -261,6 +265,178 @@
         "commandId": "review.compare",
         "params": {
           "context": "<doc.inspect.context>"
+        }
+      }
+    },
+    {
+      "id": "mask.copy",
+      "title": "Copiar máscara",
+      "description": "Propiedades o menú de Capas → Copiar máscara. Captura independiente de la miniatura activa para esta pestaña. No cambia el historial ni usa el portapapeles del sistema.",
+      "verify": "Esperar COPIED. Si cambia el portapapeles o la pestaña repetir la copia.",
+      "localOnly": true,
+      "category": "layer",
+      "effect": "control",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "target": {
+          "type": "string",
+          "required": true,
+          "enum": [
+            "mask",
+            "filter-mask"
+          ],
+          "description": "Miniatura activa de una sola capa desbloqueada. Usar effects.action con action target para seleccionarla. Requiere soporte de máscaras."
+        }
+      },
+      "example": {
+        "commandId": "mask.copy",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "target": "mask"
+        }
+      }
+    },
+    {
+      "id": "mask.paste",
+      "title": "Pegar máscara",
+      "description": "Capas → Pegar máscara copiada o Propiedades → Pegar. Requiere mask.copy en el documento actual con el mismo tamaño de lienzo. Para crear seleccionar la capa sin máscara. Para sustituir seleccionar la miniatura de destino. La máscara de filtros requiere objeto inteligente y máscara existente.",
+      "verify": "Verificar destino, ID nuevo y doc.thumbnail. Se conservan tamaño y posición de la copia.",
+      "localOnly": true,
+      "category": "layer",
+      "effect": "history",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "target": {
+          "type": "string",
+          "required": true,
+          "enum": [
+            "mask",
+            "filter-mask"
+          ],
+          "description": "mask para la capa o filter-mask para la máscara compartida de filtros."
+        },
+        "replace": {
+          "type": "boolean",
+          "required": true,
+          "description": "false exige un destino sin máscara. true exige una máscara existente y autoriza sustituirla."
+        }
+      },
+      "example": {
+        "commandId": "mask.paste",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "target": "mask",
+          "replace": false
+        }
+      }
+    },
+    {
+      "id": "mask.copyTo",
+      "title": "Duplicar máscara en otra capa",
+      "description": "Capas → Arrastrar la miniatura de la máscara a otra capa desbloqueada del documento. Conserva el portapapeles.",
+      "verify": "Comprobar que se seleccionó la máscara independiente en la capa de destino.",
+      "localOnly": true,
+      "category": "layer",
+      "effect": "history",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "target": {
+          "type": "string",
+          "required": true,
+          "enum": [
+            "mask"
+          ],
+          "description": "Selecciona la miniatura de máscara de capa. No admite la máscara de filtros."
+        },
+        "layerId": {
+          "type": "string",
+          "required": true,
+          "description": "ID de otra capa que admita máscara."
+        },
+        "replace": {
+          "type": "boolean",
+          "required": true,
+          "description": "false exige un destino sin máscara. true exige una máscara existente y autoriza sustituirla."
+        }
+      },
+      "example": {
+        "commandId": "mask.copyTo",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "target": "mask",
+          "layerId": "layer_rect",
+          "replace": false
+        }
+      }
+    },
+    {
+      "id": "mask.requestApply",
+      "title": "Solicitar aplicación de máscara",
+      "description": "Propiedades o menú de Capas → Aplicar máscara. Abre la confirmación humana para rasterizar la capa con el recorte. Duplicar antes para conservar el original. Excluye grupos, ajustes y máscaras de filtros.",
+      "verify": "DIALOG_OPEN solo confirma la apertura. Esperar a que la persona cierre el diálogo y comprobar la capa y el historial.",
+      "localOnly": true,
+      "category": "layer",
+      "effect": "dialog",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "target": {
+          "type": "string",
+          "required": true,
+          "enum": [
+            "mask"
+          ],
+          "description": "Selecciona la miniatura de máscara de capa. No admite la máscara de filtros."
+        }
+      },
+      "example": {
+        "commandId": "mask.requestApply",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "target": "mask"
         }
       }
     },
@@ -1819,7 +1995,7 @@
       "effect": "read",
       "localOnly": true,
       "requires": "Ventana local de CAMALEON. Sin parámetros.",
-      "description": "Consultar docs/ia/Cobertura.md y la guía mcp.session. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.",
+      "description": "Consultar docs/ia/Cobertura.md y la guía mcp.session. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.",
       "verify": "Comprobar reason con doc.inspect y volver a consultar tras resolverlo. Usar solo command registrado. assisted requiere seguir la guía y pending requiere revisión humana. La cobertura local no otorga acceso MCP.",
       "paramsSchema": {},
       "example": {

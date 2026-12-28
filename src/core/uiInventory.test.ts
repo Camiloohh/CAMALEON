@@ -63,7 +63,7 @@ test('los casos deben existir, ser distintos y comprobar el ID',()=>{
 
 test('el inventario distingue máscara de capa, de filtros y bloqueos heredados',()=>{
   const state = {target:'mask',single:true,locked:false,mask:true,filterMask:true};
-  const routes = (maskState:typeof state)=>inventory(keys,{maskState}).filter(r=>r.command?.startsWith('mask.'));
+  const routes = (maskState:typeof state)=>inventory(keys,{maskState}).filter(r=>['mask.view','mask.reset','mask.invert','mask.delete'].includes(r.command??''));
   const rows = routes(state);
   assert.equal(rows.length,27);
   for (const r of rows) {
@@ -73,4 +73,19 @@ test('el inventario distingue máscara de capa, de filtros y bloqueos heredados'
   for (const change of [{locked:true},{single:false},{mask:false},{target:'layer'}])
     assert.ok(routes({...state,...change}).every(r=>r.status==='blocked' && r.reason));
   assert.equal(routes({...state,target:'filter-mask'}).filter(r=>r.status==='executable').length,13);
+});
+
+test('inventario de transferencia distingue creación, reemplazo y confirmación',()=>{
+  const maskState = {target:'layer',single:true,locked:false,mask:false,filterMask:false,clipboard:null};
+  const status = (id:string,change={})=>inventory(keys,{maskState:{...maskState,...change}}).find(r=>r.id===id)?.status;
+  const paste = 'context.LayerContextMenu.onPasteMask';
+  assert.equal(status(paste),'executable');
+  assert.equal(status(paste,{clipboard:'COPY_REQUIRED'}),'blocked');
+  assert.equal(status(paste,{clipboard:'SIZE_CHANGED'}),'blocked');
+  assert.equal(status('panel.PropertiesPanel.onPasteMask'),'blocked');
+  assert.equal(status(paste,{mask:true}),'blocked');
+  const ready = {target:'mask',mask:true};
+  assert.equal(status(paste,ready),'executable');
+  assert.equal(status('modal.apply-mask-confirm',{...ready,canApply:false}),'blocked');
+  assert.equal(status('modal.apply-mask-confirm',ready),'executable');
 });

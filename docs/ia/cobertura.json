@@ -821,10 +821,16 @@
     "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onAddLayerMask"
   },
   "context.LayerContextMenu.onPasteMask": {
-    "command": null,
+    "command": "mask.paste",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onPasteMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onPasteMask",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "context.LayerContextMenu.onToggleMaskPreview": {
     "command": "mask.view",
@@ -857,16 +863,28 @@
     }
   },
   "context.LayerContextMenu.onCopyMask": {
-    "command": null,
+    "command": "mask.copy",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onCopyMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onCopyMask",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "context.LayerContextMenu.onRequestApplyMask": {
-    "command": null,
+    "command": "mask.requestApply",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onRequestApplyMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onRequestApplyMask",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "context.LayerContextMenu.onDeleteLayerMask": {
     "command": "mask.delete",
@@ -911,16 +929,28 @@
     "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onAddFilterMask"
   },
   "context.LayerContextMenu.onCopyFilterMask": {
-    "command": null,
+    "command": "mask.copy",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onCopyFilterMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onCopyFilterMask",
+    "maskTarget": "filter-mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "context.LayerContextMenu.onPasteFilterMask": {
-    "command": null,
+    "command": "mask.paste",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onPasteFilterMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onPasteFilterMask",
+    "maskTarget": "filter-mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "context.LayerContextMenu.onDeleteFilterMask": {
     "command": "mask.delete",
@@ -1198,22 +1228,40 @@
     }
   },
   "panel.LayersPanel.onCopyMask": {
-    "command": null,
+    "command": "mask.copy",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onCopyMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onCopyMask",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "panel.LayersPanel.onPasteMask": {
-    "command": null,
+    "command": "mask.paste",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onPasteMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onPasteMask",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "panel.LayersPanel.onCopyMaskToLayer": {
-    "command": null,
+    "command": "mask.copyTo",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onCopyMaskToLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onCopyMaskToLayer",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "panel.LayersPanel.onToggleMaskPreview": {
     "command": "mask.view",
@@ -1228,10 +1276,16 @@
     }
   },
   "panel.LayersPanel.onRequestApplyMask": {
-    "command": null,
+    "command": "mask.requestApply",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onRequestApplyMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onRequestApplyMask",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "panel.LayersPanel.onCommitHistory": {
     "command": null,
@@ -1336,16 +1390,28 @@
     }
   },
   "panel.LayersPanel.onCopyFilterMask": {
-    "command": null,
+    "command": "mask.copy",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onCopyFilterMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onCopyFilterMask",
+    "maskTarget": "filter-mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "panel.LayersPanel.onPasteFilterMask": {
-    "command": null,
+    "command": "mask.paste",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onPasteFilterMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onPasteFilterMask",
+    "maskTarget": "filter-mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "panel.LayersPanel.onDeleteFilterMask": {
     "command": "mask.delete",
@@ -1588,16 +1654,28 @@
     }
   },
   "panel.PropertiesPanel.onCopyMask": {
-    "command": null,
+    "command": "mask.copy",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onCopyMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onCopyMask",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "panel.PropertiesPanel.onPasteMask": {
-    "command": null,
+    "command": "mask.paste",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onPasteMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onPasteMask",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "panel.PropertiesPanel.onToggleMaskPreview": {
     "command": "mask.view",
@@ -1612,10 +1690,16 @@
     }
   },
   "panel.PropertiesPanel.onRequestApplyMask": {
-    "command": null,
+    "command": "mask.requestApply",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onRequestApplyMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onRequestApplyMask",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "panel.PropertiesPanel.onDeleteMask": {
     "command": "mask.delete",
@@ -1726,16 +1810,28 @@
     }
   },
   "panel.PropertiesPanel.onCopyFilterMask": {
-    "command": null,
+    "command": "mask.copy",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onCopyFilterMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onCopyFilterMask",
+    "maskTarget": "filter-mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "panel.PropertiesPanel.onPasteFilterMask": {
-    "command": null,
+    "command": "mask.paste",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onPasteFilterMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onPasteFilterMask",
+    "maskTarget": "filter-mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "panel.PropertiesPanel.onToggleFilterMaskPreview": {
     "command": "mask.view",
@@ -2146,22 +2242,40 @@
     }
   },
   "panel.RightSidebar.onCopyMask": {
-    "command": null,
+    "command": "mask.copy",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onCopyMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onCopyMask",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "panel.RightSidebar.onPasteMask": {
-    "command": null,
+    "command": "mask.paste",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onPasteMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onPasteMask",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "panel.RightSidebar.onCopyMaskToLayer": {
-    "command": null,
+    "command": "mask.copyTo",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onCopyMaskToLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onCopyMaskToLayer",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "panel.RightSidebar.onToggleMaskPreview": {
     "command": "mask.view",
@@ -2176,10 +2290,16 @@
     }
   },
   "panel.RightSidebar.onRequestApplyMask": {
-    "command": null,
+    "command": "mask.requestApply",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onRequestApplyMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onRequestApplyMask",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "panel.RightSidebar.onSelectBrush": {
     "command": null,
@@ -2332,16 +2452,28 @@
     }
   },
   "panel.RightSidebar.onCopyFilterMask": {
-    "command": null,
+    "command": "mask.copy",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onCopyFilterMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onCopyFilterMask",
+    "maskTarget": "filter-mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "panel.RightSidebar.onPasteFilterMask": {
-    "command": null,
+    "command": "mask.paste",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onPasteFilterMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onPasteFilterMask",
+    "maskTarget": "filter-mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "panel.RightSidebar.onDeleteFilterMask": {
     "command": "mask.delete",
@@ -2668,10 +2800,16 @@
     "test": "src/core/documentInspector.test.ts#inventory/modal.rasterize-confirm"
   },
   "modal.apply-mask-confirm": {
-    "command": null,
+    "command": "mask.requestApply",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/modal.apply-mask-confirm"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.apply-mask-confirm",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "modal.image-size": {
     "command": "advanced.open",
@@ -3782,6 +3920,50 @@
     "guide": null,
     "status": "registered",
     "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:mask.copy": {
+    "command": "mask.copy",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
+  },
+  "command:mask.paste": {
+    "command": "mask.paste",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
+  },
+  "command:mask.copyTo": {
+    "command": "mask.copyTo",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
+  },
+  "command:mask.requestApply": {
+    "command": "mask.requestApply",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre",
+      "rejection": "tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas",
+      "persistence": "tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada"
+    }
   },
   "command:mask.invert": {
     "command": "mask.invert",

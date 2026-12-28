@@ -648,6 +648,7 @@ export default function App() {
 
   const extraKeepSurfaceIds = React.useMemo(() => {
     const ids = [SELECTION_SURFACE_ID];
+    if (layerOps.copiedMask?.surfaceId) ids.push(layerOps.copiedMask.surfaceId);
     for (const s of selectionAi.savedSelections) ids.push(s.surfaceId);
     if (selectionAi.selectionClipboard?.surfaceId) ids.push(selectionAi.selectionClipboard.surfaceId);
     if (freeTransform?.active) ids.push(...Object.values(TRANSFORM_PREVIEWS));
@@ -666,6 +667,7 @@ export default function App() {
     }
     return ids;
   }, [
+    layerOps.copiedMask?.surfaceId,
     selectionAi.savedSelections,
     selectionAi.selectionClipboard?.surfaceId,
     freeTransform?.active,
@@ -816,6 +818,16 @@ export default function App() {
     layerOps.previewLayers.map(l => l.id === effectPreview.next.id ? effectPreview.next : l) :
     layerOps.previewLayers, [effectPreview, layerOps.previewLayers]);
 
+  // A paste command can only consume a snapshot copied through this document's commands.
+  const maskSource = useRef<{snapshot:typeof layerOps.copiedMask;width:number;height:number} | null>(null);
+  React.useLayoutEffect(()=>{ maskSource.current = null; },[workspaceDocs.activeTabId,doc.id,homeVisible]);
+  function clipboardError() {
+    const source = maskSource.current;
+    if (!source || source.snapshot!==layerOps.copiedMask) return 'COPY_REQUIRED';
+    if (source.width!==doc.width || source.height!==doc.height) return 'SIZE_CHANGED';
+    if (!source.snapshot?.surfaceId || !surfaceStore.has(source.snapshot.surfaceId)) return 'MASK_NOT_READY';
+    return null;
+  }
   function runEffect(command:string, p:Record<string, unknown>): string | null {
     const l = activeLayerObj;
     const { action, kind, target, objectId, text } = p;
@@ -848,8 +860,20 @@ export default function App() {
       if (!rendererCapabilities.supportsLayerMasks) return 'UNSUPPORTED_RENDERER';
       const filter = target === 'filter-mask';
       const mask = filter ? l.smartFiltersMask : l.mask;
+      if (command === 'mask.paste') {
+        const error = clipboardError();
+        if (error) return error;
+        if (filter ? l.type!=='smart_object' || !mask : !canLayerHaveMask(l)) return 'INVALID_TARGET';
+        if (Boolean(mask)!==p.replace) return 'DESTINATION_CHANGED';
+        if (effectiveEditTarget!==(mask ? target : 'layer')) return 'INVALID_TARGET';
+        return send(()=>filter ? layerOps.handlePasteFilterMask(id) : layerOps.handlePasteMask(id));
+      }
       if (!mask) return 'NO_MASK';
       if (effectiveEditTarget !== target) return 'INVALID_TARGET';
+      if (command === 'mask.requestApply') {
+        if (l.type==='group' || l.type==='adjustment') return 'INVALID_TARGET';
+        return send(()=>layerOps.handleRequestApplyMask(id));
+      }
       if (command === 'mask.view') {
         if ((maskViewMode === 'grayscale-preview') === p.visible) return null;
         return send(() => filter ? layerOps.handleToggleFilterMaskPreview(id) : layerOps.handleToggleMaskPreview(id));
@@ -858,6 +882,17 @@ export default function App() {
         return send(() => filter ? layerOps.handleDeleteFilterMask(id) : layerOps.handleDeleteLayerMask(id));
       // The legacy image URL fallback decodes asynchronously, outside the edit transaction.
       if (!mask.surfaceId || !surfaceStore.get(mask.surfaceId)) return 'MASK_NOT_READY';
+      if (command === 'mask.copy') return send(()=>{
+        const snapshot = filter ? layerOps.handleCopyFilterMask(id) : layerOps.handleCopyMask(id);
+        maskSource.current = snapshot ? {snapshot,width:doc.width,height:doc.height} : null;
+      });
+      if (command === 'mask.copyTo') {
+        const dst = layers.find(item=>item.id===p.layerId);
+        if (!dst || dst.id===id || !canLayerHaveMask(dst)) return 'INVALID_TARGET';
+        if (isLayerOrParentLocked(layers,dst)) return 'LOCKED';
+        if (Boolean(dst.mask)!==p.replace) return 'DESTINATION_CHANGED';
+        return send(()=>layerOps.handleCopyMaskToLayer(id,dst.id));
+      }
       if (command === 'mask.reset') {
         const value = p.color === 'white' ? 255 : 0;
         return send(() => filter ? layerOps.handleResetFilterMask(id,value) : layerOps.handleResetLayerMask(id,value));
@@ -935,7 +970,7 @@ export default function App() {
       default: return 'INVALID_PARAMETERS';
     }
   }
-  const canvasInputs = { maskViewMode, effectPreview, modal:activeModal.type, cloneSourceAnchor, tool: prefs.activeTool, shape: prefs.activeShape, settings: prefs.toolSettings,
+  const canvasInputs = { maskClipboard:layerOps.copiedMask, maskViewMode, effectPreview, modal:activeModal.type, cloneSourceAnchor, tool: prefs.activeTool, shape: prefs.activeShape, settings: prefs.toolSettings,
     gradient: prefs.gradientSettings, selection: selectionAi.selectionToolSettings, crop: prefs.cropBox,
     transform: Boolean(freeTransform?.active), preview: freeTransform, rotation: prefs.viewRotation,
     flipH: prefs.viewFlipH, flipV: prefs.viewFlipV };
@@ -1222,7 +1257,8 @@ export default function App() {
         return inventory(shortcuts,{
           unavailable:available() ? undefined : 'Abrir un documento y esperar a que termine la carga.',
           busy:modal !== 'none' ? 'Resolver diálogo ' + modal : pending.length ? 'Resolver ' + pending.join(', ') : undefined,
-          maskState:{target:effectiveEditTarget, single:selectedLayerIds.length===1, locked:layerLocked,
+          maskState:{target:effectiveEditTarget, clipboard:clipboardError(), canPaste:canLayerHaveMask(activeLayerObj),
+            canApply:activeLayerObj?.type!=='group' && activeLayerObj?.type!=='adjustment', single:selectedLayerIds.length===1, locked:layerLocked,
             mask:!!activeLayerObj?.mask, filterMask:!!activeLayerObj?.smartFiltersMask},
           blocked, plugins:[
             ...pluginSystem.registeredPanels.map(({pluginId,pluginVersion,panel})=>({pluginId,pluginVersion,kind:'panel' as const,id:panel.id})),
@@ -1248,6 +1284,10 @@ export default function App() {
       },
       'effects.preview': p => edit('effects.preview',p),
       'effects.resolve': p => edit('effects.resolve',p),
+      'mask.copy': p => edit('mask.copy',p),
+      'mask.paste': p => edit('mask.paste',p),
+      'mask.copyTo': p => edit('mask.copyTo',p),
+      'mask.requestApply': p => edit('mask.requestApply',p),
       'mask.invert': p => edit('mask.invert',p),
       'mask.reset': p => edit('mask.reset',p),
       'mask.delete': p => edit('mask.delete',p),

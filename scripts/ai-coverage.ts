@@ -2,7 +2,7 @@ import { parse } from '@babel/parser';
 import { readFileSync } from 'node:fs';
 import { DEFAULT_KEYBOARD_SHORTCUTS } from '../src/constants/shortcuts';
 import { inventory, maskRoutes, type Contribution } from '../src/core/uiInventory';
-import { maskCommands } from '../src/core/effects';
+import { maskCommands, transferCommands } from '../src/core/effects';
 import { getEditorCatalog } from '../src/core/editorCatalog';
 import * as starter from '../src/plugins/officialStarterPack';
 
@@ -40,6 +40,16 @@ for (const command of maskCommands) {
     : {...common,persistence:'tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables'};
   proofs['command:'+command] = evidence;
   for (const route of maskRoutes) if (route.command===command) proofs[route.id] = evidence;
+}
+
+for (const command of transferCommands) {
+  const proof = {
+    parity:'tests/e2e/masks.spec.ts#transferencia de máscaras por panel, menú y arrastre',
+    rejection:'tests/e2e/masks.spec.ts#transferencias rechazan destinos y copias no autorizadas',
+    persistence:'tests/e2e/masks.spec.ts#persisten copias independientes y aplicación confirmada',
+  };
+  proofs['command:'+command] = proof;
+  for (const route of maskRoutes) if (route.command===command) proofs[route.id] = proof;
 }
 
 // Resolve a named, runnable test, never a comment, skipped test or file alone.

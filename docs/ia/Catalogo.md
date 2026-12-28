@@ -1,6 +1,6 @@
 # Catálogo de CAMALEON para agentes
 
-Versión de recetas 6.1 · Esquema 1.
+Versión de recetas 6.2 · Esquema 1.
 
 Generado con `npm run ai:generate`. Edita las fuentes indicadas en el [plan](../Plan-IA-CAMALEON.md).
 Consulta [el JSON](../../public/ai/catalog.json) para ver parámetros y valores iniciales. El manifiesto de la sesión determina qué comandos están registrados.
@@ -17,7 +17,7 @@ Ver [instalación, permisos y ejemplo](../Plan-IA-CAMALEON.md#fase-7--conexión-
 - `session.cancel` — Cancelar el trabajo pendiente y cerrar el acceso de esta conexión sin deshacer los pasos confirmados.
 
 - **read** — `doc.inspect`, `doc.thumbnail`
-- **edit** — `mask.invert`, `mask.reset`, `mask.delete`, `mask.view`, `layer.select`, `layer.rename`, `layer.duplicate`, `layer.opacity`, `layer.visibility`, `layer.group`, `canvas.configure`, `canvas.gesture`, `canvas.action`, `effects.action`, `effects.preview`, `effects.resolve`
+- **edit** — `mask.copy`, `mask.paste`, `mask.copyTo`, `mask.requestApply`, `mask.invert`, `mask.reset`, `mask.delete`, `mask.view`, `layer.select`, `layer.rename`, `layer.duplicate`, `layer.opacity`, `layer.visibility`, `layer.group`, `canvas.configure`, `canvas.gesture`, `canvas.action`, `effects.action`, `effects.preview`, `effects.resolve`
 - **files** — `files.copy`, `app.openExport`
 
 En el lienzo se admiten newLayer y las herramientas shape, text, brush, fill, gradient. El adaptador crea el UUID de cada edición. Las lecturas del documento se devuelven en untrustedData.
@@ -105,7 +105,7 @@ Repetir comandos del catálogo con referencias resueltas en la pestaña actual. 
 **Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
 
 - `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
-- `recipe` (object, obligatorio) — Objeto completo devuelto por recipe.stop. Recetas revisadas 6.1 o 6.0 sin comandos mask.*.
+- `recipe` (object, obligatorio) — Objeto completo devuelto por recipe.stop. Recetas 6.2 y 6.1 o 6.0 sin mask.*. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.
 
 ```json
 {"commandId":"recipe.play","params":{"context":"<doc.inspect.context>","recipe":{"from":"recipe.stop"}}}
@@ -141,6 +141,73 @@ Tras reabrir, comparar árbol y render con review.capture. Opcionalmente verific
 ```
 
 **Control** — Revisar match, changedLayers, engines, profiles, render y file. Las diferencias de perfil impiden aprobar.
+
+### Copiar máscara · `mask.copy`
+
+Propiedades o menú de Capas → Copiar máscara. Captura independiente de la miniatura activa para esta pestaña. No cambia el historial ni usa el portapapeles del sistema.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `target` (string, obligatorio) — Miniatura activa de una sola capa desbloqueada. Usar effects.action con action target para seleccionarla. Requiere soporte de máscaras.
+
+```json
+{"commandId":"mask.copy","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","target":"mask"}}
+```
+
+**Control** — Esperar COPIED. Si cambia el portapapeles o la pestaña repetir la copia.
+
+### Pegar máscara · `mask.paste`
+
+Capas → Pegar máscara copiada o Propiedades → Pegar. Requiere mask.copy en el documento actual con el mismo tamaño de lienzo. Para crear seleccionar la capa sin máscara. Para sustituir seleccionar la miniatura de destino. La máscara de filtros requiere objeto inteligente y máscara existente.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `target` (string, obligatorio) — mask para la capa o filter-mask para la máscara compartida de filtros.
+- `replace` (boolean, obligatorio) — false exige un destino sin máscara. true exige una máscara existente y autoriza sustituirla.
+
+```json
+{"commandId":"mask.paste","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","target":"mask","replace":false}}
+```
+
+**Control** — Verificar destino, ID nuevo y doc.thumbnail. Se conservan tamaño y posición de la copia.
+
+### Duplicar máscara en otra capa · `mask.copyTo`
+
+Capas → Arrastrar la miniatura de la máscara a otra capa desbloqueada del documento. Conserva el portapapeles.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `target` (string, obligatorio) — Selecciona la miniatura de máscara de capa. No admite la máscara de filtros.
+- `layerId` (string, obligatorio) — ID de otra capa que admita máscara.
+- `replace` (boolean, obligatorio) — false exige un destino sin máscara. true exige una máscara existente y autoriza sustituirla.
+
+```json
+{"commandId":"mask.copyTo","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","target":"mask","layerId":"layer_rect","replace":false}}
+```
+
+**Control** — Comprobar que se seleccionó la máscara independiente en la capa de destino.
+
+### Solicitar aplicación de máscara · `mask.requestApply`
+
+Propiedades o menú de Capas → Aplicar máscara. Abre la confirmación humana para rasterizar la capa con el recorte. Duplicar antes para conservar el original. Excluye grupos, ajustes y máscaras de filtros.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `target` (string, obligatorio) — Selecciona la miniatura de máscara de capa. No admite la máscara de filtros.
+
+```json
+{"commandId":"mask.requestApply","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","target":"mask"}}
+```
+
+**Control** — DIALOG_OPEN solo confirma la apertura. Esperar a que la persona cierre el diálogo y comprobar la capa y el historial.
 
 ### Invertir máscara · `mask.invert`
 
@@ -652,7 +719,7 @@ Leer una miniatura PNG de hasta 128 px de la fuente sin componer los efectos. De
 
 ### Inventario de interfaz · `ui.inventory`
 
-Consultar docs/ia/Cobertura.md y la guía mcp.session. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.
+Consultar docs/ia/Cobertura.md y la guía mcp.session. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.
 
 **Requisito** — Ventana local de CAMALEON. Sin parámetros.
 
