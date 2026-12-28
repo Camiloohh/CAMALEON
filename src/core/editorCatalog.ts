@@ -205,8 +205,8 @@ const specs = {
     verify: 'Comprobar layerId, kind y dataUrl. Nunca usar como exportación.' },
   'ui.inventory': { title: 'Inventario de interfaz', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Ventana local de CAMALEON. Sin parámetros.',
-    description: 'Consultar también la guía mcp.session. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.',
-    verify: 'Usar solo command registrado para ejecutar. ui-only requiere intervención en pantalla.' },
+    description: 'Consultar docs/ia/Cobertura.md y la guía mcp.session. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.',
+    verify: 'Comprobar reason con doc.inspect y volver a consultar tras resolverlo. Usar solo command registrado. assisted requiere seguir la guía y pending requiere revisión humana. La cobertura local no otorga acceso MCP.' },
   'catalog.get': { title: 'Consultar catálogo', category: 'automation', effect: 'read', requires: 'Puente de comandos activo',
     description: 'Incluye guías, comandos y permisos MCP. Consultar tools/list para los esquemas del adaptador. Los cambios de contrato de parámetros requieren otra versión de recetas en ai:check --base.', verify: 'Comprobar schemaVersion, catalogVersion y consultar getManifest antes de actuar.' },
 } satisfies Record<string, Spec>;

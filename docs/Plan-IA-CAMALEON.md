@@ -2,7 +2,7 @@
 
 **Objetivo** — Una persona debe poder abrir el proyecto, entender cómo se construyó, modificar cada elemento y repetir las operaciones con las herramientas del editor. La IA debe poder explicar qué hizo, sobre qué capa y cómo lo verificó.
 
-**Estado actual** — Fases 1 a 7 implementadas. Sigue la cobertura continua. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
+**Estado actual** — Fases 1 a 7 implementadas. Fase 8 con control continuo activo y brechas de cobertura funcional abiertas. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
 
 ## Regla de trabajo
 
@@ -464,12 +464,51 @@ Ante `BUSY` espera y vuelve a verificar el contexto. Ante `OUT_OF_PLAN` consulta
 
 ## Fase 8 · Cobertura continua
 
-- [ ] Cruzar IDs de interfaz, comandos, guías y pruebas en CI. Contabilizar por separado acciones ejecutables, asistidas, bloqueadas por contexto y pendientes.
-- [ ] Medir la cobertura por familia y publicar las brechas por versión. Incluir menús contextuales, teclado, paneles, variantes y plugins disponibles.
-- [ ] Exigir en cada incorporación una prueba de paridad con la interfaz, una de rechazo y otra de persistencia cuando corresponda.
+- [x] Cruzar IDs de interfaz, comandos, guías y pruebas en CI. Contabilizar por separado acciones ejecutables, asistidas, bloqueadas por contexto y pendientes.
+- [x] Medir la cobertura por familia y publicar las brechas por versión. Incluir menús contextuales, teclado, paneles, variantes y plugins disponibles.
+- [x] Exigir en cada incorporación una prueba de paridad con la interfaz, una de rechazo y otra de persistencia cuando corresponda.
 
 **Cierre** — Cada acción del inventario tiene ficha y prueba. Toda acción automatizable dispone de un comando verificado. Los pasos que requieren intervención humana están identificados con su motivo y el procedimiento para continuarlos. No declarar cobertura total mientras existan acciones sin clasificar.
 
+### Consultar la cobertura
+
+El [informe por familia](ia/Cobertura.md) y la [matriz por ID](ia/cobertura.json) se generan junto al catálogo. Se versionan con el código en cada commit. La versión de recetas solo cambia si cambia el contrato correspondiente. La matriz distingue las rutas de interfaz de los comandos, que llevan el prefijo `command:` solo dentro del informe. Varias rutas pueden usar un mismo comando.
+
+La primera medición incluye 594 rutas de interfaz, con 163 asociadas a un comando, 43 asistidas mediante una guía y 388 pendientes. Incluye 49 atajos configurables, 10 reservados, variantes de herramientas, formas y diálogos, paneles, menús contextuales y cinco contribuciones del paquete de plugins inicial. Solo dos rutas de interfaz tienen vinculada en esta primera matriz la serie completa de pruebas de comportamiento. Los casos existentes sin vínculo se muestran como brechas de evidencia.
+
+En la ventana local, consulta el inventario después de cada cambio de contexto.
+
+```js
+const rows = await window.__CAMALEON_COMMANDS__.execute('ui.inventory')
+console.table(rows.filter(row => row.status === 'blocked')
+  .map(({ id, reason, next }) => ({ id, reason, next })))
+console.table(Object.entries(Object.groupBy(rows, row => row.family))
+  .map(([family, actions]) => ({
+    family,
+    ...Object.fromEntries(['executable', 'assisted', 'blocked', 'pending']
+      .map(status => [status, actions.filter(row => row.status === status).length]))
+  })))
+```
+
+| Estado | Cómo continuar |
+| --- | --- |
+| `executable` | Hay un comando local asociado. Consultar requisitos y parámetros, comprobar el destino y volver a validar el contexto. Una entrada puede cubrir solo la apertura del diálogo o la configuración de la herramienta. |
+| `assisted` | Leer la ficha indicada por `guide`, seguir `next` en la interfaz y verificar el resultado antes de continuar. |
+| `blocked` | Resolver `reason` y consultar de nuevo. Un bloqueo temporal conserva el vínculo al comando o la guía. |
+| `pending` | Falta un procedimiento validado. Detenerse, identificar el control con una persona y documentar el flujo antes de automatizarlo. |
+
+El [inventario](../src/core/uiInventory.ts) conserva los campos anteriores. El estado dinámico tiene prioridad sobre la clasificación estática cuando detecta un impedimento. Comparte con el inspector las comprobaciones de historial, selección, transformación, combinación, copia, corte y soporte de máscaras o ajustes en las rutas vinculadas. También considera Inicio, transiciones, diálogos y operaciones pendientes según la acción. No predice todos los posibles rechazos del controlador. El informe estático omite bloqueos transitorios. Para MCP siguen mandando `tools/list`, el plan y los permisos de la sesión.
+
+Los plugins de la sesión proceden del registro activo. Se enumeran paneles, comandos, filtros y exportadores por tipo, identificador de plugin y contribución. Se incluye la versión del plugin sin leer su código ni ejecutar acciones. Revisa los permisos en la interfaz. Los plugins que instala una persona solo aparecen en su sesión y no alteran la medición del repositorio.
+
+### Añadir o modificar una acción
+
+1. Añade la ficha al catálogo y conecta su ID en el inventario. Si incorporas otra familia de componentes, amplía [el extractor](../scripts/ui-bindings.ts). Revisa las variantes y los atajos. Mantén el controlador compartido.
+2. En [el control de cobertura](../scripts/ai-coverage.ts), registra en `proofs` tanto la ruta nueva como el comando nuevo, si lo hay. Usa referencias `ruta#título literal` a casos independientes declarados con `test` en el nivel superior. Incluye `parity` en Playwright comparando interfaz y comando, `rejection` para un contexto o argumento inválido y `persistence` para guardar, reabrir y comprobar la edición. Solo si el resultado es transitorio sustituye esta última por `transient` con una justificación de al menos 20 caracteres.
+3. Cada caso debe mencionar literalmente el ID del comando o de la guía sin comando y contener aserciones. La paridad también debe identificar la ruta de interfaz concreta. Consulta los ejemplos de [capas](../tests/e2e/editCommands.spec.ts), [inspector](../tests/e2e/inspector.spec.ts) y [reapertura](../tests/e2e/recipe.spec.ts). Las referencias se analizan como código. La revisión humana comprueba qué demuestran las aserciones.
+4. Ejecuta `npm run ai:generate`, revisa los cuatro documentos generados y añade la nota de cambio. Ejecuta las verificaciones de AGENTS.md y los casos vinculados. Las pruebas de [regresión de la matriz](../src/core/uiInventory.test.ts) cubren altas sin pruebas, pérdidas de evidencia, bloqueos y plugins.
+5. El paso de CI `ai-docs.ts --base` compara la matriz con la del commit base. Rechaza altas y nuevas asociaciones sin ficha o pruebas, pérdidas de comando, guía o evidencia en IDs conservados, pruebas ausentes u omitidas y archivos generados obsoletos. La primera matriz establece la referencia para el trabajo heredado. Un cambio de comportamiento que conserve los mismos vínculos requiere actualizar manualmente los casos y su nota. La validación de referencias y la ejecución de las pruebas son controles distintos.
+
 ## Próximo incremento
 
-Comenzar la fase 8 cruzando el inventario de interfaz con las guías, comandos y pruebas en CI. Distinguir las acciones del editor de las autorizables por MCP y publicar las brechas por familia.
+Reducir las brechas publicadas empezando por los paneles y los menús contextuales de capas. Revisar qué callbacks representan acciones humanas, distinguir los eventos internos y registrar evidencia de paridad, rechazo y persistencia por variante. El control continuo está implementado. El criterio de cobertura funcional total sigue abierto.

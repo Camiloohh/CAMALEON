@@ -1,0 +1,62 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DEFAULT_KEYBOARD_SHORTCUTS as keys } from '../constants/shortcuts';
+import { inventory } from './uiInventory';
+import { checkIncrease, coverage, starterItems, verifyProof, type Index } from '../../scripts/ai-coverage';
+
+test('plugin inventory',()=>{
+  const plugins = starterItems();
+  const rows = inventory(keys,{plugins}).filter(r=>r.family==='plugin');
+  assert.equal(rows.length,plugins.length);
+  assert.deepEqual(new Set(plugins.map(p=>p.kind)),new Set(['command','panel','filter','exporter']));
+  assert.equal(new Set(rows.map(r=>r.id)).size,rows.length);
+  assert.ok(rows.every(r=>r.command===null && r.status==='pending'));
+  assert.ok(!inventory(keys).some(r=>r.family==='plugin'));
+  const tricky = inventory(keys,{plugins:[{...plugins[0],pluginId:'a.b',id:'c'},{...plugins[0],pluginId:'a',id:'b.c'}]});
+  assert.equal(new Set(tricky.map(r=>r.id)).size,tricky.length);
+});
+
+test('el bloqueo temporal conserva la ruta al comando y la guía',()=>{
+  const rows = inventory(keys,{blocked:{'history.redo':'Sin paso posterior',transform:'Bloqueada'}});
+  for (const id of ['shortcut.redo','shortcut.ctrlShift.z','shortcut.transform','menu.Navbar.onFreeTransform']) {
+    const row = rows.find(r=>r.id===id)!;
+    assert.equal(row.status,'blocked');
+    assert.ok(row.command && row.next===row.reason);
+  }
+  assert.equal(rows.find(r=>r.id==='tool.text')?.status,'executable');
+  assert.equal(rows.find(r=>r.id==='mcp.session')?.status,'assisted');
+  const busy = inventory(keys,{busy:'Resolver diálogo'}).find(r=>r.id==='tool.text')!;
+  assert.equal(busy.status,'blocked');
+  assert.equal(busy.guide,'tool.text');
+});
+
+test('la matriz cruza guías, comandos y comprobaciones de contrato',()=>{
+  const {index} = coverage();
+  assert.ok(index['command:ui.inventory'].proof);
+  assert.ok(index['panel.LayersPanel.rename'].proof?.persistence);
+  assert.equal(index['shortcut.ctrl.o'].command,'files.open');
+  checkIncrease(index,index);
+  for (const r of Object.values(index)) assert.ok(r.test.includes('#'));
+});
+
+test('CI rechaza altas sin pruebas y pérdida de guías o evidencia',()=>{
+  const {index} = coverage();
+  const item = index['panel.LayersPanel.rename'];
+  const old:Index = {rename:item};
+  assert.throws(()=>checkIncrease(old,{...old,extra:{...item,proof:undefined}}),/ficha/);
+  assert.throws(()=>checkIncrease(old,{rename:{...item,proof:undefined}}),/Retroceso/);
+  assert.throws(()=>checkIncrease({x:index['tool.text']},{x:{...index['tool.text'],guide:null}}),/Retroceso/);
+  assert.throws(()=>checkIncrease({},{x:{...item,command:null}}),/ficha/);
+  checkIncrease({},old);
+});
+
+test('los casos deben existir, ser distintos y comprobar el ID',()=>{
+  const p = {parity:'tests/e2e/a.spec.ts#paridad',rejection:'src/a.test.ts#rechazo',transient:'Consulta sin persistencia'};
+  const read = ()=>"test('paridad',()=>expect('demo').toBeDefined()); test('rechazo',()=>assert.ok('demo'));";
+  verifyProof('demo',p,read);
+  assert.throws(()=>verifyProof('demo',{...p,transient:''},read),/incompleta/);
+  assert.throws(()=>verifyProof('demo',{...p,rejection:p.parity},read),/distintos/);
+  assert.throws(()=>verifyProof('otro',p,read),/ausente/);
+  assert.throws(()=>verifyProof('demo',p,()=>read().replace('test(','test.skip(')),/ausente/);
+  assert.throws(()=>verifyProof('demo',p,()=>read().replace('expect','void ')),/ausente/);
+});

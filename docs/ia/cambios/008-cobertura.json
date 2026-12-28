@@ -1,0 +1,17 @@
+{
+  "kind": "feature",
+  "files": [
+    "AGENTS.md",
+    "scripts/ai-coverage.ts",
+    "scripts/ai-docs.ts",
+    "src/App.tsx",
+    "src/core/editorCatalog.ts",
+    "src/core/uiInventory.test.ts",
+    "src/core/uiInventory.ts",
+    "tests/e2e/editCommands.spec.ts",
+    "tests/e2e/inspector.spec.ts"
+  ],
+  "capabilities": ["ui.inventory"],
+  "change": "El inventario distingue acciones ejecutables, asistidas, bloqueadas y pendientes. Incluye atajos reservados y plugins registrados. La generación publica brechas por familia y CI compara contra la matriz base para exigir evidencia en altas y nuevas asociaciones.",
+  "verification": "Comprobar pruebas de uiInventory y casos de inspector, capas y recetas en Playwright. Verificar bloqueo al inicio y sin selección, recuperación con Ctrl+A, rechazo de parámetros, equivalencia del panel y reapertura. La matriz inicial conserva las brechas heredadas."
+}

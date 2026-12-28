@@ -1,5 +1,5 @@
 import { bindings } from './uiBindings';
-import { CTRL_SHIFT_SHORTCUT_KEYS, CTRL_SHORTCUT_KEYS, SHIFT_SHORTCUT_KEYS, DEFAULT_KEYBOARD_SHORTCUTS } from '../constants/shortcuts';
+import { RESERVED_CTRL_SHORTCUTS, RESERVED_CTRL_SHIFT_SHORTCUTS, CTRL_SHIFT_SHORTCUT_KEYS, CTRL_SHORTCUT_KEYS, SHIFT_SHORTCUT_KEYS, DEFAULT_KEYBOARD_SHORTCUTS } from '../constants/shortcuts';
 import { getEditorCatalog } from './editorCatalog';
 
 const commands: Record<string, string> = {
@@ -11,6 +11,7 @@ const commands: Record<string, string> = {
   'panel.ToolOptionsBar.onUpdateGradientSettings': 'canvas.configure',
   'panel.Toolbar.onSelectTool': 'canvas.configure', 'panel.ToolOptionsBar.onSelectTool': 'canvas.configure',
   'panel.PropertiesPanel.onSelectTool': 'canvas.configure', 'panel.RightSidebar.onSelectTool': 'canvas.configure',
+  'shortcut.ctrl.o':'files.open','shortcut.ctrlShift.z':'history.redo',
   'shortcut.transform': 'canvas.action',
   'panel.LayersPanel.rename': 'layer.rename', 'panel.LayersHeaderControls.opacity': 'layer.opacity',
   'menu.Navbar.onDuplicateActiveLayer': 'layer.duplicate', 'menu.Navbar.onGroupLayers': 'layer.group',
@@ -50,7 +51,24 @@ const gestures = {
   'gradient.stops': 'Arrastrar una parada para cambiar su ubicación',
 };
 
-export function inventory(shortcuts: typeof DEFAULT_KEYBOARD_SHORTCUTS) {
+export type Contribution = {
+  pluginId:string; pluginVersion:string; kind:'panel'|'command'|'filter'|'exporter'; id:string;
+};
+type Context = {
+  unavailable?:string; busy?:string; blocked?:Record<string, string | null>;
+  plugins?:Contribution[];
+};
+const checks:Record<string,string> = {
+  onDeselect:'deselect',onInvertSelection:'invertSelection',onFreeTransform:'transform',
+  onMergeLayers:'merge',onCopySelection:'copy',onCutSelection:'cut',
+  onAddLayerMask:'addMask',onAddAdjustmentLayer:'addAdjustment',
+  mergeLayers:'merge',deselect:'deselect',invertSelection:'invertSelection',transform:'transform',
+};
+const globalCommands = new Set(['files.create','files.open','app.openSettings']);
+export function inventory(shortcuts: typeof DEFAULT_KEYBOARD_SHORTCUTS, context:Context = {}) {
+  const catalog = getEditorCatalog();
+  const guides = new Map(catalog.ui.map(g=>[g.id,g]));
+  const specs = new Map(catalog.commands.map(c=>[c.id,c]));
   function entry(id: string, action: string) {
     const effect = ['onSeparateTrail','onAddAdjustmentLayer','onAddFilterMask','onAddLayerMask','onAddSmartFilter',
       'onConvertToSmartObject','onToggleClippingMask','onToggleFilterMaskLink','onToggleMaskLink'].includes(action)
@@ -61,15 +79,37 @@ export function inventory(shortcuts: typeof DEFAULT_KEYBOARD_SHORTCUTS) {
           'pbr-batch-export','plugin-panel-run'].includes(action) ? 'advanced.open' : null;
     const command = commands[id] ?? effect ?? (id.startsWith('tool.') || id.startsWith('shape.') ? 'canvas.configure' :
       id.startsWith('gesture.') && !id.startsWith('gesture.layers.') && id !== 'gesture.gradient.stops' && id !== 'gesture.viewport.zoom' ? 'canvas.gesture' : null);
+    const guide = guides.get(id);
+    const spec = command ? specs.get(command) : undefined;
+    const check = command?.startsWith('history.') ? command : checks[action] ??
+      (id.startsWith('adjustment.') && id !== 'adjustment.gradient-fill' ? 'addAdjustment' : undefined);
+    const needsDocument = command ? !globalCommands.has(command) : !!check || /^(tool|shape|filter|gesture)\./.test(id);
+    const reason = (needsDocument && context.unavailable) || ((command || check) && context.busy) ||
+      (check && context.blocked?.[check]) || null;
+    const status = reason ? 'blocked' : command ? 'executable' : guide ? 'assisted' : 'pending';
     return { id, action, command, coverage: command ? 'command' : 'ui-only',
+      family:id.split('.')[0], status, reason, guide:guide?.id ?? null,
+      next:reason || (command ? spec?.requires : guide?.steps) || 'Sin procedimiento validado. Solicitar intervención en la interfaz.',
       test: 'src/core/documentInspector.test.ts#inventory/' + id };
   }
   return [
     entry('panel.LayersPanel.rename', 'Doble clic para renombrar'),
     entry('panel.LayersHeaderControls.opacity', 'Confirmar opacidad de capa en porcentaje'),
     ...Object.entries(bindings).flatMap(([group, actions]) => actions.map(a => entry(group + '.' + a, a))),
+    ...(context.plugins ?? []).map(({pluginId,pluginVersion,kind,id})=>{
+      const key = [pluginId,id].map(value=>encodeURIComponent(value).replaceAll('.', '%2E')).join('.');
+      return {...entry('plugin.'+kind+'.'+key,kind),pluginId,pluginVersion,contributionId:id,
+        test:'src/core/uiInventory.test.ts#plugin inventory',
+        next:'Revisar permisos y destino en la interfaz del complemento. No ejecutar automáticamente.'};
+    }),
     ...Object.entries(gestures).map(([key, action]) => entry('gesture.' + key, action)),
-    ...getEditorCatalog().ui.map(g => entry(g.id, g.title)),
+    ...catalog.ui.map(g => entry(g.id, g.title)),
+    ...[RESERVED_CTRL_SHORTCUTS,RESERVED_CTRL_SHIFT_SHORTCUTS].flatMap((group,i)=>
+      Object.entries(group).map(([key,label])=>{
+        const suffix = key.replace(/[^a-z0-9]/g,c=>'key'+c.charCodeAt(0));
+        return {...entry((i ? 'shortcut.ctrlShift.' : 'shortcut.ctrl.')+suffix,label),
+          shortcut:(i ? 'Ctrl+Shift+' : 'Ctrl+')+key};
+      })),
     ...(Object.keys(DEFAULT_KEYBOARD_SHORTCUTS) as (keyof typeof shortcuts)[]).map(k => {
       const prefix = CTRL_SHIFT_SHORTCUT_KEYS.includes(k) ? 'Ctrl+Shift+' : CTRL_SHORTCUT_KEYS.includes(k) ?
         'Ctrl+' : SHIFT_SHORTCUT_KEYS.includes(k) ? 'Shift+' : '';

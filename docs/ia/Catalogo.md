@@ -5,6 +5,8 @@ Versión de recetas 6.0 · Esquema 1.
 Generado con `npm run ai:generate`. Edita las fuentes indicadas en el [plan](../Plan-IA-CAMALEON.md).
 Consulta [el JSON](../../public/ai/catalog.json) para ver parámetros y valores iniciales. El manifiesto de la sesión determina qué comandos están registrados.
 
+Consulta [la cobertura por familia](Cobertura.md) y [la matriz de pruebas](cobertura.json).
+
 ## Adaptador MCP local
 
 Ver [instalación, permisos y ejemplo](../Plan-IA-CAMALEON.md#fase-7--conexión-de-agentes-mediante-mcp). El proceso publica catalog.get y los siguientes controles por stdio. Consultar tools/list para obtener los esquemas efectivos.
@@ -584,11 +586,11 @@ Leer una miniatura PNG de hasta 128 px de la fuente sin componer los efectos. De
 
 ### Inventario de interfaz · `ui.inventory`
 
-Consultar también la guía mcp.session. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.
+Consultar docs/ia/Cobertura.md y la guía mcp.session. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.
 
 **Requisito** — Ventana local de CAMALEON. Sin parámetros.
 
-**Control** — Usar solo command registrado para ejecutar. ui-only requiere intervención en pantalla.
+**Control** — Comprobar reason con doc.inspect y volver a consultar tras resolverlo. Usar solo command registrado. assisted requiere seguir la guía y pending requiere revisión humana. La cobertura local no otorga acceso MCP.
 
 ### Consultar catálogo · `catalog.get`
 

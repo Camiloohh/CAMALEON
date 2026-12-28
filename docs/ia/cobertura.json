@@ -1,0 +1,3819 @@
+{
+  "panel.LayersPanel.rename": {
+    "command": "layer.rename",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.rename",
+    "proof": {
+      "parity": "tests/e2e/editCommands.spec.ts#layer commands produce the same layers, history and pixels as panel and menu actions",
+      "rejection": "tests/e2e/editCommands.spec.ts#no partial changes for stale targets, invalid input or cancellation",
+      "persistence": "tests/e2e/recipe.spec.ts#reproducir en limpio, guardar, reabrir, comparar y editar"
+    }
+  },
+  "panel.LayersHeaderControls.opacity": {
+    "command": "layer.opacity",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersHeaderControls.opacity"
+  },
+  "menu.Navbar.onUpdateDocumentName": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onUpdateDocumentName"
+  },
+  "menu.Navbar.onUndo": {
+    "command": "history.undo",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onUndo"
+  },
+  "menu.Navbar.onRedo": {
+    "command": "history.redo",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onRedo"
+  },
+  "menu.Navbar.onFitToScreen": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onFitToScreen"
+  },
+  "menu.Navbar.onHome": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onHome"
+  },
+  "menu.Navbar.onNewDocument": {
+    "command": "files.create",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onNewDocument"
+  },
+  "menu.Navbar.onOpenProjectFile": {
+    "command": "files.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenProjectFile"
+  },
+  "menu.Navbar.onOpenProjectPicker": {
+    "command": "files.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenProjectPicker"
+  },
+  "menu.Navbar.onSaveProject": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onSaveProject"
+  },
+  "menu.Navbar.onSaveProjectAs": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onSaveProjectAs"
+  },
+  "menu.Navbar.onSaveProjectCopy": {
+    "command": "files.copy",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onSaveProjectCopy"
+  },
+  "menu.Navbar.onImportFiles": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onImportFiles"
+  },
+  "menu.Navbar.onOpenExportModal": {
+    "command": "app.openExport",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenExportModal"
+  },
+  "menu.Navbar.onOpenPbrBatchExport": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenPbrBatchExport"
+  },
+  "menu.Navbar.onDuplicateSelection": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onDuplicateSelection"
+  },
+  "menu.Navbar.onGroupLayers": {
+    "command": "layer.group",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onGroupLayers"
+  },
+  "menu.Navbar.onMergeLayers": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onMergeLayers"
+  },
+  "menu.Navbar.onOpenPanel": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenPanel"
+  },
+  "menu.Navbar.onFileError": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onFileError"
+  },
+  "menu.Navbar.onOpenSettingsModal": {
+    "command": "app.openSettings",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenSettingsModal"
+  },
+  "menu.Navbar.onToggleMirror": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onToggleMirror"
+  },
+  "menu.Navbar.onDuplicateActiveLayer": {
+    "command": "layer.duplicate",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onDuplicateActiveLayer"
+  },
+  "menu.Navbar.onDeleteActiveLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onDeleteActiveLayer"
+  },
+  "menu.Navbar.onFlipHorizontal": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onFlipHorizontal"
+  },
+  "menu.Navbar.onFlipVertical": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onFlipVertical"
+  },
+  "menu.Navbar.onOpenCurvesModal": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenCurvesModal"
+  },
+  "menu.Navbar.onApplyFastFilter": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onApplyFastFilter"
+  },
+  "menu.Navbar.onOpenProfessionalFilter": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenProfessionalFilter"
+  },
+  "menu.Navbar.onFreeTransform": {
+    "command": "canvas.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onFreeTransform"
+  },
+  "menu.Navbar.onOpenFontsModal": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenFontsModal"
+  },
+  "menu.Navbar.onUpdateSnapConfig": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onUpdateSnapConfig"
+  },
+  "menu.Navbar.onOpenSnapSettings": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenSnapSettings"
+  },
+  "menu.Navbar.onAddGuide": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onAddGuide"
+  },
+  "menu.Navbar.onClearGuides": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onClearGuides"
+  },
+  "menu.Navbar.onAddAdjustmentLayer": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onAddAdjustmentLayer"
+  },
+  "menu.Navbar.onAddGradientLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onAddGradientLayer"
+  },
+  "menu.Navbar.onAddEmptyLayer": {
+    "command": "canvas.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onAddEmptyLayer"
+  },
+  "menu.Navbar.onAddFolder": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onAddFolder"
+  },
+  "menu.Navbar.onSelectAll": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onSelectAll"
+  },
+  "menu.Navbar.onDeselect": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onDeselect"
+  },
+  "menu.Navbar.onInvertSelection": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onInvertSelection"
+  },
+  "menu.Navbar.onOpenModifySelection": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenModifySelection"
+  },
+  "menu.Navbar.onSelectFromTransparency": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onSelectFromTransparency"
+  },
+  "menu.Navbar.onOpenSaveSelection": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenSaveSelection"
+  },
+  "menu.Navbar.onOpenLoadSelection": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenLoadSelection"
+  },
+  "menu.Navbar.onCopySelection": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onCopySelection"
+  },
+  "menu.Navbar.onCutSelection": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onCutSelection"
+  },
+  "menu.Navbar.onPasteSelection": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onPasteSelection"
+  },
+  "menu.Navbar.onPasteFromClipboardOrSelection": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onPasteFromClipboardOrSelection"
+  },
+  "menu.Navbar.onToggleFlipView": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onToggleFlipView"
+  },
+  "menu.Navbar.onToggleFlipViewVertical": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onToggleFlipViewVertical"
+  },
+  "menu.Navbar.onResetViewTransform": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onResetViewTransform"
+  },
+  "menu.Navbar.onActivateAiSelect": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onActivateAiSelect"
+  },
+  "menu.Navbar.onAiDetectObjects": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onAiDetectObjects"
+  },
+  "menu.Navbar.onAiInpaintSelection": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onAiInpaintSelection"
+  },
+  "menu.Navbar.onApplyImageAdjustment": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onApplyImageAdjustment"
+  },
+  "menu.Navbar.onOpenImageSize": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenImageSize"
+  },
+  "menu.Navbar.onOpenCanvasSize": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenCanvasSize"
+  },
+  "menu.Navbar.onRotateDocument": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onRotateDocument"
+  },
+  "menu.Navbar.onChangeDocumentColorSpace": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onChangeDocumentColorSpace"
+  },
+  "menu.Navbar.onOpenColorSettings": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenColorSettings"
+  },
+  "menu.Navbar.onOpenAssignProfile": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenAssignProfile"
+  },
+  "menu.Navbar.onOpenConvertProfile": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenConvertProfile"
+  },
+  "menu.Navbar.onToggleSoftProof": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onToggleSoftProof"
+  },
+  "menu.Navbar.onOpenSoftProofSetup": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenSoftProofSetup"
+  },
+  "menu.Navbar.onToggleGamutWarning": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onToggleGamutWarning"
+  },
+  "menu.Navbar.onToggleCompareOriginal": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onToggleCompareOriginal"
+  },
+  "menu.Navbar.onToggleRawUnmanaged": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onToggleRawUnmanaged"
+  },
+  "menu.Navbar.onToggleClippingMask": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onToggleClippingMask"
+  },
+  "menu.Navbar.onReleaseClippingGroup": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onReleaseClippingGroup"
+  },
+  "menu.Navbar.onMergeClippingGroup": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onMergeClippingGroup"
+  },
+  "menu.Navbar.onOpenLayerStyles": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenLayerStyles"
+  },
+  "menu.Navbar.onOpenRecoveryDraft": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenRecoveryDraft"
+  },
+  "menu.Navbar.onDiscardDraft": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onDiscardDraft"
+  },
+  "menu.Navbar.onClearRecentProjects": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onClearRecentProjects"
+  },
+  "menu.Navbar.onOpenPluginsManager": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenPluginsManager"
+  },
+  "menu.Navbar.onRunPluginFilter": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onRunPluginFilter"
+  },
+  "menu.Navbar.onRunPluginCommand": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onRunPluginCommand"
+  },
+  "menu.Navbar.onOpenPluginPanel": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenPluginPanel"
+  },
+  "menu.Navbar.onOpenMacrosBatch": {
+    "command": "app.openMacros",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenMacrosBatch"
+  },
+  "menu.Navbar.onOpenPbr3dPreview": {
+    "command": "app.openPbr3dPreview",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenPbr3dPreview"
+  },
+  "panel.Toolbar.onSelectTool": {
+    "command": "canvas.configure",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.Toolbar.onSelectTool"
+  },
+  "panel.Toolbar.onSelectSelectionTool": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.Toolbar.onSelectSelectionTool"
+  },
+  "panel.Toolbar.onSelectPenTool": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.Toolbar.onSelectPenTool"
+  },
+  "panel.Toolbar.onSelectShape": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.Toolbar.onSelectShape"
+  },
+  "panel.ToolOptionsBar.onUpdateSettings": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onUpdateSettings"
+  },
+  "panel.ToolOptionsBar.onSelectShape": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onSelectShape"
+  },
+  "panel.ToolOptionsBar.onDeleteSelectedObject": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onDeleteSelectedObject"
+  },
+  "panel.ToolOptionsBar.onUpdateCropBox": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onUpdateCropBox"
+  },
+  "panel.ToolOptionsBar.onApplyCrop": {
+    "command": "canvas.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onApplyCrop"
+  },
+  "panel.ToolOptionsBar.onCancelCrop": {
+    "command": "canvas.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onCancelCrop"
+  },
+  "panel.ToolOptionsBar.onFlipHorizontal": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onFlipHorizontal"
+  },
+  "panel.ToolOptionsBar.onFlipVertical": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onFlipVertical"
+  },
+  "panel.ToolOptionsBar.onOpenFontsModal": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onOpenFontsModal"
+  },
+  "panel.ToolOptionsBar.onInstallFontFile": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onInstallFontFile"
+  },
+  "panel.ToolOptionsBar.onOpenBrushesPanel": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onOpenBrushesPanel"
+  },
+  "panel.ToolOptionsBar.onMaskForegroundColorChange": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onMaskForegroundColorChange"
+  },
+  "panel.ToolOptionsBar.onUpdateSelectionSettings": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onUpdateSelectionSettings"
+  },
+  "panel.ToolOptionsBar.onInvertSelection": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onInvertSelection"
+  },
+  "panel.ToolOptionsBar.onDeselect": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onDeselect"
+  },
+  "panel.ToolOptionsBar.onOpenModifySelection": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onOpenModifySelection"
+  },
+  "panel.ToolOptionsBar.onViewRotationChange": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onViewRotationChange"
+  },
+  "panel.ToolOptionsBar.onToggleFlipView": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onToggleFlipView"
+  },
+  "panel.ToolOptionsBar.onToggleFlipViewVertical": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onToggleFlipViewVertical"
+  },
+  "panel.ToolOptionsBar.onResetViewTransform": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onResetViewTransform"
+  },
+  "panel.ToolOptionsBar.onAiDetectObjects": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onAiDetectObjects"
+  },
+  "panel.ToolOptionsBar.onAiRemoveSelectedObject": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onAiRemoveSelectedObject"
+  },
+  "panel.ToolOptionsBar.onClearDetectedObjects": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onClearDetectedObjects"
+  },
+  "panel.ToolOptionsBar.onUpdateGradientSettings": {
+    "command": "canvas.configure",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onUpdateGradientSettings"
+  },
+  "panel.ToolOptionsBar.onUpdateActiveGradientLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onUpdateActiveGradientLayer"
+  },
+  "panel.ToolOptionsBar.onApplyGradientTool": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onApplyGradientTool"
+  },
+  "panel.ToolOptionsBar.onResetGradientTool": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onResetGradientTool"
+  },
+  "panel.ToolOptionsBar.onSaveGradientPreset": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onSaveGradientPreset"
+  },
+  "panel.ToolOptionsBar.onRenameGradientPreset": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onRenameGradientPreset"
+  },
+  "panel.ToolOptionsBar.onDuplicateGradientPreset": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onDuplicateGradientPreset"
+  },
+  "panel.ToolOptionsBar.onDeleteGradientPreset": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onDeleteGradientPreset"
+  },
+  "panel.ToolOptionsBar.onClearCloneSource": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onClearCloneSource"
+  },
+  "panel.ToolOptionsBar.onUpdateSelectedVectorObject": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onUpdateSelectedVectorObject"
+  },
+  "panel.ToolOptionsBar.onUpdateSnapConfig": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onUpdateSnapConfig"
+  },
+  "panel.ToolOptionsBar.onSelectTool": {
+    "command": "canvas.configure",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onSelectTool"
+  },
+  "panel.ToolOptionsBar.onConvertPathToSelection": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onConvertPathToSelection"
+  },
+  "context.LayerContextMenu.onClose": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onClose"
+  },
+  "context.LayerContextMenu.onSelectLayer": {
+    "command": "layer.select",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onSelectLayer"
+  },
+  "context.LayerContextMenu.onMergeLayers": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onMergeLayers"
+  },
+  "context.LayerContextMenu.onGroupSelectedLayers": {
+    "command": "layer.group",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onGroupSelectedLayers"
+  },
+  "context.LayerContextMenu.onExtractLayersFromFolder": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onExtractLayersFromFolder"
+  },
+  "context.LayerContextMenu.onDuplicateSelectedLayers": {
+    "command": "layer.duplicate",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onDuplicateSelectedLayers"
+  },
+  "context.LayerContextMenu.onDuplicateLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onDuplicateLayer"
+  },
+  "context.LayerContextMenu.onDeleteSelectedLayers": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onDeleteSelectedLayers"
+  },
+  "context.LayerContextMenu.onDeleteLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onDeleteLayer"
+  },
+  "context.LayerContextMenu.onRasterizeLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onRasterizeLayer"
+  },
+  "context.LayerContextMenu.onConvertToSmartObject": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onConvertToSmartObject"
+  },
+  "context.LayerContextMenu.onUnpackSmartObject": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onUnpackSmartObject"
+  },
+  "context.LayerContextMenu.onAddLayerMask": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onAddLayerMask"
+  },
+  "context.LayerContextMenu.onPasteMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onPasteMask"
+  },
+  "context.LayerContextMenu.onToggleMaskPreview": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onToggleMaskPreview"
+  },
+  "context.LayerContextMenu.onToggleMaskEnabled": {
+    "command": "effects.preview",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onToggleMaskEnabled"
+  },
+  "context.LayerContextMenu.onInvertLayerMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onInvertLayerMask"
+  },
+  "context.LayerContextMenu.onCopyMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onCopyMask"
+  },
+  "context.LayerContextMenu.onRequestApplyMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onRequestApplyMask"
+  },
+  "context.LayerContextMenu.onDeleteLayerMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onDeleteLayerMask"
+  },
+  "context.LayerContextMenu.onToggleLock": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onToggleLock"
+  },
+  "context.LayerContextMenu.onStartRename": {
+    "command": "layer.rename",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onStartRename"
+  },
+  "context.LayerContextMenu.onOpenEditSmartObject": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onOpenEditSmartObject"
+  },
+  "context.LayerContextMenu.onClearAllSmartFilters": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onClearAllSmartFilters"
+  },
+  "context.LayerContextMenu.onAddFilterMask": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onAddFilterMask"
+  },
+  "context.LayerContextMenu.onCopyFilterMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onCopyFilterMask"
+  },
+  "context.LayerContextMenu.onPasteFilterMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onPasteFilterMask"
+  },
+  "context.LayerContextMenu.onDeleteFilterMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onDeleteFilterMask"
+  },
+  "context.LayerContextMenu.onInvertFilterMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onInvertFilterMask"
+  },
+  "context.LayerContextMenu.onToggleFilterMaskEnabled": {
+    "command": "effects.preview",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onToggleFilterMaskEnabled"
+  },
+  "context.LayerContextMenu.onChangeFolderColor": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onChangeFolderColor"
+  },
+  "context.LayerContextMenu.onToggleClippingMask": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onToggleClippingMask"
+  },
+  "context.LayerContextMenu.onReleaseClippingGroup": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onReleaseClippingGroup"
+  },
+  "context.LayerContextMenu.onDuplicateClippingSet": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onDuplicateClippingSet"
+  },
+  "context.LayerContextMenu.onMergeClippingGroup": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onMergeClippingGroup"
+  },
+  "context.LayerContextMenu.onOpenLayerStyles": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onOpenLayerStyles"
+  },
+  "context.LayerContextMenu.onCopyLayerStyle": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onCopyLayerStyle"
+  },
+  "context.LayerContextMenu.onPasteLayerStyle": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onPasteLayerStyle"
+  },
+  "context.LayerContextMenu.onClearLayerStyles": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onClearLayerStyles"
+  },
+  "context.AdjustmentLayerPortalMenu.onSelect": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.AdjustmentLayerPortalMenu.onSelect"
+  },
+  "context.AdjustmentLayerPortalMenu.onClose": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/context.AdjustmentLayerPortalMenu.onClose"
+  },
+  "panel.LayersPanel.onSelectLayer": {
+    "command": "layer.select",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onSelectLayer",
+    "proof": {
+      "parity": "tests/e2e/editCommands.spec.ts#layer commands produce the same layers, history and pixels as panel and menu actions",
+      "rejection": "tests/e2e/editCommands.spec.ts#no partial changes for stale targets, invalid input or cancellation",
+      "transient": "Se verifica la selección activa en la sesión del editor."
+    }
+  },
+  "panel.LayersPanel.onAddLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onAddLayer"
+  },
+  "panel.LayersPanel.onAddEmptyLayer": {
+    "command": "canvas.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onAddEmptyLayer"
+  },
+  "panel.LayersPanel.onAddFolder": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onAddFolder"
+  },
+  "panel.LayersPanel.onDeleteLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDeleteLayer"
+  },
+  "panel.LayersPanel.onDuplicateLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDuplicateLayer"
+  },
+  "panel.LayersPanel.onToggleVisibility": {
+    "command": "layer.visibility",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleVisibility"
+  },
+  "panel.LayersPanel.onToggleLock": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleLock"
+  },
+  "panel.LayersPanel.onUpdateLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onUpdateLayer"
+  },
+  "panel.LayersPanel.onMoveLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onMoveLayer"
+  },
+  "panel.LayersPanel.onSetLayerParent": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onSetLayerParent"
+  },
+  "panel.LayersPanel.onReorderLayers": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onReorderLayers"
+  },
+  "panel.LayersPanel.onDuplicateAndReorderLayers": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDuplicateAndReorderLayers"
+  },
+  "panel.LayersPanel.onExtractLayersFromFolder": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onExtractLayersFromFolder"
+  },
+  "panel.LayersPanel.onRasterizeLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onRasterizeLayer"
+  },
+  "panel.LayersPanel.onConvertToSmartObject": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onConvertToSmartObject"
+  },
+  "panel.LayersPanel.onUnpackSmartObject": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onUnpackSmartObject"
+  },
+  "panel.LayersPanel.onMergeLayers": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onMergeLayers"
+  },
+  "panel.LayersPanel.onGroupSelectedLayers": {
+    "command": "layer.group",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onGroupSelectedLayers"
+  },
+  "panel.LayersPanel.onDeleteSelectedLayers": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDeleteSelectedLayers"
+  },
+  "panel.LayersPanel.onDuplicateSelectedLayers": {
+    "command": "layer.duplicate",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDuplicateSelectedLayers"
+  },
+  "panel.LayersPanel.onAddAdjustmentLayer": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onAddAdjustmentLayer"
+  },
+  "panel.LayersPanel.onAddLayerMask": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onAddLayerMask"
+  },
+  "panel.LayersPanel.onDeleteLayerMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDeleteLayerMask"
+  },
+  "panel.LayersPanel.onToggleMaskLink": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleMaskLink"
+  },
+  "panel.LayersPanel.onToggleMaskEnabled": {
+    "command": "effects.preview",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleMaskEnabled"
+  },
+  "panel.LayersPanel.onInvertLayerMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onInvertLayerMask"
+  },
+  "panel.LayersPanel.onCopyMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onCopyMask"
+  },
+  "panel.LayersPanel.onPasteMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onPasteMask"
+  },
+  "panel.LayersPanel.onCopyMaskToLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onCopyMaskToLayer"
+  },
+  "panel.LayersPanel.onToggleMaskPreview": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleMaskPreview"
+  },
+  "panel.LayersPanel.onRequestApplyMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onRequestApplyMask"
+  },
+  "panel.LayersPanel.onCommitHistory": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onCommitHistory"
+  },
+  "panel.LayersPanel.onSelectSmartFilter": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onSelectSmartFilter"
+  },
+  "panel.LayersPanel.onOpenFilterProperties": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onOpenFilterProperties"
+  },
+  "panel.LayersPanel.onAddSmartFilter": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onAddSmartFilter"
+  },
+  "panel.LayersPanel.onUpdateSmartFilter": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onUpdateSmartFilter"
+  },
+  "panel.LayersPanel.onRemoveSmartFilter": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onRemoveSmartFilter"
+  },
+  "panel.LayersPanel.onClearAllSmartFilters": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onClearAllSmartFilters"
+  },
+  "panel.LayersPanel.onDuplicateSmartFilter": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDuplicateSmartFilter"
+  },
+  "panel.LayersPanel.onCopySmartFilterToLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onCopySmartFilterToLayer"
+  },
+  "panel.LayersPanel.onReorderSmartFilters": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onReorderSmartFilters"
+  },
+  "panel.LayersPanel.onToggleAllSmartFilters": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleAllSmartFilters"
+  },
+  "panel.LayersPanel.onToggleSmartFiltersCollapsed": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleSmartFiltersCollapsed"
+  },
+  "panel.LayersPanel.onAddFilterMask": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onAddFilterMask"
+  },
+  "panel.LayersPanel.onToggleFilterMaskLink": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleFilterMaskLink"
+  },
+  "panel.LayersPanel.onToggleFilterMaskEnabled": {
+    "command": "effects.preview",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleFilterMaskEnabled"
+  },
+  "panel.LayersPanel.onInvertFilterMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onInvertFilterMask"
+  },
+  "panel.LayersPanel.onCopyFilterMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onCopyFilterMask"
+  },
+  "panel.LayersPanel.onPasteFilterMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onPasteFilterMask"
+  },
+  "panel.LayersPanel.onDeleteFilterMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDeleteFilterMask"
+  },
+  "panel.LayersPanel.onToggleFilterMaskPreview": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleFilterMaskPreview"
+  },
+  "panel.LayersPanel.onSmartTransform": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onSmartTransform"
+  },
+  "panel.LayersPanel.onOpenEditSmartObject": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onOpenEditSmartObject"
+  },
+  "panel.LayersPanel.onSelectPixelsFromThumbnail": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onSelectPixelsFromThumbnail"
+  },
+  "panel.LayersPanel.onOpenGradientEditor": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onOpenGradientEditor"
+  },
+  "panel.LayersPanel.onToggleClippingMask": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleClippingMask"
+  },
+  "panel.LayersPanel.onReleaseClippingGroup": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onReleaseClippingGroup"
+  },
+  "panel.LayersPanel.onDuplicateClippingSet": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDuplicateClippingSet"
+  },
+  "panel.LayersPanel.onMergeClippingGroup": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onMergeClippingGroup"
+  },
+  "panel.LayersPanel.onOpenLayerStyles": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onOpenLayerStyles"
+  },
+  "panel.LayersPanel.onCopyLayerStyle": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onCopyLayerStyle"
+  },
+  "panel.LayersPanel.onPasteLayerStyle": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onPasteLayerStyle"
+  },
+  "panel.LayersPanel.onClearLayerStyles": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onClearLayerStyles"
+  },
+  "panel.HistoryPanel.onJumpToStep": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.HistoryPanel.onJumpToStep"
+  },
+  "panel.HistoryPanel.onSaveSnapshot": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.HistoryPanel.onSaveSnapshot"
+  },
+  "panel.HistoryPanel.onDeleteSnapshot": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.HistoryPanel.onDeleteSnapshot"
+  },
+  "panel.HistoryPanel.onAddComment": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.HistoryPanel.onAddComment"
+  },
+  "panel.HistoryPanel.onToggleCommentResolved": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.HistoryPanel.onToggleCommentResolved"
+  },
+  "panel.HistoryPanel.onDeleteComment": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.HistoryPanel.onDeleteComment"
+  },
+  "panel.ColorPanel.onColorChange": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ColorPanel.onColorChange"
+  },
+  "panel.ColorPanel.onOpenPaletteCustomizer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ColorPanel.onOpenPaletteCustomizer"
+  },
+  "panel.ColorPanel.onMaskBackgroundColorChange": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ColorPanel.onMaskBackgroundColorChange"
+  },
+  "panel.ColorPanel.onSwapMaskColors": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ColorPanel.onSwapMaskColors"
+  },
+  "panel.ColorPanel.onResetMaskColors": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ColorPanel.onResetMaskColors"
+  },
+  "panel.CustomBrushesPanel.onSelectBrush": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.CustomBrushesPanel.onSelectBrush"
+  },
+  "panel.CustomBrushesPanel.onAddCustomBrushes": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.CustomBrushesPanel.onAddCustomBrushes"
+  },
+  "panel.CustomBrushesPanel.onDeleteCustomBrush": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.CustomBrushesPanel.onDeleteCustomBrush"
+  },
+  "panel.PropertiesPanel.onSeparateTrail": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onSeparateTrail"
+  },
+  "panel.PropertiesPanel.onUpdateObject": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateObject"
+  },
+  "panel.PropertiesPanel.onUpdateLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateLayer"
+  },
+  "panel.PropertiesPanel.onUpdateMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateMask"
+  },
+  "panel.PropertiesPanel.onToggleMaskEnabled": {
+    "command": "effects.preview",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onToggleMaskEnabled"
+  },
+  "panel.PropertiesPanel.onToggleMaskLink": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onToggleMaskLink"
+  },
+  "panel.PropertiesPanel.onInvertMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onInvertMask"
+  },
+  "panel.PropertiesPanel.onResetMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onResetMask"
+  },
+  "panel.PropertiesPanel.onCopyMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onCopyMask"
+  },
+  "panel.PropertiesPanel.onPasteMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onPasteMask"
+  },
+  "panel.PropertiesPanel.onToggleMaskPreview": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onToggleMaskPreview"
+  },
+  "panel.PropertiesPanel.onRequestApplyMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onRequestApplyMask"
+  },
+  "panel.PropertiesPanel.onDeleteMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onDeleteMask"
+  },
+  "panel.PropertiesPanel.onOpenFontsModal": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onOpenFontsModal"
+  },
+  "panel.PropertiesPanel.onCommitHistory": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onCommitHistory"
+  },
+  "panel.PropertiesPanel.onSelectSmartFilter": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onSelectSmartFilter"
+  },
+  "panel.PropertiesPanel.onAddSmartFilter": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onAddSmartFilter"
+  },
+  "panel.PropertiesPanel.onCompareSmartFilterOriginal": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onCompareSmartFilterOriginal"
+  },
+  "panel.PropertiesPanel.onOpenCameraRaw": {
+    "command": "app.openCameraRaw",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onOpenCameraRaw"
+  },
+  "panel.PropertiesPanel.onOpenLiquifyWorkspace": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onOpenLiquifyWorkspace"
+  },
+  "panel.PropertiesPanel.onUpdateSmartFilter": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateSmartFilter"
+  },
+  "panel.PropertiesPanel.onRemoveSmartFilter": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onRemoveSmartFilter"
+  },
+  "panel.PropertiesPanel.onUpdateFilterMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateFilterMask"
+  },
+  "panel.PropertiesPanel.onToggleFilterMaskEnabled": {
+    "command": "effects.preview",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onToggleFilterMaskEnabled"
+  },
+  "panel.PropertiesPanel.onToggleFilterMaskLink": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onToggleFilterMaskLink"
+  },
+  "panel.PropertiesPanel.onInvertFilterMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onInvertFilterMask"
+  },
+  "panel.PropertiesPanel.onResetFilterMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onResetFilterMask"
+  },
+  "panel.PropertiesPanel.onCopyFilterMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onCopyFilterMask"
+  },
+  "panel.PropertiesPanel.onPasteFilterMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onPasteFilterMask"
+  },
+  "panel.PropertiesPanel.onToggleFilterMaskPreview": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onToggleFilterMaskPreview"
+  },
+  "panel.PropertiesPanel.onDeleteFilterMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onDeleteFilterMask"
+  },
+  "panel.PropertiesPanel.onOpenEditSmartObject": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onOpenEditSmartObject"
+  },
+  "panel.PropertiesPanel.onUpdateGradientLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateGradientLayer"
+  },
+  "panel.PropertiesPanel.onSaveGradientPreset": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onSaveGradientPreset"
+  },
+  "panel.PropertiesPanel.onRenameGradientPreset": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onRenameGradientPreset"
+  },
+  "panel.PropertiesPanel.onDuplicateGradientPreset": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onDuplicateGradientPreset"
+  },
+  "panel.PropertiesPanel.onDeleteGradientPreset": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onDeleteGradientPreset"
+  },
+  "panel.PropertiesPanel.onRasterizeLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onRasterizeLayer"
+  },
+  "panel.PropertiesPanel.onChangeEyedropperTarget": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onChangeEyedropperTarget"
+  },
+  "panel.PropertiesPanel.onOpenColorSettings": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onOpenColorSettings"
+  },
+  "panel.PropertiesPanel.onOpenAssignProfile": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onOpenAssignProfile"
+  },
+  "panel.PropertiesPanel.onOpenConvertProfile": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onOpenConvertProfile"
+  },
+  "panel.PropertiesPanel.onConvertActiveLayerToWorking": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onConvertActiveLayerToWorking"
+  },
+  "panel.PropertiesPanel.onUpdateTechnicalLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateTechnicalLayer"
+  },
+  "panel.PropertiesPanel.onForceRecomputeTechnicalLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onForceRecomputeTechnicalLayer"
+  },
+  "panel.PropertiesPanel.onUpdateSpecialEffectLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateSpecialEffectLayer"
+  },
+  "panel.PropertiesPanel.onLocateBrightestFlare": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onLocateBrightestFlare"
+  },
+  "panel.PropertiesPanel.onSelectTool": {
+    "command": "canvas.configure",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onSelectTool"
+  },
+  "panel.PropertiesPanel.onConvertPathToSelection": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onConvertPathToSelection"
+  },
+  "panel.PropertiesPanel.onToggleClippingMask": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onToggleClippingMask"
+  },
+  "panel.RightSidebar.onMaskForegroundColorChange": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onMaskForegroundColorChange"
+  },
+  "panel.RightSidebar.onMaskBackgroundColorChange": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onMaskBackgroundColorChange"
+  },
+  "panel.RightSidebar.onSwapMaskColors": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSwapMaskColors"
+  },
+  "panel.RightSidebar.onResetMaskColors": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onResetMaskColors"
+  },
+  "panel.RightSidebar.onColorChange": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onColorChange"
+  },
+  "panel.RightSidebar.onOpenPaletteCustomizer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenPaletteCustomizer"
+  },
+  "panel.RightSidebar.onSelectLayer": {
+    "command": "layer.select",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSelectLayer"
+  },
+  "panel.RightSidebar.onAddLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onAddLayer"
+  },
+  "panel.RightSidebar.onAddEmptyLayer": {
+    "command": "canvas.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onAddEmptyLayer"
+  },
+  "panel.RightSidebar.onAddFolder": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onAddFolder"
+  },
+  "panel.RightSidebar.onDeleteLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteLayer"
+  },
+  "panel.RightSidebar.onDuplicateLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDuplicateLayer"
+  },
+  "panel.RightSidebar.onToggleVisibility": {
+    "command": "layer.visibility",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleVisibility"
+  },
+  "panel.RightSidebar.onToggleLock": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleLock"
+  },
+  "panel.RightSidebar.onUpdateLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateLayer"
+  },
+  "panel.RightSidebar.onMoveLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onMoveLayer"
+  },
+  "panel.RightSidebar.onSetLayerParent": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSetLayerParent"
+  },
+  "panel.RightSidebar.onReorderLayers": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onReorderLayers"
+  },
+  "panel.RightSidebar.onDuplicateAndReorderLayers": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDuplicateAndReorderLayers"
+  },
+  "panel.RightSidebar.onExtractLayersFromFolder": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onExtractLayersFromFolder"
+  },
+  "panel.RightSidebar.onRasterizeLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onRasterizeLayer"
+  },
+  "panel.RightSidebar.onConvertToSmartObject": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onConvertToSmartObject"
+  },
+  "panel.RightSidebar.onUnpackSmartObject": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUnpackSmartObject"
+  },
+  "panel.RightSidebar.onMergeLayers": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onMergeLayers"
+  },
+  "panel.RightSidebar.onGroupSelectedLayers": {
+    "command": "layer.group",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onGroupSelectedLayers"
+  },
+  "panel.RightSidebar.onDeleteSelectedLayers": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteSelectedLayers"
+  },
+  "panel.RightSidebar.onDuplicateSelectedLayers": {
+    "command": "layer.duplicate",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDuplicateSelectedLayers"
+  },
+  "panel.RightSidebar.onSeparateTrail": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSeparateTrail"
+  },
+  "panel.RightSidebar.onUpdateVectorObject": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateVectorObject"
+  },
+  "panel.RightSidebar.onApplyAdjustments": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onApplyAdjustments"
+  },
+  "panel.RightSidebar.onOpenCurvesModal": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenCurvesModal"
+  },
+  "panel.RightSidebar.onJumpToHistoryStep": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onJumpToHistoryStep"
+  },
+  "panel.RightSidebar.onOpenFontsModal": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenFontsModal"
+  },
+  "panel.RightSidebar.onCommitHistory": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onCommitHistory"
+  },
+  "panel.RightSidebar.onAddAdjustmentLayer": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onAddAdjustmentLayer"
+  },
+  "panel.RightSidebar.onAddLayerMask": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onAddLayerMask"
+  },
+  "panel.RightSidebar.onDeleteLayerMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteLayerMask"
+  },
+  "panel.RightSidebar.onUpdateLayerMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateLayerMask"
+  },
+  "panel.RightSidebar.onToggleMaskLink": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleMaskLink"
+  },
+  "panel.RightSidebar.onToggleMaskEnabled": {
+    "command": "effects.preview",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleMaskEnabled"
+  },
+  "panel.RightSidebar.onInvertLayerMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onInvertLayerMask"
+  },
+  "panel.RightSidebar.onResetLayerMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onResetLayerMask"
+  },
+  "panel.RightSidebar.onCopyMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onCopyMask"
+  },
+  "panel.RightSidebar.onPasteMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onPasteMask"
+  },
+  "panel.RightSidebar.onCopyMaskToLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onCopyMaskToLayer"
+  },
+  "panel.RightSidebar.onToggleMaskPreview": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleMaskPreview"
+  },
+  "panel.RightSidebar.onRequestApplyMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onRequestApplyMask"
+  },
+  "panel.RightSidebar.onSelectBrush": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSelectBrush"
+  },
+  "panel.RightSidebar.onAddCustomBrushes": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onAddCustomBrushes"
+  },
+  "panel.RightSidebar.onDeleteCustomBrush": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteCustomBrush"
+  },
+  "panel.RightSidebar.onClearRequestedTopTab": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onClearRequestedTopTab"
+  },
+  "panel.RightSidebar.onSelectSmartFilter": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSelectSmartFilter"
+  },
+  "panel.RightSidebar.onAddSmartFilter": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onAddSmartFilter"
+  },
+  "panel.RightSidebar.onCompareSmartFilterOriginal": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onCompareSmartFilterOriginal"
+  },
+  "panel.RightSidebar.onOpenCameraRaw": {
+    "command": "app.openCameraRaw",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenCameraRaw"
+  },
+  "panel.RightSidebar.onOpenLiquifyWorkspace": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenLiquifyWorkspace"
+  },
+  "panel.RightSidebar.onUpdateSmartFilter": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateSmartFilter"
+  },
+  "panel.RightSidebar.onRemoveSmartFilter": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onRemoveSmartFilter"
+  },
+  "panel.RightSidebar.onClearAllSmartFilters": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onClearAllSmartFilters"
+  },
+  "panel.RightSidebar.onDuplicateSmartFilter": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDuplicateSmartFilter"
+  },
+  "panel.RightSidebar.onCopySmartFilterToLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onCopySmartFilterToLayer"
+  },
+  "panel.RightSidebar.onReorderSmartFilters": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onReorderSmartFilters"
+  },
+  "panel.RightSidebar.onToggleAllSmartFilters": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleAllSmartFilters"
+  },
+  "panel.RightSidebar.onToggleSmartFiltersCollapsed": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleSmartFiltersCollapsed"
+  },
+  "panel.RightSidebar.onAddFilterMask": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onAddFilterMask"
+  },
+  "panel.RightSidebar.onUpdateFilterMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateFilterMask"
+  },
+  "panel.RightSidebar.onToggleFilterMaskLink": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleFilterMaskLink"
+  },
+  "panel.RightSidebar.onToggleFilterMaskEnabled": {
+    "command": "effects.preview",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleFilterMaskEnabled"
+  },
+  "panel.RightSidebar.onInvertFilterMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onInvertFilterMask"
+  },
+  "panel.RightSidebar.onResetFilterMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onResetFilterMask"
+  },
+  "panel.RightSidebar.onCopyFilterMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onCopyFilterMask"
+  },
+  "panel.RightSidebar.onPasteFilterMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onPasteFilterMask"
+  },
+  "panel.RightSidebar.onDeleteFilterMask": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteFilterMask"
+  },
+  "panel.RightSidebar.onToggleFilterMaskPreview": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleFilterMaskPreview"
+  },
+  "panel.RightSidebar.onSmartTransform": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSmartTransform"
+  },
+  "panel.RightSidebar.onOpenEditSmartObject": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenEditSmartObject"
+  },
+  "panel.RightSidebar.onSelectPixelsFromThumbnail": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSelectPixelsFromThumbnail"
+  },
+  "panel.RightSidebar.onUpdateGradientLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateGradientLayer"
+  },
+  "panel.RightSidebar.onSaveGradientPreset": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSaveGradientPreset"
+  },
+  "panel.RightSidebar.onRenameGradientPreset": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onRenameGradientPreset"
+  },
+  "panel.RightSidebar.onDuplicateGradientPreset": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDuplicateGradientPreset"
+  },
+  "panel.RightSidebar.onDeleteGradientPreset": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteGradientPreset"
+  },
+  "panel.RightSidebar.onOpenGradientEditor": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenGradientEditor"
+  },
+  "panel.RightSidebar.onChangeEyedropperTarget": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onChangeEyedropperTarget"
+  },
+  "panel.RightSidebar.onOpenColorSettings": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenColorSettings"
+  },
+  "panel.RightSidebar.onOpenAssignProfile": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenAssignProfile"
+  },
+  "panel.RightSidebar.onOpenConvertProfile": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenConvertProfile"
+  },
+  "panel.RightSidebar.onConvertActiveLayerToWorking": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onConvertActiveLayerToWorking"
+  },
+  "panel.RightSidebar.onToggleClippingMask": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleClippingMask"
+  },
+  "panel.RightSidebar.onReleaseClippingGroup": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onReleaseClippingGroup"
+  },
+  "panel.RightSidebar.onDuplicateClippingSet": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDuplicateClippingSet"
+  },
+  "panel.RightSidebar.onMergeClippingGroup": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onMergeClippingGroup"
+  },
+  "panel.RightSidebar.onOpenLayerStyles": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenLayerStyles"
+  },
+  "panel.RightSidebar.onCopyLayerStyle": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onCopyLayerStyle"
+  },
+  "panel.RightSidebar.onPasteLayerStyle": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onPasteLayerStyle"
+  },
+  "panel.RightSidebar.onClearLayerStyles": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onClearLayerStyles"
+  },
+  "panel.RightSidebar.onUpdateTechnicalLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateTechnicalLayer"
+  },
+  "panel.RightSidebar.onForceRecomputeTechnicalLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onForceRecomputeTechnicalLayer"
+  },
+  "panel.RightSidebar.onUpdateSpecialEffectLayer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateSpecialEffectLayer"
+  },
+  "panel.RightSidebar.onLocateBrightestFlare": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onLocateBrightestFlare"
+  },
+  "panel.RightSidebar.onSelectTool": {
+    "command": "canvas.configure",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSelectTool"
+  },
+  "panel.RightSidebar.onConvertPathToSelection": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onConvertPathToSelection"
+  },
+  "panel.RightSidebar.onSaveVersionSnapshot": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSaveVersionSnapshot"
+  },
+  "panel.RightSidebar.onDeleteVersionSnapshot": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteVersionSnapshot"
+  },
+  "panel.RightSidebar.onAddDocumentComment": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onAddDocumentComment"
+  },
+  "panel.RightSidebar.onToggleDocumentCommentResolved": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleDocumentCommentResolved"
+  },
+  "panel.RightSidebar.onDeleteDocumentComment": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteDocumentComment"
+  },
+  "modal.new-doc": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.new-doc"
+  },
+  "modal.save-as": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.save-as"
+  },
+  "modal.recovery": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.recovery"
+  },
+  "modal.unsaved-changes-confirm": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.unsaved-changes-confirm"
+  },
+  "modal.export": {
+    "command": "app.openExport",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.export"
+  },
+  "modal.pbr-batch-export": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.pbr-batch-export"
+  },
+  "modal.curves": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.curves"
+  },
+  "modal.research": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.research"
+  },
+  "modal.settings": {
+    "command": "app.openSettings",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.settings"
+  },
+  "modal.fonts": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.fonts"
+  },
+  "modal.snap-settings": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.snap-settings"
+  },
+  "modal.palette-customizer": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.palette-customizer"
+  },
+  "modal.modify-selection": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.modify-selection"
+  },
+  "modal.save-selection": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.save-selection"
+  },
+  "modal.load-selection": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.load-selection"
+  },
+  "modal.mask-selection-confirm": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.mask-selection-confirm"
+  },
+  "modal.rasterize-confirm": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.rasterize-confirm"
+  },
+  "modal.apply-mask-confirm": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.apply-mask-confirm"
+  },
+  "modal.image-size": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.image-size"
+  },
+  "modal.canvas-size": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.canvas-size"
+  },
+  "modal.raster-adj-confirm": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.raster-adj-confirm"
+  },
+  "modal.filter-confirm": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.filter-confirm"
+  },
+  "modal.camera-raw": {
+    "command": "app.openCameraRaw",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.camera-raw"
+  },
+  "modal.smart-object-edit": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.smart-object-edit"
+  },
+  "modal.layer-styles": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.layer-styles"
+  },
+  "modal.color-settings": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.color-settings"
+  },
+  "modal.assign-profile": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.assign-profile"
+  },
+  "modal.convert-profile": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.convert-profile"
+  },
+  "modal.soft-proof": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.soft-proof"
+  },
+  "modal.profile-mismatch": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.profile-mismatch"
+  },
+  "modal.plugins-manager": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.plugins-manager"
+  },
+  "modal.macros-batch": {
+    "command": "app.openMacros",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.macros-batch"
+  },
+  "modal.pbr-3d-preview": {
+    "command": "app.openPbr3dPreview",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.pbr-3d-preview"
+  },
+  "modal.plugin-filter-run": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.plugin-filter-run"
+  },
+  "modal.plugin-panel-run": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.plugin-panel-run"
+  },
+  "plugin.panel.camaleon-starter-color-harmonies.color-harmonies-panel": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/uiInventory.test.ts#plugin inventory"
+  },
+  "plugin.filter.camaleon-starter-procedural-noise.procedural-fbm-grain": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/uiInventory.test.ts#plugin inventory"
+  },
+  "plugin.command.camaleon-starter-social-guides.add-social-safe-zone": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/uiInventory.test.ts#plugin inventory"
+  },
+  "plugin.command.camaleon-starter-social-guides.add-youtube-title-safe": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/uiInventory.test.ts#plugin inventory"
+  },
+  "plugin.exporter.camaleon-starter-sprite-atlas.sprite-atlas-json": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/uiInventory.test.ts#plugin inventory"
+  },
+  "gesture.viewport.zoom": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/gesture.viewport.zoom"
+  },
+  "gesture.viewport.pan": {
+    "command": "canvas.gesture",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/gesture.viewport.pan"
+  },
+  "gesture.brush.sample": {
+    "command": "canvas.gesture",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/gesture.brush.sample"
+  },
+  "gesture.select.duplicate": {
+    "command": "canvas.gesture",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/gesture.select.duplicate"
+  },
+  "gesture.marquee.square": {
+    "command": "canvas.gesture",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/gesture.marquee.square"
+  },
+  "gesture.marquee.center": {
+    "command": "canvas.gesture",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/gesture.marquee.center"
+  },
+  "gesture.pen.angle": {
+    "command": "canvas.gesture",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/gesture.pen.angle"
+  },
+  "gesture.pen.close": {
+    "command": "canvas.gesture",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/gesture.pen.close"
+  },
+  "gesture.gradient.bypassSnap": {
+    "command": "canvas.gesture",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/gesture.gradient.bypassSnap"
+  },
+  "gesture.gradient.angle": {
+    "command": "canvas.gesture",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/gesture.gradient.angle"
+  },
+  "gesture.select.axis": {
+    "command": "canvas.gesture",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/gesture.select.axis"
+  },
+  "gesture.brush.segment": {
+    "command": "canvas.gesture",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/gesture.brush.segment"
+  },
+  "gesture.eraser.segment": {
+    "command": "canvas.gesture",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/gesture.eraser.segment"
+  },
+  "gesture.clone.sample": {
+    "command": "canvas.gesture",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/gesture.clone.sample"
+  },
+  "gesture.layers.range": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/gesture.layers.range"
+  },
+  "gesture.layers.toggle": {
+    "command": "layer.select",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/gesture.layers.toggle"
+  },
+  "gesture.gradient.stops": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/gesture.gradient.stops"
+  },
+  "tool.select": {
+    "command": "canvas.configure",
+    "guide": "tool.select",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.select"
+  },
+  "tool.direct-select": {
+    "command": "canvas.configure",
+    "guide": "tool.direct-select",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.direct-select"
+  },
+  "tool.marquee-rect": {
+    "command": "canvas.configure",
+    "guide": "tool.marquee-rect",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.marquee-rect"
+  },
+  "tool.marquee-ellipse": {
+    "command": "canvas.configure",
+    "guide": "tool.marquee-ellipse",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.marquee-ellipse"
+  },
+  "tool.magic-wand": {
+    "command": "canvas.configure",
+    "guide": "tool.magic-wand",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.magic-wand"
+  },
+  "tool.select-brush": {
+    "command": "canvas.configure",
+    "guide": "tool.select-brush",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.select-brush"
+  },
+  "tool.lasso": {
+    "command": "canvas.configure",
+    "guide": "tool.lasso",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.lasso"
+  },
+  "tool.poly-lasso": {
+    "command": "canvas.configure",
+    "guide": "tool.poly-lasso",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.poly-lasso"
+  },
+  "tool.magnetic-lasso": {
+    "command": "canvas.configure",
+    "guide": "tool.magnetic-lasso",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.magnetic-lasso"
+  },
+  "tool.ai-select": {
+    "command": "canvas.configure",
+    "guide": "tool.ai-select",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.ai-select"
+  },
+  "tool.brush": {
+    "command": "canvas.configure",
+    "guide": "tool.brush",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.brush"
+  },
+  "tool.eraser": {
+    "command": "canvas.configure",
+    "guide": "tool.eraser",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.eraser"
+  },
+  "tool.clone-stamp": {
+    "command": "canvas.configure",
+    "guide": "tool.clone-stamp",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.clone-stamp"
+  },
+  "tool.healing-brush": {
+    "command": "canvas.configure",
+    "guide": "tool.healing-brush",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.healing-brush"
+  },
+  "tool.fill": {
+    "command": "canvas.configure",
+    "guide": "tool.fill",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.fill"
+  },
+  "tool.gradient": {
+    "command": "canvas.configure",
+    "guide": "tool.gradient",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.gradient"
+  },
+  "tool.eyedropper": {
+    "command": "canvas.configure",
+    "guide": "tool.eyedropper",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.eyedropper"
+  },
+  "tool.pen": {
+    "command": "canvas.configure",
+    "guide": "tool.pen",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.pen"
+  },
+  "tool.pen-freeform": {
+    "command": "canvas.configure",
+    "guide": "tool.pen-freeform",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.pen-freeform"
+  },
+  "tool.pen-curvature": {
+    "command": "canvas.configure",
+    "guide": "tool.pen-curvature",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.pen-curvature"
+  },
+  "tool.pen-add-point": {
+    "command": "canvas.configure",
+    "guide": "tool.pen-add-point",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.pen-add-point"
+  },
+  "tool.pen-delete-point": {
+    "command": "canvas.configure",
+    "guide": "tool.pen-delete-point",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.pen-delete-point"
+  },
+  "tool.pen-convert-point": {
+    "command": "canvas.configure",
+    "guide": "tool.pen-convert-point",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.pen-convert-point"
+  },
+  "tool.shape": {
+    "command": "canvas.configure",
+    "guide": "tool.shape",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.shape"
+  },
+  "tool.text": {
+    "command": "canvas.configure",
+    "guide": "tool.text",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.text"
+  },
+  "tool.crop": {
+    "command": "canvas.configure",
+    "guide": "tool.crop",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.crop"
+  },
+  "tool.hand": {
+    "command": "canvas.configure",
+    "guide": "tool.hand",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.hand"
+  },
+  "tool.rotate-view": {
+    "command": "canvas.configure",
+    "guide": "tool.rotate-view",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.rotate-view"
+  },
+  "tool.zoom": {
+    "command": "canvas.configure",
+    "guide": "tool.zoom",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/tool.zoom"
+  },
+  "shape.rect": {
+    "command": "canvas.configure",
+    "guide": "shape.rect",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shape.rect"
+  },
+  "shape.ellipse": {
+    "command": "canvas.configure",
+    "guide": "shape.ellipse",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shape.ellipse"
+  },
+  "shape.triangle": {
+    "command": "canvas.configure",
+    "guide": "shape.triangle",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shape.triangle"
+  },
+  "shape.star": {
+    "command": "canvas.configure",
+    "guide": "shape.star",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shape.star"
+  },
+  "shape.polygon": {
+    "command": "canvas.configure",
+    "guide": "shape.polygon",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shape.polygon"
+  },
+  "shape.line": {
+    "command": "canvas.configure",
+    "guide": "shape.line",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shape.line"
+  },
+  "adjustment.brightness-contrast": {
+    "command": null,
+    "guide": "adjustment.brightness-contrast",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.brightness-contrast"
+  },
+  "adjustment.levels": {
+    "command": null,
+    "guide": "adjustment.levels",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.levels"
+  },
+  "adjustment.curves": {
+    "command": null,
+    "guide": "adjustment.curves",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.curves"
+  },
+  "adjustment.hue-saturation": {
+    "command": null,
+    "guide": "adjustment.hue-saturation",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.hue-saturation"
+  },
+  "adjustment.color-balance": {
+    "command": null,
+    "guide": "adjustment.color-balance",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.color-balance"
+  },
+  "adjustment.black-white": {
+    "command": null,
+    "guide": "adjustment.black-white",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.black-white"
+  },
+  "adjustment.photo-filter": {
+    "command": null,
+    "guide": "adjustment.photo-filter",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.photo-filter"
+  },
+  "adjustment.invert": {
+    "command": null,
+    "guide": "adjustment.invert",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.invert"
+  },
+  "adjustment.gradient-map": {
+    "command": null,
+    "guide": "adjustment.gradient-map",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.gradient-map"
+  },
+  "adjustment.posterize": {
+    "command": null,
+    "guide": "adjustment.posterize",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.posterize"
+  },
+  "adjustment.threshold": {
+    "command": null,
+    "guide": "adjustment.threshold",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.threshold"
+  },
+  "adjustment.color-fill": {
+    "command": null,
+    "guide": "adjustment.color-fill",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.color-fill"
+  },
+  "adjustment.gradient-fill": {
+    "command": null,
+    "guide": "adjustment.gradient-fill",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.gradient-fill"
+  },
+  "filter.gaussian-blur": {
+    "command": null,
+    "guide": "filter.gaussian-blur",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.gaussian-blur"
+  },
+  "filter.field-blur": {
+    "command": null,
+    "guide": "filter.field-blur",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.field-blur"
+  },
+  "filter.motion-blur": {
+    "command": null,
+    "guide": "filter.motion-blur",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.motion-blur"
+  },
+  "filter.bokeh-blur": {
+    "command": null,
+    "guide": "filter.bokeh-blur",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.bokeh-blur"
+  },
+  "filter.tilt-shift": {
+    "command": null,
+    "guide": "filter.tilt-shift",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.tilt-shift"
+  },
+  "filter.smart-sharpen": {
+    "command": null,
+    "guide": "filter.smart-sharpen",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.smart-sharpen"
+  },
+  "filter.reduce-noise": {
+    "command": null,
+    "guide": "filter.reduce-noise",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.reduce-noise"
+  },
+  "filter.add-noise": {
+    "command": null,
+    "guide": "filter.add-noise",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.add-noise"
+  },
+  "filter.bloom": {
+    "command": null,
+    "guide": "filter.bloom",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.bloom"
+  },
+  "filter.halftone": {
+    "command": null,
+    "guide": "filter.halftone",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.halftone"
+  },
+  "filter.mosaic": {
+    "command": null,
+    "guide": "filter.mosaic",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.mosaic"
+  },
+  "filter.chromatic-aberration": {
+    "command": null,
+    "guide": "filter.chromatic-aberration",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.chromatic-aberration"
+  },
+  "filter.lens-flare": {
+    "command": null,
+    "guide": "filter.lens-flare",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.lens-flare"
+  },
+  "filter.glassmorphism": {
+    "command": null,
+    "guide": "filter.glassmorphism",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.glassmorphism"
+  },
+  "filter.neon-glow": {
+    "command": null,
+    "guide": "filter.neon-glow",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.neon-glow"
+  },
+  "filter.vignette": {
+    "command": null,
+    "guide": "filter.vignette",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.vignette"
+  },
+  "filter.duotone-tritone": {
+    "command": null,
+    "guide": "filter.duotone-tritone",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.duotone-tritone"
+  },
+  "filter.liquify": {
+    "command": null,
+    "guide": "filter.liquify",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.liquify"
+  },
+  "filter.glass": {
+    "command": null,
+    "guide": "filter.glass",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.glass"
+  },
+  "filter.rgb-glitch": {
+    "command": null,
+    "guide": "filter.rgb-glitch",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.rgb-glitch"
+  },
+  "filter.prism-dispersion": {
+    "command": null,
+    "guide": "filter.prism-dispersion",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.prism-dispersion"
+  },
+  "filter.normal-map": {
+    "command": null,
+    "guide": "filter.normal-map",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.normal-map"
+  },
+  "filter.height-map": {
+    "command": null,
+    "guide": "filter.height-map",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.height-map"
+  },
+  "filter.roughness-map": {
+    "command": null,
+    "guide": "filter.roughness-map",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.roughness-map"
+  },
+  "filter.ambient-occlusion": {
+    "command": null,
+    "guide": "filter.ambient-occlusion",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.ambient-occlusion"
+  },
+  "filter.curvature-map": {
+    "command": null,
+    "guide": "filter.curvature-map",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.curvature-map"
+  },
+  "filter.seamless-texture": {
+    "command": null,
+    "guide": "filter.seamless-texture",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.seamless-texture"
+  },
+  "filter.channel-packing": {
+    "command": null,
+    "guide": "filter.channel-packing",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.channel-packing"
+  },
+  "filter.camera-raw": {
+    "command": "app.openCameraRaw",
+    "guide": "filter.camera-raw",
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.camera-raw"
+  },
+  "mcp.session": {
+    "command": null,
+    "guide": "mcp.session",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/mcp.session"
+  },
+  "text.separateTrail": {
+    "command": null,
+    "guide": "text.separateTrail",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/text.separateTrail"
+  },
+  "shortcut.ctrl.0": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrl.0"
+  },
+  "shortcut.ctrl.c": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrl.c"
+  },
+  "shortcut.ctrl.x": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrl.x"
+  },
+  "shortcut.ctrl.v": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrl.v"
+  },
+  "shortcut.ctrl.o": {
+    "command": "files.open",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrl.o"
+  },
+  "shortcut.ctrl.key61": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrl.key61"
+  },
+  "shortcut.ctrl.key43": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrl.key43"
+  },
+  "shortcut.ctrl.key45": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrl.key45"
+  },
+  "shortcut.ctrlShift.z": {
+    "command": "history.redo",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrlShift.z"
+  },
+  "shortcut.ctrlShift.s": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrlShift.s"
+  },
+  "shortcut.select": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.select"
+  },
+  "shortcut.directSelect": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.directSelect"
+  },
+  "shortcut.marquee": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.marquee"
+  },
+  "shortcut.magicWand": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.magicWand"
+  },
+  "shortcut.selectBrush": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.selectBrush"
+  },
+  "shortcut.lasso": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.lasso"
+  },
+  "shortcut.polyLasso": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.polyLasso"
+  },
+  "shortcut.magneticLasso": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.magneticLasso"
+  },
+  "shortcut.aiSelect": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.aiSelect"
+  },
+  "shortcut.brush": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.brush"
+  },
+  "shortcut.eraser": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.eraser"
+  },
+  "shortcut.cloneStamp": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.cloneStamp"
+  },
+  "shortcut.healingBrush": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.healingBrush"
+  },
+  "shortcut.fill": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.fill"
+  },
+  "shortcut.gradient": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.gradient"
+  },
+  "shortcut.eyedropper": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.eyedropper"
+  },
+  "shortcut.pen": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.pen"
+  },
+  "shortcut.shape": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.shape"
+  },
+  "shortcut.text": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.text"
+  },
+  "shortcut.crop": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.crop"
+  },
+  "shortcut.hand": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.hand"
+  },
+  "shortcut.rotateView": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.rotateView"
+  },
+  "shortcut.zoom": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.zoom"
+  },
+  "shortcut.brushSizeDecrease": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.brushSizeDecrease"
+  },
+  "shortcut.brushSizeIncrease": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.brushSizeIncrease"
+  },
+  "shortcut.brushHardnessDecrease": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.brushHardnessDecrease"
+  },
+  "shortcut.brushHardnessIncrease": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.brushHardnessIncrease"
+  },
+  "shortcut.swapMaskColors": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.swapMaskColors"
+  },
+  "shortcut.resetMaskColors": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.resetMaskColors"
+  },
+  "shortcut.mirror": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.mirror"
+  },
+  "shortcut.flipViewHorizontal": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.flipViewHorizontal"
+  },
+  "shortcut.flipViewVertical": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.flipViewVertical"
+  },
+  "shortcut.resetView": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.resetView"
+  },
+  "shortcut.compositionGuideCycle": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.compositionGuideCycle"
+  },
+  "shortcut.selectAll": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.selectAll"
+  },
+  "shortcut.deselect": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.deselect"
+  },
+  "shortcut.invertSelection": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.invertSelection"
+  },
+  "shortcut.undo": {
+    "command": "history.undo",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.undo"
+  },
+  "shortcut.redo": {
+    "command": "history.redo",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.redo"
+  },
+  "shortcut.save": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.save"
+  },
+  "shortcut.duplicate": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.duplicate"
+  },
+  "shortcut.mergeLayers": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.mergeLayers"
+  },
+  "shortcut.groupLayers": {
+    "command": "layer.group",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.groupLayers"
+  },
+  "shortcut.curves": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.curves"
+  },
+  "shortcut.invert": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.invert"
+  },
+  "shortcut.transform": {
+    "command": "canvas.action",
+    "guide": null,
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.transform"
+  },
+  "shortcut.snapToggle": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.snapToggle"
+  },
+  "shortcut.smartGuides": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.smartGuides"
+  },
+  "shortcut.gridToggle": {
+    "command": null,
+    "guide": null,
+    "status": "pending",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.gridToggle"
+  },
+  "command:files.create": {
+    "command": "files.create",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:files.open": {
+    "command": "files.open",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:files.copy": {
+    "command": "files.copy",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:recipe.start": {
+    "command": "recipe.start",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:recipe.stop": {
+    "command": "recipe.stop",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:recipe.play": {
+    "command": "recipe.play",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:review.capture": {
+    "command": "review.capture",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:review.compare": {
+    "command": "review.compare",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:effects.preview": {
+    "command": "effects.preview",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:effects.resolve": {
+    "command": "effects.resolve",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:effects.action": {
+    "command": "effects.action",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:advanced.status": {
+    "command": "advanced.status",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:advanced.open": {
+    "command": "advanced.open",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:canvas.configure": {
+    "command": "canvas.configure",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:canvas.gesture": {
+    "command": "canvas.gesture",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:canvas.view": {
+    "command": "canvas.view",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:canvas.action": {
+    "command": "canvas.action",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:canvas.transform": {
+    "command": "canvas.transform",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:app.openExport": {
+    "command": "app.openExport",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:app.openCameraRaw": {
+    "command": "app.openCameraRaw",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:app.openMacros": {
+    "command": "app.openMacros",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:app.openPbr3dPreview": {
+    "command": "app.openPbr3dPreview",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:app.openSettings": {
+    "command": "app.openSettings",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:doc.getInfo": {
+    "command": "doc.getInfo",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:layer.select": {
+    "command": "layer.select",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/editCommands.spec.ts#layer commands produce the same layers, history and pixels as panel and menu actions",
+      "rejection": "tests/e2e/editCommands.spec.ts#no partial changes for stale targets, invalid input or cancellation",
+      "transient": "Se verifica la selección activa en la sesión del editor."
+    }
+  },
+  "command:layer.duplicate": {
+    "command": "layer.duplicate",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:layer.rename": {
+    "command": "layer.rename",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/editCommands.spec.ts#layer commands produce the same layers, history and pixels as panel and menu actions",
+      "rejection": "tests/e2e/editCommands.spec.ts#no partial changes for stale targets, invalid input or cancellation",
+      "persistence": "tests/e2e/recipe.spec.ts#reproducir en limpio, guardar, reabrir, comparar y editar"
+    }
+  },
+  "command:layer.opacity": {
+    "command": "layer.opacity",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:layer.visibility": {
+    "command": "layer.visibility",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:layer.group": {
+    "command": "layer.group",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:history.undo": {
+    "command": "history.undo",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:history.redo": {
+    "command": "history.redo",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:operations.list": {
+    "command": "operations.list",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:operations.cancel": {
+    "command": "operations.cancel",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:doc.inspect": {
+    "command": "doc.inspect",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:doc.thumbnail": {
+    "command": "doc.thumbnail",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:ui.inventory": {
+    "command": "ui.inventory",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/inspector.spec.ts#inventario refleja la selección sin alterar el historial",
+      "rejection": "tests/e2e/inspector.spec.ts#inventario rechaza parámetros de escritura",
+      "transient": "Consulta de la sesión sin cambios en el documento."
+    }
+  },
+  "command:catalog.get": {
+    "command": "catalog.get",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  }
+}

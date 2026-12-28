@@ -15,6 +15,8 @@ const manual = [
   'Generado con `npm run ai:generate`. Edita las fuentes indicadas en el [plan](../Plan-IA-CAMALEON.md).',
   'Consulta [el JSON](../../public/ai/catalog.json) para ver parámetros y valores iniciales. El manifiesto de la sesión determina qué comandos están registrados.',
   '',
+  'Consulta [la cobertura por familia](Cobertura.md) y [la matriz de pruebas](cobertura.json).',
+  '',
   '## Adaptador MCP local',
   '',
   'Ver [instalación, permisos y ejemplo](../Plan-IA-CAMALEON.md#fase-7--conexión-de-agentes-mediante-mcp). El proceso publica catalog.get y los siguientes controles por stdio. Consultar tools/list para obtener los esquemas efectivos.',
@@ -44,7 +46,7 @@ const manual = [
     '\n\n**Control** — ' + c.verify + '\n'),
 ].join('\n');
 
-for (const [file, content] of [['src/core/uiBindings.ts', generateBindings()], ['public/ai/catalog.json', json], ['docs/ia/Catalogo.md', manual]]) {
+function generated(file:string, content:string) {
   if (process.argv.includes('--write')) {
     mkdirSync(file.slice(0, file.lastIndexOf('/')), { recursive: true });
     writeFileSync(file, content);
@@ -53,12 +55,24 @@ for (const [file, content] of [['src/core/uiBindings.ts', generateBindings()], [
   }
 }
 
+generated('src/core/uiBindings.ts',generateBindings());
+// Import after refreshing the bindings so a single generation sees newly added UI props.
+const {coverage,checkIncrease} = await import('./ai-coverage');
+const {index,md} = coverage();
+const matrix = 'docs/ia/cobertura.json';
+generated(matrix,JSON.stringify(index,null,2)+'\n');
+generated('docs/ia/Cobertura.md',md);
+generated('public/ai/catalog.json',json);
+generated('docs/ia/Catalogo.md',manual);
+console.log(md.split('\n').find(row=>row.startsWith('| Total |')));
 const arg = process.argv.indexOf('--base');
 if (arg !== -1) {
   const base = process.argv[arg + 1];
   if (!base || !/^[a-f0-9]{7,64}$/i.test(base)) throw new Error('Indica el SHA base de la revisión.');
   const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' });
   const from = /^0+$/.test(base) ? git('hash-object', '-t', 'tree', '/dev/null').trim() : base;
+  if (git('ls-tree','--name-only',from,'--',matrix).trim())
+    checkIncrease(JSON.parse(git('show',from+':'+matrix)),index);
   const changed = (status: string) => git('diff', '--no-renames', '--name-only', '-z', '--diff-filter=' + status, from, 'HEAD', '--')
     .split('\0').filter(Boolean);
   const files = changed('ACDMRT').filter(f => !/^(docs\/|.*\.md$|public\/ai\/catalog\.json$)/i.test(f));

@@ -35,3 +35,32 @@ test('inspector reads only the active target and does not advance history', asyn
   await expect.poll(async () => (await inspect(page)).pixelSelection.active).toBe(true);
   expect((await inspect(page)).blocked.deselect).toBeNull();
 });
+
+test('inventario refleja la selección sin alterar el historial',async ({page})=>{
+  await page.goto('/');
+  await expect(page.getByTestId('home-example')).toBeVisible();
+  const item = (id:string)=>page.evaluate(async key=>{
+    const rows = await Reflect.get(window,'__CAMALEON_COMMANDS__').execute('ui.inventory');
+    return rows.find((row:{id:string})=>row.id === key);
+  },id);
+  expect((await item('panel.LayersPanel.rename')).status).toBe('blocked');
+  await page.getByTestId('home-example').click();
+  await expect(page.getByTestId('canvas-artboard')).toBeVisible();
+  const before = await inspect(page);
+  expect(await item('menu.Navbar.onDeselect')).toMatchObject({status:'blocked',reason:before.blocked.deselect});
+  expect(await item('panel.LayersPanel.rename')).toMatchObject({status:'executable',command:'layer.rename'});
+  expect(await inspect(page)).toEqual(before);
+  await page.keyboard.press('Control+a');
+  await expect.poll(async ()=>(await item('menu.Navbar.onDeselect')).reason).toBeNull();
+  expect((await item('menu.Navbar.onDeselect')).status).toBe('pending');
+});
+
+test('inventario rechaza parámetros de escritura', async ({page})=>{
+  await page.goto('/');
+  await page.getByTestId('home-example').click();
+  await expect(page.getByTestId('canvas-artboard')).toBeVisible();
+  const before = await inspect(page);
+  expect(await page.evaluate(()=>Reflect.get(window,'__CAMALEON_COMMANDS__')
+    .execute('ui.inventory',{execute:'layer.rename'}).then(()=>false,()=>true))).toBe(true);
+  expect(await inspect(page)).toEqual(before);
+});

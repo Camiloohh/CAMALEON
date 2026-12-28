@@ -1,0 +1,130 @@
+import { parse } from '@babel/parser';
+import { readFileSync } from 'node:fs';
+import { DEFAULT_KEYBOARD_SHORTCUTS } from '../src/constants/shortcuts';
+import { inventory, type Contribution } from '../src/core/uiInventory';
+import { getEditorCatalog } from '../src/core/editorCatalog';
+import * as starter from '../src/plugins/officialStarterPack';
+
+export type Proof = { parity:string; rejection:string } & (
+  { persistence:string; transient?:never } | { transient:string; persistence?:never }
+);
+type Row = {command:string|null; guide:string|null; status:string; test:string; proof?:Proof};
+export type Index = Record<string,Row>;
+const layerParity = 'tests/e2e/editCommands.spec.ts#layer commands produce the same layers, history and pixels as panel and menu actions';
+const layerReject = 'tests/e2e/editCommands.spec.ts#no partial changes for stale targets, invalid input or cancellation';
+const rename = { parity:layerParity, rejection:layerReject,
+  persistence:'tests/e2e/recipe.spec.ts#reproducir en limpio, guardar, reabrir, comparar y editar' };
+const inventoryProof = {
+  parity:'tests/e2e/inspector.spec.ts#inventario refleja la selección sin alterar el historial',
+  rejection:'tests/e2e/inspector.spec.ts#inventario rechaza parámetros de escritura',
+  transient:'Consulta de la sesión sin cambios en el documento.',
+};
+const proofs:Record<string,Proof> = {
+  'command:ui.inventory':inventoryProof,
+  'command:layer.rename':rename,
+  'panel.LayersPanel.rename':rename,
+  'command:layer.select':{parity:layerParity,rejection:layerReject,
+    transient:'Se verifica la selección activa en la sesión del editor.'},
+  'panel.LayersPanel.onSelectLayer':{parity:layerParity,rejection:layerReject,
+    transient:'Se verifica la selección activa en la sesión del editor.'},
+};
+
+// Resolve a named, runnable test, never a comment, skipped test or file alone.
+export function verifyProof(id:string,proof:Proof,read=(file:string)=>readFileSync(file,'utf8'), surface=id) {
+  if (!proof.parity || !proof.rejection || (!proof.persistence && (proof.transient?.trim().length ?? 0)<20)
+      || (proof.persistence && proof.transient)) throw Error('Evidencia incompleta para '+id);
+  const refs = [proof.parity,proof.rejection,...(proof.persistence ? [proof.persistence] : [])];
+  if (new Set(refs).size!==refs.length) throw Error('Se necesitan casos distintos para '+id);
+  for (const ref of refs) {
+    const [path,title,...extra] = ref.split('#');
+    if (extra.length || !title || !/^(tests\/e2e\/(?:[\w-]+\/)*[\w.-]+\.spec|src\/(?:[\w-]+\/)*[\w.-]+\.test)\.ts$/.test(path)
+        || (ref===proof.parity && !path.startsWith('tests/e2e/'))) throw Error('Referencia inválida para '+id+' '+ref);
+    const source = read(path);
+    const parsed = parse(source,{sourceType:'module',plugins:['typescript'],tokens:true});
+    const matches = parsed.program.body.flatMap(node=>{
+      if (node.type!=='ExpressionStatement' || node.expression.type!=='CallExpression') return [];
+      const {callee,arguments:[name,fn]} = node.expression;
+      if (callee.type!=='Identifier' || callee.name!=='test' || name?.type!=='StringLiteral' || name.value!==title ||
+          (fn?.type!=='ArrowFunctionExpression' && fn?.type!=='FunctionExpression')) return [];
+      const words = parsed.tokens!.filter(t=>t.start>=fn.start! && t.end<=fn.end! && typeof t.type!=='string');
+      const strings = words.filter(t=>t.type.label==='string').map(t=>t.value);
+      const code = words.map(t=>t.type.label==='name' ? t.value : t.type.label).join(' ');
+      return [strings.includes(id) && (ref!==proof.parity || strings.includes(surface)) &&
+        /\b(expect|assert) (?:\(|\.)/.test(code) && !/\btest \. (skip|fixme) /.test(code)];
+    });
+    if (matches.length!==1 || !matches[0])
+      throw Error('Caso ausente, omitido o sin referencia a '+id+' en '+ref);
+  }
+}
+
+export function checkIncrease(old:Index, current:Index) {
+  for (const [id,row] of Object.entries(current)) {
+    const prior = old[id];
+    if (prior && ((prior.command && !row.command) || (prior.guide && !row.guide) || (prior.proof && !row.proof)))
+      throw Error('Retroceso de cobertura en '+id);
+    if ((!prior || prior.command!==row.command || prior.guide!==row.guide) &&
+        ((!row.command && !row.guide) || !row.proof)) throw Error('Añade ficha y pruebas para '+id);
+  }
+}
+
+export function starterItems() {
+  const result:Contribution[] = [];
+  for (const manifest of Object.values(starter)) {
+    if (typeof manifest==='string') continue;
+    for (const kind of ['filter','panel','command','exporter'] as const) {
+      for (const {id} of manifest.contributes[`${kind}s` as const] ?? [])
+        result.push({kind,id,pluginId:manifest.id,pluginVersion:manifest.version});
+    }
+  }
+  return result;
+}
+
+export function coverage() {
+  const catalog = getEditorCatalog();
+  const rows = inventory(DEFAULT_KEYBOARD_SHORTCUTS,{plugins:starterItems()});
+  const commands = new Set(catalog.commands.map(c=>c.id));
+  const guides = new Set(catalog.ui.map(c=>c.id));
+  const mcp = new Set<string>(['catalog.get',...Object.values(catalog.mcp.access).flat()]);
+  for (const id of mcp) if (!commands.has(id)) throw Error('MCP sin comando '+id);
+  const index:Index = Object.create(null);
+  function add(id:string,row:Row) {
+    if (index[id] || !row.test || (row.command && !commands.has(row.command)) || (row.guide && !guides.has(row.guide)))
+      throw Error('Cruce de inventario inválido '+id);
+    const proof = proofs[id];
+    if (proof) verifyProof(row.command ?? id,proof,undefined,id.replace(/^command:/,''));
+    index[id] = {...row,proof};
+  }
+  for (const {id,command,guide,status,test} of rows) add(id,{command,guide,status,test});
+  for (const id of commands) add('command:'+id,{command:id,guide:null,status:'registered',
+    test:'src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers'});
+  for (const key of Object.keys(proofs)) if (!index[key]) throw Error('Prueba huérfana '+key);
+  const families = [...new Set(rows.map(r=>r.family))].sort();
+  const table = [...families,'Total'].map(name=>{
+    const list = name==='Total' ? rows : rows.filter(r=>r.family===name);
+    return '| '+[name,list.length,...['executable','assisted','blocked','pending'].map(s=>list.filter(r=>r.status===s).length),
+      list.filter(r=>index[r.id].proof).length].join(' | ')+' |';
+  });
+  const code = (ids:string[])=>ids.map(x=>'`'+x+'`').join(', ') || '—';
+  const md = [
+    '# Cobertura de CAMALEON',
+    '', 'Catálogo '+catalog.catalogVersion+' · [Matriz por ID](cobertura.json) · [Criterios y actualización](../Plan-IA-CAMALEON.md#fase-8--cobertura-continua)',
+    '', 'Instantánea sin documento de prueba ni bloqueos simulados. Incluye el paquete inicial de plugins. En la sesión real consulta `ui.inventory` para ver las contribuciones activas y los bloqueos transitorios.',
+    '', '| Familia | Total | Ejecutables | Asistidas | Bloqueadas | Pendientes | Con pruebas vinculadas |',
+    '| --- | ---: | ---: | ---: | ---: | ---: | ---: |', ...table,
+    '', 'La última columna es transversal. Cuenta conjuntos de pruebas de comportamiento vinculados y validados por nombre, no resultados de ejecución. Las demás filas solo tienen comprobación de contrato en esta matriz.',
+    '', '## Comandos del editor', '',
+    'Accesibles por MCP con sus restricciones — '+code([...mcp].sort()),
+    '', 'Solo locales — '+code([...commands].filter(c=>!mcp.has(c)).sort()),
+    '', 'Sin conjunto de pruebas vinculado — '+code([...commands].filter(c=>!proofs['command:'+c]).sort()),
+    '', '## Brechas por familia',
+    ...families.flatMap(name=>{
+      const list = rows.filter(r=>r.family===name);
+      return ['', '### '+name,'',
+        ...['pending','assisted','executable'].flatMap((s,i)=>{
+          const ids = list.filter(r=>r.status===s && !index[r.id].proof).map(r=>r.id);
+          return ids.length ? [['Sin guía ni comando','Con guía manual','Con comando sin pruebas vinculadas'][i]+' — '+code(ids),''] : [];
+        })];
+    }),
+  ].join('\n').trimEnd()+'\n';
+  return {index,md};
+}

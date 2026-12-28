@@ -1081,6 +1081,22 @@ export default function App() {
         opacityStops:gradientOptions.data.opacityStops.map(({opacity,position}) => ({opacity,position}))} :
         {...prefs.toolSettings,shape:prefs.activeShape},
       selection:selectionAi.selectionState.hasSelection,preview:!!effectPreview};
+    function inventoryContext() {
+        const modal = activeModal.type;
+        const pending = [
+          ...(fileJob.current ? ['file'] : []),
+          ...(recipe.busy ? ['recipe'] : []),
+          ...(effectPreview ? ['effectPreview'] : []),
+          ...(projectLifecycle.importProgress ? ['import'] : []),
+          ...(projectLifecycle.savingProgressByTabId[tabId] ? ['save'] : []),
+          ...(selectionAi.aiProcessingStatus ? ['ai'] : []),
+          ...(freeTransform?.active ? ['transform'] : []),
+        ];
+        const flags = { undo: selectCanUndo(historyState), redo: selectCanRedo(historyState),
+          pixels: selectionAi.selectionState.hasSelection, transform: canTransform, merge: canMerge,
+          copy: canCopyPixels(activeLayerObj), cut: canCutPixels(activeLayerObj) };
+        return {modal,pending,blocked:restrictions(rendererCapabilities, activeLayerObj, layerLocked, flags, modal, pending)};
+    }
     function fileReady(p?:Record<string,unknown>) {
       if (p && (!available() || p.context !== context)) throw Error('STALE_CONTEXT');
       if (!mounted || fileJob.current || recipe.active || recipe.busy || session.busy || effectPreview ||
@@ -1176,7 +1192,19 @@ export default function App() {
       'canvas.action': p => edit('canvas.action', p),
       'canvas.view': p => edit('canvas.view', p),
       'canvas.transform': p => edit('canvas.transform', p),
-      'ui.inventory': () => inventory(shortcuts),
+      'ui.inventory': () => {
+        const {modal,pending,blocked} = inventoryContext();
+        return inventory(shortcuts,{
+          unavailable:available() ? undefined : 'Abrir un documento y esperar a que termine la carga.',
+          busy:modal !== 'none' ? 'Resolver diálogo ' + modal : pending.length ? 'Resolver ' + pending.join(', ') : undefined,
+          blocked, plugins:[
+            ...pluginSystem.registeredPanels.map(({pluginId,pluginVersion,panel})=>({pluginId,pluginVersion,kind:'panel' as const,id:panel.id})),
+            ...pluginSystem.registeredCommands.map(({pluginId,pluginVersion,command})=>({pluginId,pluginVersion,kind:'command' as const,id:command.id})),
+            ...pluginSystem.registeredExporters.map(({pluginId,pluginVersion,exporter})=>({pluginId,pluginVersion,kind:'exporter' as const,id:exporter.id})),
+            ...pluginSystem.registeredFilters.map(({pluginId,pluginVersion,filter})=>({pluginId,pluginVersion,kind:'filter' as const,id:filter.id})),
+          ],
+        });
+      },
       'doc.thumbnail': ({ layerId }) => {
         if (!available()) throw Error('Se necesita un documento activo estable');
         return inspectorThumbnail(layers, activeLayerId, effectiveEditTarget, layerId);
@@ -1196,20 +1224,8 @@ export default function App() {
       'effects.action': p => edit('effects.action',p),
       'advanced.open': p => edit('advanced.open',p),
       'doc.inspect': () => {
-        const modal = activeModal.type;
-        const pending = [
-          ...(fileJob.current ? ['file'] : []),
-          ...(recipe.busy ? ['recipe'] : []),
-          ...(effectPreview ? ['effectPreview'] : []),
-          ...(projectLifecycle.importProgress ? ['import'] : []),
-          ...(projectLifecycle.savingProgressByTabId[tabId] ? ['save'] : []),
-          ...(selectionAi.aiProcessingStatus ? ['ai'] : []),
-          ...(freeTransform?.active ? ['transform'] : []),
-        ];
+        const {modal,pending,blocked} = inventoryContext();
         if (!available()) return { available: false, modal, pending, reason: homeVisible ? 'Inicio' : 'Pestaña en transición' };
-        const flags = { undo: selectCanUndo(historyState), redo: selectCanRedo(historyState),
-          pixels: selectionAi.selectionState.hasSelection, transform: canTransform, merge: canMerge,
-          copy: canCopyPixels(activeLayerObj), cut: canCutPixels(activeLayerObj) };
         return {
           available: true, context, tabId, effectPreview:effectPreview ?
             { layerId:activeLayerId, ...Object.fromEntries(Object.entries(effectPreview.params).filter(([k]) => k !== 'context' && k !== 'requestId')) } : null,
@@ -1225,7 +1241,7 @@ export default function App() {
           ...inspectDocument(doc, selectionAi.selectionState), ...inspectLayers(layers),
           target: { activeLayerId, selectedLayerIds: [...selectedLayerIds], selectedVectorObjectId,
             selectedSmartFilterId: layerOps.selectedSmartFilterId, edit: effectiveEditTarget, maskViewMode },
-          blocked: restrictions(rendererCapabilities, activeLayerObj, layerLocked, flags, modal, pending),
+          blocked,
         };
       },
       'doc.getInfo': () => ({

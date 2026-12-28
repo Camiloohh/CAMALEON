@@ -20,6 +20,11 @@ test('layer commands produce the same layers, history and pixels as panel and me
   const via = await context.newPage();
   await open(page);
   await open(via);
+  const inventory = await run(via,'ui.inventory');
+  expect(inventory).toEqual(expect.arrayContaining([
+    expect.objectContaining({id:'panel.LayersPanel.rename',command:'layer.rename'}),
+    expect.objectContaining({id:'panel.LayersPanel.onSelectLayer',command:'layer.select'}),
+  ]));
   const menu = async (name: string, item: string) => {
     const button = (label: string) => page.getByRole('navigation', { name: 'Menú principal' })
       .getByRole('button', { name: label, exact: true });
