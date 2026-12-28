@@ -1,3 +1,4 @@
+import { controls, configureFields, viewFields, transformFields, actionField, gestureFields } from './canvasCommands';
 import { DEFAULT_KEYBOARD_SHORTCUTS as keys } from '../constants/shortcuts';
 import { FILTER_MENU_CATEGORIES, FILTER_REGISTRY } from '../filters/registry';
 import { isSpecialEffectLayerFilterType } from '../filters/creativeRegistry';
@@ -79,7 +80,22 @@ function edit(title: string, description: string, verify: string,
     paramsSchema: { requestId, context: { type: 'string', required: true, description: 'context de doc.inspect para esta pestaña, revisión y destino.' }, ...fields },
     sample: { requestId: sampleId, context: '<doc.inspect.context>', ...sample } };
 }
+const toolField: CommandParamSchema = { type: 'string', required: true, enum: Object.keys(tools), description: 'ID sin prefijo tool. Usar solo los parámetros indicados en la ficha de la herramienta.' };
+function canvas(title: string, description: string, verify: string, fields: Record<string, CommandParamSchema>, sample: Record<string, unknown>): Spec {
+  return { ...edit(title, description, verify, fields, sample), category: 'automation', effect: 'control',
+    requires: 'Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.' };
+}
 const specs = {
+  'canvas.configure': canvas('Elegir herramienta y opciones', 'Barra de herramientas y opciones. Los campos omitidos conservan el valor actual. Las opciones de texto también editan el texto seleccionado y las de degradado en modo capa editan el degradado activo.',
+    'Comprobar tool y canvas en doc.inspect antes del gesto.', { tool: toolField, ...configureFields }, { tool: 'brush', brushSize: 24 }),
+  'canvas.gesture': canvas('Gesto en el lienzo', 'Pulsar en el primer punto, mover por los restantes y soltar en el último. Un punto equivale a clic. Cancelar con operations.cancel antes del inicio.',
+    'INPUT_SENT confirma el envío. Verificar destino, geometría, diálogo y revisión. HISTORY_CHANGED indica que se movió el historial.', { tool: toolField, ...gestureFields },
+    { tool: 'brush', points: [{ x: 120, y: 80 }], shift: true }),
+  'canvas.view': canvas('Ajustar vista', 'Cambiar zoom, rotación y reflejos sin modificar el documento.', 'Consultar canvas.view antes de continuar.', viewFields, { zoom: 0.5 }),
+  'canvas.action': canvas('Acción del lienzo', 'Crear capa vacía, iniciar o resolver una transformación, resolver el recorte o la pluma, enviar Enter o Escape al editor.',
+    'Revisar canvas, target, pending e historial. Cada tecla depende de la herramienta activa.', { action: { ...actionField, required: true } }, { action: 'newLayer' }),
+  'canvas.transform': canvas('Previsualizar transformación', 'Editar los campos de Transformación libre iniciada con startTransform. Con proporción bloqueada enviar una sola dimensión.',
+    'Revisar canvas.transform y resolver con applyTransform o cancelTransform.', transformFields, { rotation: 15 }),
   'app.openExport': { title: 'Exportar', category: 'file', effect: 'dialog', requires: idle,
     description: 'Solicita el diálogo de exportación. La descarga requiere confirmación.', verify: 'Esperar el diálogo antes de elegir formato.' },
   'app.openCameraRaw': { title: 'Camera Raw', category: 'filter', effect: 'dialog', requires: idle + ' Elegir una capa compatible.',
@@ -117,7 +133,7 @@ const specs = {
     paramsSchema: { requestId }, sample: { requestId: sampleId }, verify: 'Consultar el estado final mediante operations.list.' },
   'doc.inspect': { title: 'Inspeccionar sesión', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Ventana local de CAMALEON. Sin parámetros.',
-    description: 'Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.',
+    description: 'Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.',
     verify: 'Comparar tabId, document.id, revision y destino antes de intervenir. Revisar blocked, pending y modal.' },
   'doc.thumbnail': { title: 'Miniatura de origen', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Documento activo estable en la ventana local.',
@@ -126,7 +142,7 @@ const specs = {
     verify: 'Comprobar layerId, kind y dataUrl. Nunca usar como exportación.' },
   'ui.inventory': { title: 'Inventario de interfaz', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Ventana local de CAMALEON. Sin parámetros.',
-    description: 'Listar acciones, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.',
+    description: 'Listar acciones, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.',
     verify: 'Usar solo command registrado para ejecutar. ui-only requiere intervención en pantalla.' },
   'catalog.get': { title: 'Consultar catálogo', category: 'automation', effect: 'read', requires: 'Puente de comandos activo',
     description: 'Devuelve las guías de interfaz y los comandos documentados de esta versión.', verify: 'Comprobar schemaVersion y consultar getManifest antes de actuar.' },
@@ -146,7 +162,7 @@ export function getEditorCatalog() {
     id, ...spec, paramsSchema: spec.paramsSchema ?? {}, example: { commandId: id, params: sample ?? {} },
   }));
   const ui = [
-    ...Object.entries(tools).map(([id, entry]) => ({ id: 'tool.' + id, route: 'Barra de herramientas', ...entry })),
+    ...Object.entries(tools).map(([id, entry]) => ({ id: 'tool.' + id, route: 'Barra de herramientas', ...entry, options: controls[id as ToolType], configure: 'canvas.configure', gesture: 'canvas.gesture' })),
     ...Object.entries(shapes).map(([id, title]) => ({ id: 'shape.' + id, route: 'Barra de herramientas → Formas', ...tools.shape, title })),
     ...Object.entries(adjustments).map(([id, steps]) => {
       const type = id as AdjustmentType;

@@ -1,3 +1,9 @@
+import { outlineAngle, resizeTransform, rotateTransform, translateTransform } from './utils/freeTransformGeometry';
+import { isPenDraftingTool, isSelectionTool } from './constants/shortcuts';
+import { requestExternalZoom } from './state/editorUiStore';
+import type { ShapeType, ToolType } from './types/editor';
+import type { GradientColorStop, GradientOpacityStop, GradientShapeType, GradientToolSettings } from './types/gradient';
+import { payload, validateCanvas, type CanvasCommand, type CanvasPort, type Gesture } from './core/canvasCommands';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -786,6 +792,124 @@ export default function App() {
     onToggleClippingMask: layerOps.handleToggleClippingMask,
   });
 
+  const canvasPort = useRef<CanvasPort | null>(null);
+  const canvasInputs = { cloneSourceAnchor, tool: prefs.activeTool, shape: prefs.activeShape, settings: prefs.toolSettings,
+    gradient: prefs.gradientSettings, selection: selectionAi.selectionToolSettings, crop: prefs.cropBox,
+    transform: Boolean(freeTransform?.active), preview: freeTransform, rotation: prefs.viewRotation,
+    flipH: prefs.viewFlipH, flipV: prefs.viewFlipV };
+  function canvasReady(command: string, params: Record<string, unknown>) {
+    const port = canvasPort.current;
+    if (!port || port.pointerDown()) return false;
+    if (port.interaction === 'idle') return true;
+    return port.interaction === 'pen-building' && isPenDraftingTool(prefs.activeTool) &&
+      ((command === 'canvas.gesture' && params.tool === prefs.activeTool) ||
+       (command === 'canvas.action' && /^(pen(Cancel|Close|Finish|Undo)|enter|escape)$/.test(String(params.action))));
+  }
+  function runCanvas(command: CanvasCommand, params: Record<string, unknown>) {
+    const port = canvasPort.current;
+    if (!port) return 'NO_CANVAS';
+    const error = validateCanvas(command, params, doc.width, doc.height);
+    if (error) return error;
+    const tool = params.tool as ToolType;
+    const args = payload(params);
+    if (command === 'canvas.gesture') {
+      if (prefs.activeTool !== tool) return 'WRONG_TOOL';
+      if (layerLocked && ['brush','eraser','clone-stamp','healing-brush','fill','direct-select'].includes(tool)) return 'LOCKED';
+      if (tool === 'clone-stamp' || tool === 'healing-brush') {
+        if (isAnyMaskEditing || !activeLayerObj?.visible) return 'INVALID_TARGET';
+        if (!args.alt && !cloneSourceAnchor && (tool === 'clone-stamp' || prefs.toolSettings.healingMode === 'sampled'))
+          return 'NO_SAMPLE';
+      }
+      return port.dispatch(params as Gesture) ? null : 'VERIFY_STATE';
+    }
+    if (command === 'canvas.configure') {
+      const targetMode = (args.targetMode as GradientToolSettings['targetMode']) ?? prefs.gradientSettings.targetMode;
+      const current = tool === 'gradient' && targetMode === 'layer' && effectiveEditTarget === 'layer' &&
+        activeLayerObj?.type === 'gradient' ? activeLayerObj : undefined;
+      const { targetMode: _mode, globalOpacity, gradientShape, colorStops, opacityStops, ...data } = args;
+      const updateGradient = globalOpacity !== undefined || gradientShape !== undefined ||
+        colorStops !== undefined || opacityStops !== undefined || Object.keys(data).length > 0;
+      const editingText = tool === 'text' && selectedVectorObject?.type === 'text' && !isAnyMaskEditing && Object.keys(args).length > 0;
+      if (((current && updateGradient) || editingText) && layerLocked) return 'LOCKED';
+      flushSync(() => {
+        prefs.handleSelectTool(tool);
+        if (isSelectionTool(tool)) actions.handleUpdateSelectionSettingsPartial(args);
+        else if (tool === 'gradient') {
+          const base = current?.gradientData ?? prefs.gradientSettings.data;
+          const next = { ...base, ...data, shape: (gradientShape as GradientShapeType) ?? base.shape,
+            opacityStops: opacityStops ? (opacityStops as GradientOpacityStop[]).map((stop, i) =>
+              ({ ...stop, id: 'opacity-' + i })) : base.opacityStops,
+            colorStops: colorStops ? (colorStops as GradientColorStop[]).map((stop, i) =>
+              ({ ...stop, id: 'stop-' + i })) : base.colorStops };
+          if (current && updateGradient) layerOps.handleUpdateGradientLayer(current.id, next, {
+            opacity: typeof globalOpacity === 'number' ? globalOpacity / 100 : undefined,
+            actionName: 'Modificar degradado',
+          });
+          prefs.handleUpdateGradientSettings({ targetMode, data: next,
+            globalOpacity: (globalOpacity as number) ?? prefs.gradientSettings.globalOpacity });
+        } else {
+          const { shape, ...settings } = args;
+          if (shape) prefs.setActiveShape(shape as ShapeType);
+          if (Object.keys(settings).length) prefs.handleUpdateToolSettingsPartial(settings);
+          if (editingText && selectedVectorObject) {
+            const { textColor, ...typography } = settings;
+            actions.handleUpdateActiveVectorObject(selectedVectorObject.id,
+              { ...typography, ...(typeof textColor === 'string' && { fill: textColor }) }, 'Ajustar texto');
+          }
+        }
+      });
+      return null;
+    }
+    if (command === 'canvas.view') {
+      flushSync(() => {
+        if (typeof args.zoom === 'number') requestExternalZoom(args.zoom);
+        if (typeof args.rotation === 'number') prefs.handleViewRotationChange(args.rotation);
+        if (args.flipH !== undefined && args.flipH !== prefs.viewFlipH) prefs.handleToggleFlipView();
+        if (args.flipV !== undefined && args.flipV !== prefs.viewFlipV) prefs.handleToggleFlipViewVertical();
+      });
+      return null;
+    }
+    if (command === 'canvas.transform') {
+      if (!freeTransform?.active) return 'NO_TRANSFORM';
+      let next = { ...freeTransform };
+      if (typeof args.lockAspectRatio === 'boolean') next.lockAspectRatio = args.lockAspectRatio;
+      if (next.lockAspectRatio && args.width !== undefined && args.height !== undefined) return 'LOCKED_RATIO';
+      for (const axis of ['width','height'] as const) {
+        const value = args[axis];
+        if (typeof value === 'number') next = { ...next, ...resizeTransform(next, axis, Math.round(value)) };
+      }
+      if (typeof args.rotation === 'number') next = { ...next, ...rotateTransform(next, args.rotation) };
+      if (args.x !== undefined || args.y !== undefined) {
+        next = { ...next, ...translateTransform(next, Number(args.x ?? next.x) - next.x, Number(args.y ?? next.y) - next.y) };
+      }
+      if (Math.max(next.width, next.height) > 16384) return 'INVALID_SIZE';
+      flushSync(() => actions.handleUpdateFreeTransformPartial(next));
+      return null;
+    }
+    const action = args.action;
+    if (typeof action === 'string' && action.startsWith('pen')) {
+      if (!isPenDraftingTool(prefs.activeTool)) return 'WRONG_TOOL';
+      flushSync(() => window.dispatchEvent(new CustomEvent('camaleon:pen-action',
+        { detail: { action: action.slice(3).toLowerCase() } })));
+      return null;
+    }
+    if ((action === 'applyTransform' || action === 'cancelTransform') && !freeTransform?.active) return 'NO_TRANSFORM';
+    if (action === 'startTransform' && (!canTransform || layerLocked)) return 'INVALID_TARGET';
+    if ((action === 'applyCrop' || action === 'cancelCrop') && prefs.activeTool !== 'crop') return 'WRONG_TOOL';
+    flushSync(() => {
+      switch (action) {
+        case 'newLayer': return layerOps.handleAddEmptyLayer();
+        case 'applyCrop': return layerOps.handleApplyCrop();
+        case 'cancelCrop': return layerOps.handleCancelCrop();
+        case 'startTransform': return layerOps.handleStartFreeTransform();
+        case 'applyTransform': return layerOps.handleCommitFreeTransform();
+        case 'cancelTransform': return layerOps.handleCancelFreeTransform();
+        case 'escape': case 'enter':
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: action === 'escape' ? 'Escape' : 'Enter', bubbles: true }));
+      }
+    });
+    return null;
+  }
   const [session] = useState(() => new EditSession());
   // Register core editor commands and attach safe same-origin automation bridge
   React.useLayoutEffect(() => {
@@ -799,10 +923,13 @@ export default function App() {
       vector: selectedVectorObjectId, filter: layerOps.selectedSmartFilterId,
       selectionVersion: selectionAi.selectionState.surfaceVersion, locked: layerLocked,
       undo: selectCanUndo(historyState), redo: selectCanRedo(historyState),
-      ready: () => mounted && available() && historyStateRef.current === historyState &&
-        activeLayerIdRef.current === activeLayerId && !isModalOpen(activeModal) && !freeTransform?.active &&
+      canvasInputs, runCanvas,
+      ready: (command, p) => mounted && available() && historyStateRef.current === historyState &&
+        activeLayerIdRef.current === activeLayerId && !isModalOpen(activeModal) &&
+        (!freeTransform?.active || command === 'canvas.transform' ||
+          (command === 'canvas.action' && ['applyTransform','cancelTransform'].includes(String(p.action)))) &&
         !projectLifecycle.savingProgressByTabId[tabId] && !selectionAi.aiProcessingStatus &&
-        !document.querySelector('[data-doc-canvas="true"][data-interaction]:not([data-interaction="idle"])') &&
+        canvasReady(command, p) &&
         !document.activeElement?.matches('input:not([type=range]),textarea,[contenteditable=true]'),
       apply: (command, p) => flushSync(() => {
         switch (command) {
@@ -838,6 +965,11 @@ export default function App() {
         actions.handleOpenSettingsModal();
         return { opened: 'settings' };
       },
+      'canvas.configure': p => session.run('canvas.configure', p),
+      'canvas.gesture': p => session.run('canvas.gesture', p),
+      'canvas.action': p => session.run('canvas.action', p),
+      'canvas.view': p => session.run('canvas.view', p),
+      'canvas.transform': p => session.run('canvas.transform', p),
       'ui.inventory': () => inventory(shortcuts),
       'doc.thumbnail': ({ layerId }) => {
         if (!available()) throw Error('Se necesita un documento activo estable');
@@ -859,6 +991,12 @@ export default function App() {
           available: true, context, tabId, revision: historyState.mutationVersion, modal, pending,
           history: { index: historyState.index, length: historyState.stack.length, dirty: historyState.hasUnsavedChanges },
           renderer: { ...rendererCapabilities }, tool: prefs.activeTool,
+          canvas: { cloneSource: cloneSourceAnchor ? { ...cloneSourceAnchor } : null, interaction: canvasPort.current?.interaction,
+            draftCount: canvasPort.current?.draftCount, view: canvasPort.current?.view(), shape: prefs.activeShape, crop: { ...prefs.cropBox },
+            transform: freeTransform?.active ? { x: freeTransform.x, y: freeTransform.y, width: freeTransform.width,
+              height: freeTransform.height, lockAspectRatio: freeTransform.lockAspectRatio, rotation: outlineAngle(freeTransform) } : null,
+            settings: structuredClone(prefs.toolSettings), selection: { ...selectionAi.selectionToolSettings },
+            gradient: structuredClone(prefs.gradientSettings) },
           ...inspectDocument(doc, selectionAi.selectionState), ...inspectLayers(layers),
           target: { activeLayerId, selectedLayerIds: [...selectedLayerIds], selectedVectorObjectId,
             selectedSmartFilterId: layerOps.selectedSmartFilterId, edit: effectiveEditTarget, maskViewMode },
@@ -1161,6 +1299,7 @@ export default function App() {
         />
 
         <CanvasWorkspace
+          canvasPort={canvasPort}
           fitOnMount={fitOnMount}
           document={doc}
           layers={layerOps.previewLayers}

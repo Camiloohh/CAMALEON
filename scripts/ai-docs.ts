@@ -26,7 +26,10 @@ const manual = [
   'Estos identificadores sirven para consultar instrucciones. No los pases a execute.',
   '',
   ...catalog.ui.map(c => '### ' + c.title + ' · `' + c.id + '`\n\n' + c.route + ' · ' + c.requires +
-    '\n\n' + c.steps + '\n\n**Control** — ' + c.verify + '\n'),
+    '\n\n' + c.steps + ('options' in c && c.options ?
+      '\n\nUsar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `' + c.id.slice(5) + '`.' +
+      Object.entries(c.options).map(([key, value]) => '\n\n- `' + key + '` — ' + value.description).join('') : '') +
+    '\n\n**Control** — ' + c.verify + '\n'),
 ].join('\n');
 
 for (const [file, content] of [['src/core/uiBindings.ts', generateBindings()], ['public/ai/catalog.json', json], ['docs/ia/Catalogo.md', manual]]) {

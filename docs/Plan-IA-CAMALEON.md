@@ -2,7 +2,7 @@
 
 **Objetivo** — Una persona debe poder abrir el proyecto, entender cómo se construyó, modificar cada elemento y repetir las operaciones con las herramientas del editor. La IA debe poder explicar qué hizo, sobre qué capa y cómo lo verificó.
 
-**Estado actual** — Fases 1 a 3 implementadas. Quedan por desarrollar los gestos del lienzo, las operaciones avanzadas, el historial reproducible y la conexión MCP. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
+**Estado actual** — Fases 1 a 4 implementadas. Quedan por desarrollar las operaciones avanzadas, el historial reproducible y la conexión MCP. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
 
 ## Regla de trabajo
 
@@ -204,11 +204,68 @@ Se registra `requested` al recibir una solicitud válida y `pending` mientras es
 
 ## Fase 4 · Herramientas del lienzo
 
-- [ ] Unificar coordenadas de documento, zoom, rotación, presión, modificadores y gestos de inicio, movimiento, fin y cancelación.
-- [ ] Cubrir movimiento, transformación, navegación, recorte, selección, pluma, formas, texto, degradados, pintura y retoque.
-- [ ] Documentar los parámetros reales por herramienta y sus variantes. Conservar la edición de nodos, fuentes, paradas de color y trazados.
+- [x] Unificar coordenadas de documento, zoom, rotación, presión, modificadores y gestos de inicio, movimiento, fin y cancelación.
+- [x] Cubrir movimiento, transformación, navegación, recorte, selección, pluma, formas, texto, degradados, pintura y retoque.
+- [x] Documentar los parámetros reales por herramienta y sus variantes. Conservar la edición de nodos, fuentes, paradas de color y trazados.
 
 **Cierre** — Repetir a dos escalas un trazo con Shift, una selección, un degradado y un texto sobre una elipse. Verificar geometría, destino, cancelación y deshacer.
+
+### Cómo operar el lienzo
+
+La fase 4 añade cinco comandos locales. El [catálogo](ia/Catalogo.md) contiene 25 comandos y 78 guías. Para cada una de las 29 herramientas, consultar `options` en su ficha de `catalog.get` o el [JSON generado](../public/ai/catalog.json). El esquema global de configuración reúne varias herramientas. Solo son válidas las opciones de la ficha elegida.
+
+| Comando | Uso y comprobación |
+| --- | --- |
+| `canvas.configure` | Elegir `tool` sin el prefijo `tool.` y pasar las opciones como campos de primer nivel. Los valores omitidos se conservan. Verificar la herramienta y el destino. Si hay texto seleccionado o una capa de degradado activa en modo capa, ajustar sus propiedades puede crear un paso de historial. |
+| `canvas.gesture` | Repetir el identificador de la herramienta activa y enviar `points`. El primer punto inicia la pulsación, los demás mueven el puntero y el último lo suelta. Un solo punto equivale a un clic. |
+| `canvas.view` | Ajustar `zoom` como factor de 0.05 a 10, `rotation` en grados de −360 a 360 y reflejos `flipH` y `flipV`. Comprobar en `doc.inspect` que la vista se estabilizó. |
+| `canvas.action` | Usar `newLayer` para crear una capa vacía. Las acciones de pluma, recorte y transformación se detallan abajo. `enter` y `escape` dependen de la herramienta activa. |
+| `canvas.transform` | Tras `startTransform`, previsualizar ancho, alto, rotación y posición en ese orden. Con `lockAspectRatio` activo indicar solo ancho o alto. El límite es 16 384 px por dimensión. Inspeccionar `canvas.transform` y enviar `applyTransform` o `cancelTransform` mediante `canvas.action`. |
+
+**Coordenadas y destino.** Enviar entre 1 y 2048 puntos con `x` e `y` en píxeles desde la esquina superior izquierda del documento, dentro de sus límites. El editor aplica su propia proyección de vista. No multiplicar por el zoom ni descontar el desplazamiento. Omitir `pressure` para ratón. Al incluir presión de 0 a 1 se usa lápiz y se asigna 0.5 a las muestras que no la indican. Los modificadores `shift`, `alt` y `ctrl` son booleanos para el gesto completo.
+
+**Sesión.** Leer `doc.inspect` antes de actuar y comprobar pestaña, revisión, selección, capa, máscara y diálogo. Cada petición lleva el `context` vigente y su propio `requestId` UUID. Para reintentar una petición incierta repetir los argumentos originales. El inspector incluye `canvas.view`, `settings`, `selection`, `gradient`, `shape`, `crop`, `transform`, `cloneSource`, `interaction` y `draftCount` dentro de `canvas`. Los objetos exponen geometría, nodos, cierre y posición del texto sobre trazado. El registro de operaciones omite texto, puntos y paradas.
+
+**Confirmación.** `INPUT_SENT` indica que el controlador recibió la entrada sin cambio inmediato de revisión. Puede haber una previsualización, una tarea asíncrona, un diálogo o ningún cambio. `HISTORY_CHANGED` indica que avanzó la revisión. En ambos casos comprobar el resultado con otra lectura antes de continuar. Cancelar una petición pendiente con `operations.cancel` antes de que empiece el gesto. Una vez iniciado se ejecuta como una secuencia síncrona. Para revertir un paso ya confirmado comprobar el historial antes de deshacerlo.
+
+### Flujo por herramienta
+
+- **Pintura y retoque.** En una capa pintable o máscara compatible, hacer clic y luego enviar otro clic con `shift: true` para unir puntos con pincel o borrador. Para clonar, tomar la muestra con `alt: true` y comprobar `cloneSource` antes de pintar. El corrector en modo `sampled` también requiere muestra. Si aparece una solicitud de rasterización detenerse y conservar el original.
+- **Selección y movimiento.** Usar dos puntos para el marco. Verificar `pixelSelection.bounds`, independientemente de las capas seleccionadas. Con Mover, Shift restringe el desplazamiento a un eje. Mano arrastra la vista. Zoom y rotación de vista no alteran los píxeles.
+- **Recorte.** Elegir `crop` y enviar `cropHandle` con `move`, `n`, `ne`, `e`, `se`, `s`, `sw`, `w` o `nw`. Arrastrar desde el tirador y verificar la caja antes de `applyCrop` o `cancelCrop`.
+- **Pluma.** Enviar un gesto por nodo. Usar `penUndo`, `penCancel`, `penFinish` o `penClose` según el borrador. Para cerrar hacen falta al menos tres nodos. Comprobar `nodeCount` y `closed`. Selección directa actúa sobre los nodos del trazado.
+- **Formas y texto.** Arrastrar dos esquinas de la forma. Un clic de Texto sobre el contorno crea texto sobre trazado. Arrastrar al menos 8 px crea una caja. Enviar `text` de 1 a 10 000 caracteres. Si el clic alcanza un texto existente sustituye su contenido. Verificar `onPath`, la fuente y que se conserve la forma de origen.
+- **Degradado.** Para mantener las paradas editables usar `targetMode: 'layer'` sin máscara activa. Arrastrar al menos 4 px. Las listas `colorStops` y `opacityStops` contienen de 2 a 64 paradas ordenadas por posición de 0 a 100. Usar colores #RRGGBB y opacidad porcentual. En una capa de degradado activa el gesto redefine su vector.
+
+### Ejemplo en la demo básica
+
+Crear una elipse con texto editable. El ejemplo espera la misma pestaña y se detiene si la selección de herramienta, el gesto o el destino no coinciden.
+
+```js
+const api4 = window.__CAMALEON_COMMANDS__
+const read4 = () => api4.execute('doc.inspect')
+const start4 = await read4()
+async function step4(command, params) {
+  const s = await read4()
+  if (!s.available || s.tabId !== start4.tabId || s.document.id !== start4.document.id ||
+      s.modal !== 'none' || s.pending.length) throw Error('Revisar sesión')
+  const r = await api4.execute(command, { ...params, context: s.context, requestId: crypto.randomUUID() })
+  if (r.status !== 'confirmed') throw Error(r.code ?? r.status)
+  const next = await read4()
+  if (next.tabId !== s.tabId || next.modal !== 'none' || next.tool !== params.tool) throw Error('Revisar destino')
+  return next.layers.find(l => l.id === next.target.activeLayerId)
+}
+await step4('canvas.configure', { tool: 'shape', shape: 'ellipse' })
+const guide4 = await step4('canvas.gesture', { tool: 'shape', points: [{x:720,y:480},{x:1120,y:720}] })
+if (guide4?.objects[0]?.shape !== 'ellipse') throw Error('Revisar elipse')
+await step4('canvas.configure', { tool: 'text', fontSize: 38 })
+const title4 = await step4('canvas.gesture', { tool: 'text', points: [{x:920,y:480}], text: 'CAMALEON' })
+if (!title4?.objects[0]?.onPath || title4.id === guide4.id) throw Error('Revisar texto y forma')
+```
+
+**Recuperación.** Ante `WRONG_TOOL`, `WRONG_OPTION`, `STALE_CONTEXT` o `BUSY` volver a consultar la sesión y la ficha. Ante `INVALID_POINTS`, `INVALID_HANDLE`, `INVALID_TEXT`, `INVALID_COLOR`, `INVALID_STOPS`, `INVALID_FONT`, `INVALID_SIDES`, `INVALID_SIZE` o `EMPTY_ACTION` corregir los datos. `NO_SAMPLE` requiere tomar una muestra. `NO_CANVAS`, `LOCKED` e `INVALID_TARGET` requieren revisar el destino. Para `NO_TRANSFORM` o `LOCKED_RATIO` revisar la previsualización. Ante `VERIFY_STATE` comprobar el resultado antes de repetir.
+
+**Verificación y mantenimiento.** Las [pruebas del lienzo](../tests/e2e/canvasCommands.spec.ts) comprueban al 50 % y al 125 % pintura y borrado con Shift, selección, degradado, elipse de 400 × 240 px, texto editable, cancelación y deshacer. La segunda vista incluye 30° de rotación y reflejo horizontal. También se prueban pluma, navegación, transformación, movimiento, presión, clonación y recorte. La [prueba de contrato](../src/core/canvasCommands.test.ts) comprueba las fichas de las 29 herramientas. No se ha probado visualmente cada combinación de opciones ni la ejecución de modelos externos. Al añadir un control actualizar `controls` en `src/core/canvasCommands.ts`, su controlador, pruebas y ficha. Regenerar el catálogo y añadir la nota de cambio.
 
 ## Fase 5 · Capas, efectos y operaciones avanzadas
 
@@ -244,4 +301,4 @@ Se registra `requested` al recibir una solicitud válida y `pending` mientras es
 
 ## Próximo incremento
 
-Empezar la fase 4 con los gestos de pincel y borrador. Definir coordenadas en píxeles de documento y comprobar Shift, presión, zoom, cancelación y deshacer en dos escalas antes de ampliar el contrato a las demás herramientas.
+Empezar la fase 5 por máscaras, recortes y estilos de capa. Probar previsualización, cancelación, confirmación y deshacer en una copia de Órbita antes de ampliar la cobertura a filtros, ajustes y objetos inteligentes.

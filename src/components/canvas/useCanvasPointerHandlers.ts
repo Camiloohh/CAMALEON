@@ -718,6 +718,8 @@ export function useCanvasPointerHandlers(params: UseCanvasPointerHandlersParams)
     startCornerRadiusDrag,
     handleGradientHandlePointerDown,
     activeInteraction,
+    penDraftPointCount,
+    pointerDown: () => activePointerIdRef.current !== null,
     handlePointerDown,
     handlePointerMove,
     handlePointerUp,

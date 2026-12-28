@@ -189,6 +189,7 @@ export interface GradientDragState {
 }
 
 export interface CanvasWorkspaceProps {
+  canvasPort?: React.MutableRefObject<import('../../core/canvasCommands').CanvasPort | null>;
   fitOnMount?: boolean;
   document: DocumentSettings;
   layers: Layer[];

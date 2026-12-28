@@ -5,6 +5,146 @@ Consulta [el JSON](../../public/ai/catalog.json) para ver parámetros y valores 
 
 ## Comandos del editor
 
+### Elegir herramienta y opciones · `canvas.configure`
+
+Barra de herramientas y opciones. Los campos omitidos conservan el valor actual. Las opciones de texto también editan el texto seleccionado y las de degradado en modo capa editan el degradado activo.
+
+**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `tool` (string, obligatorio) — ID sin prefijo tool. Usar solo los parámetros indicados en la ficha de la herramienta.
+- `brushSize` (number, opcional) — 1 a 500 px
+- `brushHardness` (number, opcional) — 0 a 100 %
+- `brushOpacity` (number, opcional) — 1 a 100 %
+- `brushFlow` (number, opcional) — 1 a 100 %
+- `brushSmoothing` (number, opcional) — 0 a 100 %
+- `brushColor` (string, opcional) — Color hexadecimal #RRGGBB
+- `cloneAligned` (boolean, opcional) — Muestra alineada
+- `cloneSampleAllLayers` (boolean, opcional) — Muestrear todas las capas
+- `healingMode` (string, opcional) — spot, sampled
+- `fillTolerance` (number, opcional) — 0 a 255 niveles
+- `mode` (string, opcional) — new, add, subtract, intersect
+- `feather` (number, opcional) — 0 a 100 px
+- `antialias` (boolean, opcional) — Suavizar borde
+- `marqueeMode` (string, opcional) — free, 1:1, fixed-size
+- `marqueeWidth` (number, opcional) — 1 a 16384 px
+- `marqueeHeight` (number, opcional) — 1 a 16384 px
+- `wandTolerance` (number, opcional) — 0 a 255 niveles
+- `wandContiguous` (boolean, opcional) — Contiguo
+- `wandSampleAllLayers` (boolean, opcional) — Todas las capas
+- `magneticWidth` (number, opcional) — 4 a 128 px
+- `magneticContrast` (number, opcional) — 1 a 100 %
+- `magneticFrequency` (number, opcional) — 0 a 100 %
+- `shapeFill` (string, opcional) — Color hexadecimal #RRGGBB
+- `shapeStroke` (string, opcional) — Color hexadecimal #RRGGBB
+- `shapeStrokeWidth` (number, opcional) — 0 a 50 px
+- `penFreeformSmoothing` (number, opcional) — 1 a 10 niveles
+- `penAutoCloseFreeform` (boolean, opcional) — Cerrar al terminar
+- `shape` (string, opcional) — rect, ellipse, triangle, polygon, star, line
+- `shapeSides` (number, opcional) — 3 a 24 lados
+- `shapeLineCap` (string, opcional) — round, square
+- `fontSize` (number, opcional) — 8 a 300 px
+- `fontFamily` (string, opcional) — Familia disponible en el editor
+- `fontWeight` (string, opcional) — normal, bold, 400, 700
+- `textColor` (string, opcional) — Color hexadecimal #RRGGBB
+- `textAlign` (string, opcional) — left, center, right
+- `letterSpacing` (number, opcional) — -10 a 50 px
+- `lineHeight` (number, opcional) — 0.6 a 3 veces
+- `wordSpacing` (number, opcional) — 0 a 50 px
+- `targetMode` (string, opcional) — layer, raster
+- `globalOpacity` (number, opcional) — 1 a 100 %
+- `gradientShape` (string, opcional) — linear, radial, angular, reflected, diamond, star, heart, rectangular
+- `interpolation` (string, opcional) — rgb, oklab
+- `reverse` (boolean, opcional) — Invertir dirección
+- `dithering` (boolean, opcional) — Tramado
+- `opacityStops` (array, opcional) — 2 a 64 paradas ordenadas {position: 0..100, opacity: 0..100}
+- `colorStops` (array, opcional) — 2 a 64 paradas ordenadas {position: 0..100, color: #RRGGBB, midpoint?: 5..95}
+
+```json
+{"commandId":"canvas.configure","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","tool":"brush","brushSize":24}}
+```
+
+**Control** — Comprobar tool y canvas en doc.inspect antes del gesto.
+
+### Gesto en el lienzo · `canvas.gesture`
+
+Pulsar en el primer punto, mover por los restantes y soltar en el último. Un punto equivale a clic. Cancelar con operations.cancel antes del inicio.
+
+**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `tool` (string, obligatorio) — ID sin prefijo tool. Usar solo los parámetros indicados en la ficha de la herramienta.
+- `cropHandle` (string, opcional) — move, nw, n, ne, e, se, s, sw, w
+- `points` (array, obligatorio) — 1 a 2048 puntos {x, y, pressure?} en px de documento. Presión 0..1, omitir para ratón.
+- `shift` (boolean, opcional) — Mantener Shift
+- `alt` (boolean, opcional) — Mantener Alt
+- `ctrl` (boolean, opcional) — Mantener Ctrl
+- `text` (string, opcional) — Contenido que se confirma en el editor de texto en línea.
+
+```json
+{"commandId":"canvas.gesture","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","tool":"brush","points":[{"x":120,"y":80}],"shift":true}}
+```
+
+**Control** — INPUT_SENT confirma el envío. Verificar destino, geometría, diálogo y revisión. HISTORY_CHANGED indica que se movió el historial.
+
+### Ajustar vista · `canvas.view`
+
+Cambiar zoom, rotación y reflejos sin modificar el documento.
+
+**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `zoom` (number, opcional) — 0.05 a 10 ×
+- `rotation` (number, opcional) — -360 a 360 grados
+- `flipH` (boolean, opcional) — Reflejo horizontal
+- `flipV` (boolean, opcional) — Reflejo vertical
+
+```json
+{"commandId":"canvas.view","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","zoom":0.5}}
+```
+
+**Control** — Consultar canvas.view antes de continuar.
+
+### Acción del lienzo · `canvas.action`
+
+Crear capa vacía, iniciar o resolver una transformación, resolver el recorte o la pluma, enviar Enter o Escape al editor.
+
+**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `action` (string, obligatorio) — newLayer, startTransform, applyTransform, cancelTransform, applyCrop, cancelCrop, penClose, penFinish, penUndo, penCancel, escape, enter
+
+```json
+{"commandId":"canvas.action","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","action":"newLayer"}}
+```
+
+**Control** — Revisar canvas, target, pending e historial. Cada tecla depende de la herramienta activa.
+
+### Previsualizar transformación · `canvas.transform`
+
+Editar los campos de Transformación libre iniciada con startTransform. Con proporción bloqueada enviar una sola dimensión.
+
+**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `x` (number, opcional) — -32768 a 32768 px
+- `y` (number, opcional) — -32768 a 32768 px
+- `width` (number, opcional) — 1 a 16384 px
+- `height` (number, opcional) — 1 a 16384 px
+- `lockAspectRatio` (boolean, opcional) — Conservar proporción
+- `rotation` (number, opcional) — -360 a 360 grados
+
+```json
+{"commandId":"canvas.transform","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","rotation":15}}
+```
+
+**Control** — Revisar canvas.transform y resolver con applyTransform o cancelTransform.
+
 ### Exportar · `app.openExport`
 
 Solicita el diálogo de exportación. La descarga requiere confirmación.
@@ -202,7 +342,7 @@ Cancela antes de iniciar el controlador. Devuelve cancelled falso si ya empezó 
 
 ### Inspeccionar sesión · `doc.inspect`
 
-Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.
+Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.
 
 **Requisito** — Ventana local de CAMALEON. Sin parámetros.
 
@@ -224,7 +364,7 @@ Leer una miniatura PNG de hasta 128 px de la fuente sin componer los efectos. De
 
 ### Inventario de interfaz · `ui.inventory`
 
-Listar acciones, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.
+Listar acciones, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.
 
 **Requisito** — Ventana local de CAMALEON. Sin parámetros.
 
@@ -248,6 +388,8 @@ Barra de herramientas · Documento abierto
 
 Seleccionar el objeto y arrastrar. Shift limita el movimiento a un eje.
 
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `select`.
+
 **Control** — Revisar posición y capas seleccionadas.
 
 ### Selección directa · `tool.direct-select`
@@ -255,6 +397,8 @@ Seleccionar el objeto y arrastrar. Shift limita el movimiento a un eje.
 Barra de herramientas · Trazado vectorial editable
 
 Elegir un nodo y moverlo o ajustar sus tiradores.
+
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `direct-select`.
 
 **Control** — Comprobar la curva del segmento.
 
@@ -264,6 +408,20 @@ Barra de herramientas · Documento abierto. Revisar el modo de combinación y el
 
 Arrastrar entre esquinas opuestas.
 
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `marquee-rect`.
+
+- `mode` — new, add, subtract, intersect
+
+- `feather` — 0 a 100 px
+
+- `antialias` — Suavizar borde
+
+- `marqueeMode` — free, 1:1, fixed-size
+
+- `marqueeWidth` — 1 a 16384 px
+
+- `marqueeHeight` — 1 a 16384 px
+
 **Control** — Comprobar el contorno de la selección antes de modificar píxeles.
 
 ### Marco elíptico · `tool.marquee-ellipse`
@@ -271,6 +429,20 @@ Arrastrar entre esquinas opuestas.
 Barra de herramientas · Documento abierto. Revisar el modo de combinación y el desvanecimiento.
 
 Arrastrar la caja que contiene la elipse.
+
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `marquee-ellipse`.
+
+- `mode` — new, add, subtract, intersect
+
+- `feather` — 0 a 100 px
+
+- `antialias` — Suavizar borde
+
+- `marqueeMode` — free, 1:1, fixed-size
+
+- `marqueeWidth` — 1 a 16384 px
+
+- `marqueeHeight` — 1 a 16384 px
 
 **Control** — Comprobar el contorno de la selección antes de modificar píxeles.
 
@@ -280,6 +452,20 @@ Barra de herramientas · Documento abierto. Revisar el modo de combinación y el
 
 Ajustar tolerancia y contigüidad. Pulsar el color de muestra.
 
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `magic-wand`.
+
+- `mode` — new, add, subtract, intersect
+
+- `feather` — 0 a 100 px
+
+- `antialias` — Suavizar borde
+
+- `wandTolerance` — 0 a 255 niveles
+
+- `wandContiguous` — Contiguo
+
+- `wandSampleAllLayers` — Todas las capas
+
 **Control** — Comprobar el contorno de la selección antes de modificar píxeles.
 
 ### Pincel de selección · `tool.select-brush`
@@ -287,6 +473,18 @@ Ajustar tolerancia y contigüidad. Pulsar el color de muestra.
 Barra de herramientas · Documento abierto. Revisar el modo de combinación y el desvanecimiento.
 
 Elegir tamaño y dureza. Pintar la zona de interés.
+
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `select-brush`.
+
+- `mode` — new, add, subtract, intersect
+
+- `feather` — 0 a 100 px
+
+- `antialias` — Suavizar borde
+
+- `brushSize` — 1 a 500 px
+
+- `brushHardness` — 0 a 100 %
 
 **Control** — Comprobar el contorno de la selección antes de modificar píxeles.
 
@@ -296,6 +494,14 @@ Barra de herramientas · Documento abierto. Revisar el modo de combinación y el
 
 Dibujar el borde a mano alzada y soltar.
 
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `lasso`.
+
+- `mode` — new, add, subtract, intersect
+
+- `feather` — 0 a 100 px
+
+- `antialias` — Suavizar borde
+
 **Control** — Comprobar el contorno de la selección antes de modificar píxeles.
 
 ### Lazo poligonal · `tool.poly-lasso`
@@ -303,6 +509,14 @@ Dibujar el borde a mano alzada y soltar.
 Barra de herramientas · Documento abierto. Revisar el modo de combinación y el desvanecimiento.
 
 Marcar vértices y cerrar el polígono.
+
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `poly-lasso`.
+
+- `mode` — new, add, subtract, intersect
+
+- `feather` — 0 a 100 px
+
+- `antialias` — Suavizar borde
 
 **Control** — Comprobar el contorno de la selección antes de modificar píxeles.
 
@@ -312,6 +526,20 @@ Barra de herramientas · Documento abierto. Revisar el modo de combinación y el
 
 Ajustar contraste y ancho. Recorrer el borde y cerrar.
 
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `magnetic-lasso`.
+
+- `mode` — new, add, subtract, intersect
+
+- `feather` — 0 a 100 px
+
+- `antialias` — Suavizar borde
+
+- `magneticWidth` — 4 a 128 px
+
+- `magneticContrast` — 1 a 100 %
+
+- `magneticFrequency` — 0 a 100 %
+
 **Control** — Comprobar el contorno de la selección antes de modificar píxeles.
 
 ### Selección inteligente · `tool.ai-select`
@@ -319,6 +547,14 @@ Ajustar contraste y ancho. Recorrer el borde y cerrar.
 Barra de herramientas · Imagen y modelo disponible
 
 Indicar el sujeto y esperar el resultado del modelo.
+
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `ai-select`.
+
+- `mode` — new, add, subtract, intersect
+
+- `feather` — 0 a 100 px
+
+- `antialias` — Suavizar borde
 
 **Control** — Comprobar el contorno de la selección antes de modificar píxeles.
 
@@ -328,6 +564,20 @@ Barra de herramientas · Destino pintable y desbloqueado. Comprobar máscara y s
 
 Elegir color y tamaño. Arrastrar o usar Shift y clic desde un punto previo.
 
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `brush`.
+
+- `brushSize` — 1 a 500 px
+
+- `brushHardness` — 0 a 100 %
+
+- `brushOpacity` — 1 a 100 %
+
+- `brushFlow` — 1 a 100 %
+
+- `brushSmoothing` — 0 a 100 %
+
+- `brushColor` — Color hexadecimal #RRGGBB
+
 **Control** — Verificar trazo, opacidad y capa afectada.
 
 ### Borrador · `tool.eraser`
@@ -335,6 +585,18 @@ Elegir color y tamaño. Arrastrar o usar Shift y clic desde un punto previo.
 Barra de herramientas · Destino pintable y desbloqueado. Comprobar máscara y selección activas.
 
 Proteger el original. Arrastrar o conectar puntos con Shift y clic.
+
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `eraser`.
+
+- `brushSize` — 1 a 500 px
+
+- `brushHardness` — 0 a 100 %
+
+- `brushOpacity` — 1 a 100 %
+
+- `brushFlow` — 1 a 100 %
+
+- `brushSmoothing` — 0 a 100 %
 
 **Control** — Revisar transparencia o máscara resultante.
 
@@ -344,6 +606,20 @@ Barra de herramientas · Destino pintable y desbloqueado. Comprobar máscara y s
 
 Definir origen con Alt y clic. Pintar en destino.
 
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `clone-stamp`.
+
+- `brushSize` — 1 a 500 px
+
+- `brushHardness` — 0 a 100 %
+
+- `brushOpacity` — 1 a 100 %
+
+- `brushFlow` — 1 a 100 %
+
+- `cloneAligned` — Muestra alineada
+
+- `cloneSampleAllLayers` — Muestrear todas las capas
+
 **Control** — Comprobar alineación de la muestra.
 
 ### Pincel corrector · `tool.healing-brush`
@@ -351,6 +627,22 @@ Definir origen con Alt y clic. Pintar en destino.
 Barra de herramientas · Destino pintable y desbloqueado. Comprobar máscara y selección activas.
 
 Seleccionar la muestra y pintar la imperfección.
+
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `healing-brush`.
+
+- `brushSize` — 1 a 500 px
+
+- `brushHardness` — 0 a 100 %
+
+- `brushOpacity` — 1 a 100 %
+
+- `brushFlow` — 1 a 100 %
+
+- `cloneAligned` — Muestra alineada
+
+- `cloneSampleAllLayers` — Muestrear todas las capas
+
+- `healingMode` — spot, sampled
 
 **Control** — Revisar la integración de textura y tono.
 
@@ -360,6 +652,12 @@ Barra de herramientas · Destino pintable y desbloqueado. Comprobar máscara y s
 
 Elegir color y pulsar en la región de destino.
 
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `fill`.
+
+- `brushColor` — Color hexadecimal #RRGGBB
+
+- `fillTolerance` — 0 a 255 niveles
+
 **Control** — Comprobar los límites del relleno.
 
 ### Degradado · `tool.gradient`
@@ -367,6 +665,24 @@ Elegir color y pulsar en la región de destino.
 Barra de herramientas · Documento abierto
 
 Elegir destino, tipo y paradas. Arrastrar del inicio al final.
+
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `gradient`.
+
+- `targetMode` — layer, raster
+
+- `globalOpacity` — 1 a 100 %
+
+- `gradientShape` — linear, radial, angular, reflected, diamond, star, heart, rectangular
+
+- `interpolation` — rgb, oklab
+
+- `reverse` — Invertir dirección
+
+- `dithering` — Tramado
+
+- `opacityStops` — 2 a 64 paradas ordenadas {position: 0..100, opacity: 0..100}
+
+- `colorStops` — 2 a 64 paradas ordenadas {position: 0..100, color: #RRGGBB, midpoint?: 5..95}
 
 **Control** — Comprobar destino, dirección y transparencia.
 
@@ -376,6 +692,8 @@ Barra de herramientas · Documento abierto
 
 Pulsar el píxel que se quiere muestrear.
 
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `eyedropper`.
+
 **Control** — Leer el color frontal.
 
 ### Pluma · `tool.pen`
@@ -383,6 +701,14 @@ Pulsar el píxel que se quiere muestrear.
 Barra de herramientas · Documento abierto
 
 Marcar anclas y arrastrar para definir tangentes.
+
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `pen`.
+
+- `shapeFill` — Color hexadecimal #RRGGBB
+
+- `shapeStroke` — Color hexadecimal #RRGGBB
+
+- `shapeStrokeWidth` — 0 a 50 px
 
 **Control** — Verificar nodos y cierre del trazado.
 
@@ -392,6 +718,18 @@ Barra de herramientas · Documento abierto
 
 Dibujar el recorrido y soltar.
 
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `pen-freeform`.
+
+- `shapeFill` — Color hexadecimal #RRGGBB
+
+- `shapeStroke` — Color hexadecimal #RRGGBB
+
+- `shapeStrokeWidth` — 0 a 50 px
+
+- `penFreeformSmoothing` — 1 a 10 niveles
+
+- `penAutoCloseFreeform` — Cerrar al terminar
+
 **Control** — Revisar los nodos generados.
 
 ### Pluma de curvatura · `tool.pen-curvature`
@@ -399,6 +737,14 @@ Dibujar el recorrido y soltar.
 Barra de herramientas · Documento abierto
 
 Marcar puntos sucesivos de la curva.
+
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `pen-curvature`.
+
+- `shapeFill` — Color hexadecimal #RRGGBB
+
+- `shapeStroke` — Color hexadecimal #RRGGBB
+
+- `shapeStrokeWidth` — 0 a 50 px
 
 **Control** — Revisar la interpolación.
 
@@ -408,6 +754,8 @@ Barra de herramientas · Trazado vectorial editable
 
 Pulsar un segmento.
 
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `pen-add-point`.
+
 **Control** — Verificar un nodo adicional.
 
 ### Eliminar punto de ancla · `tool.pen-delete-point`
@@ -415,6 +763,8 @@ Pulsar un segmento.
 Barra de herramientas · Trazado vectorial editable
 
 Pulsar el ancla que se quiere retirar.
+
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `pen-delete-point`.
 
 **Control** — Verificar la continuidad restante.
 
@@ -424,6 +774,8 @@ Barra de herramientas · Trazado vectorial editable
 
 Modificar la tangencia del nodo elegido.
 
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `pen-convert-point`.
+
 **Control** — Revisar los tiradores.
 
 ### Formas · `tool.shape`
@@ -431,6 +783,20 @@ Modificar la tangencia del nodo elegido.
 Barra de herramientas · Documento abierto
 
 Elegir una variante y arrastrar en el lienzo.
+
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `shape`.
+
+- `shapeFill` — Color hexadecimal #RRGGBB
+
+- `shapeStroke` — Color hexadecimal #RRGGBB
+
+- `shapeStrokeWidth` — 0 a 50 px
+
+- `shape` — rect, ellipse, triangle, polygon, star, line
+
+- `shapeSides` — 3 a 24 lados
+
+- `shapeLineCap` — round, square
 
 **Control** — Verificar forma vectorial, relleno y contorno.
 
@@ -440,6 +806,24 @@ Barra de herramientas · Documento abierto
 
 Pulsar para texto libre, arrastrar para caja o pulsar el borde de una forma para seguirlo.
 
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `text`.
+
+- `fontSize` — 8 a 300 px
+
+- `fontFamily` — Familia disponible en el editor
+
+- `fontWeight` — normal, bold, 400, 700
+
+- `textColor` — Color hexadecimal #RRGGBB
+
+- `textAlign` — left, center, right
+
+- `letterSpacing` — -10 a 50 px
+
+- `lineHeight` — 0.6 a 3 veces
+
+- `wordSpacing` — 0 a 50 px
+
 **Control** — Editar una letra y comprobar que se conserva el trazado.
 
 ### Recortar · `tool.crop`
@@ -447,6 +831,8 @@ Pulsar para texto libre, arrastrar para caja o pulsar el borde de una forma para
 Barra de herramientas · Documento abierto
 
 Ajustar el marco y confirmar después de revisar los bordes.
+
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `crop`.
 
 **Control** — Comprobar dimensiones del documento.
 
@@ -456,6 +842,8 @@ Barra de herramientas · Documento abierto
 
 Arrastrar la vista.
 
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `hand`.
+
 **Control** — Verificar el encuadre sin mover las capas.
 
 ### Rotar lienzo · `tool.rotate-view`
@@ -464,6 +852,8 @@ Barra de herramientas · Documento abierto
 
 Arrastrar para girar la vista.
 
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `rotate-view`.
+
 **Control** — Comprobar el ángulo de vista.
 
 ### Zoom · `tool.zoom`
@@ -471,6 +861,8 @@ Arrastrar para girar la vista.
 Barra de herramientas · Documento abierto
 
 Pulsar sobre la zona de interés.
+
+Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `zoom`.
 
 **Control** — Leer la escala de visualización.
 

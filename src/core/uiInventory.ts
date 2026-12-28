@@ -3,6 +3,13 @@ import { CTRL_SHIFT_SHORTCUT_KEYS, CTRL_SHORTCUT_KEYS, SHIFT_SHORTCUT_KEYS, DEFA
 import { getEditorCatalog } from './editorCatalog';
 
 const commands: Record<string, string> = {
+  'menu.Navbar.onAddEmptyLayer': 'canvas.action', 'menu.Navbar.onFreeTransform': 'canvas.action',
+  'panel.LayersPanel.onAddEmptyLayer': 'canvas.action', 'panel.RightSidebar.onAddEmptyLayer': 'canvas.action',
+  'panel.ToolOptionsBar.onApplyCrop': 'canvas.action', 'panel.ToolOptionsBar.onCancelCrop': 'canvas.action',
+  'panel.ToolOptionsBar.onUpdateGradientSettings': 'canvas.configure',
+  'panel.Toolbar.onSelectTool': 'canvas.configure', 'panel.ToolOptionsBar.onSelectTool': 'canvas.configure',
+  'panel.PropertiesPanel.onSelectTool': 'canvas.configure', 'panel.RightSidebar.onSelectTool': 'canvas.configure',
+  'shortcut.transform': 'canvas.action',
   'panel.LayersPanel.rename': 'layer.rename', 'panel.LayersHeaderControls.opacity': 'layer.opacity',
   'menu.Navbar.onDuplicateActiveLayer': 'layer.duplicate', 'menu.Navbar.onGroupLayers': 'layer.group',
   'shortcut.groupLayers': 'layer.group', 'gesture.layers.toggle': 'layer.select',
@@ -43,7 +50,8 @@ const gestures = {
 
 export function inventory(shortcuts: typeof DEFAULT_KEYBOARD_SHORTCUTS) {
   function entry(id: string, action: string) {
-    const command = commands[id] ?? null;
+    const command = commands[id] ?? (id.startsWith('tool.') || id.startsWith('shape.') ? 'canvas.configure' :
+      id.startsWith('gesture.') && !id.startsWith('gesture.layers.') && id !== 'gesture.gradient.stops' && id !== 'gesture.viewport.zoom' ? 'canvas.gesture' : null);
     return { id, action, command, coverage: command ? 'command' : 'ui-only',
       test: 'src/core/documentInspector.test.ts#inventory/' + id };
   }

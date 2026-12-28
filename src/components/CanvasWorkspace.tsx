@@ -1,3 +1,4 @@
+import { createCanvasPort } from './canvas/canvasPort';
 import { SurfaceStore as ViewStore } from '../engine/SurfaceStore';
 import React, { Suspense, useRef, useEffect, useState, useCallback, useMemo } from 'react';
 import { ToolType } from '../types/editor';
@@ -70,6 +71,7 @@ export type {
 } from './canvas/types';
 
 export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
+  canvasPort,
   document,
   layers,
   activeLayerId,
@@ -1020,6 +1022,15 @@ export const CanvasWorkspace: React.FC<CanvasWorkspaceProps> = React.memo(({
   });
 
   abortTouchStrokeBridgeRef.current = pointerHandlers.abortActiveTouchStroke;
+  const automationMove = useRef(pointerHandlers.handlePointerMove);
+  React.useLayoutEffect(() => {
+    if (!canvasPort || !containerRef.current) return;
+    automationMove.current = pointerHandlers.handlePointerMove;
+    canvasPort.current = createCanvasPort(containerRef.current, document.width, document.height, viewport, inlineTextareaRef,
+      { interaction: pointerHandlers.activeInteraction, pointerDown: pointerHandlers.pointerDown, draftCount: pointerHandlers.penDraftPointCount },
+      commitInlineTextEdit, event => automationMove.current(event));
+    return () => { canvasPort.current = null; };
+  });
 
   const closeBrushQuickHud = useCallback(() => {
     setBrushQuickHudPos(null);

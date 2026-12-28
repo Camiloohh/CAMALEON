@@ -73,6 +73,7 @@ export const CanvasCropOverlay: React.FC<CanvasCropOverlayProps> = React.memo(({
           height: cropBox.height,
           borderWidth: 2 * uiInvScale,
         }}
+        data-crop-handle="move"
         onPointerDown={e => startCropDrag('move', e)}
       >
         <div className="absolute inset-0 grid grid-cols-3 grid-rows-3 pointer-events-none">
@@ -103,48 +104,56 @@ export const CanvasCropOverlay: React.FC<CanvasCropOverlayProps> = React.memo(({
         </div>
 
         <div
+          data-crop-handle="nw"
           onPointerDown={e => { e.stopPropagation(); startCropDrag('nw', e); }}
           className="absolute w-5 h-5 bg-white border-2 border-[var(--camaleon-accent)] rounded-sm cursor-nwse-resize shadow-md hover:bg-[var(--camaleon-accent)]/25"
           style={{ left: 0, top: 0, transform: `translate(-50%, -50%) scale(${uiInvScale})`, transformOrigin: 'center' }}
           title="Redimensionar esquina NW"
         />
         <div
+          data-crop-handle="ne"
           onPointerDown={e => { e.stopPropagation(); startCropDrag('ne', e); }}
           className="absolute w-5 h-5 bg-white border-2 border-[var(--camaleon-accent)] rounded-sm cursor-nesw-resize shadow-md hover:bg-[var(--camaleon-accent)]/25"
           style={{ right: 0, top: 0, transform: `translate(50%, -50%) scale(${uiInvScale})`, transformOrigin: 'center' }}
           title="Redimensionar esquina NE"
         />
         <div
+          data-crop-handle="se"
           onPointerDown={e => { e.stopPropagation(); startCropDrag('se', e); }}
           className="absolute w-5 h-5 bg-white border-2 border-[var(--camaleon-accent)] rounded-sm cursor-nwse-resize shadow-md hover:bg-[var(--camaleon-accent)]/25"
           style={{ right: 0, bottom: 0, transform: `translate(50%, 50%) scale(${uiInvScale})`, transformOrigin: 'center' }}
           title="Redimensionar esquina SE"
         />
         <div
+          data-crop-handle="sw"
           onPointerDown={e => { e.stopPropagation(); startCropDrag('sw', e); }}
           className="absolute w-5 h-5 bg-white border-2 border-[var(--camaleon-accent)] rounded-sm cursor-nesw-resize shadow-md hover:bg-[var(--camaleon-accent)]/25"
           style={{ left: 0, bottom: 0, transform: `translate(-50%, 50%) scale(${uiInvScale})`, transformOrigin: 'center' }}
           title="Redimensionar esquina SW"
         />
         <div
+          data-crop-handle="n"
           onPointerDown={e => { e.stopPropagation(); startCropDrag('n', e); }}
           className="absolute w-6 h-4 bg-white border-2 border-[var(--camaleon-accent)] rounded-sm cursor-ns-resize shadow-md hover:bg-[var(--camaleon-accent)]/25"
           style={{ left: '50%', top: 0, transform: `translate(-50%, -50%) scale(${uiInvScale})`, transformOrigin: 'center' }}
           title="Redimensionar borde superior"
         />
         <div
+          data-crop-handle="s"
           onPointerDown={e => { e.stopPropagation(); startCropDrag('s', e); }}
           className="absolute w-6 h-4 bg-white border-2 border-[var(--camaleon-accent)] rounded-sm cursor-ns-resize shadow-md hover:bg-[var(--camaleon-accent)]/25"
           style={{ left: '50%', bottom: 0, transform: `translate(-50%, 50%) scale(${uiInvScale})`, transformOrigin: 'center' }}
           title="Redimensionar borde inferior"
         />
         <div
+          data-crop-handle="e"
           onPointerDown={e => { e.stopPropagation(); startCropDrag('e', e); }}
           className="absolute w-4 h-6 bg-white border-2 border-[var(--camaleon-accent)] rounded-sm cursor-ew-resize shadow-md hover:bg-[var(--camaleon-accent)]/25"
           style={{ right: 0, top: '50%', transform: `translate(50%, -50%) scale(${uiInvScale})`, transformOrigin: 'center' }}
           title="Redimensionar lateral derecho"
         />
         <div
+          data-crop-handle="w"
           onPointerDown={e => { e.stopPropagation(); startCropDrag('w', e); }}
           className="absolute w-4 h-6 bg-white border-2 border-[var(--camaleon-accent)] rounded-sm cursor-ew-resize shadow-md hover:bg-[var(--camaleon-accent)]/25"
           style={{ left: 0, top: '50%', transform: `translate(-50%, -50%) scale(${uiInvScale})`, transformOrigin: 'center' }}

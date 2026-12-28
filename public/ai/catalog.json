@@ -3,6 +3,627 @@
   "locale": "es",
   "commands": [
     {
+      "id": "canvas.configure",
+      "title": "Elegir herramienta y opciones",
+      "description": "Barra de herramientas y opciones. Los campos omitidos conservan el valor actual. Las opciones de texto también editan el texto seleccionado y las de degradado en modo capa editan el degradado activo.",
+      "verify": "Comprobar tool y canvas en doc.inspect antes del gesto.",
+      "localOnly": true,
+      "category": "automation",
+      "effect": "control",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "tool": {
+          "type": "string",
+          "required": true,
+          "enum": [
+            "select",
+            "direct-select",
+            "marquee-rect",
+            "marquee-ellipse",
+            "magic-wand",
+            "select-brush",
+            "lasso",
+            "poly-lasso",
+            "magnetic-lasso",
+            "ai-select",
+            "brush",
+            "eraser",
+            "clone-stamp",
+            "healing-brush",
+            "fill",
+            "gradient",
+            "eyedropper",
+            "pen",
+            "pen-freeform",
+            "pen-curvature",
+            "pen-add-point",
+            "pen-delete-point",
+            "pen-convert-point",
+            "shape",
+            "text",
+            "crop",
+            "hand",
+            "rotate-view",
+            "zoom"
+          ],
+          "description": "ID sin prefijo tool. Usar solo los parámetros indicados en la ficha de la herramienta."
+        },
+        "brushSize": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "1 a 500 px"
+        },
+        "brushHardness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "0 a 100 %"
+        },
+        "brushOpacity": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "1 a 100 %"
+        },
+        "brushFlow": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "1 a 100 %"
+        },
+        "brushSmoothing": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "0 a 100 %"
+        },
+        "brushColor": {
+          "type": "string",
+          "description": "Color hexadecimal #RRGGBB"
+        },
+        "cloneAligned": {
+          "type": "boolean",
+          "description": "Muestra alineada"
+        },
+        "cloneSampleAllLayers": {
+          "type": "boolean",
+          "description": "Muestrear todas las capas"
+        },
+        "healingMode": {
+          "type": "string",
+          "enum": [
+            "spot",
+            "sampled"
+          ],
+          "description": "spot, sampled"
+        },
+        "fillTolerance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "0 a 255 niveles"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "new",
+            "add",
+            "subtract",
+            "intersect"
+          ],
+          "description": "new, add, subtract, intersect"
+        },
+        "feather": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "0 a 100 px"
+        },
+        "antialias": {
+          "type": "boolean",
+          "description": "Suavizar borde"
+        },
+        "marqueeMode": {
+          "type": "string",
+          "enum": [
+            "free",
+            "1:1",
+            "fixed-size"
+          ],
+          "description": "free, 1:1, fixed-size"
+        },
+        "marqueeWidth": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 16384,
+          "description": "1 a 16384 px"
+        },
+        "marqueeHeight": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 16384,
+          "description": "1 a 16384 px"
+        },
+        "wandTolerance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "0 a 255 niveles"
+        },
+        "wandContiguous": {
+          "type": "boolean",
+          "description": "Contiguo"
+        },
+        "wandSampleAllLayers": {
+          "type": "boolean",
+          "description": "Todas las capas"
+        },
+        "magneticWidth": {
+          "type": "number",
+          "minimum": 4,
+          "maximum": 128,
+          "description": "4 a 128 px"
+        },
+        "magneticContrast": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "1 a 100 %"
+        },
+        "magneticFrequency": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "0 a 100 %"
+        },
+        "shapeFill": {
+          "type": "string",
+          "description": "Color hexadecimal #RRGGBB"
+        },
+        "shapeStroke": {
+          "type": "string",
+          "description": "Color hexadecimal #RRGGBB"
+        },
+        "shapeStrokeWidth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50,
+          "description": "0 a 50 px"
+        },
+        "penFreeformSmoothing": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "1 a 10 niveles"
+        },
+        "penAutoCloseFreeform": {
+          "type": "boolean",
+          "description": "Cerrar al terminar"
+        },
+        "shape": {
+          "type": "string",
+          "enum": [
+            "rect",
+            "ellipse",
+            "triangle",
+            "polygon",
+            "star",
+            "line"
+          ],
+          "description": "rect, ellipse, triangle, polygon, star, line"
+        },
+        "shapeSides": {
+          "type": "number",
+          "minimum": 3,
+          "maximum": 24,
+          "description": "3 a 24 lados"
+        },
+        "shapeLineCap": {
+          "type": "string",
+          "enum": [
+            "round",
+            "square"
+          ],
+          "description": "round, square"
+        },
+        "fontSize": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 300,
+          "description": "8 a 300 px"
+        },
+        "fontFamily": {
+          "type": "string",
+          "description": "Familia disponible en el editor"
+        },
+        "fontWeight": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "bold",
+            "400",
+            "700"
+          ],
+          "description": "normal, bold, 400, 700"
+        },
+        "textColor": {
+          "type": "string",
+          "description": "Color hexadecimal #RRGGBB"
+        },
+        "textAlign": {
+          "type": "string",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "description": "left, center, right"
+        },
+        "letterSpacing": {
+          "type": "number",
+          "minimum": -10,
+          "maximum": 50,
+          "description": "-10 a 50 px"
+        },
+        "lineHeight": {
+          "type": "number",
+          "minimum": 0.6,
+          "maximum": 3,
+          "description": "0.6 a 3 veces"
+        },
+        "wordSpacing": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50,
+          "description": "0 a 50 px"
+        },
+        "targetMode": {
+          "type": "string",
+          "enum": [
+            "layer",
+            "raster"
+          ],
+          "description": "layer, raster"
+        },
+        "globalOpacity": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "1 a 100 %"
+        },
+        "gradientShape": {
+          "type": "string",
+          "enum": [
+            "linear",
+            "radial",
+            "angular",
+            "reflected",
+            "diamond",
+            "star",
+            "heart",
+            "rectangular"
+          ],
+          "description": "linear, radial, angular, reflected, diamond, star, heart, rectangular"
+        },
+        "interpolation": {
+          "type": "string",
+          "enum": [
+            "rgb",
+            "oklab"
+          ],
+          "description": "rgb, oklab"
+        },
+        "reverse": {
+          "type": "boolean",
+          "description": "Invertir dirección"
+        },
+        "dithering": {
+          "type": "boolean",
+          "description": "Tramado"
+        },
+        "opacityStops": {
+          "type": "array",
+          "description": "2 a 64 paradas ordenadas {position: 0..100, opacity: 0..100}"
+        },
+        "colorStops": {
+          "type": "array",
+          "description": "2 a 64 paradas ordenadas {position: 0..100, color: #RRGGBB, midpoint?: 5..95}"
+        }
+      },
+      "example": {
+        "commandId": "canvas.configure",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "tool": "brush",
+          "brushSize": 24
+        }
+      }
+    },
+    {
+      "id": "canvas.gesture",
+      "title": "Gesto en el lienzo",
+      "description": "Pulsar en el primer punto, mover por los restantes y soltar en el último. Un punto equivale a clic. Cancelar con operations.cancel antes del inicio.",
+      "verify": "INPUT_SENT confirma el envío. Verificar destino, geometría, diálogo y revisión. HISTORY_CHANGED indica que se movió el historial.",
+      "localOnly": true,
+      "category": "automation",
+      "effect": "control",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "tool": {
+          "type": "string",
+          "required": true,
+          "enum": [
+            "select",
+            "direct-select",
+            "marquee-rect",
+            "marquee-ellipse",
+            "magic-wand",
+            "select-brush",
+            "lasso",
+            "poly-lasso",
+            "magnetic-lasso",
+            "ai-select",
+            "brush",
+            "eraser",
+            "clone-stamp",
+            "healing-brush",
+            "fill",
+            "gradient",
+            "eyedropper",
+            "pen",
+            "pen-freeform",
+            "pen-curvature",
+            "pen-add-point",
+            "pen-delete-point",
+            "pen-convert-point",
+            "shape",
+            "text",
+            "crop",
+            "hand",
+            "rotate-view",
+            "zoom"
+          ],
+          "description": "ID sin prefijo tool. Usar solo los parámetros indicados en la ficha de la herramienta."
+        },
+        "cropHandle": {
+          "type": "string",
+          "enum": [
+            "move",
+            "nw",
+            "n",
+            "ne",
+            "e",
+            "se",
+            "s",
+            "sw",
+            "w"
+          ],
+          "description": "move, nw, n, ne, e, se, s, sw, w"
+        },
+        "points": {
+          "type": "array",
+          "required": true,
+          "description": "1 a 2048 puntos {x, y, pressure?} en px de documento. Presión 0..1, omitir para ratón."
+        },
+        "shift": {
+          "type": "boolean",
+          "description": "Mantener Shift"
+        },
+        "alt": {
+          "type": "boolean",
+          "description": "Mantener Alt"
+        },
+        "ctrl": {
+          "type": "boolean",
+          "description": "Mantener Ctrl"
+        },
+        "text": {
+          "type": "string",
+          "description": "Contenido que se confirma en el editor de texto en línea."
+        }
+      },
+      "example": {
+        "commandId": "canvas.gesture",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "tool": "brush",
+          "points": [
+            {
+              "x": 120,
+              "y": 80
+            }
+          ],
+          "shift": true
+        }
+      }
+    },
+    {
+      "id": "canvas.view",
+      "title": "Ajustar vista",
+      "description": "Cambiar zoom, rotación y reflejos sin modificar el documento.",
+      "verify": "Consultar canvas.view antes de continuar.",
+      "localOnly": true,
+      "category": "automation",
+      "effect": "control",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "zoom": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 10,
+          "description": "0.05 a 10 ×"
+        },
+        "rotation": {
+          "type": "number",
+          "minimum": -360,
+          "maximum": 360,
+          "description": "-360 a 360 grados"
+        },
+        "flipH": {
+          "type": "boolean",
+          "description": "Reflejo horizontal"
+        },
+        "flipV": {
+          "type": "boolean",
+          "description": "Reflejo vertical"
+        }
+      },
+      "example": {
+        "commandId": "canvas.view",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "zoom": 0.5
+        }
+      }
+    },
+    {
+      "id": "canvas.action",
+      "title": "Acción del lienzo",
+      "description": "Crear capa vacía, iniciar o resolver una transformación, resolver el recorte o la pluma, enviar Enter o Escape al editor.",
+      "verify": "Revisar canvas, target, pending e historial. Cada tecla depende de la herramienta activa.",
+      "localOnly": true,
+      "category": "automation",
+      "effect": "control",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "newLayer",
+            "startTransform",
+            "applyTransform",
+            "cancelTransform",
+            "applyCrop",
+            "cancelCrop",
+            "penClose",
+            "penFinish",
+            "penUndo",
+            "penCancel",
+            "escape",
+            "enter"
+          ],
+          "description": "newLayer, startTransform, applyTransform, cancelTransform, applyCrop, cancelCrop, penClose, penFinish, penUndo, penCancel, escape, enter",
+          "required": true
+        }
+      },
+      "example": {
+        "commandId": "canvas.action",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "action": "newLayer"
+        }
+      }
+    },
+    {
+      "id": "canvas.transform",
+      "title": "Previsualizar transformación",
+      "description": "Editar los campos de Transformación libre iniciada con startTransform. Con proporción bloqueada enviar una sola dimensión.",
+      "verify": "Revisar canvas.transform y resolver con applyTransform o cancelTransform.",
+      "localOnly": true,
+      "category": "automation",
+      "effect": "control",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "x": {
+          "type": "number",
+          "minimum": -32768,
+          "maximum": 32768,
+          "description": "-32768 a 32768 px"
+        },
+        "y": {
+          "type": "number",
+          "minimum": -32768,
+          "maximum": 32768,
+          "description": "-32768 a 32768 px"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 16384,
+          "description": "1 a 16384 px"
+        },
+        "height": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 16384,
+          "description": "1 a 16384 px"
+        },
+        "lockAspectRatio": {
+          "type": "boolean",
+          "description": "Conservar proporción"
+        },
+        "rotation": {
+          "type": "number",
+          "minimum": -360,
+          "maximum": 360,
+          "description": "-360 a 360 grados"
+        }
+      },
+      "example": {
+        "commandId": "canvas.transform",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "rotation": 15
+        }
+      }
+    },
+    {
       "id": "app.openExport",
       "title": "Exportar",
       "category": "file",
@@ -400,7 +1021,7 @@
       "effect": "read",
       "localOnly": true,
       "requires": "Ventana local de CAMALEON. Sin parámetros.",
-      "description": "Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.",
+      "description": "Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.",
       "verify": "Comparar tabId, document.id, revision y destino antes de intervenir. Revisar blocked, pending y modal.",
       "paramsSchema": {},
       "example": {
@@ -435,7 +1056,7 @@
       "effect": "read",
       "localOnly": true,
       "requires": "Ventana local de CAMALEON. Sin parámetros.",
-      "description": "Listar acciones, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.",
+      "description": "Listar acciones, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.",
       "verify": "Usar solo command registrado para ejecutar. ui-only requiere intervención en pantalla.",
       "paramsSchema": {},
       "example": {
@@ -465,7 +1086,10 @@
       "title": "Mover y seleccionar",
       "requires": "Documento abierto",
       "steps": "Seleccionar el objeto y arrastrar. Shift limita el movimiento a un eje.",
-      "verify": "Revisar posición y capas seleccionadas."
+      "verify": "Revisar posición y capas seleccionadas.",
+      "options": {},
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.direct-select",
@@ -473,7 +1097,10 @@
       "title": "Selección directa",
       "requires": "Trazado vectorial editable",
       "steps": "Elegir un nodo y moverlo o ajustar sus tiradores.",
-      "verify": "Comprobar la curva del segmento."
+      "verify": "Comprobar la curva del segmento.",
+      "options": {},
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.marquee-rect",
@@ -481,7 +1108,52 @@
       "title": "Marco rectangular",
       "requires": "Documento abierto. Revisar el modo de combinación y el desvanecimiento.",
       "steps": "Arrastrar entre esquinas opuestas.",
-      "verify": "Comprobar el contorno de la selección antes de modificar píxeles."
+      "verify": "Comprobar el contorno de la selección antes de modificar píxeles.",
+      "options": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "new",
+            "add",
+            "subtract",
+            "intersect"
+          ],
+          "description": "new, add, subtract, intersect"
+        },
+        "feather": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "0 a 100 px"
+        },
+        "antialias": {
+          "type": "boolean",
+          "description": "Suavizar borde"
+        },
+        "marqueeMode": {
+          "type": "string",
+          "enum": [
+            "free",
+            "1:1",
+            "fixed-size"
+          ],
+          "description": "free, 1:1, fixed-size"
+        },
+        "marqueeWidth": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 16384,
+          "description": "1 a 16384 px"
+        },
+        "marqueeHeight": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 16384,
+          "description": "1 a 16384 px"
+        }
+      },
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.marquee-ellipse",
@@ -489,7 +1161,52 @@
       "title": "Marco elíptico",
       "requires": "Documento abierto. Revisar el modo de combinación y el desvanecimiento.",
       "steps": "Arrastrar la caja que contiene la elipse.",
-      "verify": "Comprobar el contorno de la selección antes de modificar píxeles."
+      "verify": "Comprobar el contorno de la selección antes de modificar píxeles.",
+      "options": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "new",
+            "add",
+            "subtract",
+            "intersect"
+          ],
+          "description": "new, add, subtract, intersect"
+        },
+        "feather": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "0 a 100 px"
+        },
+        "antialias": {
+          "type": "boolean",
+          "description": "Suavizar borde"
+        },
+        "marqueeMode": {
+          "type": "string",
+          "enum": [
+            "free",
+            "1:1",
+            "fixed-size"
+          ],
+          "description": "free, 1:1, fixed-size"
+        },
+        "marqueeWidth": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 16384,
+          "description": "1 a 16384 px"
+        },
+        "marqueeHeight": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 16384,
+          "description": "1 a 16384 px"
+        }
+      },
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.magic-wand",
@@ -497,7 +1214,45 @@
       "title": "Varita mágica",
       "requires": "Documento abierto. Revisar el modo de combinación y el desvanecimiento.",
       "steps": "Ajustar tolerancia y contigüidad. Pulsar el color de muestra.",
-      "verify": "Comprobar el contorno de la selección antes de modificar píxeles."
+      "verify": "Comprobar el contorno de la selección antes de modificar píxeles.",
+      "options": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "new",
+            "add",
+            "subtract",
+            "intersect"
+          ],
+          "description": "new, add, subtract, intersect"
+        },
+        "feather": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "0 a 100 px"
+        },
+        "antialias": {
+          "type": "boolean",
+          "description": "Suavizar borde"
+        },
+        "wandTolerance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "0 a 255 niveles"
+        },
+        "wandContiguous": {
+          "type": "boolean",
+          "description": "Contiguo"
+        },
+        "wandSampleAllLayers": {
+          "type": "boolean",
+          "description": "Todas las capas"
+        }
+      },
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.select-brush",
@@ -505,7 +1260,43 @@
       "title": "Pincel de selección",
       "requires": "Documento abierto. Revisar el modo de combinación y el desvanecimiento.",
       "steps": "Elegir tamaño y dureza. Pintar la zona de interés.",
-      "verify": "Comprobar el contorno de la selección antes de modificar píxeles."
+      "verify": "Comprobar el contorno de la selección antes de modificar píxeles.",
+      "options": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "new",
+            "add",
+            "subtract",
+            "intersect"
+          ],
+          "description": "new, add, subtract, intersect"
+        },
+        "feather": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "0 a 100 px"
+        },
+        "antialias": {
+          "type": "boolean",
+          "description": "Suavizar borde"
+        },
+        "brushSize": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "1 a 500 px"
+        },
+        "brushHardness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "0 a 100 %"
+        }
+      },
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.lasso",
@@ -513,7 +1304,31 @@
       "title": "Lazo",
       "requires": "Documento abierto. Revisar el modo de combinación y el desvanecimiento.",
       "steps": "Dibujar el borde a mano alzada y soltar.",
-      "verify": "Comprobar el contorno de la selección antes de modificar píxeles."
+      "verify": "Comprobar el contorno de la selección antes de modificar píxeles.",
+      "options": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "new",
+            "add",
+            "subtract",
+            "intersect"
+          ],
+          "description": "new, add, subtract, intersect"
+        },
+        "feather": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "0 a 100 px"
+        },
+        "antialias": {
+          "type": "boolean",
+          "description": "Suavizar borde"
+        }
+      },
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.poly-lasso",
@@ -521,7 +1336,31 @@
       "title": "Lazo poligonal",
       "requires": "Documento abierto. Revisar el modo de combinación y el desvanecimiento.",
       "steps": "Marcar vértices y cerrar el polígono.",
-      "verify": "Comprobar el contorno de la selección antes de modificar píxeles."
+      "verify": "Comprobar el contorno de la selección antes de modificar píxeles.",
+      "options": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "new",
+            "add",
+            "subtract",
+            "intersect"
+          ],
+          "description": "new, add, subtract, intersect"
+        },
+        "feather": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "0 a 100 px"
+        },
+        "antialias": {
+          "type": "boolean",
+          "description": "Suavizar borde"
+        }
+      },
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.magnetic-lasso",
@@ -529,7 +1368,49 @@
       "title": "Lazo magnético",
       "requires": "Documento abierto. Revisar el modo de combinación y el desvanecimiento.",
       "steps": "Ajustar contraste y ancho. Recorrer el borde y cerrar.",
-      "verify": "Comprobar el contorno de la selección antes de modificar píxeles."
+      "verify": "Comprobar el contorno de la selección antes de modificar píxeles.",
+      "options": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "new",
+            "add",
+            "subtract",
+            "intersect"
+          ],
+          "description": "new, add, subtract, intersect"
+        },
+        "feather": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "0 a 100 px"
+        },
+        "antialias": {
+          "type": "boolean",
+          "description": "Suavizar borde"
+        },
+        "magneticWidth": {
+          "type": "number",
+          "minimum": 4,
+          "maximum": 128,
+          "description": "4 a 128 px"
+        },
+        "magneticContrast": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "1 a 100 %"
+        },
+        "magneticFrequency": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "0 a 100 %"
+        }
+      },
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.ai-select",
@@ -537,7 +1418,31 @@
       "title": "Selección inteligente",
       "requires": "Imagen y modelo disponible",
       "steps": "Indicar el sujeto y esperar el resultado del modelo.",
-      "verify": "Comprobar el contorno de la selección antes de modificar píxeles."
+      "verify": "Comprobar el contorno de la selección antes de modificar píxeles.",
+      "options": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "new",
+            "add",
+            "subtract",
+            "intersect"
+          ],
+          "description": "new, add, subtract, intersect"
+        },
+        "feather": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "0 a 100 px"
+        },
+        "antialias": {
+          "type": "boolean",
+          "description": "Suavizar borde"
+        }
+      },
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.brush",
@@ -545,7 +1450,45 @@
       "title": "Pincel",
       "requires": "Destino pintable y desbloqueado. Comprobar máscara y selección activas.",
       "steps": "Elegir color y tamaño. Arrastrar o usar Shift y clic desde un punto previo.",
-      "verify": "Verificar trazo, opacidad y capa afectada."
+      "verify": "Verificar trazo, opacidad y capa afectada.",
+      "options": {
+        "brushSize": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "1 a 500 px"
+        },
+        "brushHardness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "0 a 100 %"
+        },
+        "brushOpacity": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "1 a 100 %"
+        },
+        "brushFlow": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "1 a 100 %"
+        },
+        "brushSmoothing": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "0 a 100 %"
+        },
+        "brushColor": {
+          "type": "string",
+          "description": "Color hexadecimal #RRGGBB"
+        }
+      },
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.eraser",
@@ -553,7 +1496,41 @@
       "title": "Borrador",
       "requires": "Destino pintable y desbloqueado. Comprobar máscara y selección activas.",
       "steps": "Proteger el original. Arrastrar o conectar puntos con Shift y clic.",
-      "verify": "Revisar transparencia o máscara resultante."
+      "verify": "Revisar transparencia o máscara resultante.",
+      "options": {
+        "brushSize": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "1 a 500 px"
+        },
+        "brushHardness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "0 a 100 %"
+        },
+        "brushOpacity": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "1 a 100 %"
+        },
+        "brushFlow": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "1 a 100 %"
+        },
+        "brushSmoothing": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "0 a 100 %"
+        }
+      },
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.clone-stamp",
@@ -561,7 +1538,43 @@
       "title": "Tampón de clonar",
       "requires": "Destino pintable y desbloqueado. Comprobar máscara y selección activas.",
       "steps": "Definir origen con Alt y clic. Pintar en destino.",
-      "verify": "Comprobar alineación de la muestra."
+      "verify": "Comprobar alineación de la muestra.",
+      "options": {
+        "brushSize": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "1 a 500 px"
+        },
+        "brushHardness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "0 a 100 %"
+        },
+        "brushOpacity": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "1 a 100 %"
+        },
+        "brushFlow": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "1 a 100 %"
+        },
+        "cloneAligned": {
+          "type": "boolean",
+          "description": "Muestra alineada"
+        },
+        "cloneSampleAllLayers": {
+          "type": "boolean",
+          "description": "Muestrear todas las capas"
+        }
+      },
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.healing-brush",
@@ -569,7 +1582,51 @@
       "title": "Pincel corrector",
       "requires": "Destino pintable y desbloqueado. Comprobar máscara y selección activas.",
       "steps": "Seleccionar la muestra y pintar la imperfección.",
-      "verify": "Revisar la integración de textura y tono."
+      "verify": "Revisar la integración de textura y tono.",
+      "options": {
+        "brushSize": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 500,
+          "description": "1 a 500 px"
+        },
+        "brushHardness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "0 a 100 %"
+        },
+        "brushOpacity": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "1 a 100 %"
+        },
+        "brushFlow": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "1 a 100 %"
+        },
+        "cloneAligned": {
+          "type": "boolean",
+          "description": "Muestra alineada"
+        },
+        "cloneSampleAllLayers": {
+          "type": "boolean",
+          "description": "Muestrear todas las capas"
+        },
+        "healingMode": {
+          "type": "string",
+          "enum": [
+            "spot",
+            "sampled"
+          ],
+          "description": "spot, sampled"
+        }
+      },
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.fill",
@@ -577,7 +1634,21 @@
       "title": "Bote de pintura",
       "requires": "Destino pintable y desbloqueado. Comprobar máscara y selección activas.",
       "steps": "Elegir color y pulsar en la región de destino.",
-      "verify": "Comprobar los límites del relleno."
+      "verify": "Comprobar los límites del relleno.",
+      "options": {
+        "brushColor": {
+          "type": "string",
+          "description": "Color hexadecimal #RRGGBB"
+        },
+        "fillTolerance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "0 a 255 niveles"
+        }
+      },
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.gradient",
@@ -585,7 +1656,63 @@
       "title": "Degradado",
       "requires": "Documento abierto",
       "steps": "Elegir destino, tipo y paradas. Arrastrar del inicio al final.",
-      "verify": "Comprobar destino, dirección y transparencia."
+      "verify": "Comprobar destino, dirección y transparencia.",
+      "options": {
+        "targetMode": {
+          "type": "string",
+          "enum": [
+            "layer",
+            "raster"
+          ],
+          "description": "layer, raster"
+        },
+        "globalOpacity": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "1 a 100 %"
+        },
+        "gradientShape": {
+          "type": "string",
+          "enum": [
+            "linear",
+            "radial",
+            "angular",
+            "reflected",
+            "diamond",
+            "star",
+            "heart",
+            "rectangular"
+          ],
+          "description": "linear, radial, angular, reflected, diamond, star, heart, rectangular"
+        },
+        "interpolation": {
+          "type": "string",
+          "enum": [
+            "rgb",
+            "oklab"
+          ],
+          "description": "rgb, oklab"
+        },
+        "reverse": {
+          "type": "boolean",
+          "description": "Invertir dirección"
+        },
+        "dithering": {
+          "type": "boolean",
+          "description": "Tramado"
+        },
+        "opacityStops": {
+          "type": "array",
+          "description": "2 a 64 paradas ordenadas {position: 0..100, opacity: 0..100}"
+        },
+        "colorStops": {
+          "type": "array",
+          "description": "2 a 64 paradas ordenadas {position: 0..100, color: #RRGGBB, midpoint?: 5..95}"
+        }
+      },
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.eyedropper",
@@ -593,7 +1720,10 @@
       "title": "Cuentagotas",
       "requires": "Documento abierto",
       "steps": "Pulsar el píxel que se quiere muestrear.",
-      "verify": "Leer el color frontal."
+      "verify": "Leer el color frontal.",
+      "options": {},
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.pen",
@@ -601,7 +1731,25 @@
       "title": "Pluma",
       "requires": "Documento abierto",
       "steps": "Marcar anclas y arrastrar para definir tangentes.",
-      "verify": "Verificar nodos y cierre del trazado."
+      "verify": "Verificar nodos y cierre del trazado.",
+      "options": {
+        "shapeFill": {
+          "type": "string",
+          "description": "Color hexadecimal #RRGGBB"
+        },
+        "shapeStroke": {
+          "type": "string",
+          "description": "Color hexadecimal #RRGGBB"
+        },
+        "shapeStrokeWidth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50,
+          "description": "0 a 50 px"
+        }
+      },
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.pen-freeform",
@@ -609,7 +1757,35 @@
       "title": "Pluma de forma libre",
       "requires": "Documento abierto",
       "steps": "Dibujar el recorrido y soltar.",
-      "verify": "Revisar los nodos generados."
+      "verify": "Revisar los nodos generados.",
+      "options": {
+        "shapeFill": {
+          "type": "string",
+          "description": "Color hexadecimal #RRGGBB"
+        },
+        "shapeStroke": {
+          "type": "string",
+          "description": "Color hexadecimal #RRGGBB"
+        },
+        "shapeStrokeWidth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50,
+          "description": "0 a 50 px"
+        },
+        "penFreeformSmoothing": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "1 a 10 niveles"
+        },
+        "penAutoCloseFreeform": {
+          "type": "boolean",
+          "description": "Cerrar al terminar"
+        }
+      },
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.pen-curvature",
@@ -617,7 +1793,25 @@
       "title": "Pluma de curvatura",
       "requires": "Documento abierto",
       "steps": "Marcar puntos sucesivos de la curva.",
-      "verify": "Revisar la interpolación."
+      "verify": "Revisar la interpolación.",
+      "options": {
+        "shapeFill": {
+          "type": "string",
+          "description": "Color hexadecimal #RRGGBB"
+        },
+        "shapeStroke": {
+          "type": "string",
+          "description": "Color hexadecimal #RRGGBB"
+        },
+        "shapeStrokeWidth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50,
+          "description": "0 a 50 px"
+        }
+      },
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.pen-add-point",
@@ -625,7 +1819,10 @@
       "title": "Añadir punto de ancla",
       "requires": "Trazado vectorial editable",
       "steps": "Pulsar un segmento.",
-      "verify": "Verificar un nodo adicional."
+      "verify": "Verificar un nodo adicional.",
+      "options": {},
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.pen-delete-point",
@@ -633,7 +1830,10 @@
       "title": "Eliminar punto de ancla",
       "requires": "Trazado vectorial editable",
       "steps": "Pulsar el ancla que se quiere retirar.",
-      "verify": "Verificar la continuidad restante."
+      "verify": "Verificar la continuidad restante.",
+      "options": {},
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.pen-convert-point",
@@ -641,7 +1841,10 @@
       "title": "Convertir punto de ancla",
       "requires": "Trazado vectorial editable",
       "steps": "Modificar la tangencia del nodo elegido.",
-      "verify": "Revisar los tiradores."
+      "verify": "Revisar los tiradores.",
+      "options": {},
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.shape",
@@ -649,7 +1852,51 @@
       "title": "Formas",
       "requires": "Documento abierto",
       "steps": "Elegir una variante y arrastrar en el lienzo.",
-      "verify": "Verificar forma vectorial, relleno y contorno."
+      "verify": "Verificar forma vectorial, relleno y contorno.",
+      "options": {
+        "shapeFill": {
+          "type": "string",
+          "description": "Color hexadecimal #RRGGBB"
+        },
+        "shapeStroke": {
+          "type": "string",
+          "description": "Color hexadecimal #RRGGBB"
+        },
+        "shapeStrokeWidth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50,
+          "description": "0 a 50 px"
+        },
+        "shape": {
+          "type": "string",
+          "enum": [
+            "rect",
+            "ellipse",
+            "triangle",
+            "polygon",
+            "star",
+            "line"
+          ],
+          "description": "rect, ellipse, triangle, polygon, star, line"
+        },
+        "shapeSides": {
+          "type": "number",
+          "minimum": 3,
+          "maximum": 24,
+          "description": "3 a 24 lados"
+        },
+        "shapeLineCap": {
+          "type": "string",
+          "enum": [
+            "round",
+            "square"
+          ],
+          "description": "round, square"
+        }
+      },
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.text",
@@ -657,7 +1904,62 @@
       "title": "Texto",
       "requires": "Documento abierto",
       "steps": "Pulsar para texto libre, arrastrar para caja o pulsar el borde de una forma para seguirlo.",
-      "verify": "Editar una letra y comprobar que se conserva el trazado."
+      "verify": "Editar una letra y comprobar que se conserva el trazado.",
+      "options": {
+        "fontSize": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 300,
+          "description": "8 a 300 px"
+        },
+        "fontFamily": {
+          "type": "string",
+          "description": "Familia disponible en el editor"
+        },
+        "fontWeight": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "bold",
+            "400",
+            "700"
+          ],
+          "description": "normal, bold, 400, 700"
+        },
+        "textColor": {
+          "type": "string",
+          "description": "Color hexadecimal #RRGGBB"
+        },
+        "textAlign": {
+          "type": "string",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "description": "left, center, right"
+        },
+        "letterSpacing": {
+          "type": "number",
+          "minimum": -10,
+          "maximum": 50,
+          "description": "-10 a 50 px"
+        },
+        "lineHeight": {
+          "type": "number",
+          "minimum": 0.6,
+          "maximum": 3,
+          "description": "0.6 a 3 veces"
+        },
+        "wordSpacing": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50,
+          "description": "0 a 50 px"
+        }
+      },
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.crop",
@@ -665,7 +1967,10 @@
       "title": "Recortar",
       "requires": "Documento abierto",
       "steps": "Ajustar el marco y confirmar después de revisar los bordes.",
-      "verify": "Comprobar dimensiones del documento."
+      "verify": "Comprobar dimensiones del documento.",
+      "options": {},
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.hand",
@@ -673,7 +1978,10 @@
       "title": "Mano",
       "requires": "Documento abierto",
       "steps": "Arrastrar la vista.",
-      "verify": "Verificar el encuadre sin mover las capas."
+      "verify": "Verificar el encuadre sin mover las capas.",
+      "options": {},
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.rotate-view",
@@ -681,7 +1989,10 @@
       "title": "Rotar lienzo",
       "requires": "Documento abierto",
       "steps": "Arrastrar para girar la vista.",
-      "verify": "Comprobar el ángulo de vista."
+      "verify": "Comprobar el ángulo de vista.",
+      "options": {},
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "tool.zoom",
@@ -689,7 +2000,10 @@
       "title": "Zoom",
       "requires": "Documento abierto",
       "steps": "Pulsar sobre la zona de interés.",
-      "verify": "Leer la escala de visualización."
+      "verify": "Leer la escala de visualización.",
+      "options": {},
+      "configure": "canvas.configure",
+      "gesture": "canvas.gesture"
     },
     {
       "id": "shape.rect",
