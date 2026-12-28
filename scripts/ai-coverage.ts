@@ -1,14 +1,15 @@
 import { parse } from '@babel/parser';
 import { readFileSync } from 'node:fs';
 import { DEFAULT_KEYBOARD_SHORTCUTS } from '../src/constants/shortcuts';
-import { inventory, type Contribution } from '../src/core/uiInventory';
+import { inventory, maskRoutes, type Contribution } from '../src/core/uiInventory';
+import { maskCommands } from '../src/core/effects';
 import { getEditorCatalog } from '../src/core/editorCatalog';
 import * as starter from '../src/plugins/officialStarterPack';
 
 export type Proof = { parity:string; rejection:string } & (
   { persistence:string; transient?:never } | { transient:string; persistence?:never }
 );
-type Row = {command:string|null; guide:string|null; status:string; test:string; proof?:Proof};
+type Row = {maskTarget?:string; command:string|null; guide:string|null; status:string; test:string; proof?:Proof};
 export type Index = Record<string,Row>;
 const layerParity = 'tests/e2e/editCommands.spec.ts#layer commands produce the same layers, history and pixels as panel and menu actions';
 const layerReject = 'tests/e2e/editCommands.spec.ts#no partial changes for stale targets, invalid input or cancellation';
@@ -29,8 +30,20 @@ const proofs:Record<string,Proof> = {
     transient:'Se verifica la selección activa en la sesión del editor.'},
 };
 
+for (const command of maskCommands) {
+  const common = {
+    parity:'tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual',
+    rejection:'tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios',
+  };
+  const evidence:Proof = command==='mask.view'
+    ? {...common,transient:'La vista en grises es temporal y no cambia la revisión del documento.'}
+    : {...common,persistence:'tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables'};
+  proofs['command:'+command] = evidence;
+  for (const route of maskRoutes) if (route.command===command) proofs[route.id] = evidence;
+}
+
 // Resolve a named, runnable test, never a comment, skipped test or file alone.
-export function verifyProof(id:string,proof:Proof,read=(file:string)=>readFileSync(file,'utf8'), surface=id) {
+export function verifyProof(id:string,proof:Proof,read=(file:string)=>readFileSync(file,'utf8'), surface=id, cache=new Map<string,ReturnType<typeof parse>>()) {
   if (!proof.parity || !proof.rejection || (!proof.persistence && (proof.transient?.trim().length ?? 0)<20)
       || (proof.persistence && proof.transient)) throw Error('Evidencia incompleta para '+id);
   const refs = [proof.parity,proof.rejection,...(proof.persistence ? [proof.persistence] : [])];
@@ -39,8 +52,8 @@ export function verifyProof(id:string,proof:Proof,read=(file:string)=>readFileSy
     const [path,title,...extra] = ref.split('#');
     if (extra.length || !title || !/^(tests\/e2e\/(?:[\w-]+\/)*[\w.-]+\.spec|src\/(?:[\w-]+\/)*[\w.-]+\.test)\.ts$/.test(path)
         || (ref===proof.parity && !path.startsWith('tests/e2e/'))) throw Error('Referencia inválida para '+id+' '+ref);
-    const source = read(path);
-    const parsed = parse(source,{sourceType:'module',plugins:['typescript'],tokens:true});
+    const parsed = cache.get(path) ?? parse(read(path),{sourceType:'module',plugins:['typescript'],tokens:true});
+    cache.set(path,parsed);
     const matches = parsed.program.body.flatMap(node=>{
       if (node.type!=='ExpressionStatement' || node.expression.type!=='CallExpression') return [];
       const {callee,arguments:[name,fn]} = node.expression;
@@ -62,7 +75,7 @@ export function checkIncrease(old:Index, current:Index) {
     const prior = old[id];
     if (prior && ((prior.command && !row.command) || (prior.guide && !row.guide) || (prior.proof && !row.proof)))
       throw Error('Retroceso de cobertura en '+id);
-    if ((!prior || prior.command!==row.command || prior.guide!==row.guide) &&
+    if ((!prior || prior.command!==row.command || prior.guide!==row.guide || prior.maskTarget!==row.maskTarget) &&
         ((!row.command && !row.guide) || !row.proof)) throw Error('Añade ficha y pruebas para '+id);
   }
 }
@@ -87,14 +100,18 @@ export function coverage() {
   const mcp = new Set<string>(['catalog.get',...Object.values(catalog.mcp.access).flat()]);
   for (const id of mcp) if (!commands.has(id)) throw Error('MCP sin comando '+id);
   const index:Index = Object.create(null);
+  const parsedFiles = new Map<string,ReturnType<typeof parse>>();
   function add(id:string,row:Row) {
     if (index[id] || !row.test || (row.command && !commands.has(row.command)) || (row.guide && !guides.has(row.guide)))
       throw Error('Cruce de inventario inválido '+id);
     const proof = proofs[id];
-    if (proof) verifyProof(row.command ?? id,proof,undefined,id.replace(/^command:/,''));
+    if (proof) verifyProof(row.command ?? id,proof,undefined,id.replace(/^command:/,''),parsedFiles);
     index[id] = {...row,proof};
   }
-  for (const {id,command,guide,status,test} of rows) add(id,{command,guide,status,test});
+  for (const row of rows) {
+    const {id,command,guide,status,test,maskTarget} = row;
+    add(id,{command,guide,status,test,maskTarget});
+  }
   for (const id of commands) add('command:'+id,{command:id,guide:null,status:'registered',
     test:'src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers'});
   for (const key of Object.keys(proofs)) if (!index[key]) throw Error('Prueba huérfana '+key);

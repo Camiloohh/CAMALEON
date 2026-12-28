@@ -30,9 +30,14 @@ test('la receta resuelve IDs nuevos sin filtrar UUID y detiene cambios de requis
   assert.equal((await r.play(JSON.parse(JSON.stringify(recipe)),registry)).ok,true);
   assert.equal((await r.play({...recipe,catalogVersion:'old'},registry)).code,'VERSION');
   assert.equal((await r.play({...recipe,steps:[{...recipe.steps[0],command:'files.copy'}]},registry)).code,'INVALID_RECIPE');
+  const legacy = {...recipe,catalogVersion:'6.0'};
+  assert.equal((await r.play(legacy,registry)).ok,true);
+  for (const command of ['mask.invert','mask.reset','mask.delete','mask.view']) {
+    assert.equal((await r.play({...legacy,steps:[{...recipe.steps[0],command}]},registry)).code,'INVALID_RECIPE');
+  }
   r.frame.layers[0].locked = true;
   assert.equal((await r.play(recipe,registry)).code,'DEPENDENCY_CHANGED');
-  assert.deepEqual(calls,['new-id']);
+  assert.deepEqual(calls,['new-id','new-id']);
 });
 test('las paradas son locales a la capa y las referencias inexistentes se rechazan',() => {
   const a = frame('a').layers[0];

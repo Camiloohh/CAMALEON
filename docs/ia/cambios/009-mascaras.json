@@ -1,0 +1,30 @@
+{
+  "kind": "feature",
+  "files": [
+    "scripts/ai-coverage.ts",
+    "src/App.tsx",
+    "src/core/editSession.ts",
+    "src/core/editorCatalog.test.ts",
+    "src/core/editorCatalog.ts",
+    "src/core/effects.ts",
+    "src/core/mcpSession.ts",
+    "src/core/recipe.test.ts",
+    "src/core/recipe.ts",
+    "src/core/uiInventory.test.ts",
+    "src/core/uiInventory.ts",
+    "tests/e2e/masks.spec.ts",
+    "tests/e2e/mcp.spec.ts"
+  ],
+  "capabilities": [
+    "recipe.start",
+    "recipe.play",
+    "mask.invert",
+    "mask.reset",
+    "mask.delete",
+    "mask.view",
+    "operations.list",
+    "ui.inventory"
+  ],
+  "change": "27 rutas de Capas, menú contextual, Propiedades y panel lateral pasan a cuatro comandos de máscaras con destino explícito, bloqueo contextual y permisos MCP. El catálogo 6.1 mantiene recetas 6.0 y añade operaciones de máscara persistentes. La matriz registra maskTarget y reutiliza el análisis de pruebas.",
+  "verification": "Pruebas de paridad en dos páginas, rechazo de destino y parámetros inválidos, vista temporal, deshacer y reapertura de tres copias .cami con máscaras de capa y filtro. Pruebas de reproducción de receta y autorización por pasos MCP."
+}

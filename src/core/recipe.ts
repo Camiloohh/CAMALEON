@@ -4,7 +4,7 @@ import type { CommandRegistry } from './commandRegistry';
 import { controls } from './canvasCommands';
 import { edits } from './editSession';
 
-export const catalogVersion = '6.0';
+export const catalogVersion = '6.1';
 type Params = Record<string, unknown>;
 const refs = ['layerId','objectId','filterId','stopId'] as const;
 type Ref = typeof refs[number];
@@ -90,7 +90,7 @@ function gestureOptions(frame:RecipeFrame,command:string) {
 }
 type Recipe = {catalogVersion:string; initial:Requirements; steps:Step[]};
 const supported = (command:string,p:Params) => edits.some(id => id === command) &&
-  !command.startsWith('history.') && command !== 'advanced.open' &&
+  !command.startsWith('history.') && command !== 'advanced.open' && command !== 'mask.view' &&
   (!command.startsWith('canvas.') || (command === 'canvas.action' && p.action === 'newLayer') ||
     (['canvas.configure','canvas.gesture'].includes(command) && ['shape','text','brush','gradient','fill'].includes(String(p.tool))));
 function canonical(input:unknown) {
@@ -145,9 +145,10 @@ export class RecipeSession {
     if (this.busy || this.active || this.frame.preview) throw Error('BUSY');
     const recipe = structuredClone(input) as Recipe;
     const log:{step:number;command:string;status:string;code?:string}[] = [];
-    if (!recipe || recipe.catalogVersion !== catalogVersion) return {ok:false,code:'VERSION',log};
+    if (!recipe || (recipe.catalogVersion !== catalogVersion && recipe.catalogVersion !== '6.0')) return {ok:false,code:'VERSION',log};
     if (!Array.isArray(recipe.steps) || !recipe.steps.length || recipe.steps.length > 128 ||
-      recipe.steps.some(s => !s || !s.params || !s.after || !supported(s.command,s.params)))
+      recipe.steps.some(s => !s || !s.params || !s.after || typeof s.command !== 'string' ||
+        (recipe.catalogVersion==='6.0' && s.command.startsWith('mask.')) || !supported(s.command,s.params)))
       return {ok:false,code:'INVALID_RECIPE',log};
     const {tab} = this.frame;
     let expected = recipe.initial;

@@ -60,3 +60,17 @@ test('los casos deben existir, ser distintos y comprobar el ID',()=>{
   assert.throws(()=>verifyProof('demo',p,()=>read().replace('test(','test.skip(')),/ausente/);
   assert.throws(()=>verifyProof('demo',p,()=>read().replace('expect','void ')),/ausente/);
 });
+
+test('el inventario distingue máscara de capa, de filtros y bloqueos heredados',()=>{
+  const state = {target:'mask',single:true,locked:false,mask:true,filterMask:true};
+  const routes = (maskState:typeof state)=>inventory(keys,{maskState}).filter(r=>r.command?.startsWith('mask.'));
+  const rows = routes(state);
+  assert.equal(rows.length,27);
+  for (const r of rows) {
+    assert.equal(r.status,r.maskTarget==='mask'?'executable':'blocked');
+    assert.equal(r.maskTarget,r.action.includes('Filter')?'filter-mask':'mask');
+  }
+  for (const change of [{locked:true},{single:false},{mask:false},{target:'layer'}])
+    assert.ok(routes({...state,...change}).every(r=>r.status==='blocked' && r.reason));
+  assert.equal(routes({...state,target:'filter-mask'}).filter(r=>r.status==='executable').length,13);
+});

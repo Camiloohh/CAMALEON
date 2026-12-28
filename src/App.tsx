@@ -844,6 +844,31 @@ export default function App() {
     if (!l || selectedLayerIds.length !== 1 || !selectedLayerIds.includes(l.id)) return 'INVALID_TARGET';
     if (layerLocked) return 'LOCKED';
     const id = l.id;
+    if (command.startsWith('mask.')) {
+      if (!rendererCapabilities.supportsLayerMasks) return 'UNSUPPORTED_RENDERER';
+      const filter = target === 'filter-mask';
+      const mask = filter ? l.smartFiltersMask : l.mask;
+      if (!mask) return 'NO_MASK';
+      if (effectiveEditTarget !== target) return 'INVALID_TARGET';
+      if (command === 'mask.view') {
+        if ((maskViewMode === 'grayscale-preview') === p.visible) return null;
+        return send(() => filter ? layerOps.handleToggleFilterMaskPreview(id) : layerOps.handleToggleMaskPreview(id));
+      }
+      if (command === 'mask.delete')
+        return send(() => filter ? layerOps.handleDeleteFilterMask(id) : layerOps.handleDeleteLayerMask(id));
+      // The legacy image URL fallback decodes asynchronously, outside the edit transaction.
+      if (!mask.surfaceId || !surfaceStore.get(mask.surfaceId)) return 'MASK_NOT_READY';
+      if (command === 'mask.reset') {
+        const value = p.color === 'white' ? 255 : 0;
+        return send(() => filter ? layerOps.handleResetFilterMask(id,value) : layerOps.handleResetLayerMask(id,value));
+      }
+      if (command === 'mask.invert') return send(() => {
+        const operation = filter ? layerOps.handleInvertFilterMask(id) : layerOps.handleInvertLayerMask(id);
+        // Loaded surfaces commit synchronously. The session checks revision after flushSync.
+        void operation.catch(error=>console.error('Mask inversion failed',error));
+      });
+      return 'INVALID_PARAMETERS';
+    }
     if (command === 'effects.preview') {
       const next = preparePreview(l,p,rendererCapabilities);
       if (typeof next === 'string') return next;
@@ -910,7 +935,7 @@ export default function App() {
       default: return 'INVALID_PARAMETERS';
     }
   }
-  const canvasInputs = { effectPreview, modal:activeModal.type, cloneSourceAnchor, tool: prefs.activeTool, shape: prefs.activeShape, settings: prefs.toolSettings,
+  const canvasInputs = { maskViewMode, effectPreview, modal:activeModal.type, cloneSourceAnchor, tool: prefs.activeTool, shape: prefs.activeShape, settings: prefs.toolSettings,
     gradient: prefs.gradientSettings, selection: selectionAi.selectionToolSettings, crop: prefs.cropBox,
     transform: Boolean(freeTransform?.active), preview: freeTransform, rotation: prefs.viewRotation,
     flipH: prefs.viewFlipH, flipV: prefs.viewFlipV };
@@ -1197,6 +1222,8 @@ export default function App() {
         return inventory(shortcuts,{
           unavailable:available() ? undefined : 'Abrir un documento y esperar a que termine la carga.',
           busy:modal !== 'none' ? 'Resolver diálogo ' + modal : pending.length ? 'Resolver ' + pending.join(', ') : undefined,
+          maskState:{target:effectiveEditTarget, single:selectedLayerIds.length===1, locked:layerLocked,
+            mask:!!activeLayerObj?.mask, filterMask:!!activeLayerObj?.smartFiltersMask},
           blocked, plugins:[
             ...pluginSystem.registeredPanels.map(({pluginId,pluginVersion,panel})=>({pluginId,pluginVersion,kind:'panel' as const,id:panel.id})),
             ...pluginSystem.registeredCommands.map(({pluginId,pluginVersion,command})=>({pluginId,pluginVersion,kind:'command' as const,id:command.id})),
@@ -1221,6 +1248,10 @@ export default function App() {
       },
       'effects.preview': p => edit('effects.preview',p),
       'effects.resolve': p => edit('effects.resolve',p),
+      'mask.invert': p => edit('mask.invert',p),
+      'mask.reset': p => edit('mask.reset',p),
+      'mask.delete': p => edit('mask.delete',p),
+      'mask.view': p => edit('mask.view',p),
       'effects.action': p => edit('effects.action',p),
       'advanced.open': p => edit('advanced.open',p),
       'doc.inspect': () => {

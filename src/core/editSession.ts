@@ -98,7 +98,8 @@ export class EditSession {
       return existing.result.then(r => structuredClone(r));
     }
     const start = performance.now();
-    const safe = Object.fromEntries(Object.entries(params).filter(([key]) => ['percent','visible','mode','tool','shift','alt','ctrl','action','zoom','rotation','cropHandle'].includes(key)));
+    const safe = Object.fromEntries(Object.entries(params).filter(([key]) =>
+      (command.startsWith('mask.') && (key==='target' || key==='color')) || ['percent','visible','mode','tool','shift','alt','ctrl','action','zoom','rotation','cropHandle'].includes(key)));
     const record = (status: Status, code?: string): Receipt => {
       const event: Receipt = { requestId: id, command, origin: 'automation', status, params: safe,
         durationMs: Math.round(performance.now() - start), revision: this.frame?.revision, code };
@@ -135,6 +136,24 @@ export class EditSession {
           if (error) return record('failed', error);
           const after = this.frame!;
           if (after.tabId !== f.tabId || after.documentId !== f.documentId) return record('failed', 'VERIFY_STATE');
+          if (command === 'mask.view') {
+            const wanted = params.visible ? 'grayscale-preview' : 'normal';
+            return after.canvasInputs?.maskViewMode === wanted && after.target === params.target && after.revision === f.revision
+              ? record('confirmed',f.canvasInputs?.maskViewMode === wanted ? 'UNCHANGED' : 'VIEW_CHANGED')
+              : record('failed','VERIFY_STATE');
+          }
+          if (command === 'mask.delete' || command === 'mask.reset' || command === 'mask.invert') {
+            const key = params.target === 'mask' ? 'mask' : 'smartFiltersMask';
+            const before = f.layers.find(l=>l.id===f.active)?.[key];
+            const layer = after.layers.find(l=>l.id===f.active);
+            const changed = layer?.[key];
+            const value = command==='mask.reset' ? (params.color==='white' ? 255 : 0)
+              : (before?.backgroundValue ?? 255)===255 ? 0 : 255;
+            const correct = command==='mask.delete' ? !changed && after.target==='layer'
+              : changed?.id===before?.id && changed?.backgroundValue===value && after.target===params.target;
+            return before && layer && correct && after.active===f.active && after.revision!==f.revision
+              ? record('confirmed','HISTORY_CHANGED') : record('failed','VERIFY_STATE');
+          }
           if (command === 'advanced.open') return after.canvasInputs?.modal !== f.canvasInputs?.modal ?
             record('confirmed','DIALOG_OPEN') : record('failed','UNAVAILABLE');
           if (command === 'effects.preview' || params.action === 'cancel')

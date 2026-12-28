@@ -54,7 +54,19 @@ const gestures = {
 export type Contribution = {
   pluginId:string; pluginVersion:string; kind:'panel'|'command'|'filter'|'exporter'; id:string;
 };
+export const maskRoutes = ['panel.LayersPanel','context.LayerContextMenu','panel.RightSidebar','panel.PropertiesPanel'].flatMap(prefix=>
+    ['Layer','Filter'].flatMap(kind=>{
+      const name = kind==='Layer' && prefix==='panel.PropertiesPanel' ? 'Mask' : kind+'Mask';
+      const maskTarget = kind==='Layer' ? 'mask' : 'filter-mask';
+      const actions = [['Invert'+name,'mask.invert'],['Delete'+name,'mask.delete']];
+      if (prefix==='panel.PropertiesPanel' || prefix==='panel.RightSidebar') actions.push(['Reset'+name,'mask.reset']);
+      if (prefix!=='context.LayerContextMenu' || kind==='Layer')
+        actions.push([kind==='Layer' ? 'ToggleMaskPreview' : 'ToggleFilterMaskPreview','mask.view']);
+      return actions.map(([suffix,command])=>({id:prefix+'.on'+suffix,command,maskTarget}));
+    }));
+const masks = new Map(maskRoutes.map(route=>[route.id,route]));
 type Context = {
+  maskState?: {target:string;single:boolean;locked:boolean;mask:boolean;filterMask:boolean};
   unavailable?:string; busy?:string; blocked?:Record<string, string | null>;
   plugins?:Contribution[];
 };
@@ -77,7 +89,14 @@ export function inventory(shortcuts: typeof DEFAULT_KEYBOARD_SHORTCUTS, context:
           'onOpenPbrBatchExport','onOpenPluginPanel','onOpenPluginsManager','onOpenSoftProofSetup','image-size',
           'color-settings','assign-profile','convert-profile','soft-proof','plugins-manager','layer-styles',
           'pbr-batch-export','plugin-panel-run'].includes(action) ? 'advanced.open' : null;
-    const command = commands[id] ?? effect ?? (id.startsWith('tool.') || id.startsWith('shape.') ? 'canvas.configure' :
+    const route = masks.get(id);
+    const maskTarget = route?.maskTarget;
+    const state = context.maskState;
+    const maskReason = maskTarget && state && (context.blocked?.addMask ||
+      (!state.single && 'Seleccionar una sola capa.') || (state.locked && 'Desbloquear la capa o el grupo.') ||
+      (!(maskTarget==='mask' ? state.mask : state.filterMask) && 'Elegir una capa con la máscara indicada.') ||
+      (state.target!==maskTarget && 'Seleccionar la miniatura '+maskTarget+' con effects.action.'));
+    const command = route?.command ?? commands[id] ?? effect ?? (id.startsWith('tool.') || id.startsWith('shape.') ? 'canvas.configure' :
       id.startsWith('gesture.') && !id.startsWith('gesture.layers.') && id !== 'gesture.gradient.stops' && id !== 'gesture.viewport.zoom' ? 'canvas.gesture' : null);
     const guide = guides.get(id);
     const spec = command ? specs.get(command) : undefined;
@@ -85,10 +104,10 @@ export function inventory(shortcuts: typeof DEFAULT_KEYBOARD_SHORTCUTS, context:
       (id.startsWith('adjustment.') && id !== 'adjustment.gradient-fill' ? 'addAdjustment' : undefined);
     const needsDocument = command ? !globalCommands.has(command) : !!check || /^(tool|shape|filter|gesture)\./.test(id);
     const reason = (needsDocument && context.unavailable) || ((command || check) && context.busy) ||
-      (check && context.blocked?.[check]) || null;
+      maskReason || (check && context.blocked?.[check]) || null;
     const status = reason ? 'blocked' : command ? 'executable' : guide ? 'assisted' : 'pending';
     return { id, action, command, coverage: command ? 'command' : 'ui-only',
-      family:id.split('.')[0], status, reason, guide:guide?.id ?? null,
+      ...(maskTarget ? {maskTarget} : {}), family:id.split('.')[0], status, reason, guide:guide?.id ?? null,
       next:reason || (command ? spec?.requires : guide?.steps) || 'Sin procedimiento validado. Solicitar intervención en la interfaz.',
       test: 'src/core/documentInspector.test.ts#inventory/' + id };
   }

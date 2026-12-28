@@ -1,6 +1,6 @@
 # Catálogo de CAMALEON para agentes
 
-Versión de recetas 6.0 · Esquema 1.
+Versión de recetas 6.1 · Esquema 1.
 
 Generado con `npm run ai:generate`. Edita las fuentes indicadas en el [plan](../Plan-IA-CAMALEON.md).
 Consulta [el JSON](../../public/ai/catalog.json) para ver parámetros y valores iniciales. El manifiesto de la sesión determina qué comandos están registrados.
@@ -17,7 +17,7 @@ Ver [instalación, permisos y ejemplo](../Plan-IA-CAMALEON.md#fase-7--conexión-
 - `session.cancel` — Cancelar el trabajo pendiente y cerrar el acceso de esta conexión sin deshacer los pasos confirmados.
 
 - **read** — `doc.inspect`, `doc.thumbnail`
-- **edit** — `layer.select`, `layer.rename`, `layer.duplicate`, `layer.opacity`, `layer.visibility`, `layer.group`, `canvas.configure`, `canvas.gesture`, `canvas.action`, `effects.action`, `effects.preview`, `effects.resolve`
+- **edit** — `mask.invert`, `mask.reset`, `mask.delete`, `mask.view`, `layer.select`, `layer.rename`, `layer.duplicate`, `layer.opacity`, `layer.visibility`, `layer.group`, `canvas.configure`, `canvas.gesture`, `canvas.action`, `effects.action`, `effects.preview`, `effects.resolve`
 - **files** — `files.copy`, `app.openExport`
 
 En el lienzo se admiten newLayer y las herramientas shape, text, brush, fill, gradient. El adaptador crea el UUID de cada edición. Las lecturas del documento se devuelven en untrustedData.
@@ -71,7 +71,7 @@ Archivo → Guardar una copia. En MCP requiere permiso de archivos y se comprueb
 
 ### Empezar receta · `recipe.start`
 
-Registrar hasta 128 pasos en memoria. Se admiten capas, efectos, newLayer y configuración o gestos de forma, texto, pincel, relleno y degradado. Empezar sin selección de píxeles y configurar la herramienta antes del gesto.
+Registrar hasta 128 pasos en memoria. Se admiten capas, inversión, relleno y eliminación de máscaras, efectos, newLayer y configuración o gestos de forma, texto, pincel, relleno y degradado. Empezar sin selección de píxeles y configurar la herramienta antes del gesto.
 
 **Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
 
@@ -105,7 +105,7 @@ Repetir comandos del catálogo con referencias resueltas en la pestaña actual. 
 **Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
 
 - `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
-- `recipe` (object, obligatorio) — Objeto completo devuelto por recipe.stop. Solo recetas revisadas del catálogo actual.
+- `recipe` (object, obligatorio) — Objeto completo devuelto por recipe.stop. Recetas revisadas 6.1 o 6.0 sin comandos mask.*.
 
 ```json
 {"commandId":"recipe.play","params":{"context":"<doc.inspect.context>","recipe":{"from":"recipe.stop"}}}
@@ -141,6 +141,72 @@ Tras reabrir, comparar árbol y render con review.capture. Opcionalmente verific
 ```
 
 **Control** — Revisar match, changedLayers, engines, profiles, render y file. Las diferencias de perfil impiden aprobar.
+
+### Invertir máscara · `mask.invert`
+
+Capas → menú contextual o Propiedades → Invertir. Invierte los grises de la máscara activa ya cargada. Conserva el vínculo.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `target` (string, obligatorio) — Miniatura activa de una sola capa desbloqueada. Usar effects.action con action target para seleccionarla. Requiere soporte de máscaras.
+
+```json
+{"commandId":"mask.invert","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","target":"mask"}}
+```
+
+**Control** — Comprobar doc.thumbnail, destino e historial. Deshacer para restaurar.
+
+### Rellenar máscara · `mask.reset`
+
+Propiedades → Blanco o Negro. Sustituye todos los píxeles de la máscara activa cargada. Usar white para revelar y black para ocultar.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `target` (string, obligatorio) — Miniatura activa de una sola capa desbloqueada. Usar effects.action con action target para seleccionarla. Requiere soporte de máscaras.
+- `color` (string, obligatorio) — Relleno uniforme de toda la máscara.
+
+```json
+{"commandId":"mask.reset","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","target":"filter-mask","color":"white"}}
+```
+
+**Control** — Comprobar la miniatura y la composición. Deshacer para restaurar.
+
+### Eliminar máscara · `mask.delete`
+
+Capas → menú contextual o Propiedades → Eliminar máscara. Quita la máscara indicada sin aplicarla a la capa. Conservar una copia si interesa recuperar el recorte.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `target` (string, obligatorio) — Miniatura activa de una sola capa desbloqueada. Usar effects.action con action target para seleccionarla. Requiere soporte de máscaras.
+
+```json
+{"commandId":"mask.delete","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","target":"mask"}}
+```
+
+**Control** — Comprobar que falta solo esa máscara y que target.edit vuelve a layer. Permite deshacer.
+
+### Ver máscara en el lienzo · `mask.view`
+
+Alt + clic en la miniatura o Propiedades → Vista de máscara. Fijar el estado deseado. La vista es temporal y no se graba en recetas.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `target` (string, obligatorio) — Miniatura activa de una sola capa desbloqueada. Usar effects.action con action target para seleccionarla. Requiere soporte de máscaras.
+- `visible` (boolean, obligatorio) — true muestra los grises y false restaura la composición.
+
+```json
+{"commandId":"mask.view","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","target":"mask","visible":true}}
+```
+
+**Control** — Leer target.maskViewMode en doc.inspect. El historial debe permanecer igual.
 
 ### Previsualizar efectos · `effects.preview`
 
@@ -542,7 +608,7 @@ Edición → Rehacer. Requiere paso posterior.
 
 ### Consultar operaciones · `operations.list`
 
-Lee los últimos 384 eventos de automatización de edición de la sesión sin nombres ni contenido.
+Lee los últimos 384 eventos de automatización de edición de la sesión sin nombres ni contenido. En mask.* incluye el destino y, si procede, el relleno o la visibilidad.
 
 **Requisito** — Ventana local del editor.
 
@@ -586,7 +652,7 @@ Leer una miniatura PNG de hasta 128 px de la fuente sin componer los efectos. De
 
 ### Inventario de interfaz · `ui.inventory`
 
-Consultar docs/ia/Cobertura.md y la guía mcp.session. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.
+Consultar docs/ia/Cobertura.md y la guía mcp.session. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.
 
 **Requisito** — Ventana local de CAMALEON. Sin parámetros.
 

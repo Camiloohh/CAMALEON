@@ -164,3 +164,22 @@ test('cancelar desde MCP termina el permiso sin confirmar una vista previa',asyn
   expect(after.revision).toBe(before.revision);
   expect((await call('effects.resolve',{context:after.context,action:'apply'})).error).toBe('NOT_AUTHORIZED');
 });
+
+test('MCP respeta el plan de edición de máscaras y sus destinos',async ({page})=>{
+  test.setTimeout(60000);
+  const {call,local,authorize} = await client(page);
+  await page.getByTestId('home-example').click();
+  await page.getByTestId('canvas-artboard').waitFor();
+  const step = async (id:string,args={})=>call(id,{...args,context:(await call('session.status')).context});
+  await authorize(['effects.action','mask.view','mask.view','mask.invert','mask.reset','mask.delete'],[1]);
+  expect((await step('effects.action',{action:'mask'})).status).toBe('confirmed');
+  expect((await step('mask.delete',{target:'mask'})).error).toBe('OUT_OF_PLAN');
+  expect((await step('mask.view',{target:'filter-mask',visible:true})).error).toBe('NO_MASK');
+  for (const visible of [true,false])
+    expect((await step('mask.view',{target:'mask',visible})).status).toBe('confirmed');
+  expect((await step('mask.invert',{target:'mask'})).status).toBe('confirmed');
+  expect((await step('mask.reset',{target:'mask',color:'white'})).status).toBe('confirmed');
+  expect((await step('mask.delete',{target:'mask'})).status).toBe('confirmed');
+  expect((await local('doc.inspect')).target.edit).toBe('layer');
+  expect((await call('session.status')).index).toBe(6);
+});

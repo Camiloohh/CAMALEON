@@ -827,10 +827,16 @@
     "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onPasteMask"
   },
   "context.LayerContextMenu.onToggleMaskPreview": {
-    "command": null,
+    "command": "mask.view",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onToggleMaskPreview"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onToggleMaskPreview",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "transient": "La vista en grises es temporal y no cambia la revisión del documento."
+    }
   },
   "context.LayerContextMenu.onToggleMaskEnabled": {
     "command": "effects.preview",
@@ -839,10 +845,16 @@
     "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onToggleMaskEnabled"
   },
   "context.LayerContextMenu.onInvertLayerMask": {
-    "command": null,
+    "command": "mask.invert",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onInvertLayerMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onInvertLayerMask",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "persistence": "tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables"
+    }
   },
   "context.LayerContextMenu.onCopyMask": {
     "command": null,
@@ -857,10 +869,16 @@
     "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onRequestApplyMask"
   },
   "context.LayerContextMenu.onDeleteLayerMask": {
-    "command": null,
+    "command": "mask.delete",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onDeleteLayerMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onDeleteLayerMask",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "persistence": "tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables"
+    }
   },
   "context.LayerContextMenu.onToggleLock": {
     "command": null,
@@ -905,16 +923,28 @@
     "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onPasteFilterMask"
   },
   "context.LayerContextMenu.onDeleteFilterMask": {
-    "command": null,
+    "command": "mask.delete",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onDeleteFilterMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onDeleteFilterMask",
+    "maskTarget": "filter-mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "persistence": "tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables"
+    }
   },
   "context.LayerContextMenu.onInvertFilterMask": {
-    "command": null,
+    "command": "mask.invert",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onInvertFilterMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onInvertFilterMask",
+    "maskTarget": "filter-mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "persistence": "tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables"
+    }
   },
   "context.LayerContextMenu.onToggleFilterMaskEnabled": {
     "command": "effects.preview",
@@ -1132,10 +1162,16 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onAddLayerMask"
   },
   "panel.LayersPanel.onDeleteLayerMask": {
-    "command": null,
+    "command": "mask.delete",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDeleteLayerMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDeleteLayerMask",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "persistence": "tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables"
+    }
   },
   "panel.LayersPanel.onToggleMaskLink": {
     "command": "effects.action",
@@ -1150,10 +1186,16 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleMaskEnabled"
   },
   "panel.LayersPanel.onInvertLayerMask": {
-    "command": null,
+    "command": "mask.invert",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onInvertLayerMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onInvertLayerMask",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "persistence": "tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables"
+    }
   },
   "panel.LayersPanel.onCopyMask": {
     "command": null,
@@ -1174,10 +1216,16 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onCopyMaskToLayer"
   },
   "panel.LayersPanel.onToggleMaskPreview": {
-    "command": null,
+    "command": "mask.view",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleMaskPreview"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleMaskPreview",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "transient": "La vista en grises es temporal y no cambia la revisión del documento."
+    }
   },
   "panel.LayersPanel.onRequestApplyMask": {
     "command": null,
@@ -1276,10 +1324,16 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleFilterMaskEnabled"
   },
   "panel.LayersPanel.onInvertFilterMask": {
-    "command": null,
+    "command": "mask.invert",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onInvertFilterMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onInvertFilterMask",
+    "maskTarget": "filter-mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "persistence": "tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables"
+    }
   },
   "panel.LayersPanel.onCopyFilterMask": {
     "command": null,
@@ -1294,16 +1348,28 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onPasteFilterMask"
   },
   "panel.LayersPanel.onDeleteFilterMask": {
-    "command": null,
+    "command": "mask.delete",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDeleteFilterMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDeleteFilterMask",
+    "maskTarget": "filter-mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "persistence": "tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables"
+    }
   },
   "panel.LayersPanel.onToggleFilterMaskPreview": {
-    "command": null,
+    "command": "mask.view",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleFilterMaskPreview"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleFilterMaskPreview",
+    "maskTarget": "filter-mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "transient": "La vista en grises es temporal y no cambia la revisión del documento."
+    }
   },
   "panel.LayersPanel.onSmartTransform": {
     "command": null,
@@ -1498,16 +1564,28 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onToggleMaskLink"
   },
   "panel.PropertiesPanel.onInvertMask": {
-    "command": null,
+    "command": "mask.invert",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onInvertMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onInvertMask",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "persistence": "tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables"
+    }
   },
   "panel.PropertiesPanel.onResetMask": {
-    "command": null,
+    "command": "mask.reset",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onResetMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onResetMask",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "persistence": "tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables"
+    }
   },
   "panel.PropertiesPanel.onCopyMask": {
     "command": null,
@@ -1522,10 +1600,16 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onPasteMask"
   },
   "panel.PropertiesPanel.onToggleMaskPreview": {
-    "command": null,
+    "command": "mask.view",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onToggleMaskPreview"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onToggleMaskPreview",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "transient": "La vista en grises es temporal y no cambia la revisión del documento."
+    }
   },
   "panel.PropertiesPanel.onRequestApplyMask": {
     "command": null,
@@ -1534,10 +1618,16 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onRequestApplyMask"
   },
   "panel.PropertiesPanel.onDeleteMask": {
-    "command": null,
+    "command": "mask.delete",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onDeleteMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onDeleteMask",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "persistence": "tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables"
+    }
   },
   "panel.PropertiesPanel.onOpenFontsModal": {
     "command": null,
@@ -1612,16 +1702,28 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onToggleFilterMaskLink"
   },
   "panel.PropertiesPanel.onInvertFilterMask": {
-    "command": null,
+    "command": "mask.invert",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onInvertFilterMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onInvertFilterMask",
+    "maskTarget": "filter-mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "persistence": "tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables"
+    }
   },
   "panel.PropertiesPanel.onResetFilterMask": {
-    "command": null,
+    "command": "mask.reset",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onResetFilterMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onResetFilterMask",
+    "maskTarget": "filter-mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "persistence": "tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables"
+    }
   },
   "panel.PropertiesPanel.onCopyFilterMask": {
     "command": null,
@@ -1636,16 +1738,28 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onPasteFilterMask"
   },
   "panel.PropertiesPanel.onToggleFilterMaskPreview": {
-    "command": null,
+    "command": "mask.view",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onToggleFilterMaskPreview"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onToggleFilterMaskPreview",
+    "maskTarget": "filter-mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "transient": "La vista en grises es temporal y no cambia la revisión del documento."
+    }
   },
   "panel.PropertiesPanel.onDeleteFilterMask": {
-    "command": null,
+    "command": "mask.delete",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onDeleteFilterMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onDeleteFilterMask",
+    "maskTarget": "filter-mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "persistence": "tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables"
+    }
   },
   "panel.PropertiesPanel.onOpenEditSmartObject": {
     "command": null,
@@ -1978,10 +2092,16 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onAddLayerMask"
   },
   "panel.RightSidebar.onDeleteLayerMask": {
-    "command": null,
+    "command": "mask.delete",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteLayerMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteLayerMask",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "persistence": "tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables"
+    }
   },
   "panel.RightSidebar.onUpdateLayerMask": {
     "command": null,
@@ -2002,16 +2122,28 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleMaskEnabled"
   },
   "panel.RightSidebar.onInvertLayerMask": {
-    "command": null,
+    "command": "mask.invert",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onInvertLayerMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onInvertLayerMask",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "persistence": "tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables"
+    }
   },
   "panel.RightSidebar.onResetLayerMask": {
-    "command": null,
+    "command": "mask.reset",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onResetLayerMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onResetLayerMask",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "persistence": "tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables"
+    }
   },
   "panel.RightSidebar.onCopyMask": {
     "command": null,
@@ -2032,10 +2164,16 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onCopyMaskToLayer"
   },
   "panel.RightSidebar.onToggleMaskPreview": {
-    "command": null,
+    "command": "mask.view",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleMaskPreview"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleMaskPreview",
+    "maskTarget": "mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "transient": "La vista en grises es temporal y no cambia la revisión del documento."
+    }
   },
   "panel.RightSidebar.onRequestApplyMask": {
     "command": null,
@@ -2170,16 +2308,28 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleFilterMaskEnabled"
   },
   "panel.RightSidebar.onInvertFilterMask": {
-    "command": null,
+    "command": "mask.invert",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onInvertFilterMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onInvertFilterMask",
+    "maskTarget": "filter-mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "persistence": "tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables"
+    }
   },
   "panel.RightSidebar.onResetFilterMask": {
-    "command": null,
+    "command": "mask.reset",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onResetFilterMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onResetFilterMask",
+    "maskTarget": "filter-mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "persistence": "tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables"
+    }
   },
   "panel.RightSidebar.onCopyFilterMask": {
     "command": null,
@@ -2194,16 +2344,28 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onPasteFilterMask"
   },
   "panel.RightSidebar.onDeleteFilterMask": {
-    "command": null,
+    "command": "mask.delete",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteFilterMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteFilterMask",
+    "maskTarget": "filter-mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "persistence": "tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables"
+    }
   },
   "panel.RightSidebar.onToggleFilterMaskPreview": {
-    "command": null,
+    "command": "mask.view",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleFilterMaskPreview"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleFilterMaskPreview",
+    "maskTarget": "filter-mask",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "transient": "La vista en grises es temporal y no cambia la revisión del documento."
+    }
   },
   "panel.RightSidebar.onSmartTransform": {
     "command": null,
@@ -3620,6 +3782,50 @@
     "guide": null,
     "status": "registered",
     "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:mask.invert": {
+    "command": "mask.invert",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "persistence": "tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables"
+    }
+  },
+  "command:mask.reset": {
+    "command": "mask.reset",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "persistence": "tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables"
+    }
+  },
+  "command:mask.delete": {
+    "command": "mask.delete",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "persistence": "tests/e2e/masks.spec.ts#máscaras conservan píxeles y eliminaciones en copias editables"
+    }
+  },
+  "command:mask.view": {
+    "command": "mask.view",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/masks.spec.ts#máscaras coinciden con Propiedades, miniaturas y menú contextual",
+      "rejection": "tests/e2e/masks.spec.ts#máscaras rechazan destinos ausentes o incorrectos sin cambios",
+      "transient": "La vista en grises es temporal y no cambia la revisión del documento."
+    }
   },
   "command:effects.preview": {
     "command": "effects.preview",
