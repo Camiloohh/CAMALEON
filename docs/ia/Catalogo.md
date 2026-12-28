@@ -5,6 +5,91 @@ Consulta [el JSON](../../public/ai/catalog.json) para ver parámetros y valores 
 
 ## Comandos del editor
 
+### Previsualizar efectos · `effects.preview`
+
+Capas → Estilos, filtros inteligentes, máscaras, fusión o Propiedades → Mapa de degradado. Cambia solo el lienzo. Elegir style + style, filter + filterId (ambos con enabled o percent), mask/filterMask/reverse + enabled, blend + mode o stop + stopId + color.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `action` (string, obligatorio) — Elegir una operación y solo sus campos.
+- `enabled` (boolean, opcional) — Estado deseado de estilo, filtro, máscara o inversión del mapa.
+- `style` (string, opcional) — Estilo individual para style.
+- `filterId` (string, opcional) — ID del filtro inteligente de esta capa para filter.
+- `percent` (number, opcional) — Opacidad de filter o style en lugar de enabled.
+- `mode` (string, opcional) — Modo de fusión de capa para blend.
+- `stopId` (string, opcional) — ID de la parada del mapa de degradado para stop.
+- `color` (string, opcional) — Color #RRGGBB para stop.
+
+```json
+{"commandId":"effects.preview","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","action":"style","style":"bevel","enabled":true}}
+```
+
+**Control** — Revisar effectPreview y el lienzo. La revisión permanece igual. Resolver antes de continuar.
+
+### Resolver vista previa · `effects.resolve`
+
+Aplicar mediante el control de origen o cancelar. Releer context después de previsualizar.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `action` (string, obligatorio) — Aplicar una vez o descartar.
+
+```json
+{"commandId":"effects.resolve","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","action":"apply"}}
+```
+
+**Control** — effectPreview debe quedar vacío. Solo aplicar crea historial.
+
+### Operar sobre la capa activa · `effects.action`
+
+Capas → máscara, recorte, objeto inteligente, filtro o ajuste. target selecciona miniatura. link y clip alternan. text edita la frase y sincroniza copias desbloqueadas. separateTrail crea la estela por capas para texto en trazado sin copias previas. Duplicar antes de convertir. No rasterizar.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `action` (string, obligatorio) — En una sola capa desbloqueada crear máscara, alternar vínculo o recorte, convertir, añadir efecto, cambiar texto o destino.
+- `target` (string, opcional) — Miniatura para target.
+- `kind` (string, opcional) — filter sobre objeto inteligente o adjustment con ajuste de píxel o color-fill. Usar el diálogo para Camera Raw y Licuar.
+- `objectId` (string, opcional) — Objeto de texto de la capa para text o separateTrail.
+- `text` (string, opcional) — Frase para text, hasta 4096 caracteres.
+
+```json
+{"commandId":"effects.action","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","action":"adjustment","kind":"gradient-map"}}
+```
+
+**Control** — Comprobar target, máscara, clippingBaseId, filtros, texto y dependencias según la acción. target conserva el historial.
+
+### Disponibilidad de sesión · `advanced.status`
+
+Consultar caché local de modelos sin descargar, motor, tareas, diálogo y contribuciones activas de complementos.
+
+**Requisito** — Ventana local. Esperar la consulta asíncrona. Los permisos de descarga se resuelven en la interfaz.
+
+**Control** — Repetir si cambia la sesión. Un modelo ausente requiere consentimiento. Verificar pending en doc.inspect.
+
+### Abrir herramienta avanzada · `advanced.open`
+
+Imagen → color, perfiles, tamaño y profundidad. Capa → Estilos. Archivo → PBR. Complementos → gestor o panel habilitado. Solo abre el diálogo. Confirmar allí las conversiones y descargas.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `action` (string, obligatorio) — Diálogo de destino.
+- `pluginId` (string, opcional) — Complemento de advanced.status para panel.
+- `panelId` (string, opcional) — Panel de ese complemento.
+
+```json
+{"commandId":"advanced.open","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","action":"size"}}
+```
+
+**Control** — Verificar modal. Aplicar o cancelar en la interfaz y esperar pending vacío antes de continuar.
+
 ### Elegir herramienta y opciones · `canvas.configure`
 
 Barra de herramientas y opciones. Los campos omitidos conservan el valor actual. Las opciones de texto también editan el texto seleccionado y las de degradado en modo capa editan el degradado activo.
@@ -149,7 +234,7 @@ Editar los campos de Transformación libre iniciada con startTransform. Con prop
 
 Solicita el diálogo de exportación. La descarga requiere confirmación.
 
-**Requisito** — Documento abierto sin diálogo ni transformación pendiente.
+**Requisito** — Resolver effects.preview si está activo. Documento abierto sin diálogo ni transformación pendiente.
 
 **Control** — Esperar el diálogo antes de elegir formato.
 
@@ -157,7 +242,7 @@ Solicita el diálogo de exportación. La descarga requiere confirmación.
 
 Abre el revelado de la capa activa.
 
-**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Elegir una capa compatible.
+**Requisito** — Resolver effects.preview si está activo. Documento abierto sin diálogo ni transformación pendiente. Elegir una capa compatible.
 
 **Control** — Detenerse si opened es false. Revisar la vista previa.
 
@@ -165,7 +250,7 @@ Abre el revelado de la capa activa.
 
 Abre el panel de macros sin ejecutar un lote.
 
-**Requisito** — Documento abierto sin diálogo ni transformación pendiente.
+**Requisito** — Resolver effects.preview si está activo. Documento abierto sin diálogo ni transformación pendiente.
 
 **Control** — Comprobar el diálogo macros-batch.
 
@@ -173,7 +258,7 @@ Abre el panel de macros sin ejecutar un lote.
 
 Solicita una vista previa de materiales en 3D.
 
-**Requisito** — Documento abierto sin diálogo ni transformación pendiente.
+**Requisito** — Resolver effects.preview si está activo. Documento abierto sin diálogo ni transformación pendiente.
 
 **Control** — Comprobar el diálogo pbr-3d-preview.
 
@@ -181,7 +266,7 @@ Solicita una vista previa de materiales en 3D.
 
 Abre las preferencias del editor.
 
-**Requisito** — Sin otro diálogo abierto
+**Requisito** — Resolver effects.preview si está activo. Sin otro diálogo abierto
 
 **Control** — Comprobar el diálogo settings.
 
@@ -338,11 +423,11 @@ Cancela antes de iniciar el controlador. Devuelve cancelled falso si ya empezó 
 {"commandId":"operations.cancel","params":{"requestId":"00000000-0000-4000-8000-000000000001"}}
 ```
 
-**Control** — Consultar el estado final mediante operations.list.
+**Control** — Consultar el estado final mediante operations.list. Para descartar una previsualización ya creada usar effects.resolve.
 
 ### Inspeccionar sesión · `doc.inspect`
 
-Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.
+Consultar effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.
 
 **Requisito** — Ventana local de CAMALEON. Sin parámetros.
 
@@ -364,7 +449,7 @@ Leer una miniatura PNG de hasta 128 px de la fuente sin componer los efectos. De
 
 ### Inventario de interfaz · `ui.inventory`
 
-Listar acciones, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.
+Listar acciones de efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.
 
 **Requisito** — Ventana local de CAMALEON. Sin parámetros.
 

@@ -2,7 +2,7 @@
 
 **Objetivo** — Una persona debe poder abrir el proyecto, entender cómo se construyó, modificar cada elemento y repetir las operaciones con las herramientas del editor. La IA debe poder explicar qué hizo, sobre qué capa y cómo lo verificó.
 
-**Estado actual** — Fases 1 a 4 implementadas. Quedan por desarrollar las operaciones avanzadas, el historial reproducible y la conexión MCP. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
+**Estado actual** — Fases 1 a 5 implementadas. Siguen archivos y reproducción, conexión MCP y cobertura continua. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
 
 ## Regla de trabajo
 
@@ -269,11 +269,63 @@ if (!title4?.objects[0]?.onPath || title4.id === guide4.id) throw Error('Revisar
 
 ## Fase 5 · Capas, efectos y operaciones avanzadas
 
-- [ ] Cubrir máscaras, recortes, estilos, objetos inteligentes, filtros, ajustes, modos de fusión y vínculos. Distinguir previsualizar, aplicar y cancelar.
-- [ ] Integrar Camera Raw, perfiles y profundidad de color, PBR, modelos locales, tareas asíncronas, macros y complementos instalados. Consultar disponibilidad por sesión.
-- [ ] Ofrecer la ruta editable antes de rasterizar. Pedir confirmación para operaciones destructivas fuera del alcance autorizado.
+- [x] Cubrir máscaras, recortes, estilos, objetos inteligentes, filtros, ajustes, modos de fusión y vínculos. Distinguir previsualizar, aplicar y cancelar.
+- [x] Integrar Camera Raw, perfiles y profundidad de color, PBR, modelos locales, tareas asíncronas, macros y complementos instalados. Consultar disponibilidad por sesión.
+- [x] Ofrecer la ruta editable antes de rasterizar. Pedir confirmación para operaciones destructivas fuera del alcance autorizado.
 
 **Cierre** — Rehacer los tutoriales Órbita, Vidrio y Cromo. Cambiar la frase, desactivar un efecto o modificar el mapa de color sin rehacer la composición. Probar también falta de modelo, capa bloqueada y motor incompatible.
+
+### Contrato de la fase 5
+
+El catálogo reúne 30 comandos y 78 guías. Los cinco comandos nuevos solo están disponibles en la ventana local. Consultar `advanced.status` y `doc.inspect` antes de planificar. Los cuatro comandos de escritura o control reciben el contexto actual y un UUID nuevo por paso. Reutilizar el UUID únicamente para repetir la misma solicitud. Detenerse ante un fallo y volver a inspeccionar la sesión.
+
+| Comando | Acción y comprobación |
+| --- | --- |
+| `effects.action` | Una sola capa desbloqueada. `mask` crea máscara a partir de la selección o en blanco. `filterMask` requiere filtros inteligentes y ausencia de máscara. `target` selecciona la miniatura `layer`, `mask` o `filter-mask` sin historial. `link`, `filterLink` y `clip` alternan el vínculo o recorte. Leer primero linked y clippingBaseId. |
+| `effects.action` | `smart` convierte una capa de píxeles, forma, vector o texto sin copias vinculadas. `filter` añade un filtro inteligente con valores iniciales a un objeto inteligente. `adjustment` crea una capa de ajuste o relleno de color. Elegir kind del catálogo. Para Licuar usar la interfaz. |
+| `effects.action` | `text` usa objectId y text de hasta 4096 caracteres. Conserva las dependencias de la frase. `separateTrail` usa objectId de texto sobre trazado sin estela separada. Crea tres copias, dos tramas y contorno si hay trazo. Comprobar dependentLayerIds. |
+| `effects.preview` | Mostrar una propuesta en el lienzo. `style` usa style y `filter` usa filterId. Enviar enabled o percent de 0 a 100. Para máscaras usar mask o filterMask con enabled. Para fusión usar blend con mode. En el mapa de degradado usar stop con stopId y color #RRGGBB o reverse con enabled. |
+| `effects.resolve` | `cancel` descarta la vista sin crear historial. `apply` llama al controlador habitual una vez. Comprobar revisión, historial y propiedades. El panel de estilos puede retirar la configuración al apagar el último estilo. Usar Deshacer para recuperarla. |
+| `advanced.status` | Esperar el resultado de la consulta de caché. Leer models, renderer, busy, modal y las listas de paneles, filtros y comandos de complementos habilitados. Repetir si la vista cambia durante la consulta. |
+| `advanced.open` | `size` abre tamaño, profundidad y ampliación IA. `color`, `assign`, `convert` y `proof` abren gestión de color. `styles`, `pbrExport`, `plugins` y `panel` abren estilos, exportación PBR, gestor y panel instalado. Para panel usar pluginId y panelId obtenidos de panels. |
+
+Durante la vista previa, `doc.inspect` devuelve la propuesta en effectPreview y la incluye en pending. Las capas inspeccionadas y las miniaturas de origen siguen mostrando los datos confirmados. Resolver antes de editar o exportar. Si cambia la pestaña, el destino o las capas, descartar la propuesta y volver a inspeccionar. `operations.cancel` solo puede retirar una solicitud antes de su ejecución.
+
+### Ejemplo con Vidrio
+
+Abrir una copia de Vidrio y elegir Retrato en Capas. El ejemplo apaga el filtro en la vista previa y deja la decisión de aplicar para después de revisar el lienzo.
+
+```js
+const editor = window.__CAMALEON_COMMANDS__
+async function paso(id, datos) {
+  const {context} = await editor.execute('doc.inspect')
+  const r = await editor.execute(id, {...datos, context, requestId: crypto.randomUUID()})
+  if (r.status !== 'confirmed') throw Error(r.code)
+  return editor.execute('doc.inspect')
+}
+const sesion = await editor.execute('doc.inspect')
+const retrato = sesion.layers.find(l => l.id === sesion.target.activeLayerId)
+const vidrio = retrato.filters.find(f => f.type === 'glass' && f.enabled)
+if (!vidrio) throw Error('Seleccionar Retrato con Vidrio activo')
+await paso('effects.preview', {action:'filter', filterId:vidrio.id, enabled:false})
+```
+
+Después de revisar, ejecutar `await paso('effects.resolve', {action:'apply'})` o sustituir apply por cancel. Confirmar que filters conserva el mismo filtro y que enabled refleja la decisión. El inspector expresa la opacidad de filtros entre 0 y 1 y styleOpacity en porcentaje.
+
+### Confirmación y recuperación
+
+- Ante SMART_OBJECT_REQUIRED duplicar la capa y convertir la copia. Ante LINKED_SOURCE conservar el maestro de texto. Ante LOCKED revisar la capa, sus grupos y las copias vinculadas. No desbloquear automáticamente. NO_BASE indica que falta una capa inferior en el mismo grupo.
+- Ante UNSUPPORTED_RENDERER revisar el motor y detener el paso. Ante BUSY esperar a que terminen importación, guardado o IA y resolver los diálogos. Si falta un modelo, pedir autorización para descargarlo en la interfaz. La caché local no garantiza que el dispositivo pueda ejecutar el modelo.
+- Para Camera Raw usar `app.openCameraRaw` sobre el destino compatible, preferiblemente una copia inteligente. Para la vista 3D usar `app.openPbr3dPreview`. Para macros usar `app.openMacros`. Comprobar modal y esperar el cierre. Abrir un diálogo solo confirma su apertura.
+- Revisar los controles en la interfaz antes de aplicar. Pedir confirmación explícita si el encargo no incluye rasterizar, reducir profundidad, convertir el perfil, sobrescribir archivos o ejecutar lotes o código de terceros. La automatización de esta fase no acepta esos cambios por cuenta del usuario. Consultar document.bitDepth y workingProfile al terminar. Las opciones detalladas de los filtros siguen en Propiedades.
+
+### Pruebas y mantenimiento
+
+Las [pruebas de efectos](../tests/e2e/effects.spec.ts) usan la demo y los controles reales. En la captura de la demo el error cuadrático medio con raíz (RMSE) de RGB normalizado debe superar 0,015 al activar el bisel y quedar por debajo de 0,01 al cancelar. Esta tolerancia admite pequeñas diferencias en bordes. Las capas y la revisión deben coincidir exactamente. Las [pruebas unitarias](../src/core/effects.test.ts) cubren el motor incompatible y la edición aislada de una parada. Al añadir acciones, actualizar esquemas, inventario, controlador, guardas, pruebas y nota de cambio. Regenerar ambas versiones del catálogo.
+
+Para repetir el [cierre con proyectos](../tests/e2e/effectsTutorials.spec.ts), definir `CAMALEON_TUTORIALS` con la carpeta que contiene `Orbita-Capas.cami`, `Vidrio.cami` y `Cromo-v2.cami`. Ejecutar `npx playwright test tests/e2e/effectsTutorials.spec.ts --workers=1`. Sin las referencias privadas se omiten esas tres pruebas. Cada caso guarda una copia, la reabre en otra pestaña, compara capas, textos, cantidad de vínculos, filtros, colores y estilos, y exporta un PNG en la carpeta de resultados.
+
+Se verificaron variantes de los tres originales editables. Órbita conserva 11 capas y cuatro copias vinculadas al cambiar la frase a CAMALEON STUDIO. Vidrio conserva tres capas al apagar glass. Cromo conserva siete capas y los estilos de la R al cambiar la penúltima parada de Oro y violeta a #27EDF2. Se inspeccionaron los PNG. La comparación automática de imágenes completas entre motores y la reconstrucción desde un documento vacío quedan fuera de esta prueba.
 
 ## Fase 6 · Archivos, comparación y reproducción
 
@@ -301,4 +353,4 @@ if (!title4?.objects[0]?.onPath || title4.id === guide4.id) throw Error('Revisar
 
 ## Próximo incremento
 
-Empezar la fase 5 por máscaras, recortes y estilos de capa. Probar previsualización, cancelación, confirmación y deshacer en una copia de Órbita antes de ampliar la cobertura a filtros, ajustes y objetos inteligentes.
+Comenzar la fase 6 con creación, apertura en pestañas independientes, guardado de copias y exportación por los controles de archivo. Usar las tres pruebas de proyectos para verificar las recetas y la comparación del render.

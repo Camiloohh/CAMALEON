@@ -1,3 +1,8 @@
+import { canLayerBeClipped } from './utils/clippingMasks';
+import { only, preparePreview } from './core/effects';
+import { canLayerHaveMask } from './state/editorMachines';
+import { isPixelAdjustmentType, isSmartFilterEffectType } from './types/adjustments';
+import { getAllModelsCacheStatus } from './ai/aiModelManager';
 import { outlineAngle, resizeTransform, rotateTransform, translateTransform } from './utils/freeTransformGeometry';
 import { isPenDraftingTool, isSelectionTool } from './constants/shortcuts';
 import { requestExternalZoom } from './state/editorUiStore';
@@ -793,7 +798,114 @@ export default function App() {
   });
 
   const canvasPort = useRef<CanvasPort | null>(null);
-  const canvasInputs = { cloneSourceAnchor, tool: prefs.activeTool, shape: prefs.activeShape, settings: prefs.toolSettings,
+  const [draftEffect, setDraftEffect] = useState<{
+    tab: string; source: Layer[]; next: Layer; params: Record<string, unknown>; target: LayerEditTarget;
+  } | null>(null);
+  const effectPreview = draftEffect && draftEffect.source === layers && draftEffect.next.id === activeLayerId &&
+    selectedLayerIds.length === 1 && draftEffect.tab === workspaceDocs.activeTabId && draftEffect.target === effectiveEditTarget &&
+    !homeVisible && !freeTransform?.active && !isModalOpen(activeModal) ? draftEffect : null;
+  React.useLayoutEffect(() => {
+    if (draftEffect && !effectPreview) setDraftEffect(null);
+  }, [draftEffect, effectPreview]);
+  const displayedLayers = React.useMemo(() => effectPreview ?
+    layerOps.previewLayers.map(l => l.id === effectPreview.next.id ? effectPreview.next : l) :
+    layerOps.previewLayers, [effectPreview, layerOps.previewLayers]);
+
+  function runEffect(command:string, p:Record<string, unknown>): string | null {
+    const l = activeLayerObj;
+    const { action, kind, target, objectId, text } = p;
+    const send = (fn: () => void) => { flushSync(fn); return null; };
+    if (command === 'advanced.open') {
+      if (action === 'panel') {
+        const item = pluginSystem.registeredPanels.find(x => x.pluginId === p.pluginId && x.panel.id === p.panelId);
+        if (!item) return 'UNAVAILABLE';
+        return send(() => pluginSystem.openPluginPanel(item.pluginId,item.panel.id));
+      }
+      if (!only(p)) return 'INVALID_PARAMETERS';
+      switch (action) {
+        case 'size': return send(actions.handleOpenImageSizeModal);
+        case 'color': return send(actions.handleOpenColorSettingsModal);
+        case 'assign': return send(actions.handleOpenAssignProfileModal);
+        case 'convert': return send(actions.handleOpenConvertProfileModal);
+        case 'proof': return send(actions.handleOpenSoftProofModal);
+        case 'styles': return !l || layerLocked ? 'INVALID_TARGET' : send(() => actions.handleOpenLayerStylesModal(l.id));
+        case 'pbrExport': return send(actions.handleOpenPbrBatchExportModal);
+        case 'plugins': return send(pluginSystem.openPluginsManager);
+      }
+      return 'INVALID_PARAMETERS';
+    }
+    if (command === 'effects.resolve' && action === 'cancel')
+      return effectPreview ? send(() => setDraftEffect(null)) : 'NO_PREVIEW';
+    if (!l || selectedLayerIds.length !== 1 || !selectedLayerIds.includes(l.id)) return 'INVALID_TARGET';
+    if (layerLocked) return 'LOCKED';
+    const id = l.id;
+    if (command === 'effects.preview') {
+      const next = preparePreview(l,p,rendererCapabilities);
+      if (typeof next === 'string') return next;
+      return send(() => setDraftEffect({ tab:workspaceDocs.activeTabId, source:layers, next, params:p, target:effectiveEditTarget }));
+    }
+    if (command === 'effects.resolve') {
+      if (!effectPreview) return 'NO_PREVIEW';
+      const { params } = effectPreview;
+      const next = preparePreview(l,params,rendererCapabilities);
+      if (typeof next === 'string') return next;
+      return send(() => {
+        setDraftEffect(null);
+        switch (params.action) {
+          case 'style': return actions.handleCommitLayerStyles(id,next.layerStyles);
+          case 'filter': {
+            const f = next.smartFilters!.find(x => x.id === params.filterId)!;
+            return layerOps.handleUpdateSmartFilter(id,f.id,{enabled:f.enabled,opacity:f.opacity},'Editar filtro inteligente');
+          }
+          case 'mask': return layerOps.handleUpdateLayerMask(id,{enabled:next.mask!.enabled},'Activar o desactivar máscara');
+          case 'filterMask': return layerOps.handleUpdateFilterMask(id,{enabled:next.smartFiltersMask!.enabled},'Activar o desactivar máscara de filtros');
+          case 'blend': return layerOps.handleUpdateLayer(id,{blendMode:next.blendMode},'Modo de fusión');
+          default: return layerOps.handleUpdateLayer(id,{adjustmentData:next.adjustmentData},'Editar mapa de degradado');
+        }
+      });
+    }
+    if (!only(p,...(action === 'text' ? ['objectId','text'] : action === 'separateTrail' ? ['objectId'] : action === 'target' ? ['target'] :
+      action === 'filter' || action === 'adjustment' ? ['kind'] : []))) return 'INVALID_PARAMETERS';
+    if (['mask','filterMask','link','filterLink'].includes(String(action)) && !rendererCapabilities.supportsLayerMasks)
+      return 'UNSUPPORTED_RENDERER';
+    switch (action) {
+      case 'target':
+        if (target !== 'layer' && !(target === 'mask' && l.mask) && !(target === 'filter-mask' && l.smartFiltersMask)) return 'INVALID_TARGET';
+        return send(() => layerOps.handleSelectLayer(id,{target}));
+      case 'mask': return l.mask || !canLayerHaveMask(l) ? 'INVALID_TARGET' : send(() => layerOps.handleAddLayerMask(id));
+      case 'filterMask': return l.smartFiltersMask || !l.smartFilters?.length ? 'INVALID_TARGET' : send(() => layerOps.handleAddFilterMask(id));
+      case 'link': return l.mask ? send(() => layerOps.handleToggleMaskLink(id)) : 'NO_MASK';
+      case 'filterLink': return l.smartFiltersMask ? send(() => layerOps.handleToggleFilterMaskLink(id)) : 'NO_MASK';
+      case 'clip': return !l.clippingMask && !canLayerBeClipped(layers,id) ? 'NO_BASE' : send(() => layerOps.handleToggleClippingMask(id));
+      case 'smart':
+        if (l.objects?.some(o => layers.some(x => x.smartObjectData?.textSourceId === o.id))) return 'LINKED_SOURCE';
+        return !['raster','text','vector','shape'].includes(l.type) ? 'INVALID_TARGET' :
+        send(() => layerOps.handleConvertToSmartObject(id));
+      case 'filter':
+        if (l.type !== 'smart_object') return 'SMART_OBJECT_REQUIRED';
+        if (!isSmartFilterEffectType(kind) || kind === 'camera-raw' || kind === 'liquify') return 'INVALID_PARAMETERS';
+        return send(() => layerOps.handleAddSmartFilter(id,kind));
+      case 'adjustment':
+        if (!rendererCapabilities.supportsAdjustmentLayers) return 'UNSUPPORTED_RENDERER';
+        if (typeof kind !== 'string' || !(kind === 'color-fill' || isPixelAdjustmentType(kind))) return 'INVALID_PARAMETERS';
+        return send(() => layerOps.handleAddAdjustmentLayer(kind));
+      case 'separateTrail':
+        if (l.type !== 'text' || typeof objectId !== 'string' ||
+            !l.objects?.some(o => o.id === objectId && o.type === 'text' && o.textPathData) ||
+            layers.some(x => x.smartObjectData?.textSourceId === objectId ||
+              (x !== l && x.objects?.some(o => o.id === objectId)))) return 'INVALID_TARGET';
+        return send(() => layerOps.handleSeparateTrail(objectId));
+      case 'text':
+        if (l.type !== 'text') return 'INVALID_TARGET';
+        if (typeof text !== 'string' || !text.trim() || text.length > 4096 || typeof objectId !== 'string') return 'INVALID_PARAMETERS';
+        if (!l.objects?.some(o => o.id === objectId && o.type === 'text') ||
+          layers.some(other => other !== l && other.objects?.some(o => o.id === objectId))) return 'INVALID_TARGET';
+        if (layers.some(x => x.smartObjectData?.textSourceId === objectId && isLayerOrParentLocked(layers,x))) return 'LOCKED';
+        return send(() => layerOps.handleUpdateVectorObject(id,objectId,{text},'Cambiar texto'));
+      default: return 'INVALID_PARAMETERS';
+    }
+  }
+  const canvasInputs = { effectPreview, modal:activeModal.type, cloneSourceAnchor, tool: prefs.activeTool, shape: prefs.activeShape, settings: prefs.toolSettings,
     gradient: prefs.gradientSettings, selection: selectionAi.selectionToolSettings, crop: prefs.cropBox,
     transform: Boolean(freeTransform?.active), preview: freeTransform, rotation: prefs.viewRotation,
     flipH: prefs.viewFlipH, flipV: prefs.viewFlipV };
@@ -923,12 +1035,13 @@ export default function App() {
       vector: selectedVectorObjectId, filter: layerOps.selectedSmartFilterId,
       selectionVersion: selectionAi.selectionState.surfaceVersion, locked: layerLocked,
       undo: selectCanUndo(historyState), redo: selectCanRedo(historyState),
-      canvasInputs, runCanvas,
+      canvasInputs, runCanvas, runEffect,
       ready: (command, p) => mounted && available() && historyStateRef.current === historyState &&
         activeLayerIdRef.current === activeLayerId && !isModalOpen(activeModal) &&
         (!freeTransform?.active || command === 'canvas.transform' ||
           (command === 'canvas.action' && ['applyTransform','cancelTransform'].includes(String(p.action)))) &&
         !projectLifecycle.savingProgressByTabId[tabId] && !selectionAi.aiProcessingStatus &&
+        (!effectPreview || command === 'effects.resolve') &&
         canvasReady(command, p) &&
         !document.activeElement?.matches('input:not([type=range]),textarea,[contenteditable=true]'),
       apply: (command, p) => flushSync(() => {
@@ -946,22 +1059,26 @@ export default function App() {
     });
     const unregister = registerEditorCommands(editorCommandRegistry, {
       'app.openExport': () => {
+        if (effectPreview) return { opened:false };
         actions.handleOpenExportModal();
         return { opened: 'export' };
       },
       'app.openCameraRaw': () => {
-        if (homeVisible || isModalOpen(activeModal) || freeTransform?.active) return { opened: false };
+        if (effectPreview || homeVisible || isModalOpen(activeModal) || freeTransform?.active) return { opened: false };
         return { opened: handleOpenCameraRaw(activeLayerId) };
       },
       'app.openMacros': () => {
+        if (effectPreview) return { opened:false };
         openModal({ type: 'macros-batch' });
         return { opened: 'macros-batch' };
       },
       'app.openPbr3dPreview': () => {
+        if (effectPreview) return { opened:false };
         openModal({ type: 'pbr-3d-preview' });
         return { opened: 'pbr-3d-preview' };
       },
       'app.openSettings': () => {
+        if (effectPreview) return { opened:false };
         actions.handleOpenSettingsModal();
         return { opened: 'settings' };
       },
@@ -975,9 +1092,24 @@ export default function App() {
         if (!available()) throw Error('Se necesita un documento activo estable');
         return inspectorThumbnail(layers, activeLayerId, effectiveEditTarget, layerId);
       },
+      'advanced.status': async () => {
+        const models = await getAllModelsCacheStatus();
+        if (!mounted) return { available:false, reason:'STALE_CONTEXT' };
+        return { available:available(), models, renderer:{...rendererCapabilities}, modal:activeModal.type,
+          busy:{ ai:!!selectionAi.aiProcessingStatus, importing:!!projectLifecycle.importProgress,
+            saving:!!projectLifecycle.savingProgressByTabId[tabId] },
+          panels:pluginSystem.registeredPanels.map(({pluginId,pluginVersion,panel}) => ({pluginId,pluginVersion,id:panel.id})),
+          filters:pluginSystem.registeredFilters.map(({pluginId,pluginVersion,filter}) => ({pluginId,pluginVersion,id:filter.id})),
+          commands:pluginSystem.registeredCommands.map(({pluginId,pluginVersion,command}) => ({pluginId,pluginVersion,id:command.id})) };
+      },
+      'effects.preview': p => session.run('effects.preview',p),
+      'effects.resolve': p => session.run('effects.resolve',p),
+      'effects.action': p => session.run('effects.action',p),
+      'advanced.open': p => session.run('advanced.open',p),
       'doc.inspect': () => {
         const modal = activeModal.type;
         const pending = [
+          ...(effectPreview ? ['effectPreview'] : []),
           ...(projectLifecycle.importProgress ? ['import'] : []),
           ...(projectLifecycle.savingProgressByTabId[tabId] ? ['save'] : []),
           ...(selectionAi.aiProcessingStatus ? ['ai'] : []),
@@ -988,7 +1120,9 @@ export default function App() {
           pixels: selectionAi.selectionState.hasSelection, transform: canTransform, merge: canMerge,
           copy: canCopyPixels(activeLayerObj), cut: canCutPixels(activeLayerObj) };
         return {
-          available: true, context, tabId, revision: historyState.mutationVersion, modal, pending,
+          available: true, context, tabId, effectPreview:effectPreview ?
+            { layerId:activeLayerId, ...Object.fromEntries(Object.entries(effectPreview.params).filter(([k]) => k !== 'context' && k !== 'requestId')) } : null,
+          revision: historyState.mutationVersion, modal, pending,
           history: { index: historyState.index, length: historyState.stack.length, dirty: historyState.hasUnsavedChanges },
           renderer: { ...rendererCapabilities }, tool: prefs.activeTool,
           canvas: { cloneSource: cloneSourceAnchor ? { ...cloneSourceAnchor } : null, interaction: canvasPort.current?.interaction,
@@ -1302,7 +1436,7 @@ export default function App() {
           canvasPort={canvasPort}
           fitOnMount={fitOnMount}
           document={doc}
-          layers={layerOps.previewLayers}
+          layers={displayedLayers}
           activeLayerId={activeLayerId}
           activeEditTarget={effectiveEditTarget}
           maskForegroundColor={layerOps.maskForegroundColor}

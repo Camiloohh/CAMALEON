@@ -1,0 +1,32 @@
+{
+  "kind": "feature",
+  "files": [
+    "src/App.tsx",
+    "src/core/documentInspector.ts",
+    "src/core/editSession.ts",
+    "src/core/editorCatalog.test.ts",
+    "src/core/editorCatalog.ts",
+    "src/core/effects.test.ts",
+    "src/core/effects.ts",
+    "src/core/uiInventory.ts",
+    "tests/e2e/effects.spec.ts",
+    "tests/e2e/effectsTutorials.spec.ts"
+  ],
+  "capabilities": [
+    "effects.preview",
+    "effects.resolve",
+    "effects.action",
+    "advanced.status",
+    "advanced.open",
+    "app.openExport",
+    "app.openCameraRaw",
+    "app.openMacros",
+    "app.openPbr3dPreview",
+    "app.openSettings",
+    "operations.cancel",
+    "doc.inspect",
+    "ui.inventory"
+  ],
+  "change": "Fase 5. Acciones locales de capa, edición de texto vinculado y creación de estelas separadas. Vista temporal de estilos, máscaras, fusión, filtros y mapa de degradado con aplicación o cancelación explícita. Consulta de modelos y complementos y apertura de diálogos avanzados.",
+  "verification": "Ejecutar las pruebas de efectos, inspector, historial y lienzo. Revisar bloqueo, motor incompatible, ausencia de modelo y descarte de la vista. Con CAMALEON_TUTORIALS comprobar copias reabiertas y PNG de Órbita, Vidrio y Cromo."
+}

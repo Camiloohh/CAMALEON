@@ -1,7 +1,8 @@
+import { effectCommands } from './effects';
 import { canvasCommands, type CanvasCommand } from './canvasCommands';
 import type { Layer } from '../types/editor';
 
-export const edits = [...canvasCommands, 'layer.select', 'layer.duplicate', 'layer.rename', 'layer.opacity',
+export const edits = [...effectCommands, ...canvasCommands, 'layer.select', 'layer.duplicate', 'layer.rename', 'layer.opacity',
   'layer.visibility', 'layer.group', 'history.undo', 'history.redo'] as const;
 type Edit = typeof edits[number];
 type Params = Record<string, unknown>;
@@ -16,6 +17,7 @@ export interface EditFrame {
   vector: string | null; filter: string | null; selectionVersion: number;
   locked: boolean; undo: boolean; redo: boolean;
   canvasInputs?: Record<string, unknown>;
+  runEffect?: (command: string, params: Params) => string | null;
   runCanvas?: (command: CanvasCommand, params: Params) => string | null;
   ready: (command: Edit, params: Params) => boolean;
   apply: (command: Edit, params: Params) => void;
@@ -23,7 +25,7 @@ export interface EditFrame {
 
 function validate(f: EditFrame, command: Edit, p: Params) {
   if (!f.ready(command, p)) return 'BUSY';
-  if (command.startsWith('canvas.')) return null;
+  if (command.startsWith('canvas.') || effectCommands.some(c => c === command)) return null;
   if (command === 'history.undo') return f.undo ? null : 'NO_UNDO';
   if (command === 'history.redo') return f.redo ? null : 'NO_REDO';
   if (command === 'layer.select') {
@@ -85,7 +87,7 @@ export class EditSession {
   cancel(id: string) { return { cancelled: this.requests.get(id)?.cancel() ?? false }; }
 
   run(command: Edit, params: Params): Promise<Receipt> {
-    if (command.startsWith('canvas.')) params = structuredClone(params);
+    if (command.startsWith('canvas.') || effectCommands.some(c => c === command)) params = structuredClone(params);
     const id = String(params.requestId);
     if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) throw Error('Usa un UUID en requestId');
     const signature = JSON.stringify([command, Object.entries(params).sort(([a], [b]) => a.localeCompare(b))]);
@@ -126,6 +128,20 @@ export class EditSession {
         if (reason) return record('failed', reason);
         if (command === 'layer.visibility' && f.layers.find(l => l.id === f.active)?.visible === params.visible)
           return record('confirmed', 'UNCHANGED');
+        if (effectCommands.some(c => c === command)) {
+          if (!f.runEffect) return record('failed', 'UNAVAILABLE');
+          const error = f.runEffect(command, params);
+          if (error) return record('failed', error);
+          const after = this.frame!;
+          if (after.tabId !== f.tabId || after.documentId !== f.documentId) return record('failed', 'VERIFY_STATE');
+          if (command === 'advanced.open') return after.canvasInputs?.modal !== f.canvasInputs?.modal ?
+            record('confirmed','DIALOG_OPEN') : record('failed','UNAVAILABLE');
+          if (command === 'effects.preview' || params.action === 'cancel')
+            return after.canvasInputs?.effectPreview !== f.canvasInputs?.effectPreview && after.revision === f.revision ?
+              record('confirmed','PREVIEW_CHANGED') : record('failed','VERIFY_STATE');
+          if (params.action === 'target') return after.target === params.target ? record('confirmed') : record('failed','INVALID_TARGET');
+          return after.revision !== f.revision ? record('confirmed','HISTORY_CHANGED') : record('failed','VERIFY_STATE');
+        }
         if (command.startsWith('canvas.')) {
           if (!f.runCanvas) return record('failed', 'NO_CANVAS');
           const error = f.runCanvas(command as CanvasCommand, params);

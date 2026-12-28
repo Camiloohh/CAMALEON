@@ -50,7 +50,14 @@ const gestures = {
 
 export function inventory(shortcuts: typeof DEFAULT_KEYBOARD_SHORTCUTS) {
   function entry(id: string, action: string) {
-    const command = commands[id] ?? (id.startsWith('tool.') || id.startsWith('shape.') ? 'canvas.configure' :
+    const effect = ['onSeparateTrail','onAddAdjustmentLayer','onAddFilterMask','onAddLayerMask','onAddSmartFilter',
+      'onConvertToSmartObject','onToggleClippingMask','onToggleFilterMaskLink','onToggleMaskLink'].includes(action)
+      ? 'effects.action' : ['onToggleMaskEnabled','onToggleFilterMaskEnabled'].includes(action) ? 'effects.preview' :
+        ['onOpenAssignProfile','onOpenColorSettings','onOpenConvertProfile','onOpenImageSize','onOpenLayerStyles',
+          'onOpenPbrBatchExport','onOpenPluginPanel','onOpenPluginsManager','onOpenSoftProofSetup','image-size',
+          'color-settings','assign-profile','convert-profile','soft-proof','plugins-manager','layer-styles',
+          'pbr-batch-export','plugin-panel-run'].includes(action) ? 'advanced.open' : null;
+    const command = commands[id] ?? effect ?? (id.startsWith('tool.') || id.startsWith('shape.') ? 'canvas.configure' :
       id.startsWith('gesture.') && !id.startsWith('gesture.layers.') && id !== 'gesture.gradient.stops' && id !== 'gesture.viewport.zoom' ? 'canvas.gesture' : null);
     return { id, action, command, coverage: command ? 'command' : 'ui-only',
       test: 'src/core/documentInspector.test.ts#inventory/' + id };

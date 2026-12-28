@@ -3,6 +3,335 @@
   "locale": "es",
   "commands": [
     {
+      "id": "effects.preview",
+      "title": "Previsualizar efectos",
+      "description": "Capas → Estilos, filtros inteligentes, máscaras, fusión o Propiedades → Mapa de degradado. Cambia solo el lienzo. Elegir style + style, filter + filterId (ambos con enabled o percent), mask/filterMask/reverse + enabled, blend + mode o stop + stopId + color.",
+      "verify": "Revisar effectPreview y el lienzo. La revisión permanece igual. Resolver antes de continuar.",
+      "localOnly": true,
+      "category": "layer",
+      "effect": "control",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "action": {
+          "type": "string",
+          "required": true,
+          "enum": [
+            "style",
+            "filter",
+            "blend",
+            "stop",
+            "reverse",
+            "mask",
+            "filterMask"
+          ],
+          "description": "Elegir una operación y solo sus campos."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Estado deseado de estilo, filtro, máscara o inversión del mapa."
+        },
+        "style": {
+          "type": "string",
+          "enum": [
+            "gradientOverlay",
+            "innerShadow",
+            "satin",
+            "bevel",
+            "dropShadow",
+            "outerGlow",
+            "innerGlow",
+            "stroke"
+          ],
+          "description": "Estilo individual para style."
+        },
+        "filterId": {
+          "type": "string",
+          "description": "ID del filtro inteligente de esta capa para filter."
+        },
+        "percent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Opacidad de filter o style en lugar de enabled."
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "dissolve",
+            "darken",
+            "multiply",
+            "color-burn",
+            "linear-burn",
+            "lighten",
+            "screen",
+            "color-dodge",
+            "linear-dodge",
+            "overlay",
+            "soft-light",
+            "hard-light",
+            "vivid-light",
+            "linear-light",
+            "pin-light",
+            "difference",
+            "exclusion",
+            "hue",
+            "saturation",
+            "color",
+            "luminosity"
+          ],
+          "description": "Modo de fusión de capa para blend."
+        },
+        "stopId": {
+          "type": "string",
+          "description": "ID de la parada del mapa de degradado para stop."
+        },
+        "color": {
+          "type": "string",
+          "description": "Color #RRGGBB para stop."
+        }
+      },
+      "example": {
+        "commandId": "effects.preview",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "action": "style",
+          "style": "bevel",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "effects.resolve",
+      "title": "Resolver vista previa",
+      "description": "Aplicar mediante el control de origen o cancelar. Releer context después de previsualizar.",
+      "verify": "effectPreview debe quedar vacío. Solo aplicar crea historial.",
+      "localOnly": true,
+      "category": "layer",
+      "effect": "control",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "apply",
+            "cancel"
+          ],
+          "required": true,
+          "description": "Aplicar una vez o descartar."
+        }
+      },
+      "example": {
+        "commandId": "effects.resolve",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "action": "apply"
+        }
+      }
+    },
+    {
+      "id": "effects.action",
+      "title": "Operar sobre la capa activa",
+      "description": "Capas → máscara, recorte, objeto inteligente, filtro o ajuste. target selecciona miniatura. link y clip alternan. text edita la frase y sincroniza copias desbloqueadas. separateTrail crea la estela por capas para texto en trazado sin copias previas. Duplicar antes de convertir. No rasterizar.",
+      "verify": "Comprobar target, máscara, clippingBaseId, filtros, texto y dependencias según la acción. target conserva el historial.",
+      "localOnly": true,
+      "category": "layer",
+      "effect": "control",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "action": {
+          "type": "string",
+          "required": true,
+          "enum": [
+            "mask",
+            "filterMask",
+            "link",
+            "filterLink",
+            "clip",
+            "smart",
+            "filter",
+            "adjustment",
+            "text",
+            "separateTrail",
+            "target"
+          ],
+          "description": "En una sola capa desbloqueada crear máscara, alternar vínculo o recorte, convertir, añadir efecto, cambiar texto o destino."
+        },
+        "target": {
+          "type": "string",
+          "enum": [
+            "layer",
+            "mask",
+            "filter-mask"
+          ],
+          "description": "Miniatura para target."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "brightness-contrast",
+            "levels",
+            "curves",
+            "hue-saturation",
+            "color-balance",
+            "black-white",
+            "photo-filter",
+            "invert",
+            "gradient-map",
+            "posterize",
+            "threshold",
+            "color-fill",
+            "field-blur",
+            "gaussian-blur",
+            "motion-blur",
+            "smart-sharpen",
+            "reduce-noise",
+            "bloom",
+            "halftone",
+            "mosaic",
+            "chromatic-aberration",
+            "add-noise",
+            "lens-flare",
+            "neon-glow",
+            "vignette",
+            "duotone-tritone",
+            "glass",
+            "rgb-glitch",
+            "tilt-shift",
+            "prism-dispersion",
+            "bokeh-blur",
+            "glassmorphism",
+            "normal-map",
+            "height-map",
+            "roughness-map",
+            "ambient-occlusion",
+            "curvature-map",
+            "seamless-texture",
+            "channel-packing"
+          ],
+          "description": "filter sobre objeto inteligente o adjustment con ajuste de píxel o color-fill. Usar el diálogo para Camera Raw y Licuar."
+        },
+        "objectId": {
+          "type": "string",
+          "description": "Objeto de texto de la capa para text o separateTrail."
+        },
+        "text": {
+          "type": "string",
+          "description": "Frase para text, hasta 4096 caracteres."
+        }
+      },
+      "example": {
+        "commandId": "effects.action",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "action": "adjustment",
+          "kind": "gradient-map"
+        }
+      }
+    },
+    {
+      "id": "advanced.status",
+      "title": "Disponibilidad de sesión",
+      "category": "automation",
+      "effect": "read",
+      "localOnly": true,
+      "description": "Consultar caché local de modelos sin descargar, motor, tareas, diálogo y contribuciones activas de complementos.",
+      "requires": "Ventana local. Esperar la consulta asíncrona. Los permisos de descarga se resuelven en la interfaz.",
+      "verify": "Repetir si cambia la sesión. Un modelo ausente requiere consentimiento. Verificar pending en doc.inspect.",
+      "paramsSchema": {},
+      "example": {
+        "commandId": "advanced.status",
+        "params": {}
+      }
+    },
+    {
+      "id": "advanced.open",
+      "title": "Abrir herramienta avanzada",
+      "description": "Imagen → color, perfiles, tamaño y profundidad. Capa → Estilos. Archivo → PBR. Complementos → gestor o panel habilitado. Solo abre el diálogo. Confirmar allí las conversiones y descargas.",
+      "verify": "Verificar modal. Aplicar o cancelar en la interfaz y esperar pending vacío antes de continuar.",
+      "localOnly": true,
+      "category": "layer",
+      "effect": "dialog",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "action": {
+          "type": "string",
+          "required": true,
+          "enum": [
+            "size",
+            "color",
+            "assign",
+            "convert",
+            "proof",
+            "styles",
+            "pbrExport",
+            "plugins",
+            "panel"
+          ],
+          "description": "Diálogo de destino."
+        },
+        "pluginId": {
+          "type": "string",
+          "description": "Complemento de advanced.status para panel."
+        },
+        "panelId": {
+          "type": "string",
+          "description": "Panel de ese complemento."
+        }
+      },
+      "example": {
+        "commandId": "advanced.open",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "action": "size"
+        }
+      }
+    },
+    {
       "id": "canvas.configure",
       "title": "Elegir herramienta y opciones",
       "description": "Barra de herramientas y opciones. Los campos omitidos conservan el valor actual. Las opciones de texto también editan el texto seleccionado y las de degradado en modo capa editan el degradado activo.",
@@ -628,7 +957,7 @@
       "title": "Exportar",
       "category": "file",
       "effect": "dialog",
-      "requires": "Documento abierto sin diálogo ni transformación pendiente.",
+      "requires": "Resolver effects.preview si está activo. Documento abierto sin diálogo ni transformación pendiente.",
       "description": "Solicita el diálogo de exportación. La descarga requiere confirmación.",
       "verify": "Esperar el diálogo antes de elegir formato.",
       "paramsSchema": {},
@@ -642,7 +971,7 @@
       "title": "Camera Raw",
       "category": "filter",
       "effect": "dialog",
-      "requires": "Documento abierto sin diálogo ni transformación pendiente. Elegir una capa compatible.",
+      "requires": "Resolver effects.preview si está activo. Documento abierto sin diálogo ni transformación pendiente. Elegir una capa compatible.",
       "description": "Abre el revelado de la capa activa.",
       "verify": "Detenerse si opened es false. Revisar la vista previa.",
       "paramsSchema": {},
@@ -656,7 +985,7 @@
       "title": "Macros y lotes",
       "category": "macro",
       "effect": "dialog",
-      "requires": "Documento abierto sin diálogo ni transformación pendiente.",
+      "requires": "Resolver effects.preview si está activo. Documento abierto sin diálogo ni transformación pendiente.",
       "description": "Abre el panel de macros sin ejecutar un lote.",
       "verify": "Comprobar el diálogo macros-batch.",
       "paramsSchema": {},
@@ -670,7 +999,7 @@
       "title": "Vista 3D PBR",
       "category": "view",
       "effect": "dialog",
-      "requires": "Documento abierto sin diálogo ni transformación pendiente.",
+      "requires": "Resolver effects.preview si está activo. Documento abierto sin diálogo ni transformación pendiente.",
       "description": "Solicita una vista previa de materiales en 3D.",
       "verify": "Comprobar el diálogo pbr-3d-preview.",
       "paramsSchema": {},
@@ -684,7 +1013,7 @@
       "title": "Configuración",
       "category": "view",
       "effect": "dialog",
-      "requires": "Sin otro diálogo abierto",
+      "requires": "Resolver effects.preview si está activo. Sin otro diálogo abierto",
       "description": "Abre las preferencias del editor.",
       "verify": "Comprobar el diálogo settings.",
       "paramsSchema": {},
@@ -1006,7 +1335,7 @@
           "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
         }
       },
-      "verify": "Consultar el estado final mediante operations.list.",
+      "verify": "Consultar el estado final mediante operations.list. Para descartar una previsualización ya creada usar effects.resolve.",
       "example": {
         "commandId": "operations.cancel",
         "params": {
@@ -1021,7 +1350,7 @@
       "effect": "read",
       "localOnly": true,
       "requires": "Ventana local de CAMALEON. Sin parámetros.",
-      "description": "Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.",
+      "description": "Consultar effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.",
       "verify": "Comparar tabId, document.id, revision y destino antes de intervenir. Revisar blocked, pending y modal.",
       "paramsSchema": {},
       "example": {
@@ -1056,7 +1385,7 @@
       "effect": "read",
       "localOnly": true,
       "requires": "Ventana local de CAMALEON. Sin parámetros.",
-      "description": "Listar acciones, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.",
+      "description": "Listar acciones de efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.",
       "verify": "Usar solo command registrado para ejecutar. ui-only requiere intervención en pantalla.",
       "paramsSchema": {},
       "example": {

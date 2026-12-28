@@ -1,3 +1,5 @@
+import { previewFields } from './effects';
+import { PROFESSIONAL_FILTER_TYPES } from '../types/adjustments';
 import { controls, configureFields, viewFields, transformFields, actionField, gestureFields } from './canvasCommands';
 import { DEFAULT_KEYBOARD_SHORTCUTS as keys } from '../constants/shortcuts';
 import { FILTER_MENU_CATEGORIES, FILTER_REGISTRY } from '../filters/registry';
@@ -86,6 +88,30 @@ function canvas(title: string, description: string, verify: string, fields: Reco
     requires: 'Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.' };
 }
 const specs = {
+  'effects.preview': { ...edit('Previsualizar efectos', 'Capas → Estilos, filtros inteligentes, máscaras, fusión o Propiedades → Mapa de degradado. Cambia solo el lienzo. Elegir style + style, filter + filterId (ambos con enabled o percent), mask/filterMask/reverse + enabled, blend + mode o stop + stopId + color.',
+    'Revisar effectPreview y el lienzo. La revisión permanece igual. Resolver antes de continuar.', previewFields,
+    { action:'style', style:'bevel', enabled:true }), effect:'control' },
+  'effects.resolve': { ...edit('Resolver vista previa', 'Aplicar mediante el control de origen o cancelar. Releer context después de previsualizar.',
+    'effectPreview debe quedar vacío. Solo aplicar crea historial.', {
+      action:{type:'string',enum:['apply','cancel'],required:true,description:'Aplicar una vez o descartar.'} }, {action:'apply'}), effect:'control' },
+  'effects.action': { ...edit('Operar sobre la capa activa', 'Capas → máscara, recorte, objeto inteligente, filtro o ajuste. target selecciona miniatura. link y clip alternan. text edita la frase y sincroniza copias desbloqueadas. separateTrail crea la estela por capas para texto en trazado sin copias previas. Duplicar antes de convertir. No rasterizar.',
+    'Comprobar target, máscara, clippingBaseId, filtros, texto y dependencias según la acción. target conserva el historial.', {
+      action:{type:'string',required:true,enum:['mask','filterMask','link','filterLink','clip','smart','filter','adjustment','text','separateTrail','target'],description:'En una sola capa desbloqueada crear máscara, alternar vínculo o recorte, convertir, añadir efecto, cambiar texto o destino.'},
+      target:{type:'string',enum:['layer','mask','filter-mask'],description:'Miniatura para target.'},
+      kind:{type:'string',enum:[...PIXEL_ADJUSTMENT_TYPES,'color-fill',...PROFESSIONAL_FILTER_TYPES].filter(t => !['camera-raw','liquify'].includes(t)),description:'filter sobre objeto inteligente o adjustment con ajuste de píxel o color-fill. Usar el diálogo para Camera Raw y Licuar.'},
+      objectId:{type:'string',description:'Objeto de texto de la capa para text o separateTrail.'},
+      text:{type:'string',description:'Frase para text, hasta 4096 caracteres.'},
+    },{action:'adjustment',kind:'gradient-map'}), effect:'control' },
+  'advanced.status': { title:'Disponibilidad de sesión',category:'automation',effect:'read',localOnly:true,
+    description:'Consultar caché local de modelos sin descargar, motor, tareas, diálogo y contribuciones activas de complementos.',
+    requires:'Ventana local. Esperar la consulta asíncrona. Los permisos de descarga se resuelven en la interfaz.',
+    verify:'Repetir si cambia la sesión. Un modelo ausente requiere consentimiento. Verificar pending en doc.inspect.' },
+  'advanced.open': { ...edit('Abrir herramienta avanzada', 'Imagen → color, perfiles, tamaño y profundidad. Capa → Estilos. Archivo → PBR. Complementos → gestor o panel habilitado. Solo abre el diálogo. Confirmar allí las conversiones y descargas.',
+    'Verificar modal. Aplicar o cancelar en la interfaz y esperar pending vacío antes de continuar.', {
+      action:{type:'string',required:true,enum:['size','color','assign','convert','proof','styles','pbrExport','plugins','panel'],description:'Diálogo de destino.'},
+      pluginId:{type:'string',description:'Complemento de advanced.status para panel.'},
+      panelId:{type:'string',description:'Panel de ese complemento.'},
+    },{action:'size'}), effect:'dialog' },
   'canvas.configure': canvas('Elegir herramienta y opciones', 'Barra de herramientas y opciones. Los campos omitidos conservan el valor actual. Las opciones de texto también editan el texto seleccionado y las de degradado en modo capa editan el degradado activo.',
     'Comprobar tool y canvas en doc.inspect antes del gesto.', { tool: toolField, ...configureFields }, { tool: 'brush', brushSize: 24 }),
   'canvas.gesture': canvas('Gesto en el lienzo', 'Pulsar en el primer punto, mover por los restantes y soltar en el último. Un punto equivale a clic. Cancelar con operations.cancel antes del inicio.',
@@ -96,15 +122,15 @@ const specs = {
     'Revisar canvas, target, pending e historial. Cada tecla depende de la herramienta activa.', { action: { ...actionField, required: true } }, { action: 'newLayer' }),
   'canvas.transform': canvas('Previsualizar transformación', 'Editar los campos de Transformación libre iniciada con startTransform. Con proporción bloqueada enviar una sola dimensión.',
     'Revisar canvas.transform y resolver con applyTransform o cancelTransform.', transformFields, { rotation: 15 }),
-  'app.openExport': { title: 'Exportar', category: 'file', effect: 'dialog', requires: idle,
+  'app.openExport': { title: 'Exportar', category: 'file', effect: 'dialog', requires: 'Resolver effects.preview si está activo. ' + idle,
     description: 'Solicita el diálogo de exportación. La descarga requiere confirmación.', verify: 'Esperar el diálogo antes de elegir formato.' },
-  'app.openCameraRaw': { title: 'Camera Raw', category: 'filter', effect: 'dialog', requires: idle + ' Elegir una capa compatible.',
+  'app.openCameraRaw': { title: 'Camera Raw', category: 'filter', effect: 'dialog', requires: 'Resolver effects.preview si está activo. ' + idle + ' Elegir una capa compatible.',
     description: 'Abre el revelado de la capa activa.', verify: 'Detenerse si opened es false. Revisar la vista previa.' },
-  'app.openMacros': { title: 'Macros y lotes', category: 'macro', effect: 'dialog', requires: idle,
+  'app.openMacros': { title: 'Macros y lotes', category: 'macro', effect: 'dialog', requires: 'Resolver effects.preview si está activo. ' + idle,
     description: 'Abre el panel de macros sin ejecutar un lote.', verify: 'Comprobar el diálogo macros-batch.' },
-  'app.openPbr3dPreview': { title: 'Vista 3D PBR', category: 'view', effect: 'dialog', requires: idle,
+  'app.openPbr3dPreview': { title: 'Vista 3D PBR', category: 'view', effect: 'dialog', requires: 'Resolver effects.preview si está activo. ' + idle,
     description: 'Solicita una vista previa de materiales en 3D.', verify: 'Comprobar el diálogo pbr-3d-preview.' },
-  'app.openSettings': { title: 'Configuración', category: 'view', effect: 'dialog', requires: 'Sin otro diálogo abierto',
+  'app.openSettings': { title: 'Configuración', category: 'view', effect: 'dialog', requires: 'Resolver effects.preview si está activo. Sin otro diálogo abierto',
     description: 'Abre las preferencias del editor.', verify: 'Comprobar el diálogo settings.' },
   'doc.getInfo': { title: 'Información del documento', category: 'file', effect: 'read', requires: doc,
     description: 'Lee identificador, nombre, tamaño, DPI y recuentos del documento activo.', verify: 'Comparar id, width, height y layerCount con el documento esperado.' },
@@ -130,10 +156,10 @@ const specs = {
     verify: 'Filtrar por requestId y comprobar el último estado.' },
   'operations.cancel': { title: 'Cancelar operación pendiente', category: 'automation', effect: 'control', localOnly: true,
     requires: 'Solicitud pendiente en la ventana local.', description: 'Cancela antes de iniciar el controlador. Devuelve cancelled falso si ya empezó o no existe.',
-    paramsSchema: { requestId }, sample: { requestId: sampleId }, verify: 'Consultar el estado final mediante operations.list.' },
+    paramsSchema: { requestId }, sample: { requestId: sampleId }, verify: 'Consultar el estado final mediante operations.list. Para descartar una previsualización ya creada usar effects.resolve.' },
   'doc.inspect': { title: 'Inspeccionar sesión', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Ventana local de CAMALEON. Sin parámetros.',
-    description: 'Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.',
+    description: 'Consultar effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.',
     verify: 'Comparar tabId, document.id, revision y destino antes de intervenir. Revisar blocked, pending y modal.' },
   'doc.thumbnail': { title: 'Miniatura de origen', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Documento activo estable en la ventana local.',
@@ -142,7 +168,7 @@ const specs = {
     verify: 'Comprobar layerId, kind y dataUrl. Nunca usar como exportación.' },
   'ui.inventory': { title: 'Inventario de interfaz', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Ventana local de CAMALEON. Sin parámetros.',
-    description: 'Listar acciones, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.',
+    description: 'Listar acciones de efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.',
     verify: 'Usar solo command registrado para ejecutar. ui-only requiere intervención en pantalla.' },
   'catalog.get': { title: 'Consultar catálogo', category: 'automation', effect: 'read', requires: 'Puente de comandos activo',
     description: 'Devuelve las guías de interfaz y los comandos documentados de esta versión.', verify: 'Comprobar schemaVersion y consultar getManifest antes de actuar.' },
