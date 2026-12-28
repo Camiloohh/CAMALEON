@@ -15,6 +15,7 @@ function settings(data?: object) {
   // Never forward plugin payloads, LUT files, embedded images or custom profiles.
   return Object.fromEntries(Object.entries(data).filter(([k, v]) =>
     typeof v === 'number' || typeof v === 'boolean' ||
+    (k === 'color' && typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) ||
     (typeof v === 'string' && ['type', 'mode', 'shape', 'channel', 'interpolation'].includes(k))));
 }
 
@@ -56,7 +57,8 @@ export function inspectLayers(layers: Layer[]) {
       originalType: smart?.originalType, mapSourceId: l.technicalMapMeta?.sourceLayerId ?? null,
       objects: (l.objects ?? []).map(o => ({
         id: o.id, type: o.type, shape: o.shapeType, x: o.x, y: o.y, width: o.width, height: o.height,
-        rotation: o.rotation, nodeCount: o.points?.length, closed: o.closed, onPath: !!o.textPathData, pathOffset: o.textPathOffset,
+        rotation: o.rotation, fill:o.fill, stroke:o.stroke, strokeWidth:o.strokeWidth, opacity:o.opacity,
+        weight:o.fontWeight, align:o.textAlign, nodeCount: o.points?.length, closed: o.closed, onPath: !!o.textPathData, pathOffset: o.textPathOffset,
         ...(o.type === 'text' && { text: o.text, font: o.fontFamily, size: o.fontSize,
           dependentLayerIds: dependents.get(o.id) ?? [] }),
       })),

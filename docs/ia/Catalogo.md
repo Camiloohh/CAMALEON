@@ -1,9 +1,129 @@
 # Catálogo de CAMALEON para agentes
 
+Versión de recetas 6.0 · Esquema 1.
+
 Generado con `npm run ai:generate`. Edita las fuentes indicadas en el [plan](../Plan-IA-CAMALEON.md).
 Consulta [el JSON](../../public/ai/catalog.json) para ver parámetros y valores iniciales. El manifiesto de la sesión determina qué comandos están registrados.
 
 ## Comandos del editor
+
+### Crear documento en otra pestaña · `files.create`
+
+Archivo → Nuevo. Confirmar un lienzo híbrido sRGB de 8 bits a 150 ppp.
+
+**Requisito** — Inicio o documento sin diálogo ni operación pendiente.
+
+- `name` (string, obligatorio) — Título sin ruta, hasta 128 caracteres.
+- `width` (number, obligatorio) — Ancho entero en píxeles.
+- `height` (number, obligatorio) — Alto entero en píxeles.
+- `background` (string, opcional) — Color #RRGGBB o transparent por defecto.
+
+```json
+{"commandId":"files.create","params":{"name":"Cartel","width":960,"height":640,"background":"#171524"}}
+```
+
+**Control** — Comprobar que tabId cambia y el documento tiene las dimensiones solicitadas.
+
+### Abrir proyecto autorizado · `files.open`
+
+Archivo → Abrir. Entregar un File .cami, .camaleon o .psd ya elegido. Sin archivo, solicitar el selector del navegador mediante un gesto de usuario.
+
+**Requisito** — Inicio o documento sin diálogo ni operación pendiente.
+
+- `file` (object, opcional) — Objeto File local. No se admiten rutas, URL ni identificadores de disco.
+
+```json
+{"commandId":"files.open","params":{}}
+```
+
+**Control** — Esperar una pestaña distinta, available verdadero y pending vacío. La solicitud al selector puede cancelarse.
+
+### Guardar una copia editable · `files.copy`
+
+Archivo → Guardar una copia. Descargar un .cami sin modificar el archivo vinculado ni marcar el original como guardado.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
+
+- `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
+
+```json
+{"commandId":"files.copy","params":{"context":"<doc.inspect.context>"}}
+```
+
+**Control** — Verificar la descarga y reabrir la copia. El editor solo confirma el inicio de la descarga.
+
+### Empezar receta · `recipe.start`
+
+Registrar hasta 128 pasos en memoria. Se admiten capas, efectos, newLayer y configuración o gestos de forma, texto, pincel, relleno y degradado. Empezar sin selección de píxeles y configurar la herramienta antes del gesto.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
+
+- `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
+
+```json
+{"commandId":"recipe.start","params":{"context":"<doc.inspect.context>"}}
+```
+
+**Control** — Esperar recording y catalogVersion. No intercalar acciones manuales.
+
+### Terminar receta · `recipe.stop`
+
+Devolver la receta local con parámetros, referencias y estados esperados. El texto y los nombres de capas pueden ser privados.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
+
+- `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
+- `discard` (boolean, opcional) — Descartar la receta incluso si el destino cambió.
+
+```json
+{"commandId":"recipe.stop","params":{"context":"<doc.inspect.context>"}}
+```
+
+**Control** — Revisar steps antes de guardar o compartir. Usar discard para abandonar la grabación.
+
+### Reproducir receta revisada · `recipe.play`
+
+Repetir comandos del catálogo con referencias resueltas en la pestaña actual. Se detiene al primer requisito o resultado distinto.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
+
+- `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
+- `recipe` (object, obligatorio) — Objeto completo devuelto por recipe.stop. Solo recetas revisadas del catálogo actual.
+
+```json
+{"commandId":"recipe.play","params":{"context":"<doc.inspect.context>","recipe":{"from":"recipe.stop"}}}
+```
+
+**Control** — Leer ok, log y step. Los pasos ya confirmados quedan en el historial.
+
+### Tomar referencia del proyecto · `review.capture`
+
+Guardar en memoria el árbol lógico, propiedades y render del exportador PNG a tamaño original. Sustituye la referencia anterior.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
+
+- `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
+
+```json
+{"commandId":"review.capture","params":{"context":"<doc.inspect.context>"}}
+```
+
+**Control** — Comprobar dimensiones, perfil, motor y número de capas. Máximo 16 777 216 píxeles.
+
+### Comparar con la referencia · `review.compare`
+
+Tras reabrir, comparar árbol y render con review.capture. Opcionalmente verificar el PNG descargado sin tolerancia.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
+
+- `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
+- `png` (object, opcional) — File PNG a escala 100 %, perfil del documento e ICC incrustado.
+
+```json
+{"commandId":"review.compare","params":{"context":"<doc.inspect.context>"}}
+```
+
+**Control** — Revisar match, changedLayers, engines, profiles, render y file. Las diferencias de perfil impiden aprobar.
 
 ### Previsualizar efectos · `effects.preview`
 
@@ -232,9 +352,9 @@ Editar los campos de Transformación libre iniciada con startTransform. Con prop
 
 ### Exportar · `app.openExport`
 
-Solicita el diálogo de exportación. La descarga requiere confirmación.
+Archivo → Exportar como. Resolver grabaciones y tareas de archivo antes de abrir el diálogo. La descarga requiere confirmación.
 
-**Requisito** — Resolver effects.preview si está activo. Documento abierto sin diálogo ni transformación pendiente.
+**Requisito** — Resolver vistas previas, recetas y tareas de archivo. Documento abierto sin diálogo ni transformación pendiente.
 
 **Control** — Esperar el diálogo antes de elegir formato.
 
@@ -242,7 +362,7 @@ Solicita el diálogo de exportación. La descarga requiere confirmación.
 
 Abre el revelado de la capa activa.
 
-**Requisito** — Resolver effects.preview si está activo. Documento abierto sin diálogo ni transformación pendiente. Elegir una capa compatible.
+**Requisito** — Resolver vistas previas, recetas y tareas de archivo. Documento abierto sin diálogo ni transformación pendiente. Elegir una capa compatible.
 
 **Control** — Detenerse si opened es false. Revisar la vista previa.
 
@@ -250,7 +370,7 @@ Abre el revelado de la capa activa.
 
 Abre el panel de macros sin ejecutar un lote.
 
-**Requisito** — Resolver effects.preview si está activo. Documento abierto sin diálogo ni transformación pendiente.
+**Requisito** — Resolver vistas previas, recetas y tareas de archivo. Documento abierto sin diálogo ni transformación pendiente.
 
 **Control** — Comprobar el diálogo macros-batch.
 
@@ -258,7 +378,7 @@ Abre el panel de macros sin ejecutar un lote.
 
 Solicita una vista previa de materiales en 3D.
 
-**Requisito** — Resolver effects.preview si está activo. Documento abierto sin diálogo ni transformación pendiente.
+**Requisito** — Resolver vistas previas, recetas y tareas de archivo. Documento abierto sin diálogo ni transformación pendiente.
 
 **Control** — Comprobar el diálogo pbr-3d-preview.
 
@@ -266,7 +386,7 @@ Solicita una vista previa de materiales en 3D.
 
 Abre las preferencias del editor.
 
-**Requisito** — Resolver effects.preview si está activo. Sin otro diálogo abierto
+**Requisito** — Resolver vistas previas, recetas y tareas de archivo. Sin otro diálogo abierto
 
 **Control** — Comprobar el diálogo settings.
 
@@ -427,7 +547,7 @@ Cancela antes de iniciar el controlador. Devuelve cancelled falso si ya empezó 
 
 ### Inspeccionar sesión · `doc.inspect`
 
-Consultar effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.
+Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.
 
 **Requisito** — Ventana local de CAMALEON. Sin parámetros.
 
@@ -449,7 +569,7 @@ Leer una miniatura PNG de hasta 128 px de la fuente sin componer los efectos. De
 
 ### Inventario de interfaz · `ui.inventory`
 
-Listar acciones de efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.
+Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.
 
 **Requisito** — Ventana local de CAMALEON. Sin parámetros.
 
@@ -457,11 +577,11 @@ Listar acciones de efectos y diálogos avanzados, herramientas configurables, ge
 
 ### Consultar catálogo · `catalog.get`
 
-Devuelve las guías de interfaz y los comandos documentados de esta versión.
+Devuelve las guías y comandos documentados. Los cambios de contrato de parámetros requieren otra versión de recetas en ai:check --base.
 
 **Requisito** — Puente de comandos activo
 
-**Control** — Comprobar schemaVersion y consultar getManifest antes de actuar.
+**Control** — Comprobar schemaVersion, catalogVersion y consultar getManifest antes de actuar.
 
 ## Guías de interfaz
 

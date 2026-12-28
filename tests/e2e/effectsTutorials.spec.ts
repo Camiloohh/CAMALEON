@@ -56,12 +56,15 @@ for (const [file, name] of examples) test('Copia editable de ' + file, async ({ 
     l.adjustment?.stops?.map(s => s.color), l.styles]);
   const after = summary((await inspect()).layers);
   expect(after).not.toEqual(summary(before));
+  await run('review.capture',{context:(await inspect()).context});
   await page.getByRole('button',{name:'Archivo',exact:true}).click();
   const copy = page.waitForEvent('download',{timeout:90000});
   await page.getByRole('button',{name:'Guardar una copia'}).click();
   const path = info.outputPath(file + '.cami');
   await (await copy).saveAs(path);
   expect(summary(await load(path))).toEqual(after);
+  const compared = await run('review.compare',{context:(await inspect()).context});
+  expect(compared.match,JSON.stringify(compared)).toBe(true);
   await run('app.openExport');
   await page.getByTestId('export-format-png').click();
   const png = page.waitForEvent('download',{timeout:90000});

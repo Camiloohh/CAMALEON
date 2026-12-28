@@ -210,6 +210,7 @@ export function useProjectOpen(
           }
           setRecentProjects(recordRecentProject(importedDoc, { source: 'psd' }));
           fitDocumentToScreen(importedDoc);
+          const mountedTab = activeOwner(getWorkspaceTabsState);
 
           if (importRunIdRef.current === runId) {
             setImportProgress(prev =>
@@ -222,7 +223,7 @@ export function useProjectOpen(
               setImportProgress(null);
             }
           }
-          return;
+          return mountedTab;
         }
 
         const { prepareOpenCamaleonProject } = await import('../../utils/projectFile');
@@ -360,6 +361,7 @@ export function useProjectOpen(
         }
         setRecentProjects(recordRecentProject(importedDoc, { source: 'file', handle: resolvedHandle }));
         fitDocumentToScreen(importedDoc);
+        const mountedTab = activeOwner(getWorkspaceTabsState);
 
         if (importRunIdRef.current === runId) {
           setImportProgress(prev =>
@@ -372,6 +374,7 @@ export function useProjectOpen(
             setImportProgress(null);
           }
         }
+        return mountedTab;
       } catch (err: any) {
         if (!canMount()) return;
         console.error(err);

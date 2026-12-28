@@ -1,7 +1,226 @@
 {
   "schemaVersion": 1,
+  "catalogVersion": "6.0",
   "locale": "es",
   "commands": [
+    {
+      "id": "files.create",
+      "title": "Crear documento en otra pestaña",
+      "category": "automation",
+      "description": "Archivo → Nuevo. Confirmar un lienzo híbrido sRGB de 8 bits a 150 ppp.",
+      "verify": "Comprobar que tabId cambia y el documento tiene las dimensiones solicitadas.",
+      "effect": "control",
+      "localOnly": true,
+      "requires": "Inicio o documento sin diálogo ni operación pendiente.",
+      "paramsSchema": {
+        "name": {
+          "type": "string",
+          "required": true,
+          "description": "Título sin ruta, hasta 128 caracteres."
+        },
+        "width": {
+          "type": "number",
+          "required": true,
+          "minimum": 10,
+          "maximum": 10000,
+          "description": "Ancho entero en píxeles."
+        },
+        "height": {
+          "type": "number",
+          "required": true,
+          "minimum": 10,
+          "maximum": 10000,
+          "description": "Alto entero en píxeles."
+        },
+        "background": {
+          "type": "string",
+          "description": "Color #RRGGBB o transparent por defecto."
+        }
+      },
+      "example": {
+        "commandId": "files.create",
+        "params": {
+          "name": "Cartel",
+          "width": 960,
+          "height": 640,
+          "background": "#171524"
+        }
+      }
+    },
+    {
+      "id": "files.open",
+      "title": "Abrir proyecto autorizado",
+      "category": "automation",
+      "description": "Archivo → Abrir. Entregar un File .cami, .camaleon o .psd ya elegido. Sin archivo, solicitar el selector del navegador mediante un gesto de usuario.",
+      "verify": "Esperar una pestaña distinta, available verdadero y pending vacío. La solicitud al selector puede cancelarse.",
+      "effect": "control",
+      "localOnly": true,
+      "requires": "Inicio o documento sin diálogo ni operación pendiente.",
+      "paramsSchema": {
+        "file": {
+          "type": "object",
+          "description": "Objeto File local. No se admiten rutas, URL ni identificadores de disco."
+        }
+      },
+      "example": {
+        "commandId": "files.open",
+        "params": {}
+      }
+    },
+    {
+      "id": "files.copy",
+      "title": "Guardar una copia editable",
+      "category": "automation",
+      "description": "Archivo → Guardar una copia. Descargar un .cami sin modificar el archivo vinculado ni marcar el original como guardado.",
+      "verify": "Verificar la descarga y reabrir la copia. El editor solo confirma el inicio de la descarga.",
+      "effect": "control",
+      "localOnly": true,
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.",
+      "paramsSchema": {
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "Contexto actual obtenido con doc.inspect."
+        }
+      },
+      "example": {
+        "commandId": "files.copy",
+        "params": {
+          "context": "<doc.inspect.context>"
+        }
+      }
+    },
+    {
+      "id": "recipe.start",
+      "title": "Empezar receta",
+      "category": "automation",
+      "description": "Registrar hasta 128 pasos en memoria. Se admiten capas, efectos, newLayer y configuración o gestos de forma, texto, pincel, relleno y degradado. Empezar sin selección de píxeles y configurar la herramienta antes del gesto.",
+      "verify": "Esperar recording y catalogVersion. No intercalar acciones manuales.",
+      "effect": "control",
+      "localOnly": true,
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.",
+      "paramsSchema": {
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "Contexto actual obtenido con doc.inspect."
+        }
+      },
+      "example": {
+        "commandId": "recipe.start",
+        "params": {
+          "context": "<doc.inspect.context>"
+        }
+      }
+    },
+    {
+      "id": "recipe.stop",
+      "title": "Terminar receta",
+      "category": "automation",
+      "description": "Devolver la receta local con parámetros, referencias y estados esperados. El texto y los nombres de capas pueden ser privados.",
+      "verify": "Revisar steps antes de guardar o compartir. Usar discard para abandonar la grabación.",
+      "effect": "control",
+      "localOnly": true,
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.",
+      "paramsSchema": {
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "Contexto actual obtenido con doc.inspect."
+        },
+        "discard": {
+          "type": "boolean",
+          "description": "Descartar la receta incluso si el destino cambió."
+        }
+      },
+      "example": {
+        "commandId": "recipe.stop",
+        "params": {
+          "context": "<doc.inspect.context>"
+        }
+      }
+    },
+    {
+      "id": "recipe.play",
+      "title": "Reproducir receta revisada",
+      "category": "automation",
+      "description": "Repetir comandos del catálogo con referencias resueltas en la pestaña actual. Se detiene al primer requisito o resultado distinto.",
+      "verify": "Leer ok, log y step. Los pasos ya confirmados quedan en el historial.",
+      "effect": "control",
+      "localOnly": true,
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.",
+      "paramsSchema": {
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "Contexto actual obtenido con doc.inspect."
+        },
+        "recipe": {
+          "type": "object",
+          "required": true,
+          "description": "Objeto completo devuelto por recipe.stop. Solo recetas revisadas del catálogo actual."
+        }
+      },
+      "example": {
+        "commandId": "recipe.play",
+        "params": {
+          "context": "<doc.inspect.context>",
+          "recipe": {
+            "from": "recipe.stop"
+          }
+        }
+      }
+    },
+    {
+      "id": "review.capture",
+      "title": "Tomar referencia del proyecto",
+      "category": "automation",
+      "description": "Guardar en memoria el árbol lógico, propiedades y render del exportador PNG a tamaño original. Sustituye la referencia anterior.",
+      "verify": "Comprobar dimensiones, perfil, motor y número de capas. Máximo 16 777 216 píxeles.",
+      "effect": "control",
+      "localOnly": true,
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.",
+      "paramsSchema": {
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "Contexto actual obtenido con doc.inspect."
+        }
+      },
+      "example": {
+        "commandId": "review.capture",
+        "params": {
+          "context": "<doc.inspect.context>"
+        }
+      }
+    },
+    {
+      "id": "review.compare",
+      "title": "Comparar con la referencia",
+      "category": "automation",
+      "description": "Tras reabrir, comparar árbol y render con review.capture. Opcionalmente verificar el PNG descargado sin tolerancia.",
+      "verify": "Revisar match, changedLayers, engines, profiles, render y file. Las diferencias de perfil impiden aprobar.",
+      "effect": "control",
+      "localOnly": true,
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.",
+      "paramsSchema": {
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "Contexto actual obtenido con doc.inspect."
+        },
+        "png": {
+          "type": "object",
+          "description": "File PNG a escala 100 %, perfil del documento e ICC incrustado."
+        }
+      },
+      "example": {
+        "commandId": "review.compare",
+        "params": {
+          "context": "<doc.inspect.context>"
+        }
+      }
+    },
     {
       "id": "effects.preview",
       "title": "Previsualizar efectos",
@@ -957,8 +1176,8 @@
       "title": "Exportar",
       "category": "file",
       "effect": "dialog",
-      "requires": "Resolver effects.preview si está activo. Documento abierto sin diálogo ni transformación pendiente.",
-      "description": "Solicita el diálogo de exportación. La descarga requiere confirmación.",
+      "requires": "Resolver vistas previas, recetas y tareas de archivo. Documento abierto sin diálogo ni transformación pendiente.",
+      "description": "Archivo → Exportar como. Resolver grabaciones y tareas de archivo antes de abrir el diálogo. La descarga requiere confirmación.",
       "verify": "Esperar el diálogo antes de elegir formato.",
       "paramsSchema": {},
       "example": {
@@ -971,7 +1190,7 @@
       "title": "Camera Raw",
       "category": "filter",
       "effect": "dialog",
-      "requires": "Resolver effects.preview si está activo. Documento abierto sin diálogo ni transformación pendiente. Elegir una capa compatible.",
+      "requires": "Resolver vistas previas, recetas y tareas de archivo. Documento abierto sin diálogo ni transformación pendiente. Elegir una capa compatible.",
       "description": "Abre el revelado de la capa activa.",
       "verify": "Detenerse si opened es false. Revisar la vista previa.",
       "paramsSchema": {},
@@ -985,7 +1204,7 @@
       "title": "Macros y lotes",
       "category": "macro",
       "effect": "dialog",
-      "requires": "Resolver effects.preview si está activo. Documento abierto sin diálogo ni transformación pendiente.",
+      "requires": "Resolver vistas previas, recetas y tareas de archivo. Documento abierto sin diálogo ni transformación pendiente.",
       "description": "Abre el panel de macros sin ejecutar un lote.",
       "verify": "Comprobar el diálogo macros-batch.",
       "paramsSchema": {},
@@ -999,7 +1218,7 @@
       "title": "Vista 3D PBR",
       "category": "view",
       "effect": "dialog",
-      "requires": "Resolver effects.preview si está activo. Documento abierto sin diálogo ni transformación pendiente.",
+      "requires": "Resolver vistas previas, recetas y tareas de archivo. Documento abierto sin diálogo ni transformación pendiente.",
       "description": "Solicita una vista previa de materiales en 3D.",
       "verify": "Comprobar el diálogo pbr-3d-preview.",
       "paramsSchema": {},
@@ -1013,7 +1232,7 @@
       "title": "Configuración",
       "category": "view",
       "effect": "dialog",
-      "requires": "Resolver effects.preview si está activo. Sin otro diálogo abierto",
+      "requires": "Resolver vistas previas, recetas y tareas de archivo. Sin otro diálogo abierto",
       "description": "Abre las preferencias del editor.",
       "verify": "Comprobar el diálogo settings.",
       "paramsSchema": {},
@@ -1350,7 +1569,7 @@
       "effect": "read",
       "localOnly": true,
       "requires": "Ventana local de CAMALEON. Sin parámetros.",
-      "description": "Consultar effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.",
+      "description": "Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.",
       "verify": "Comparar tabId, document.id, revision y destino antes de intervenir. Revisar blocked, pending y modal.",
       "paramsSchema": {},
       "example": {
@@ -1385,7 +1604,7 @@
       "effect": "read",
       "localOnly": true,
       "requires": "Ventana local de CAMALEON. Sin parámetros.",
-      "description": "Listar acciones de efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.",
+      "description": "Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.",
       "verify": "Usar solo command registrado para ejecutar. ui-only requiere intervención en pantalla.",
       "paramsSchema": {},
       "example": {
@@ -1399,8 +1618,8 @@
       "category": "automation",
       "effect": "read",
       "requires": "Puente de comandos activo",
-      "description": "Devuelve las guías de interfaz y los comandos documentados de esta versión.",
-      "verify": "Comprobar schemaVersion y consultar getManifest antes de actuar.",
+      "description": "Devuelve las guías y comandos documentados. Los cambios de contrato de parámetros requieren otra versión de recetas en ai:check --base.",
+      "verify": "Comprobar schemaVersion, catalogVersion y consultar getManifest antes de actuar.",
       "paramsSchema": {},
       "example": {
         "commandId": "catalog.get",

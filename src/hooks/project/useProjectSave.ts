@@ -483,9 +483,11 @@ export function useProjectSave(
       const blob = await buildCamaleonProjectArchive(targetDoc, targetLayers, owner);
       const cleanName = `${targetDoc.name.trim()}_Copia`.replace(/[\\/:*?"<>|]/g, '_');
       triggerDownloadBlob(blob, `${cleanName}.cami`);
+      return true;
     } catch (err) {
       console.error(err);
       setProjectStatusError('Error al guardar copia de proyecto.');
+      return false;
     }
   }, [buildCamaleonProjectArchive, docRef, getWorkspaceTabsState, layersRef, setProjectStatusError, triggerDownloadBlob]);
 

@@ -10,6 +10,8 @@ const json = JSON.stringify(catalog, null, 2) + '\n';
 const manual = [
   '# Catálogo de CAMALEON para agentes',
   '',
+  'Versión de recetas ' + catalog.catalogVersion + ' · Esquema ' + catalog.schemaVersion + '.',
+  '',
   'Generado con `npm run ai:generate`. Edita las fuentes indicadas en el [plan](../Plan-IA-CAMALEON.md).',
   'Consulta [el JSON](../../public/ai/catalog.json) para ver parámetros y valores iniciales. El manifiesto de la sesión determina qué comandos están registrados.',
   '',
@@ -56,6 +58,14 @@ if (arg !== -1) {
   const catalogPath = 'public/ai/catalog.json';
   if (git('ls-tree', '--name-only', from, '--', catalogPath).trim()) {
     const previous = JSON.parse(git('show', from + ':' + catalogPath)) as typeof catalog;
+    // A recipe must never silently inherit a different command or parameter contract.
+    const contracts = (c: typeof catalog) => JSON.stringify(c.commands.map(cmd => [
+      cmd.id, Object.entries(cmd.paramsSchema).map(([name, field]) =>
+        [name,field.type,field.required,field.default,field.minimum,field.maximum,field.enum]),
+    ]));
+    if (previous.catalogVersion === catalog.catalogVersion && contracts(previous) !== contracts(catalog)) {
+      throw Error('Cambió el contrato de comandos. Actualiza catalogVersion y documenta la compatibilidad de las recetas.');
+    }
     const old = new Map([...previous.commands, ...previous.ui].map(row => [row.id, JSON.stringify(row)]));
     const updated = new Set([...catalog.commands, ...catalog.ui]
       .filter(row => old.get(row.id) !== JSON.stringify(row)).map(row => row.id));

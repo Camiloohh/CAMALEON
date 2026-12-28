@@ -1,0 +1,39 @@
+{
+  "kind": "feature",
+  "files": [
+    "scripts/ai-docs.ts",
+    "src/App.tsx",
+    "src/core/documentInspector.ts",
+    "src/core/editSession.ts",
+    "src/core/editorCatalog.test.ts",
+    "src/core/editorCatalog.ts",
+    "src/core/projectReview.ts",
+    "src/core/recipe.test.ts",
+    "src/core/recipe.ts",
+    "src/core/uiInventory.ts",
+    "src/hooks/project/useProjectOpen.ts",
+    "src/hooks/project/useProjectSave.ts",
+    "tests/e2e/effectsTutorials.spec.ts",
+    "tests/e2e/recipe.spec.ts"
+  ],
+  "capabilities": [
+    "files.create",
+    "files.open",
+    "files.copy",
+    "recipe.start",
+    "recipe.stop",
+    "recipe.play",
+    "review.capture",
+    "review.compare",
+    "app.openExport",
+    "app.openCameraRaw",
+    "app.openMacros",
+    "app.openPbr3dPreview",
+    "app.openSettings",
+    "doc.inspect",
+    "ui.inventory",
+    "catalog.get"
+  ],
+  "change": "Fase 6. Crear y abrir en otra pestaña, descargar una copia y verificar el PNG del exportador. Grabar y reproducir recetas 6.0 con referencias lógicas, control de requisitos e historial de cada paso. Comparar capas, propiedades y render. Exigir cambio de versión cuando varíe el contrato de comandos.",
+  "verification": "Ejecutar recipe.test.ts y recipe.spec.ts. Grabar Pulso, reproducirlo en limpio, guardar, reabrir y comprobar los píxeles descargados. Editar el título solo en la copia y verificar que la comparación detecta el cambio. Repetir con CAMALEON_TUTORIALS y effectsTutorials.spec.ts."
+}

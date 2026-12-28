@@ -3,6 +3,8 @@ import { CTRL_SHIFT_SHORTCUT_KEYS, CTRL_SHORTCUT_KEYS, SHIFT_SHORTCUT_KEYS, DEFA
 import { getEditorCatalog } from './editorCatalog';
 
 const commands: Record<string, string> = {
+  'menu.Navbar.onNewDocument':'files.create', 'menu.Navbar.onOpenProjectFile':'files.open',
+  'menu.Navbar.onOpenProjectPicker':'files.open', 'menu.Navbar.onSaveProjectCopy':'files.copy',
   'menu.Navbar.onAddEmptyLayer': 'canvas.action', 'menu.Navbar.onFreeTransform': 'canvas.action',
   'panel.LayersPanel.onAddEmptyLayer': 'canvas.action', 'panel.RightSidebar.onAddEmptyLayer': 'canvas.action',
   'panel.ToolOptionsBar.onApplyCrop': 'canvas.action', 'panel.ToolOptionsBar.onCancelCrop': 'canvas.action',

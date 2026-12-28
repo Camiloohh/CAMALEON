@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { INITIAL_DOC, createInitialLayers } from '../constants/initialProject';
+import { logicalTree, RecipeSession, type RecipeFrame } from './recipe';
+import { CommandRegistry } from './commandRegistry';
+
+function frame(id:string):RecipeFrame {
+  return {tab:'tab-'+id,context:id,doc:INITIAL_DOC,layers:[{...createInitialLayers()[0],id}],
+    active:id,selected:[id],target:'layer',vector:null,engine:'webgl2',tool:'shape',selection:false,preview:false};
+}
+test('la receta resuelve IDs nuevos sin filtrar UUID y detiene cambios de requisitos',async () => {
+  const r = new RecipeSession();
+  r.frame = frame('old-id');
+  r.start();
+  const params = {context:'old-id',requestId:'private-id',layerId:'old-id'};
+  const record = () => r.track('layer.select',params,async () => ({status:'confirmed',requestId:'private-id'}));
+  await record();
+  await record();
+  const recipe = r.stop(false);
+  if (!('steps' in recipe)) throw Error();
+  assert.equal(recipe.steps.length,1);
+  assert.doesNotMatch(JSON.stringify(recipe),/private-id|old-id/);
+  r.frame = frame('new-id');
+  const registry = new CommandRegistry();
+  const calls:unknown[] = [];
+  registry.register({id:'layer.select',title:'test',category:'layer',execute:(p:Record<string,unknown>) => {
+    calls.push(p.layerId);
+    return {status:'confirmed'};
+  }});
+  assert.equal((await r.play(JSON.parse(JSON.stringify(recipe)),registry)).ok,true);
+  assert.equal((await r.play({...recipe,catalogVersion:'old'},registry)).code,'VERSION');
+  assert.equal((await r.play({...recipe,steps:[{...recipe.steps[0],command:'files.copy'}]},registry)).code,'INVALID_RECIPE');
+  r.frame.layers[0].locked = true;
+  assert.equal((await r.play(recipe,registry)).code,'DEPENDENCY_CHANGED');
+  assert.deepEqual(calls,['new-id']);
+});
+test('las paradas son locales a la capa y las referencias inexistentes se rechazan',() => {
+  const a = frame('a').layers[0];
+  a.adjustmentData = {type:'gradient-map',reverse:false,stops:[{id:'1',color:'#ffeedd',position:0}]};
+  const {translate} = logicalTree([a,{...a,id:'b'}]);
+  assert.deepEqual(translate({stopId:'1'},'a'),{stopId:'L1/S0'});
+  assert.deepEqual(translate({stopId:'L1/S0'},'a',true),{stopId:'1'});
+  assert.throws(() => translate({stopId:'L1/S0'},'b',true),/MISSING_REFERENCE/);
+});
+test('la grabación rechaza cambios manuales, archivos y comandos externos', async () => {
+  const r = new RecipeSession();
+  r.frame = frame('x');
+  r.start();
+  const never = async () => { throw Error('unexpected'); };
+  await assert.rejects(r.track('files.open',{},never),/NOT_RECORDABLE/);
+  r.frame.context = 'other';
+  await assert.rejects(r.track('layer.rename',{},never),/RECORDING_CHANGED/);
+  assert.deepEqual(r.stop(true),{discarded:true});
+});

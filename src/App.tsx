@@ -1,3 +1,5 @@
+import { RecipeSession } from './core/recipe';
+import { captureProject, compareProject } from './core/projectReview';
 import { canLayerBeClipped } from './utils/clippingMasks';
 import { only, preparePreview } from './core/effects';
 import { canLayerHaveMask } from './state/editorMachines';
@@ -1022,6 +1024,9 @@ export default function App() {
     });
     return null;
   }
+  const [recipe] = useState(() => new RecipeSession());
+  const reference = useRef<Awaited<ReturnType<typeof captureProject>> | null>(null);
+  const fileJob = useRef(false);
   const [session] = useState(() => new EditSession());
   // Register core editor commands and attach safe same-origin automation bridge
   React.useLayoutEffect(() => {
@@ -1036,7 +1041,7 @@ export default function App() {
       selectionVersion: selectionAi.selectionState.surfaceVersion, locked: layerLocked,
       undo: selectCanUndo(historyState), redo: selectCanRedo(historyState),
       canvasInputs, runCanvas, runEffect,
-      ready: (command, p) => mounted && available() && historyStateRef.current === historyState &&
+      ready: (command, p) => !fileJob.current && mounted && available() && historyStateRef.current === historyState &&
         activeLayerIdRef.current === activeLayerId && !isModalOpen(activeModal) &&
         (!freeTransform?.active || command === 'canvas.transform' ||
           (command === 'canvas.action' && ['applyTransform','cancelTransform'].includes(String(p.action)))) &&
@@ -1057,36 +1062,110 @@ export default function App() {
         }
       }),
     });
+    const gradientOptions = prefs.gradientSettings;
+    recipe.frame = {tab:tabId,context,doc,layers,active:activeLayerId,selected:selectedLayerIds,target:effectiveEditTarget,
+      vector:selectedVectorObjectId,engine:rendererCapabilities.backend,tool:prefs.activeTool,
+      options: prefs.activeTool === 'gradient' ? {...gradientOptions.data,gradientShape:gradientOptions.data.shape,
+        targetMode:gradientOptions.targetMode,globalOpacity:gradientOptions.globalOpacity,
+        colorStops:gradientOptions.data.colorStops.map(({color,position,midpoint}) => ({color,position,midpoint})),
+        opacityStops:gradientOptions.data.opacityStops.map(({opacity,position}) => ({opacity,position}))} :
+        {...prefs.toolSettings,shape:prefs.activeShape},
+      selection:selectionAi.selectionState.hasSelection,preview:!!effectPreview};
+    function fileReady(p?:Record<string,unknown>) {
+      if (p && (!available() || p.context !== context)) throw Error('STALE_CONTEXT');
+      if (!mounted || fileJob.current || recipe.active || recipe.busy || session.busy || effectPreview ||
+        freeTransform?.active || isModalOpen(activeModal) || projectLifecycle.importProgress ||
+        projectLifecycle.savingProgressByTabId[tabId] || selectionAi.aiProcessingStatus ||
+        (!homeVisible && !canvasReady('files',{}))) throw Error('BUSY');
+    }
+    async function exclusive<T>(work:()=>Promise<T>) {
+      fileJob.current = true;
+      try { return await work(); } finally { fileJob.current = false; }
+    }
+    async function review(p:Record<string,unknown>,compare:boolean) {
+      fileReady(p);
+      if (compare && !reference.current) throw Error('NO_REFERENCE');
+      const png = p.png;
+      if (png !== undefined && (!(png instanceof File) || png.type !== 'image/png')) throw Error('PNG_REQUIRED');
+      return exclusive(async () => {
+        await projectLifecycle.ensureDeferredLayersHydrated(undefined,tabId);
+        if (recipe.frame.context !== context || !available()) throw Error('STALE_CONTEXT');
+        const capture = await captureProject(recipe.frame,prefs.colorSettings);
+        const result = compare ? await compareProject(reference.current!,capture,png) :
+          {document:capture.spec,engine:capture.engine,layers:capture.tree.length};
+        if (recipe.frame.context !== context || !available()) throw Error('STALE_CONTEXT');
+        if (!compare) reference.current = capture;
+        return result;
+      });
+    }
+    const edit = (id:Parameters<EditSession['run']>[0],p:Record<string,unknown>) =>
+      recipe.track(id,p,() => session.run(id,p));
     const unregister = registerEditorCommands(editorCommandRegistry, {
+      'files.create': p => {
+        fileReady();
+        const {width,height,name,background='transparent'} = p;
+        if (typeof width !== 'number' || typeof height !== 'number' || !Number.isInteger(width) || !Number.isInteger(height) ||
+          typeof name !== 'string' || !name.trim() || name.length > 128 || /[\\/]/.test(name) ||
+          typeof background !== 'string' || !/^(transparent|#[0-9a-fA-F]{6})$/.test(background)) throw Error('INVALID_DOCUMENT');
+        const id = 'doc_' + crypto.randomUUID();
+        flushSync(() => projectLifecycle.handleCreateDocument({...INITIAL_DOC,id,name:name.trim(),width,height,
+          bitDepth:8,backgroundColor:background,blendColorPolicy:prefs.colorSettings.blendColorPolicy}));
+        return {created:recipe.frame.doc.id === id && recipe.frame.tab !== tabId,tabId:recipe.frame.tab};
+      },
+      'files.open': async ({file}) => {
+        fileReady();
+        if (file === undefined) {
+          actions.handleOpenProjectShortcut();
+          return {pickerRequested:true};
+        }
+        if (!(file instanceof File) || !/\.(cami|camaleon|psd)$/i.test(file.name)) throw Error('FILE_REQUIRED');
+        return exclusive(async () => {
+          const opened = await projectLifecycle.handleOpenProjectFile(file);
+          return {opened:!!opened && opened === recipe.frame.tab && opened !== tabId,tabId:opened ?? null};
+        });
+      },
+      'files.copy': p => {
+        fileReady(p);
+        return exclusive(async () => ({downloadRequested:await projectLifecycle.handleSaveProjectCopy()}));
+      },
+      'recipe.start': p => { fileReady(p); return recipe.start(); },
+      'recipe.stop': p => {
+        if (!p.discard && p.context !== context) throw Error('STALE_CONTEXT');
+        return recipe.stop(p.discard === true);
+      },
+      'recipe.play': p => { fileReady(p); return recipe.play(p.recipe,editorCommandRegistry); },
+      'review.capture': p => review(p,false),
+      'review.compare': p => review(p,true),
+
       'app.openExport': () => {
-        if (effectPreview) return { opened:false };
+        if (effectPreview || recipe.active || recipe.busy || fileJob.current) return { opened:false };
         actions.handleOpenExportModal();
         return { opened: 'export' };
       },
       'app.openCameraRaw': () => {
-        if (effectPreview || homeVisible || isModalOpen(activeModal) || freeTransform?.active) return { opened: false };
+        if (fileJob.current || recipe.active || recipe.busy || effectPreview || homeVisible || isModalOpen(activeModal) || freeTransform?.active) return { opened: false };
         return { opened: handleOpenCameraRaw(activeLayerId) };
       },
       'app.openMacros': () => {
-        if (effectPreview) return { opened:false };
+        if (effectPreview || recipe.active || recipe.busy || fileJob.current) return { opened:false };
         openModal({ type: 'macros-batch' });
         return { opened: 'macros-batch' };
       },
       'app.openPbr3dPreview': () => {
-        if (effectPreview) return { opened:false };
+        if (effectPreview || recipe.active || recipe.busy || fileJob.current) return { opened:false };
         openModal({ type: 'pbr-3d-preview' });
         return { opened: 'pbr-3d-preview' };
       },
       'app.openSettings': () => {
-        if (effectPreview) return { opened:false };
+        if (effectPreview || recipe.active || recipe.busy || fileJob.current) return { opened:false };
         actions.handleOpenSettingsModal();
         return { opened: 'settings' };
       },
-      'canvas.configure': p => session.run('canvas.configure', p),
-      'canvas.gesture': p => session.run('canvas.gesture', p),
-      'canvas.action': p => session.run('canvas.action', p),
-      'canvas.view': p => session.run('canvas.view', p),
-      'canvas.transform': p => session.run('canvas.transform', p),
+      'canvas.configure': p => edit('canvas.configure', p),
+      'canvas.gesture': p => edit('canvas.gesture', p),
+      'canvas.action': p => edit('canvas.action', p),
+      'canvas.view': p => edit('canvas.view', p),
+      'canvas.transform': p => edit('canvas.transform', p),
       'ui.inventory': () => inventory(shortcuts),
       'doc.thumbnail': ({ layerId }) => {
         if (!available()) throw Error('Se necesita un documento activo estable');
@@ -1102,13 +1181,15 @@ export default function App() {
           filters:pluginSystem.registeredFilters.map(({pluginId,pluginVersion,filter}) => ({pluginId,pluginVersion,id:filter.id})),
           commands:pluginSystem.registeredCommands.map(({pluginId,pluginVersion,command}) => ({pluginId,pluginVersion,id:command.id})) };
       },
-      'effects.preview': p => session.run('effects.preview',p),
-      'effects.resolve': p => session.run('effects.resolve',p),
-      'effects.action': p => session.run('effects.action',p),
-      'advanced.open': p => session.run('advanced.open',p),
+      'effects.preview': p => edit('effects.preview',p),
+      'effects.resolve': p => edit('effects.resolve',p),
+      'effects.action': p => edit('effects.action',p),
+      'advanced.open': p => edit('advanced.open',p),
       'doc.inspect': () => {
         const modal = activeModal.type;
         const pending = [
+          ...(fileJob.current ? ['file'] : []),
+          ...(recipe.busy ? ['recipe'] : []),
           ...(effectPreview ? ['effectPreview'] : []),
           ...(projectLifecycle.importProgress ? ['import'] : []),
           ...(projectLifecycle.savingProgressByTabId[tabId] ? ['save'] : []),
@@ -1147,14 +1228,14 @@ export default function App() {
         snapshotCount: docRef.current.snapshots?.length ?? 0,
         commentCount: docRef.current.comments?.length ?? 0,
       }),
-      'layer.select': p => session.run('layer.select', p),
-      'layer.duplicate': p => session.run('layer.duplicate', p),
-      'layer.rename': p => session.run('layer.rename', p),
-      'layer.opacity': p => session.run('layer.opacity', p),
-      'layer.visibility': p => session.run('layer.visibility', p),
-      'layer.group': p => session.run('layer.group', p),
-      'history.undo': p => session.run('history.undo', p),
-      'history.redo': p => session.run('history.redo', p),
+      'layer.select': p => edit('layer.select', p),
+      'layer.duplicate': p => edit('layer.duplicate', p),
+      'layer.rename': p => edit('layer.rename', p),
+      'layer.opacity': p => edit('layer.opacity', p),
+      'layer.visibility': p => edit('layer.visibility', p),
+      'layer.group': p => edit('layer.group', p),
+      'history.undo': p => edit('history.undo', p),
+      'history.redo': p => edit('history.redo', p),
       'operations.list': () => session.list(),
       'operations.cancel': p => session.cancel(String(p.requestId)),
     });

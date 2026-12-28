@@ -2,7 +2,7 @@
 
 **Objetivo** — Una persona debe poder abrir el proyecto, entender cómo se construyó, modificar cada elemento y repetir las operaciones con las herramientas del editor. La IA debe poder explicar qué hizo, sobre qué capa y cómo lo verificó.
 
-**Estado actual** — Fases 1 a 5 implementadas. Siguen archivos y reproducción, conexión MCP y cobertura continua. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
+**Estado actual** — Fases 1 a 6 implementadas. Siguen conexión MCP y cobertura continua. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
 
 ## Regla de trabajo
 
@@ -40,7 +40,7 @@ const documento = await api.execute('doc.getInfo')
 console.log(documento.id, documento.width, documento.height, documento.layerCount)
 ```
 
-Para el puente de mensajes existente usar `execute-command` con `commandId` igual a `catalog.get`. La consulta devuelve `schemaVersion`, `locale`, `commands` y `ui`. Los valores iniciales de filtros y ajustes ayudan a entender sus controles. No constituyen parámetros para ejecutar una guía. Por ejemplo, `app.openExport` abre un diálogo y todavía faltan la elección del formato y la confirmación de la descarga.
+Para el puente de mensajes existente usar `execute-command` con `commandId` igual a `catalog.get`. La consulta devuelve `schemaVersion`, `catalogVersion`, `locale`, `commands` y `ui`. Los valores iniciales de filtros y ajustes ayudan a entender sus controles. No constituyen parámetros para ejecutar una guía. Por ejemplo, `app.openExport` abre un diálogo y todavía faltan la elección del formato y la confirmación de la descarga.
 
 ## Contrato de documentación
 
@@ -329,11 +329,82 @@ Se verificaron variantes de los tres originales editables. Órbita conserva 11 c
 
 ## Fase 6 · Archivos, comparación y reproducción
 
-- [ ] Crear, abrir, guardar como copia y exportar mediante los flujos del editor. Abrir cada documento nuevo en su propia pestaña y respetar los permisos de archivo.
-- [ ] Registrar recetas con versión de catálogo, referencias lógicas, parámetros y dependencias. Resolver IDs al reproducir y detenerse si cambia un requisito.
-- [ ] Comparar el documento reabierto con el original mediante árbol de capas, propiedades y render. Medir diferencias por motor y perfil de color con tolerancias explícitas.
+- [x] Crear, abrir, guardar como copia y exportar mediante los flujos del editor. Abrir cada documento nuevo en su propia pestaña y respetar los permisos de archivo.
+- [x] Registrar recetas con versión de catálogo, referencias lógicas, parámetros y dependencias. Resolver IDs al reproducir y detenerse si cambia un requisito.
+- [x] Comparar el documento reabierto con el original mediante árbol de capas, propiedades y render. Medir diferencias por motor y perfil de color con tolerancias explícitas.
 
 **Cierre** — Reproducir una receta desde un documento limpio. Entregar `.cami`, PNG y registro de pasos. Reabrir, editar y comprobar que el PNG corresponde al archivo entregado.
+
+### Archivos y permisos
+
+La fase 6 suma ocho comandos locales. El catálogo incluye 38 comandos y 78 guías. `schemaVersion` indica el formato del catálogo y `catalogVersion` identifica la compatibilidad de recetas. La versión inicial de recetas es `6.0`.
+
+| Comando | Uso y resultado |
+| --- | --- |
+| `files.create` | Archivo → Nuevo. Desde Inicio o desde un proyecto, crear otra pestaña con name, width y height enteros de 10 a 10 000 px y background transparente o #RRGGBB. El título admite hasta 128 caracteres sin rutas. La plantilla es híbrida, sRGB, 8 bits y 150 ppp. Para otros ajustes usar el diálogo. Verificar created y tabId. |
+| `files.open` | Archivo → Abrir. Acepta un objeto File autorizado .cami, .camaleon o .psd. Sin file solicita el selector, sujeto a la activación del usuario en el navegador. pickerRequested solo confirma la solicitud. Esperar available, una pestaña distinta y pending vacío. Si se cancela, conservar la pestaña original. |
+| `files.copy` | Guardar una copia llama al mismo empaquetador de proyectos. Esperar downloadRequested y comprobar la descarga. Se conserva el vínculo de guardado y el estado de cambios del original. |
+| `app.openExport` | Abrir Exportar como, elegir PNG, escala 100 %, documento completo y perfil del documento con ICC. Confirmar en la interfaz, esperar la descarga y el cierre del diálogo. Las exportaciones y archivos quedan fuera de las recetas. |
+
+Para los comandos nuevos salvo crear y abrir, pasar el context actual de `doc.inspect`. Ninguno recibe una ruta del sistema ni concede permisos para sobrescribir. No reintentar una descarga de forma automática. Los comandos de edición normales siguen requiriendo requestId único. Resolver los estados file y recipe de pending antes de continuar.
+
+### Grabación y reproducción
+
+1. Elegir un documento estable sin selección de píxeles. Iniciar con `recipe.start`. La grabación guarda en memoria los comandos confirmados enviados al editor local. No captura clics manuales. No cambiar de pestaña durante la grabación.
+2. Ejecutar de uno en uno los comandos de capa y efectos, `canvas.action` con newLayer, o `canvas.configure` y `canvas.gesture` para forma, texto, pincel, relleno y degradado. Configurar las opciones antes de cada gesto. Resolver cada vista previa. Máximo 128 pasos. Historial, archivos, complementos, lotes y otros diálogos quedan excluidos.
+3. `recipe.stop` devuelve catalogVersion, initial y steps. Para abandonar, enviar discard verdadero. Conservar el JSON con el usuario. Incluye nombres, texto, opciones y propiedades inspeccionables de las capas. Revisarlo antes de compartirlo.
+4. Crear o abrir una copia de trabajo compatible. Enviar el objeto de la receta a `recipe.play`. El editor comprueba versión, documento, motor, árbol, destino y opciones de cada gesto. Resuelve las referencias por posición en el árbol validado de arriba abajo. L identifica capas, O objetos, F filtros y S paradas locales. Cada paso vuelve a usar el registro de comandos, el contexto vigente y un UUID nuevo.
+5. Revisar ok y log. VERSION, INVALID_RECIPE, DEPENDENCY_CHANGED y MISSING_REFERENCE impiden ejecutar el paso incompatible. RESULT_CHANGED requiere revisar el paso ya aplicado. Los pasos anteriores se conservan en el historial. Si hay una vista pendiente, resolverla antes de retomar. No reproducir sobre el original para recuperar un fallo.
+
+El control de dependencias compara las propiedades que expone el inspector. No incluye los bytes de imágenes, fuentes ni modelos. Las diferencias de recursos externos pueden provocar cambios de render incluso con la misma estructura. Mantener las fuentes disponibles, verificar el resultado y conservar la copia original.
+
+### Comparación
+
+`review.capture` conserva una referencia en memoria hasta la siguiente captura o el cierre de la sesión. Incluye el árbol normalizado, propiedades del documento y una imagen del exportador PNG, con un límite de 16 777 216 píxeles. Si la carga diferida cambia el contexto, esperar y volver a inspeccionar antes de capturar. `review.compare` vuelve a renderizar la pestaña activa y compara con esa referencia. El campo png opcional acepta un File de tipo image/png obtenido con permiso.
+
+Se comparan posición en el árbol, jerarquía, vínculos, nombres, geometría, visibilidad, bloqueo, fusión, opacidad, texto, relleno, trazo, máscaras, estilos, filtros y ajustes expuestos. Una rotación omitida equivale a cero. El nombre del archivo y los ID de ejecución pueden cambiar. changedLayers usa índices desde cero, de arriba abajo.
+
+El informe indica los motores interactivos de ambas sesiones y los perfiles de trabajo. Se usa la misma ruta de exportación PNG en ambos casos. Se decodifican las dos imágenes en sRGB y se calcula la raíz de la media de diferencias cuadráticas de RGBA dividida por 255. peak expresa la mayor diferencia de canal de 0 a 255 y changedPixels cuenta los píxeles con algún canal diferente.
+
+| Condición | RMSE máximo admitido |
+| --- | ---: |
+| Mismo motor y sRGB | 0,001 |
+| Mismo motor y otro perfil coincidente | 0,004 |
+| Motores distintos con el mismo perfil | 0,010 |
+| PNG entregado frente al render del documento reabierto | 0 |
+
+Estos umbrales son criterios de prueba. Un perfil, tamaño, propiedad del documento o capa diferente impide aprobar la comparación global. Se verificó WebGL 2 con sRGB. Las tolerancias entre motores y para otros perfiles quedan pendientes de calibración en dispositivos adicionales.
+
+### Ejemplo reproducible
+
+En la ventana local, con el archivo Pulso.json ya revisado y leído en la variable registro, ejecutar este ejemplo. Si se usa la salida directa de recipe.stop, pasar esa salida como recipe.
+
+```js
+const api6 = window.__CAMALEON_COMMANDS__
+const paso6 = async (id, datos = {}) => {
+  const estado = await api6.execute('doc.inspect')
+  if (!estado.available || estado.pending.length || estado.modal !== 'none') throw Error('Editor ocupado')
+  return api6.execute(id, {...datos, context: estado.context})
+}
+const creado = await api6.execute('files.create', {
+  name:'Pulso', width:1200, height:800, background:'#15132D'
+})
+if (!creado.created) throw Error('Revisar pestaña')
+const resultado = await paso6('recipe.play', {recipe:registro.recipe})
+if (!resultado.ok) throw Error(JSON.stringify(resultado))
+await paso6('review.capture')
+await paso6('files.copy')
+```
+
+Tras la descarga abrir la copia mediante `files.open` y esperar la nueva pestaña. Confirmar la exportación con `app.openExport`. Para verificar el archivo elegido usar `await paso6('review.compare', {png: archivoPng})`.
+
+### Cierre y mantenimiento
+
+La [prueba de Pulso](../tests/e2e/recipe.spec.ts) graba un cartel ficticio, lo reproduce en otro documento limpio y abre la copia en una tercera pestaña. Se verificaron 67 pasos, 21 capas y 1200 × 800 píxeles. Tanto el render reabierto como el PNG descargado dieron cero píxeles distintos. Cambiar PULSO por RITMO en la copia modificó una capa y 17 668 píxeles en la ejecución de referencia. El cambio de control quedó sin guardar. Las [pruebas de tutoriales](../tests/e2e/effectsTutorials.spec.ts) también comparan estructura y render de Órbita, Vidrio y Cromo.
+
+Ejecutar `npx playwright test tests/e2e/recipe.spec.ts --workers=1`. Los resultados de Playwright incluyen el proyecto, PNG, receta con bitácora y comparación. Para los tres tutoriales usar la carpeta privada indicada en la fase 5. Las [pruebas unitarias](../src/core/recipe.test.ts) validan resolución de referencias, versiones y rechazo de operaciones incompatibles.
+
+Cuando se modifique una herramienta, actualizar su ficha, pruebas y nota. Si cambia la lista o el contrato de parámetros de comandos, incrementar catalogVersion en [recipe.ts](../src/core/recipe.ts) y explicar la compatibilidad. La validación de cambios con base comprueba la versión. Revisar también cambios semánticos, propiedades inspeccionadas, opciones y límites de reproducción. Regenerar el Markdown y JSON juntos.
 
 ## Fase 7 · Conexión de agentes mediante MCP
 
@@ -353,4 +424,4 @@ Se verificaron variantes de los tres originales editables. Órbita conserva 11 c
 
 ## Próximo incremento
 
-Comenzar la fase 6 con creación, apertura en pestañas independientes, guardado de copias y exportación por los controles de archivo. Usar las tres pruebas de proyectos para verificar las recetas y la comparación del render.
+Comenzar la fase 7 con un adaptador MCP local para consultar el catálogo y el inspector. Mantener la autorización de archivos y los límites de las recetas. Verificar con Pulso la equivalencia de los comandos expuestos.

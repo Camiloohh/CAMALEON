@@ -1,3 +1,4 @@
+import { catalogVersion } from './recipe';
 import { previewFields } from './effects';
 import { PROFESSIONAL_FILTER_TYPES } from '../types/adjustments';
 import { controls, configureFields, viewFields, transformFields, actionField, gestureFields } from './canvasCommands';
@@ -87,7 +88,42 @@ function canvas(title: string, description: string, verify: string, fields: Reco
   return { ...edit(title, description, verify, fields, sample), category: 'automation', effect: 'control',
     requires: 'Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.' };
 }
+const contextField: CommandParamSchema = { type:'string', required:true, description:'Contexto actual obtenido con doc.inspect.' };
+function local(title:string,description:string,verify:string,fields:Record<string,CommandParamSchema>={},
+  sample:Record<string,unknown>={},needsDoc=true):Spec {
+  return {title,category:'automation',description,verify,effect:'control',localOnly:true,
+    requires: needsDoc ? idle + ' Leer doc.inspect y resolver las vistas previas.' : 'Inicio o documento sin diálogo ni operación pendiente.',
+    paramsSchema:needsDoc ? {context:contextField,...fields} : fields,
+    sample:needsDoc ? {context:'<doc.inspect.context>',...sample} : sample};
+}
 const specs = {
+  'files.create': local('Crear documento en otra pestaña','Archivo → Nuevo. Confirmar un lienzo híbrido sRGB de 8 bits a 150 ppp.',
+    'Comprobar que tabId cambia y el documento tiene las dimensiones solicitadas.',{
+      name:{type:'string',required:true,description:'Título sin ruta, hasta 128 caracteres.'},
+      width:{type:'number',required:true,minimum:10,maximum:10000,description:'Ancho entero en píxeles.'},
+      height:{type:'number',required:true,minimum:10,maximum:10000,description:'Alto entero en píxeles.'},
+      background:{type:'string',description:'Color #RRGGBB o transparent por defecto.'}
+    },{name:'Cartel',width:960,height:640,background:'#171524'},false),
+  'files.open': local('Abrir proyecto autorizado','Archivo → Abrir. Entregar un File .cami, .camaleon o .psd ya elegido. Sin archivo, solicitar el selector del navegador mediante un gesto de usuario.',
+    'Esperar una pestaña distinta, available verdadero y pending vacío. La solicitud al selector puede cancelarse.',
+    {file:{type:'object',description:'Objeto File local. No se admiten rutas, URL ni identificadores de disco.'}},{},false),
+  'files.copy': local('Guardar una copia editable','Archivo → Guardar una copia. Descargar un .cami sin modificar el archivo vinculado ni marcar el original como guardado.',
+    'Verificar la descarga y reabrir la copia. El editor solo confirma el inicio de la descarga.'),
+  'recipe.start': local('Empezar receta','Registrar hasta 128 pasos en memoria. Se admiten capas, efectos, newLayer y configuración o gestos de forma, texto, pincel, relleno y degradado. Empezar sin selección de píxeles y configurar la herramienta antes del gesto.',
+    'Esperar recording y catalogVersion. No intercalar acciones manuales.'),
+  'recipe.stop': local('Terminar receta','Devolver la receta local con parámetros, referencias y estados esperados. El texto y los nombres de capas pueden ser privados.',
+    'Revisar steps antes de guardar o compartir. Usar discard para abandonar la grabación.',
+    {discard:{type:'boolean',description:'Descartar la receta incluso si el destino cambió.'}}),
+  'recipe.play': local('Reproducir receta revisada','Repetir comandos del catálogo con referencias resueltas en la pestaña actual. Se detiene al primer requisito o resultado distinto.',
+    'Leer ok, log y step. Los pasos ya confirmados quedan en el historial.',{
+      recipe:{type:'object',required:true,description:'Objeto completo devuelto por recipe.stop. Solo recetas revisadas del catálogo actual.'}
+    },{recipe:{from:'recipe.stop'}}),
+  'review.capture': local('Tomar referencia del proyecto','Guardar en memoria el árbol lógico, propiedades y render del exportador PNG a tamaño original. Sustituye la referencia anterior.',
+    'Comprobar dimensiones, perfil, motor y número de capas. Máximo 16 777 216 píxeles.'),
+  'review.compare': local('Comparar con la referencia','Tras reabrir, comparar árbol y render con review.capture. Opcionalmente verificar el PNG descargado sin tolerancia.',
+    'Revisar match, changedLayers, engines, profiles, render y file. Las diferencias de perfil impiden aprobar.',
+    {png:{type:'object',description:'File PNG a escala 100 %, perfil del documento e ICC incrustado.'}}),
+
   'effects.preview': { ...edit('Previsualizar efectos', 'Capas → Estilos, filtros inteligentes, máscaras, fusión o Propiedades → Mapa de degradado. Cambia solo el lienzo. Elegir style + style, filter + filterId (ambos con enabled o percent), mask/filterMask/reverse + enabled, blend + mode o stop + stopId + color.',
     'Revisar effectPreview y el lienzo. La revisión permanece igual. Resolver antes de continuar.', previewFields,
     { action:'style', style:'bevel', enabled:true }), effect:'control' },
@@ -122,15 +158,15 @@ const specs = {
     'Revisar canvas, target, pending e historial. Cada tecla depende de la herramienta activa.', { action: { ...actionField, required: true } }, { action: 'newLayer' }),
   'canvas.transform': canvas('Previsualizar transformación', 'Editar los campos de Transformación libre iniciada con startTransform. Con proporción bloqueada enviar una sola dimensión.',
     'Revisar canvas.transform y resolver con applyTransform o cancelTransform.', transformFields, { rotation: 15 }),
-  'app.openExport': { title: 'Exportar', category: 'file', effect: 'dialog', requires: 'Resolver effects.preview si está activo. ' + idle,
-    description: 'Solicita el diálogo de exportación. La descarga requiere confirmación.', verify: 'Esperar el diálogo antes de elegir formato.' },
-  'app.openCameraRaw': { title: 'Camera Raw', category: 'filter', effect: 'dialog', requires: 'Resolver effects.preview si está activo. ' + idle + ' Elegir una capa compatible.',
+  'app.openExport': { title: 'Exportar', category: 'file', effect: 'dialog', requires: 'Resolver vistas previas, recetas y tareas de archivo. ' + idle,
+    description: 'Archivo → Exportar como. Resolver grabaciones y tareas de archivo antes de abrir el diálogo. La descarga requiere confirmación.', verify: 'Esperar el diálogo antes de elegir formato.' },
+  'app.openCameraRaw': { title: 'Camera Raw', category: 'filter', effect: 'dialog', requires: 'Resolver vistas previas, recetas y tareas de archivo. ' + idle + ' Elegir una capa compatible.',
     description: 'Abre el revelado de la capa activa.', verify: 'Detenerse si opened es false. Revisar la vista previa.' },
-  'app.openMacros': { title: 'Macros y lotes', category: 'macro', effect: 'dialog', requires: 'Resolver effects.preview si está activo. ' + idle,
+  'app.openMacros': { title: 'Macros y lotes', category: 'macro', effect: 'dialog', requires: 'Resolver vistas previas, recetas y tareas de archivo. ' + idle,
     description: 'Abre el panel de macros sin ejecutar un lote.', verify: 'Comprobar el diálogo macros-batch.' },
-  'app.openPbr3dPreview': { title: 'Vista 3D PBR', category: 'view', effect: 'dialog', requires: 'Resolver effects.preview si está activo. ' + idle,
+  'app.openPbr3dPreview': { title: 'Vista 3D PBR', category: 'view', effect: 'dialog', requires: 'Resolver vistas previas, recetas y tareas de archivo. ' + idle,
     description: 'Solicita una vista previa de materiales en 3D.', verify: 'Comprobar el diálogo pbr-3d-preview.' },
-  'app.openSettings': { title: 'Configuración', category: 'view', effect: 'dialog', requires: 'Resolver effects.preview si está activo. Sin otro diálogo abierto',
+  'app.openSettings': { title: 'Configuración', category: 'view', effect: 'dialog', requires: 'Resolver vistas previas, recetas y tareas de archivo. Sin otro diálogo abierto',
     description: 'Abre las preferencias del editor.', verify: 'Comprobar el diálogo settings.' },
   'doc.getInfo': { title: 'Información del documento', category: 'file', effect: 'read', requires: doc,
     description: 'Lee identificador, nombre, tamaño, DPI y recuentos del documento activo.', verify: 'Comparar id, width, height y layerCount con el documento esperado.' },
@@ -159,7 +195,7 @@ const specs = {
     paramsSchema: { requestId }, sample: { requestId: sampleId }, verify: 'Consultar el estado final mediante operations.list. Para descartar una previsualización ya creada usar effects.resolve.' },
   'doc.inspect': { title: 'Inspeccionar sesión', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Ventana local de CAMALEON. Sin parámetros.',
-    description: 'Consultar effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.',
+    description: 'Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.',
     verify: 'Comparar tabId, document.id, revision y destino antes de intervenir. Revisar blocked, pending y modal.' },
   'doc.thumbnail': { title: 'Miniatura de origen', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Documento activo estable en la ventana local.',
@@ -168,10 +204,10 @@ const specs = {
     verify: 'Comprobar layerId, kind y dataUrl. Nunca usar como exportación.' },
   'ui.inventory': { title: 'Inventario de interfaz', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Ventana local de CAMALEON. Sin parámetros.',
-    description: 'Listar acciones de efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.',
+    description: 'Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.',
     verify: 'Usar solo command registrado para ejecutar. ui-only requiere intervención en pantalla.' },
   'catalog.get': { title: 'Consultar catálogo', category: 'automation', effect: 'read', requires: 'Puente de comandos activo',
-    description: 'Devuelve las guías de interfaz y los comandos documentados de esta versión.', verify: 'Comprobar schemaVersion y consultar getManifest antes de actuar.' },
+    description: 'Devuelve las guías y comandos documentados. Los cambios de contrato de parámetros requieren otra versión de recetas en ai:check --base.', verify: 'Comprobar schemaVersion, catalogVersion y consultar getManifest antes de actuar.' },
 } satisfies Record<string, Spec>;
 
 export type EditorHandlers = Record<Exclude<keyof typeof specs, 'catalog.get'>, (params: Record<string, unknown>) => unknown>;
@@ -210,5 +246,5 @@ export function getEditorCatalog() {
         'Pulsar Crear estela por capas. Ajustar los desenfoques inteligentes, la pluma y el semitono por separado.',
         'Editar la frase y verificar las tres estelas. Si había trazo, comprobar también Contorno.') },
   ];
-  return structuredClone({ schemaVersion: 1, locale: 'es', commands, ui });
+  return structuredClone({ schemaVersion: 1, catalogVersion, locale: 'es', commands, ui });
 }

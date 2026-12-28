@@ -10,6 +10,15 @@ test('catalog.get exposes exactly the built-in commands and never invokes editin
   const called: string[] = [];
   const spy = (id: keyof EditorHandlers) => () => called.push(id);
   const handlers: EditorHandlers = {
+    'files.create': spy('files.create'),
+    'files.open': spy('files.open'),
+    'files.copy': spy('files.copy'),
+    'recipe.start': spy('recipe.start'),
+    'recipe.stop': spy('recipe.stop'),
+    'recipe.play': spy('recipe.play'),
+    'review.capture': spy('review.capture'),
+    'review.compare': spy('review.compare'),
+
     'app.openExport': spy('app.openExport'),
     'app.openCameraRaw': spy('app.openCameraRaw'),
     'app.openMacros': spy('app.openMacros'),

@@ -83,6 +83,7 @@ export class EditSession {
     return this.token;
   }
 
+  get busy() { return !!this.running; }
   list() { return structuredClone(this.log); }
   cancel(id: string) { return { cancelled: this.requests.get(id)?.cancel() ?? false }; }
 
