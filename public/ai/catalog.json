@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "6.5",
+  "catalogVersion": "6.6",
   "mcp": {
     "access": {
       "read": [
@@ -57,13 +57,298 @@
   "locale": "es",
   "commands": [
     {
+      "id": "editing.pixels",
+      "title": "Selección y portapapeles interno",
+      "description": "Edición → Copiar, cortar, pegar o duplicar. Sin selección se usa la capa completa. El portapapeles es interno y pegar crea una capa. transparency selecciona desde el contenido de la capa, path desde un trazado o forma. invert invierte una capa raster.",
+      "verify": "Verificar editing.clipboardReady, pixelSelection, historial y capa activa. Cortar puede crear una máscara. Deshacer recupera la edición.",
+      "localOnly": true,
+      "category": "automation",
+      "effect": "control",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "action": {
+          "type": "string",
+          "required": true,
+          "enum": [
+            "copy",
+            "cut",
+            "paste",
+            "duplicate",
+            "transparency",
+            "path",
+            "invert"
+          ],
+          "description": "Acción de ui.inventory. Usar solo sus parámetros."
+        }
+      },
+      "example": {
+        "commandId": "editing.pixels",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "action": "copy"
+        }
+      }
+    },
+    {
+      "id": "editing.layers",
+      "title": "Transformar y combinar",
+      "description": "Capas, Edición y Propiedades. Seleccionar contenido desbloqueado. Para merge seleccionar varias capas hermanas. mergeClip combina el recorte activo sin carpetas. rasterize convierte directamente. Duplicar antes para conservar el original. Los volteos también admiten máscaras activas.",
+      "verify": "Revisar árbol, tipo, selección, máscaras, guías y revisión. range usa la última fila como ancla. smartTransform alterna la transformación guardada.",
+      "localOnly": true,
+      "category": "layer",
+      "effect": "history",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "action": {
+          "type": "string",
+          "required": true,
+          "enum": [
+            "rasterize",
+            "merge",
+            "mergeClip",
+            "flipHorizontal",
+            "flipVertical",
+            "range",
+            "deleteObject",
+            "fillObject",
+            "position",
+            "maskDensity",
+            "filterDensity",
+            "smartTransform",
+            "guide",
+            "clearGuides"
+          ],
+          "description": "Acción de ui.inventory. Usar solo sus parámetros."
+        },
+        "id": {
+          "type": "string",
+          "description": "ID de la fila final para range."
+        },
+        "color": {
+          "type": "string",
+          "description": "Color #RRGGBB."
+        },
+        "x": {
+          "type": "number",
+          "description": "Coordenada entera en píxeles."
+        },
+        "y": {
+          "type": "number",
+          "description": "Coordenada entera en píxeles."
+        },
+        "density": {
+          "type": "number",
+          "description": "Densidad entera de la máscara activa, de 0 a 100."
+        },
+        "orientation": {
+          "type": "string",
+          "enum": [
+            "vertical",
+            "horizontal"
+          ],
+          "description": "Orientación de guía."
+        },
+        "position": {
+          "type": "number",
+          "description": "Coordenada entera en píxeles."
+        }
+      },
+      "example": {
+        "commandId": "editing.layers",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "action": "guide",
+          "orientation": "vertical",
+          "position": 10
+        }
+      }
+    },
+    {
+      "id": "editing.options",
+      "title": "Ajustar herramientas y comparación",
+      "description": "Color global, pinceles, cuentagotas, recorte y filtro seleccionado. color puede cambiar la capa. deleteBrush elimina un pincel personalizado del navegador. crop prepara un marco libre sin aplicarlo.",
+      "verify": "Inspeccionar canvas, editing, panel.inspect y revisión. Revisar antes de aplicar el recorte.",
+      "localOnly": true,
+      "category": "automation",
+      "effect": "control",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "action": {
+          "type": "string",
+          "required": true,
+          "enum": [
+            "brush",
+            "deleteBrush",
+            "color",
+            "eyedropper",
+            "clearClone",
+            "crop",
+            "compare"
+          ],
+          "description": "Acción de ui.inventory. Usar solo sus parámetros."
+        },
+        "id": {
+          "type": "string",
+          "description": "Identificador actual consultado en panel.inspect."
+        },
+        "color": {
+          "type": "string",
+          "description": "Color #RRGGBB."
+        },
+        "x": {
+          "type": "number",
+          "description": "Coordenada entera en píxeles."
+        },
+        "y": {
+          "type": "number",
+          "description": "Coordenada entera en píxeles."
+        },
+        "width": {
+          "type": "number",
+          "description": "Coordenada entera en píxeles."
+        },
+        "height": {
+          "type": "number",
+          "description": "Coordenada entera en píxeles."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Comparar con el original en compare."
+        },
+        "sample": {
+          "type": "string",
+          "enum": [
+            "layer-original",
+            "composited"
+          ],
+          "description": "Origen del cuentagotas."
+        }
+      },
+      "example": {
+        "commandId": "editing.options",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "action": "eyedropper",
+          "sample": "composited"
+        }
+      }
+    },
+    {
+      "id": "editing.open",
+      "title": "Abrir panel o confirmación",
+      "description": "Archivo, Ventana, Imagen, Filtro y Capas. Solo abre la interfaz. saveAs muestra el diálogo interno. maskConflict exige máscara y selección. filterProperties excluye Camera Raw.",
+      "verify": "Revisar panel visible o modal en doc.inspect. Resolver el diálogo manualmente antes de continuar.",
+      "localOnly": true,
+      "category": "automation",
+      "effect": "dialog",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "action": {
+          "type": "string",
+          "required": true,
+          "enum": [
+            "newDocument",
+            "saveAs",
+            "rasterize",
+            "smartObject",
+            "adjustment",
+            "filter",
+            "maskConflict",
+            "sidebar",
+            "brushes",
+            "filterProperties"
+          ],
+          "description": "Acción de ui.inventory. Usar solo sus parámetros."
+        },
+        "id": {
+          "type": "string",
+          "description": "ID del filtro de la capa activa."
+        },
+        "tab": {
+          "type": "string",
+          "enum": [
+            "history",
+            "brushes",
+            "properties",
+            "color"
+          ],
+          "description": "Panel para sidebar."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "brightness-contrast",
+            "levels",
+            "invert",
+            "hue-saturation",
+            "gaussian-blur",
+            "motion-blur",
+            "smart-sharpen"
+          ],
+          "description": "Primeros cuatro para adjustment y últimos tres para filter."
+        }
+      },
+      "example": {
+        "commandId": "editing.open",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "action": "sidebar",
+          "tab": "history"
+        }
+      }
+    },
+    {
       "id": "panel.inspect",
       "title": "Consultar paneles",
       "category": "automation",
       "effect": "read",
       "localOnly": true,
       "requires": "Documento abierto sin diálogo ni transformación pendiente.",
-      "description": "Historial y Propiedades. Leer pasos, versiones, comentarios, portapapeles de estilo disponible y presets de degradado.",
+      "description": "Historial y Propiedades. Leer pinceles (brushes), pasos, versiones, comentarios, portapapeles de estilo disponible y presets de degradado.",
       "verify": "Comprobar context con doc.inspect antes de usar un índice o ID. No se muestran los datos internos del estilo.",
       "paramsSchema": {},
       "example": {
@@ -463,7 +748,7 @@
         "recipe": {
           "type": "object",
           "required": true,
-          "description": "Objeto completo devuelto por recipe.stop. Los comandos panel.* son locales y quedan fuera de recetas. Recetas 6.5 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas."
+          "description": "Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* son locales y quedan fuera de recetas. Recetas 6.6 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas."
         }
       },
       "example": {
@@ -2632,7 +2917,7 @@
       "effect": "read",
       "localOnly": true,
       "requires": "Ventana local de CAMALEON. Sin parámetros.",
-      "description": "Consultar folderColor para carpetas y panel.inspect para metadatos locales. Leer canvas.workspace para espejo, ajuste, prueba de color, selecciones guardadas y colores de máscara. Leer filters en orden de aplicación y target.filtersCollapsed para la capa activa. Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.",
+      "description": "Leer editing para guías, disponibilidad del portapapeles interno, comparación de filtros, muestra y transformación inteligente. Consultar folderColor para carpetas y panel.inspect para metadatos locales. Leer canvas.workspace para espejo, ajuste, prueba de color, selecciones guardadas y colores de máscara. Leer filters en orden de aplicación y target.filtersCollapsed para la capa activa. Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.",
       "verify": "Comparar tabId, document.id, revision y destino antes de intervenir. Revisar blocked, pending y modal.",
       "paramsSchema": {},
       "example": {
@@ -2667,7 +2952,7 @@
       "effect": "read",
       "localOnly": true,
       "requires": "Ventana local de CAMALEON. Sin parámetros.",
-      "description": "En panel.* completar params.action con los campos requeridos por su ficha. Cuando exista params contiene un ejemplo contextual para la ruta. Adaptar herramienta, forma, color, giro o zoom al objetivo. Añadir context y requestId. Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.",
+      "description": "En editing.* y panel.* completar params.action con los campos requeridos por su ficha. Cuando exista params contiene un ejemplo contextual para la ruta. Adaptar herramienta, forma, color, giro o zoom al objetivo. Añadir context y requestId. Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.",
       "verify": "Comprobar reason con doc.inspect y volver a consultar tras resolverlo. Usar solo command registrado. assisted requiere seguir la guía y pending requiere revisión humana. La cobertura local no otorga acceso MCP.",
       "paramsSchema": {},
       "example": {

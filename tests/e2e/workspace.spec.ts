@@ -24,6 +24,9 @@ test('atajos y controles coinciden con la interfaz',async ({page,context})=>{
   await open(page);
   await open(via);
   const routes:Record<string,string> = {
+    'panel.ToolOptionsBar.onUpdateSettings':'canvas.configure',
+    'panel.ToolOptionsBar.onUpdateSelectionSettings':'canvas.configure',
+    'gesture.gradient.stops':'canvas.configure',
     'shortcut.select':'canvas.configure',
     'shortcut.directSelect':'canvas.configure',
     'shortcut.marquee':'canvas.configure',
@@ -114,6 +117,14 @@ test('atajos y controles coinciden con la interfaz',async ({page,context})=>{
   }
   await edit(via,'canvas.configure',{tool:'shape',shape:'ellipse'});
   expect((await read(via)).canvas.shape).toBe('ellipse');
+  for(const id of ['panel.ToolOptionsBar.onUpdateSettings','panel.ToolOptionsBar.onUpdateSelectionSettings','gesture.gradient.stops']) {
+    const row=list.find(r=>r.id===id)!;
+    await edit(via,row.command,row.params);
+  }
+  const configured=(await read(via)).canvas;
+  expect(configured.settings.brushSize).toBe(24);
+  expect(configured.selection.feather).toBe(2);
+  expect(configured.gradient.data.colorStops.map((stop:{position:number})=>stop.position)).toEqual([0,40,100]);
   const focus = async (p:Page)=>edit(p,'canvas.configure',{tool:'brush',brushSize:40,brushHardness:50});
   for (const p of [page,via]) await focus(p);
   for (const [key,action] of [['[','brushSizeDecrease'],[']','brushSizeIncrease'],[',','brushHardnessDecrease'],['.','brushHardnessIncrease'],

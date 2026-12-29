@@ -493,6 +493,9 @@ export function useSelectionAndAiController({
 
       const selSurf = getSelectionSurface();
       const doc = docRef.current;
+      const sourceLayers=layersRef.current, selectionVersion=selectionStateRef.current.surfaceVersion;
+      const stale=()=>docRef.current!==doc || layersRef.current!==sourceLayers ||
+        selectionStateRef.current.surfaceVersion!==selectionVersion;
       const docW = Math.max(1, Math.round(doc.width));
       const docH = Math.max(1, Math.round(doc.height));
       let delta: TileSurfaceDelta | null = null;
@@ -544,6 +547,7 @@ export function useSelectionAndAiController({
                 : null;
           } else {
             const buf = new Uint8ClampedArray(docW * docH).fill(uniformLum);
+            if (stale()) return;
             delta = selectFromAlphaBufferWithDelta(selSurf, buf, docW, docH, mode);
           }
         } else {
@@ -564,6 +568,7 @@ export function useSelectionAndAiController({
             }
           }
           const { alphaBuffer } = renderProcessedMaskToDocumentCanvas(rawCanvas, mask, docW, docH);
+          if (stale()) return;
           delta = selectFromAlphaBufferWithDelta(selSurf, alphaBuffer, docW, docH, mode);
         }
 
@@ -614,6 +619,7 @@ export function useSelectionAndAiController({
           );
           const alpha = new Uint8ClampedArray(docW * docH);
           for (let i = 0; i < alpha.length; i++) alpha[i] = rgba[i * 4 + 3];
+          if (stale()) return;
           delta = selectFromAlphaBufferWithDelta(selSurf, alpha, docW, docH, mode);
         } else {
           return;
@@ -657,12 +663,14 @@ export function useSelectionAndAiController({
         );
         const alpha = new Uint8ClampedArray(docW * docH);
         for (let i = 0; i < alpha.length; i++) alpha[i] = rgba[i * 4 + 3];
+        if (stale()) return;
         delta = selectFromAlphaBufferWithDelta(selSurf, alpha, docW, docH, mode);
       } else if (targetLayer.type === 'gradient' && targetLayer.gradientData) {
         const rgba = new Uint8ClampedArray(docW * docH * 4);
         renderGradientBandToRgba(rgba, docW, 0, docH, targetLayer.gradientData);
         const alpha = new Uint8ClampedArray(docW * docH);
         for (let i = 0; i < alpha.length; i++) alpha[i] = rgba[i * 4 + 3];
+        if (stale()) return;
         delta = selectFromAlphaBufferWithDelta(selSurf, alpha, docW, docH, mode);
       } else if (
         targetLayer.type === 'smart_object' &&
@@ -685,6 +693,7 @@ export function useSelectionAndAiController({
         );
         const alpha = new Uint8ClampedArray(docW * docH);
         for (let i = 0; i < alpha.length; i++) alpha[i] = rgba[i * 4 + 3];
+        if (stale()) return;
         delta = selectFromAlphaBufferWithDelta(selSurf, alpha, docW, docH, mode);
       } else if (isRasterBackedLayer(targetLayer)) {
         const w = Math.max(1, Math.round(targetLayer.surfaceWidth || targetLayer.width || docW));
@@ -717,6 +726,7 @@ export function useSelectionAndAiController({
           srcSurf = surfaceStore.create(sid, sw, sh, [0, 0, 0, 0]);
           srcSurf.loadFromFullRgba(rgba);
         }
+        if (stale()) return;
         delta = selectFromLayerTransparencyWithDelta(selSurf, targetLayer, srcSurf, docW, docH, mode);
       } else {
         // Shape, vector, text, SVG, or vector/SVG-backed smart_object
@@ -728,6 +738,7 @@ export function useSelectionAndAiController({
           for (let i = 0; i < alpha.length; i++) {
             alpha[i] = rgba[i * 4 + 3];
           }
+          if (stale()) return;
           delta = selectFromAlphaBufferWithDelta(selSurf, alpha, docW, docH, mode);
         }
       }
@@ -736,7 +747,7 @@ export function useSelectionAndAiController({
         handleCommitSelectionChange({ delta, actionName: `Selección desde ${targetLayer.name}` });
       }
     },
-    [docRef, getSelectionSurface, handleCommitSelectionChange, layersRef]
+    [docRef, getSelectionSurface, handleCommitSelectionChange, layersRef, selectionStateRef]
   );
 
   const handleSelectPixelsFromThumbnail = useCallback(
@@ -843,18 +854,19 @@ export function useSelectionAndAiController({
   );
 
   const clipboardRequest = useRef(0);
-  const transferSelection = useCallback(async (cut: boolean) => {
+  const transferSelection = useCallback(async (cut: boolean, internal=false) => {
     const layers = layersRef.current;
     const layer = layers.find(item => item.id === activeLayerId);
     if (!canCopyPixels(layer) || (cut && (!canCutPixels(layer) || isLayerOrParentLocked(layers, layer)))) return;
     const doc = docRef.current;
+    const selectionVersion=selectionStateRef.current.surfaceVersion;
     const request = ++clipboardRequest.current;
     const clipId = `surf_clip_sel_${Date.now()}_${request}`;
     const selection = selectionStateRef.current.hasSelection
       ? getSelectionSurface().clone('clipboard-selection')
       : new TiledSurface('clipboard-all', doc.width, doc.height, [255, 255, 255, 255]);
     const isCurrent = () => request === clipboardRequest.current &&
-      docRef.current === doc && layersRef.current.includes(layer);
+      docRef.current === doc && layersRef.current.includes(layer) && selectionStateRef.current.surfaceVersion===selectionVersion;
     try {
       const clip = await extractLayerPixels(layer, layers, doc, selection, clipId);
       if (!clip || !isCurrent()) {
@@ -894,12 +906,12 @@ export function useSelectionAndAiController({
       const entry = { surfaceId: clipId, ...clip.bounds, sourceLayerName: layer.name };
       selectionClipboardRef.current = entry;
       setSelectionClipboard(entry);
-      void syncSelectionToSystemClipboard(clipId, clipId);
+      if (!internal) void syncSelectionToSystemClipboard(clipId, clipId);
     } catch {
       surfaceStore.delete(clipId);
       if (isCurrent()) setProjectStatusError(cut ? 'No se pudo cortar la selección.' : 'No se pudo copiar la selección.');
     }
-  }, [activeLayerId, docRef, getSelectionSurface, layersRef, pushHistory, setLayers, setProjectStatusError, syncSelectionToSystemClipboard]);
+  }, [activeLayerId, docRef, getSelectionSurface, layersRef, pushHistory, setLayers, setProjectStatusError, syncSelectionToSystemClipboard,selectionStateRef]);
 
   const handleCopySelection = useCallback(() => transferSelection(false), [transferSelection]);
   const handleCutSelection = useCallback(() => transferSelection(true), [transferSelection]);
@@ -1567,6 +1579,7 @@ export function useSelectionAndAiController({
     handleSaveSelection,
     handleLoadSelection,
     handleDeleteSavedSelection,
+    transferInternal:(cut:boolean)=>transferSelection(cut,true),
     handleCopySelection,
     handleCutSelection,
     handlePasteSelection,

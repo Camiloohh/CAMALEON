@@ -1,6 +1,6 @@
 # Catálogo de CAMALEON para agentes
 
-Versión de recetas 6.5 · Esquema 1.
+Versión de recetas 6.6 · Esquema 1.
 
 Generado con `npm run ai:generate`. Edita las fuentes indicadas en el [plan](../Plan-IA-CAMALEON.md).
 Consulta [el JSON](../../public/ai/catalog.json) para ver parámetros y valores iniciales. El manifiesto de la sesión determina qué comandos están registrados.
@@ -24,9 +24,91 @@ En el lienzo se admiten newLayer y las herramientas shape, text, brush, fill, gr
 
 ## Comandos del editor
 
+### Selección y portapapeles interno · `editing.pixels`
+
+Edición → Copiar, cortar, pegar o duplicar. Sin selección se usa la capa completa. El portapapeles es interno y pegar crea una capa. transparency selecciona desde el contenido de la capa, path desde un trazado o forma. invert invierte una capa raster.
+
+**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `action` (string, obligatorio) — Acción de ui.inventory. Usar solo sus parámetros.
+
+```json
+{"commandId":"editing.pixels","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","action":"copy"}}
+```
+
+**Control** — Verificar editing.clipboardReady, pixelSelection, historial y capa activa. Cortar puede crear una máscara. Deshacer recupera la edición.
+
+### Transformar y combinar · `editing.layers`
+
+Capas, Edición y Propiedades. Seleccionar contenido desbloqueado. Para merge seleccionar varias capas hermanas. mergeClip combina el recorte activo sin carpetas. rasterize convierte directamente. Duplicar antes para conservar el original. Los volteos también admiten máscaras activas.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `action` (string, obligatorio) — Acción de ui.inventory. Usar solo sus parámetros.
+- `id` (string, opcional) — ID de la fila final para range.
+- `color` (string, opcional) — Color #RRGGBB.
+- `x` (number, opcional) — Coordenada entera en píxeles.
+- `y` (number, opcional) — Coordenada entera en píxeles.
+- `density` (number, opcional) — Densidad entera de la máscara activa, de 0 a 100.
+- `orientation` (string, opcional) — Orientación de guía.
+- `position` (number, opcional) — Coordenada entera en píxeles.
+
+```json
+{"commandId":"editing.layers","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","action":"guide","orientation":"vertical","position":10}}
+```
+
+**Control** — Revisar árbol, tipo, selección, máscaras, guías y revisión. range usa la última fila como ancla. smartTransform alterna la transformación guardada.
+
+### Ajustar herramientas y comparación · `editing.options`
+
+Color global, pinceles, cuentagotas, recorte y filtro seleccionado. color puede cambiar la capa. deleteBrush elimina un pincel personalizado del navegador. crop prepara un marco libre sin aplicarlo.
+
+**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `action` (string, obligatorio) — Acción de ui.inventory. Usar solo sus parámetros.
+- `id` (string, opcional) — Identificador actual consultado en panel.inspect.
+- `color` (string, opcional) — Color #RRGGBB.
+- `x` (number, opcional) — Coordenada entera en píxeles.
+- `y` (number, opcional) — Coordenada entera en píxeles.
+- `width` (number, opcional) — Coordenada entera en píxeles.
+- `height` (number, opcional) — Coordenada entera en píxeles.
+- `enabled` (boolean, opcional) — Comparar con el original en compare.
+- `sample` (string, opcional) — Origen del cuentagotas.
+
+```json
+{"commandId":"editing.options","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","action":"eyedropper","sample":"composited"}}
+```
+
+**Control** — Inspeccionar canvas, editing, panel.inspect y revisión. Revisar antes de aplicar el recorte.
+
+### Abrir panel o confirmación · `editing.open`
+
+Archivo, Ventana, Imagen, Filtro y Capas. Solo abre la interfaz. saveAs muestra el diálogo interno. maskConflict exige máscara y selección. filterProperties excluye Camera Raw.
+
+**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `action` (string, obligatorio) — Acción de ui.inventory. Usar solo sus parámetros.
+- `id` (string, opcional) — ID del filtro de la capa activa.
+- `tab` (string, opcional) — Panel para sidebar.
+- `kind` (string, opcional) — Primeros cuatro para adjustment y últimos tres para filter.
+
+```json
+{"commandId":"editing.open","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","action":"sidebar","tab":"history"}}
+```
+
+**Control** — Revisar panel visible o modal en doc.inspect. Resolver el diálogo manualmente antes de continuar.
+
 ### Consultar paneles · `panel.inspect`
 
-Historial y Propiedades. Leer pasos, versiones, comentarios, portapapeles de estilo disponible y presets de degradado.
+Historial y Propiedades. Leer pinceles (brushes), pasos, versiones, comentarios, portapapeles de estilo disponible y presets de degradado.
 
 **Requisito** — Documento abierto sin diálogo ni transformación pendiente.
 
@@ -188,7 +270,7 @@ Repetir comandos del catálogo con referencias resueltas en la pestaña actual. 
 **Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
 
 - `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
-- `recipe` (object, obligatorio) — Objeto completo devuelto por recipe.stop. Los comandos panel.* son locales y quedan fuera de recetas. Recetas 6.5 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.
+- `recipe` (object, obligatorio) — Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* son locales y quedan fuera de recetas. Recetas 6.6 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.
 
 ```json
 {"commandId":"recipe.play","params":{"context":"<doc.inspect.context>","recipe":{"from":"recipe.stop"}}}
@@ -945,7 +1027,7 @@ Cancela antes de iniciar el controlador. Devuelve cancelled falso si ya empezó 
 
 ### Inspeccionar sesión · `doc.inspect`
 
-Consultar folderColor para carpetas y panel.inspect para metadatos locales. Leer canvas.workspace para espejo, ajuste, prueba de color, selecciones guardadas y colores de máscara. Leer filters en orden de aplicación y target.filtersCollapsed para la capa activa. Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.
+Leer editing para guías, disponibilidad del portapapeles interno, comparación de filtros, muestra y transformación inteligente. Consultar folderColor para carpetas y panel.inspect para metadatos locales. Leer canvas.workspace para espejo, ajuste, prueba de color, selecciones guardadas y colores de máscara. Leer filters en orden de aplicación y target.filtersCollapsed para la capa activa. Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.
 
 **Requisito** — Ventana local de CAMALEON. Sin parámetros.
 
@@ -967,7 +1049,7 @@ Leer una miniatura PNG de hasta 128 px de la fuente sin componer los efectos. De
 
 ### Inventario de interfaz · `ui.inventory`
 
-En panel.* completar params.action con los campos requeridos por su ficha. Cuando exista params contiene un ejemplo contextual para la ruta. Adaptar herramienta, forma, color, giro o zoom al objetivo. Añadir context y requestId. Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.
+En editing.* y panel.* completar params.action con los campos requeridos por su ficha. Cuando exista params contiene un ejemplo contextual para la ruta. Adaptar herramienta, forma, color, giro o zoom al objetivo. Añadir context y requestId. Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.
 
 **Requisito** — Ventana local de CAMALEON. Sin parámetros.
 

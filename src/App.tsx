@@ -1,5 +1,6 @@
 import { panelController } from './core/panelCommands';
 import { panelCommands, type PanelCommand } from './core/panelRoutes';
+import { editingController } from './core/editingController';
 import { AgentPanel } from './components/AgentPanel';
 import { McpSession } from './core/mcpSession';
 import { connectMcp, mcpWindow } from './core/mcpLink';
@@ -852,6 +853,13 @@ export default function App() {
     resolve:(id:string)=>updateAnnotations(prev=>({...prev,comments:toggleDocumentCommentResolved(prev.comments,id)})),
     deleteComment:(id:string)=>updateAnnotations(prev=>({...prev,comments:removeDocumentComment(prev.comments,id)})),
   };
+  const editing=()=>editingController({
+    layers,layer:activeLayerObj,selected:selectedLayerIds,target:effectiveEditTarget,doc,object:selectedVectorObject,
+    canMerge,clone:!!cloneSourceAnchor,comparing:liquifyPreview.smartFilterCompareOriginal,paste:!!selectionAi.selectionClipboard,
+    ops:layerOps,prefs,selection:selectionAi,actions,sidebar:setRequestedSidebarTab,
+    compare:liquifyPreview.setSmartFilterCompareOriginal,newDocument:projectLifecycle.handleRequestNewDocument,
+    saveAs:()=>openModal({type:'save-as'}),
+  });
   const panels=()=>panelController({layers,active:activeLayerObj??undefined,selected:selectedLayerIds,target:effectiveEditTarget,
     doc,index:historyState.index,steps:historyState.stack.length,ops:layerOps,prefs,actions,notes});
   const workspaceState:WorkspaceState = {
@@ -1043,7 +1051,8 @@ export default function App() {
     maskForeground:layerOps.maskForegroundColor,maskBackground:layerOps.maskBackgroundColor,
     savedSelections:selectionAi.savedSelections.length,
   };
-  const canvasInputs = { snapshots:doc.snapshots,comments:doc.comments,presets:prefs.gradientPresets,
+  const canvasInputs = { pixelClipboard:selectionAi.selectionClipboard,brushes:prefs.allBrushPresets,
+    sample:prefs.colorSettings.eyedropperTarget,comparing:liquifyPreview.smartFilterCompareOriginal, snapshots:doc.snapshots,comments:doc.comments,presets:prefs.gradientPresets,
     styleClipboard:layerOps.copiedLayerStyle, snap:prefs.snapConfig,mirror:prefs.mirror.enabled,colorMode:workspaceInfo.colorMode,
     compareOriginal:workspaceInfo.compareOriginal,foreground:workspaceInfo.maskForeground,background:workspaceInfo.maskBackground,
     savedCount:workspaceInfo.savedSelections, maskClipboard:layerOps.copiedMask, maskViewMode, effectPreview, modal:activeModal.type, cloneSourceAnchor, tool: prefs.activeTool, shape: prefs.activeShape, settings: prefs.toolSettings,
@@ -1223,6 +1232,16 @@ export default function App() {
       selectionVersion: selectionAi.selectionState.surfaceVersion, locked: layerLocked,
       undo: selectCanUndo(historyState), redo: selectCanRedo(historyState),
       canvasInputs, runCanvas, runEffect,
+      runEditing:async (command,p)=>{
+        const result=flushSync(()=>editing().run(command,p));
+        if(typeof result==='string') return result;
+        if(result) {
+          await result;
+          // React publishes the state of asynchronous renderers after their promise resolves.
+          await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+        }
+        return null;
+      },
       ready: (command, p) => !fileJob.current && mounted && available() && historyStateRef.current === historyState &&
         activeLayerIdRef.current === activeLayerId && !isModalOpen(activeModal) &&
         (!freeTransform?.active || command === 'canvas.transform' ||
@@ -1369,7 +1388,7 @@ export default function App() {
       'canvas.transform': p => edit('canvas.transform', p),
       'ui.inventory': () => {
         const {modal,pending,blocked} = inventoryContext();
-        return inventory(shortcuts,{panels:panels().state,workspace:workspaceState,
+        return inventory(shortcuts,{editing:editing().state,panels:panels().state,workspace:workspaceState,
           unavailable:available() ? undefined : 'Abrir un documento y esperar a que termine la carga.',
           busy:modal !== 'none' ? 'Resolver diálogo ' + modal : pending.length ? 'Resolver ' + pending.join(', ') : undefined,
           filterState:{count:activeLayerObj?.type==='smart_object' ? activeLayerObj.smartFilters?.length??0 : 0,
@@ -1423,10 +1442,15 @@ export default function App() {
       'panel.styles': p => edit('panel.styles',p),
       'panel.gradient': p => edit('panel.gradient',p),
       'panel.history': p => edit('panel.history',p),
+      'editing.pixels': p => edit('editing.pixels',p),
+      'editing.layers': p => edit('editing.layers',p),
+      'editing.options': p => edit('editing.options',p),
+      'editing.open': p => edit('editing.open',p),
       'advanced.open': p => edit('advanced.open',p),
       'panel.inspect': () => {
         if(!available()) throw Error('BUSY');
-        return structuredClone({context,steps:historyState.entries.map(({name},index)=>({index,name})),
+        return structuredClone({context,brushes:prefs.allBrushPresets.map(({id,name,isCustom})=>({id,name,custom:!!isCustom})),
+          steps:historyState.entries.map(({name},index)=>({index,name})),
           comments:doc.comments??[],snapshots:doc.snapshots??[],styleCopied:layerOps.hasCopiedLayerStyle,
           presets:prefs.gradientPresets.map(({id,name,isBuiltin})=>({id,name,builtin:!!isBuiltin}))});
       },
@@ -1437,6 +1461,9 @@ export default function App() {
           available: true, context, tabId, effectPreview:effectPreview ?
             { layerId:activeLayerId, ...Object.fromEntries(Object.entries(effectPreview.params).filter(([k]) => k !== 'context' && k !== 'requestId')) } : null,
           revision: historyState.mutationVersion, modal, pending,
+          editing:{guides:structuredClone(doc.guides??[]),sample:prefs.colorSettings.eyedropperTarget,
+            clipboardReady:!!selectionAi.selectionClipboard,comparing:liquifyPreview.smartFilterCompareOriginal,
+            smartTransform:activeLayerObj?.smartTransform?.enabled??null},
           history: { index: historyState.index, length: historyState.stack.length, dirty: historyState.hasUnsavedChanges },
           renderer: { ...rendererCapabilities }, tool: prefs.activeTool,
           canvas: { workspace:structuredClone(workspaceInfo), cloneSource: cloneSourceAnchor ? { ...cloneSourceAnchor } : null, interaction: canvasPort.current?.interaction,

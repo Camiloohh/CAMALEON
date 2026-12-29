@@ -1,0 +1,35 @@
+{
+  "kind": "feature",
+  "files": [
+    "scripts/ai-coverage.ts",
+    "src/App.tsx",
+    "src/core/editSession.ts",
+    "src/core/editingController.ts",
+    "src/core/editingRoutes.ts",
+    "src/core/editorCatalog.test.ts",
+    "src/core/editorCatalog.ts",
+    "src/core/recipe.test.ts",
+    "src/core/recipe.ts",
+    "src/core/uiInventory.test.ts",
+    "src/core/uiInventory.ts",
+    "src/core/workspaceRoutes.ts",
+    "src/hooks/layerOps/useFilterAndStyleOps.ts",
+    "src/hooks/layerOps/useLayerCrudAndVectorOps.ts",
+    "src/hooks/useSelectionAndAiController.ts",
+    "tests/e2e/editing.spec.ts",
+    "tests/e2e/masks.spec.ts",
+    "tests/e2e/workspace.spec.ts"
+  ],
+  "capabilities": [
+    "editing.pixels",
+    "editing.layers",
+    "editing.options",
+    "editing.open",
+    "panel.inspect",
+    "recipe.play",
+    "doc.inspect",
+    "ui.inventory"
+  ],
+  "change": "Catálogo 6.6 con cuatro comandos locales y 81 rutas adicionales de edición de píxeles, capas, opciones, diálogos y configuración de herramientas. La automatización utiliza el portapapeles interno y comprueba los resultados asíncronos. Se mantienen los límites de recetas y MCP.",
+  "verification": "Comparar menú y atajos con comandos locales en Chromium, comprobar bloqueos, pinceles, selección, guías, paradas, objetos inteligentes y máscaras. Guardar y reabrir Edicion.cami y comparar imagen y estructura. Ejecutar controles de documentación, tipos, pruebas y compilación."
+}

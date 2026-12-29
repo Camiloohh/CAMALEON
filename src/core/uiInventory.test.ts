@@ -137,3 +137,18 @@ test('los paneles reflejan bloqueos, contenido y disponibilidad de datos',()=>{
   assert.equal(status('panel.PropertiesPanel.onDeleteGradientPreset')?.reason,'NO_CUSTOM_PRESET');
   assert.equal(status('panel.ToolOptionsBar.onUpdateActiveGradientLayer')?.reason,'GRADIENT_REQUIRED');
 });
+
+test('edición condiciona portapapeles, máscaras, guías y objetos al estado real',()=>{
+  const editing={type:'raster',single:true,locked:false,target:'layer',canMerge:false,clipped:false,
+    copy:true,cut:true,paste:false,selected:false,hasMask:false,object:false,path:false,smartTransform:false,
+    filter:false,clone:false,crop:false,guides:true,guidesLocked:true,custom:false,comparing:false};
+  const route=(id:string,change={})=>inventory(keys,{editing:{...editing,...change}}).find(r=>r.id===id)!;
+  assert.equal(route('shortcut.ctrl.v').reason,'COPY_REQUIRED');
+  assert.equal(route('shortcut.ctrl.v',{paste:true}).status,'executable');
+  assert.equal(route('shortcut.ctrl.x',{locked:true}).reason,'LOCKED');
+  assert.equal(route('menu.Navbar.onClearGuides').reason,'LOCKED');
+  assert.equal(route('panel.RightSidebar.onUpdateFilterMask').reason,'MASK_REQUIRED');
+  assert.equal(route('panel.RightSidebar.onUpdateFilterMask',{target:'filter-mask'}).status,'executable');
+  assert.equal(route('panel.ToolOptionsBar.onDeleteSelectedObject').reason,'NO_OBJECT');
+  assert.equal(route('shortcut.mergeLayers').reason,'MULTIPLE_LAYERS_REQUIRED');
+});

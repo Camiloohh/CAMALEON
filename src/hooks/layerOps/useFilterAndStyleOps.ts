@@ -1026,7 +1026,7 @@ export function useFilterAndStyleOps({
         blur: filterName === 'blur' ? 4 : 0,
         sharpen: filterName === 'sharpen' ? 2 : 0,
       };
-      void handleApplyAdjustments(adj);
+      return handleApplyAdjustments(adj);
     },
     [activeLayerId, layersRef, canEditPixels, handleApplyImageAdjustment, handleApplyAdjustments]
   );

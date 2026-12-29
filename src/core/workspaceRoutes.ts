@@ -28,6 +28,11 @@ add('canvas.configure',{tool:'ai-select'},menu+'ActivateAiSelect');
 add('canvas.configure',{tool:'marquee-rect'},'panel.Toolbar.onSelectSelectionTool');
 add('canvas.configure',{tool:'pen'},'panel.Toolbar.onSelectPenTool');
 add('canvas.configure',{tool:'shape',shape:'ellipse'},'panel.Toolbar.onSelectShape',options+'SelectShape');
+add('canvas.configure',{tool:'brush',brushSize:24},options+'UpdateSettings');
+add('canvas.configure',{tool:'marquee-rect',feather:2},options+'UpdateSelectionSettings');
+add('canvas.configure',{tool:'gradient',targetMode:'layer',colorStops:[
+  {position:0,color:'#112233'},{position:40,color:'#ff6633'},{position:100,color:'#ffffff'},
+]},'gesture.gradient.stops');
 add('canvas.view',{rotation:30},options+'ViewRotationChange');
 add('canvas.view',{zoom:1.25},'gesture.viewport.zoom');
 add('canvas.view',{flipH:true},menu+'ToggleFlipView',options+'ToggleFlipView',keys+'flipViewHorizontal');
@@ -74,7 +79,7 @@ export function workspaceReason(action:unknown,state:WorkspaceState) {
   return null;
 }
 export function suggestion(id:string,route:Route,state?:WorkspaceState) {
-  const params = {...route.params};
+  const params = structuredClone(route.params);
   if (state) {
     if (id==='shortcut.pen') params.tool=state.pen;
     if (id==='shortcut.marquee' && state.tool==='marquee-ellipse') params.tool=state.tool;

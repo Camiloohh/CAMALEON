@@ -79,10 +79,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onSaveProject"
   },
   "menu.Navbar.onSaveProjectAs": {
-    "command": null,
+    "command": "editing.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onSaveProjectAs"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onSaveProjectAs",
+    "params": {
+      "action": "saveAs"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#aperturas coinciden con ventanas del editor",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Solo abre un panel o diálogo. La decisión final sigue en la interfaz."
+    }
   },
   "menu.Navbar.onSaveProjectCopy": {
     "command": "files.copy",
@@ -109,10 +117,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenPbrBatchExport"
   },
   "menu.Navbar.onDuplicateSelection": {
-    "command": null,
+    "command": "editing.pixels",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onDuplicateSelection"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onDuplicateSelection",
+    "params": {
+      "action": "duplicate"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#selección y píxeles coinciden con los atajos",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "menu.Navbar.onGroupLayers": {
     "command": "layer.group",
@@ -121,16 +137,32 @@
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onGroupLayers"
   },
   "menu.Navbar.onMergeLayers": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onMergeLayers"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onMergeLayers",
+    "params": {
+      "action": "merge"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "menu.Navbar.onOpenPanel": {
-    "command": null,
+    "command": "editing.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenPanel"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenPanel",
+    "params": {
+      "action": "sidebar"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#aperturas coinciden con ventanas del editor",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Solo abre un panel o diálogo. La decisión final sigue en la interfaz."
+    }
   },
   "menu.Navbar.onFileError": {
     "command": null,
@@ -179,16 +211,32 @@
     }
   },
   "menu.Navbar.onFlipHorizontal": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onFlipHorizontal"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onFlipHorizontal",
+    "params": {
+      "action": "flipHorizontal"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "menu.Navbar.onFlipVertical": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onFlipVertical"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onFlipVertical",
+    "params": {
+      "action": "flipVertical"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "menu.Navbar.onOpenCurvesModal": {
     "command": "advanced.open",
@@ -205,16 +253,32 @@
     }
   },
   "menu.Navbar.onApplyFastFilter": {
-    "command": null,
+    "command": "editing.pixels",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onApplyFastFilter"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onApplyFastFilter",
+    "params": {
+      "action": "invert"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#selección y píxeles coinciden con los atajos",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "menu.Navbar.onOpenProfessionalFilter": {
-    "command": null,
+    "command": "editing.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenProfessionalFilter"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenProfessionalFilter",
+    "params": {
+      "action": "filter"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#aperturas coinciden con ventanas del editor",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Solo abre un panel o diálogo. La decisión final sigue en la interfaz."
+    }
   },
   "menu.Navbar.onFreeTransform": {
     "command": "canvas.action",
@@ -265,16 +329,32 @@
     }
   },
   "menu.Navbar.onAddGuide": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onAddGuide"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onAddGuide",
+    "params": {
+      "action": "guide"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "menu.Navbar.onClearGuides": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onClearGuides"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onClearGuides",
+    "params": {
+      "action": "clearGuides"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "menu.Navbar.onAddAdjustmentLayer": {
     "command": "effects.action",
@@ -373,10 +453,18 @@
     }
   },
   "menu.Navbar.onSelectFromTransparency": {
-    "command": null,
+    "command": "editing.pixels",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onSelectFromTransparency"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onSelectFromTransparency",
+    "params": {
+      "action": "transparency"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#selección y píxeles coinciden con los atajos",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "menu.Navbar.onOpenSaveSelection": {
     "command": "advanced.open",
@@ -407,28 +495,60 @@
     }
   },
   "menu.Navbar.onCopySelection": {
-    "command": null,
+    "command": "editing.pixels",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onCopySelection"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onCopySelection",
+    "params": {
+      "action": "copy"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#selección y píxeles coinciden con los atajos",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Selección, comparación, herramienta o preferencia local fuera del archivo .cami."
+    }
   },
   "menu.Navbar.onCutSelection": {
-    "command": null,
+    "command": "editing.pixels",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onCutSelection"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onCutSelection",
+    "params": {
+      "action": "cut"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#selección y píxeles coinciden con los atajos",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "menu.Navbar.onPasteSelection": {
-    "command": null,
+    "command": "editing.pixels",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onPasteSelection"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onPasteSelection",
+    "params": {
+      "action": "paste"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#selección y píxeles coinciden con los atajos",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "menu.Navbar.onPasteFromClipboardOrSelection": {
-    "command": null,
+    "command": "editing.pixels",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onPasteFromClipboardOrSelection"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onPasteFromClipboardOrSelection",
+    "params": {
+      "action": "paste"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#selección y píxeles coinciden con los atajos",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "menu.Navbar.onToggleFlipView": {
     "command": "canvas.view",
@@ -499,10 +619,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onAiInpaintSelection"
   },
   "menu.Navbar.onApplyImageAdjustment": {
-    "command": null,
+    "command": "editing.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onApplyImageAdjustment"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onApplyImageAdjustment",
+    "params": {
+      "action": "adjustment"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#aperturas coinciden con ventanas del editor",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Solo abre un panel o diálogo. La decisión final sigue en la interfaz."
+    }
   },
   "menu.Navbar.onOpenImageSize": {
     "command": "advanced.open",
@@ -637,10 +765,18 @@
     }
   },
   "menu.Navbar.onMergeClippingGroup": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onMergeClippingGroup"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onMergeClippingGroup",
+    "params": {
+      "action": "mergeClip"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "menu.Navbar.onOpenLayerStyles": {
     "command": "advanced.open",
@@ -752,10 +888,19 @@
     }
   },
   "panel.ToolOptionsBar.onUpdateSettings": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onUpdateSettings"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onUpdateSettings",
+    "params": {
+      "tool": "brush",
+      "brushSize": 24
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "panel.ToolOptionsBar.onSelectShape": {
     "command": "canvas.configure",
@@ -773,16 +918,32 @@
     }
   },
   "panel.ToolOptionsBar.onDeleteSelectedObject": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onDeleteSelectedObject"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onDeleteSelectedObject",
+    "params": {
+      "action": "deleteObject"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.ToolOptionsBar.onUpdateCropBox": {
-    "command": null,
+    "command": "editing.options",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onUpdateCropBox"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onUpdateCropBox",
+    "params": {
+      "action": "crop"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#opciones coinciden con el panel de pinceles",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Selección, comparación, herramienta o preferencia local fuera del archivo .cami."
+    }
   },
   "panel.ToolOptionsBar.onApplyCrop": {
     "command": "canvas.action",
@@ -797,16 +958,32 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onCancelCrop"
   },
   "panel.ToolOptionsBar.onFlipHorizontal": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onFlipHorizontal"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onFlipHorizontal",
+    "params": {
+      "action": "flipHorizontal"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.ToolOptionsBar.onFlipVertical": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onFlipVertical"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onFlipVertical",
+    "params": {
+      "action": "flipVertical"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.ToolOptionsBar.onOpenFontsModal": {
     "command": "advanced.open",
@@ -829,10 +1006,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onInstallFontFile"
   },
   "panel.ToolOptionsBar.onOpenBrushesPanel": {
-    "command": null,
+    "command": "editing.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onOpenBrushesPanel"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onOpenBrushesPanel",
+    "params": {
+      "action": "brushes"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#aperturas coinciden con ventanas del editor",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Solo abre un panel o diálogo. La decisión final sigue en la interfaz."
+    }
   },
   "panel.ToolOptionsBar.onMaskForegroundColorChange": {
     "command": "canvas.workspace",
@@ -850,10 +1035,19 @@
     }
   },
   "panel.ToolOptionsBar.onUpdateSelectionSettings": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onUpdateSelectionSettings"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onUpdateSelectionSettings",
+    "params": {
+      "tool": "marquee-rect",
+      "feather": 2
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "panel.ToolOptionsBar.onInvertSelection": {
     "command": "canvas.workspace",
@@ -1076,16 +1270,32 @@
     }
   },
   "panel.ToolOptionsBar.onClearCloneSource": {
-    "command": null,
+    "command": "editing.options",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onClearCloneSource"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onClearCloneSource",
+    "params": {
+      "action": "clearClone"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#opciones coinciden con el panel de pinceles",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Selección, comparación, herramienta o preferencia local fuera del archivo .cami."
+    }
   },
   "panel.ToolOptionsBar.onUpdateSelectedVectorObject": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onUpdateSelectedVectorObject"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onUpdateSelectedVectorObject",
+    "params": {
+      "action": "fillObject"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.ToolOptionsBar.onUpdateSnapConfig": {
     "command": "canvas.workspace",
@@ -1108,10 +1318,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onSelectTool"
   },
   "panel.ToolOptionsBar.onConvertPathToSelection": {
-    "command": null,
+    "command": "editing.pixels",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onConvertPathToSelection"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onConvertPathToSelection",
+    "params": {
+      "action": "path"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#selección y píxeles coinciden con los atajos",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "context.LayerContextMenu.onClose": {
     "command": null,
@@ -1126,10 +1344,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onSelectLayer"
   },
   "context.LayerContextMenu.onMergeLayers": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onMergeLayers"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onMergeLayers",
+    "params": {
+      "action": "merge"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "context.LayerContextMenu.onGroupSelectedLayers": {
     "command": "layer.group",
@@ -1200,10 +1426,18 @@
     }
   },
   "context.LayerContextMenu.onRasterizeLayer": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onRasterizeLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onRasterizeLayer",
+    "params": {
+      "action": "rasterize"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "context.LayerContextMenu.onConvertToSmartObject": {
     "command": "effects.action",
@@ -1330,10 +1564,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onStartRename"
   },
   "context.LayerContextMenu.onOpenEditSmartObject": {
-    "command": null,
+    "command": "editing.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onOpenEditSmartObject"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onOpenEditSmartObject",
+    "params": {
+      "action": "smartObject"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#aperturas coinciden con ventanas del editor",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Solo abre un panel o diálogo. La decisión final sigue en la interfaz."
+    }
   },
   "context.LayerContextMenu.onClearAllSmartFilters": {
     "command": "smartFilter.clear",
@@ -1455,10 +1697,18 @@
     }
   },
   "context.LayerContextMenu.onMergeClippingGroup": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onMergeClippingGroup"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onMergeClippingGroup",
+    "params": {
+      "action": "mergeClip"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "context.LayerContextMenu.onOpenLayerStyles": {
     "command": "advanced.open",
@@ -1698,10 +1948,18 @@
     }
   },
   "panel.LayersPanel.onRasterizeLayer": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onRasterizeLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onRasterizeLayer",
+    "params": {
+      "action": "rasterize"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.LayersPanel.onConvertToSmartObject": {
     "command": "effects.action",
@@ -1724,10 +1982,18 @@
     }
   },
   "panel.LayersPanel.onMergeLayers": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onMergeLayers"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onMergeLayers",
+    "params": {
+      "action": "merge"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.LayersPanel.onGroupSelectedLayers": {
     "command": "layer.group",
@@ -1881,10 +2147,18 @@
     }
   },
   "panel.LayersPanel.onOpenFilterProperties": {
-    "command": null,
+    "command": "editing.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onOpenFilterProperties"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onOpenFilterProperties",
+    "params": {
+      "action": "filterProperties"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#aperturas coinciden con ventanas del editor",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Solo abre un panel o diálogo. La decisión final sigue en la interfaz."
+    }
   },
   "panel.LayersPanel.onAddSmartFilter": {
     "command": "effects.action",
@@ -2059,22 +2333,46 @@
     }
   },
   "panel.LayersPanel.onSmartTransform": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onSmartTransform"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onSmartTransform",
+    "params": {
+      "action": "smartTransform"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.LayersPanel.onOpenEditSmartObject": {
-    "command": null,
+    "command": "editing.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onOpenEditSmartObject"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onOpenEditSmartObject",
+    "params": {
+      "action": "smartObject"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#aperturas coinciden con ventanas del editor",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Solo abre un panel o diálogo. La decisión final sigue en la interfaz."
+    }
   },
   "panel.LayersPanel.onSelectPixelsFromThumbnail": {
-    "command": null,
+    "command": "editing.pixels",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onSelectPixelsFromThumbnail"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onSelectPixelsFromThumbnail",
+    "params": {
+      "action": "transparency"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#selección y píxeles coinciden con los atajos",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.LayersPanel.onOpenGradientEditor": {
     "command": "panel.gradient",
@@ -2125,10 +2423,18 @@
     }
   },
   "panel.LayersPanel.onMergeClippingGroup": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onMergeClippingGroup"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onMergeClippingGroup",
+    "params": {
+      "action": "mergeClip"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.LayersPanel.onOpenLayerStyles": {
     "command": "advanced.open",
@@ -2263,10 +2569,18 @@
     }
   },
   "panel.ColorPanel.onColorChange": {
-    "command": null,
+    "command": "editing.options",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ColorPanel.onColorChange"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ColorPanel.onColorChange",
+    "params": {
+      "action": "color"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#opciones coinciden con el panel de pinceles",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.ColorPanel.onOpenPaletteCustomizer": {
     "command": "advanced.open",
@@ -2326,10 +2640,18 @@
     }
   },
   "panel.CustomBrushesPanel.onSelectBrush": {
-    "command": null,
+    "command": "editing.options",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.CustomBrushesPanel.onSelectBrush"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.CustomBrushesPanel.onSelectBrush",
+    "params": {
+      "action": "brush"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#opciones coinciden con el panel de pinceles",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Selección, comparación, herramienta o preferencia local fuera del archivo .cami."
+    }
   },
   "panel.CustomBrushesPanel.onAddCustomBrushes": {
     "command": null,
@@ -2338,10 +2660,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.CustomBrushesPanel.onAddCustomBrushes"
   },
   "panel.CustomBrushesPanel.onDeleteCustomBrush": {
-    "command": null,
+    "command": "editing.options",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.CustomBrushesPanel.onDeleteCustomBrush"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.CustomBrushesPanel.onDeleteCustomBrush",
+    "params": {
+      "action": "deleteBrush"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#opciones coinciden con el panel de pinceles",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Selección, comparación, herramienta o preferencia local fuera del archivo .cami."
+    }
   },
   "panel.PropertiesPanel.onSeparateTrail": {
     "command": "effects.action",
@@ -2350,22 +2680,46 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onSeparateTrail"
   },
   "panel.PropertiesPanel.onUpdateObject": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateObject"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateObject",
+    "params": {
+      "action": "fillObject"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.PropertiesPanel.onUpdateLayer": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateLayer",
+    "params": {
+      "action": "position"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.PropertiesPanel.onUpdateMask": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateMask",
+    "params": {
+      "action": "maskDensity"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.PropertiesPanel.onToggleMaskEnabled": {
     "command": "effects.preview",
@@ -2501,10 +2855,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onAddSmartFilter"
   },
   "panel.PropertiesPanel.onCompareSmartFilterOriginal": {
-    "command": null,
+    "command": "editing.options",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onCompareSmartFilterOriginal"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onCompareSmartFilterOriginal",
+    "params": {
+      "action": "compare"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#opciones coinciden con el panel de pinceles",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Selección, comparación, herramienta o preferencia local fuera del archivo .cami."
+    }
   },
   "panel.PropertiesPanel.onOpenCameraRaw": {
     "command": "app.openCameraRaw",
@@ -2541,10 +2903,18 @@
     }
   },
   "panel.PropertiesPanel.onUpdateFilterMask": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateFilterMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateFilterMask",
+    "params": {
+      "action": "filterDensity"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.PropertiesPanel.onToggleFilterMaskEnabled": {
     "command": "effects.preview",
@@ -2631,10 +3001,18 @@
     }
   },
   "panel.PropertiesPanel.onOpenEditSmartObject": {
-    "command": null,
+    "command": "editing.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onOpenEditSmartObject"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onOpenEditSmartObject",
+    "params": {
+      "action": "smartObject"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#aperturas coinciden con ventanas del editor",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Solo abre un panel o diálogo. La decisión final sigue en la interfaz."
+    }
   },
   "panel.PropertiesPanel.onUpdateGradientLayer": {
     "command": "panel.gradient",
@@ -2707,16 +3085,32 @@
     }
   },
   "panel.PropertiesPanel.onRasterizeLayer": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onRasterizeLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onRasterizeLayer",
+    "params": {
+      "action": "rasterize"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.PropertiesPanel.onChangeEyedropperTarget": {
-    "command": null,
+    "command": "editing.options",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onChangeEyedropperTarget"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onChangeEyedropperTarget",
+    "params": {
+      "action": "eyedropper"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#opciones coinciden con el panel de pinceles",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Selección, comparación, herramienta o preferencia local fuera del archivo .cami."
+    }
   },
   "panel.PropertiesPanel.onOpenColorSettings": {
     "command": "advanced.open",
@@ -2773,10 +3167,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onSelectTool"
   },
   "panel.PropertiesPanel.onConvertPathToSelection": {
-    "command": null,
+    "command": "editing.pixels",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onConvertPathToSelection"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onConvertPathToSelection",
+    "params": {
+      "action": "path"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#selección y píxeles coinciden con los atajos",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.PropertiesPanel.onToggleClippingMask": {
     "command": "effects.action",
@@ -2843,10 +3245,18 @@
     }
   },
   "panel.RightSidebar.onColorChange": {
-    "command": null,
+    "command": "editing.options",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onColorChange"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onColorChange",
+    "params": {
+      "action": "color"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#opciones coinciden con el panel de pinceles",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.RightSidebar.onOpenPaletteCustomizer": {
     "command": "advanced.open",
@@ -3035,10 +3445,18 @@
     }
   },
   "panel.RightSidebar.onRasterizeLayer": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onRasterizeLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onRasterizeLayer",
+    "params": {
+      "action": "rasterize"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.RightSidebar.onConvertToSmartObject": {
     "command": "effects.action",
@@ -3061,10 +3479,18 @@
     }
   },
   "panel.RightSidebar.onMergeLayers": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onMergeLayers"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onMergeLayers",
+    "params": {
+      "action": "merge"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.RightSidebar.onGroupSelectedLayers": {
     "command": "layer.group",
@@ -3099,10 +3525,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSeparateTrail"
   },
   "panel.RightSidebar.onUpdateVectorObject": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateVectorObject"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateVectorObject",
+    "params": {
+      "action": "fillObject"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.RightSidebar.onApplyAdjustments": {
     "command": null,
@@ -3183,10 +3617,18 @@
     }
   },
   "panel.RightSidebar.onUpdateLayerMask": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateLayerMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateLayerMask",
+    "params": {
+      "action": "maskDensity"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.RightSidebar.onToggleMaskLink": {
     "command": "effects.action",
@@ -3285,10 +3727,18 @@
     }
   },
   "panel.RightSidebar.onSelectBrush": {
-    "command": null,
+    "command": "editing.options",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSelectBrush"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSelectBrush",
+    "params": {
+      "action": "brush"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#opciones coinciden con el panel de pinceles",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Selección, comparación, herramienta o preferencia local fuera del archivo .cami."
+    }
   },
   "panel.RightSidebar.onAddCustomBrushes": {
     "command": null,
@@ -3297,10 +3747,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onAddCustomBrushes"
   },
   "panel.RightSidebar.onDeleteCustomBrush": {
-    "command": null,
+    "command": "editing.options",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteCustomBrush"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteCustomBrush",
+    "params": {
+      "action": "deleteBrush"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#opciones coinciden con el panel de pinceles",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Selección, comparación, herramienta o preferencia local fuera del archivo .cami."
+    }
   },
   "panel.RightSidebar.onClearRequestedTopTab": {
     "command": null,
@@ -3326,10 +3784,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onAddSmartFilter"
   },
   "panel.RightSidebar.onCompareSmartFilterOriginal": {
-    "command": null,
+    "command": "editing.options",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onCompareSmartFilterOriginal"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onCompareSmartFilterOriginal",
+    "params": {
+      "action": "compare"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#opciones coinciden con el panel de pinceles",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Selección, comparación, herramienta o preferencia local fuera del archivo .cami."
+    }
   },
   "panel.RightSidebar.onOpenCameraRaw": {
     "command": "app.openCameraRaw",
@@ -3438,10 +3904,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onAddFilterMask"
   },
   "panel.RightSidebar.onUpdateFilterMask": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateFilterMask"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateFilterMask",
+    "params": {
+      "action": "filterDensity"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.RightSidebar.onToggleFilterMaskLink": {
     "command": "effects.action",
@@ -3528,22 +4002,46 @@
     }
   },
   "panel.RightSidebar.onSmartTransform": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSmartTransform"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSmartTransform",
+    "params": {
+      "action": "smartTransform"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.RightSidebar.onOpenEditSmartObject": {
-    "command": null,
+    "command": "editing.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenEditSmartObject"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenEditSmartObject",
+    "params": {
+      "action": "smartObject"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#aperturas coinciden con ventanas del editor",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Solo abre un panel o diálogo. La decisión final sigue en la interfaz."
+    }
   },
   "panel.RightSidebar.onSelectPixelsFromThumbnail": {
-    "command": null,
+    "command": "editing.pixels",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSelectPixelsFromThumbnail"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSelectPixelsFromThumbnail",
+    "params": {
+      "action": "transparency"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#selección y píxeles coinciden con los atajos",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.RightSidebar.onUpdateGradientLayer": {
     "command": "panel.gradient",
@@ -3630,10 +4128,18 @@
     }
   },
   "panel.RightSidebar.onChangeEyedropperTarget": {
-    "command": null,
+    "command": "editing.options",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onChangeEyedropperTarget"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onChangeEyedropperTarget",
+    "params": {
+      "action": "eyedropper"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#opciones coinciden con el panel de pinceles",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Selección, comparación, herramienta o preferencia local fuera del archivo .cami."
+    }
   },
   "panel.RightSidebar.onOpenColorSettings": {
     "command": "advanced.open",
@@ -3694,10 +4200,18 @@
     }
   },
   "panel.RightSidebar.onMergeClippingGroup": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onMergeClippingGroup"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onMergeClippingGroup",
+    "params": {
+      "action": "mergeClip"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.RightSidebar.onOpenLayerStyles": {
     "command": "advanced.open",
@@ -3778,10 +4292,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSelectTool"
   },
   "panel.RightSidebar.onConvertPathToSelection": {
-    "command": null,
+    "command": "editing.pixels",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onConvertPathToSelection"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onConvertPathToSelection",
+    "params": {
+      "action": "path"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#selección y píxeles coinciden con los atajos",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "panel.RightSidebar.onSaveVersionSnapshot": {
     "command": "panel.history",
@@ -3854,16 +4376,32 @@
     }
   },
   "modal.new-doc": {
-    "command": null,
+    "command": "editing.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/modal.new-doc"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.new-doc",
+    "params": {
+      "action": "newDocument"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#aperturas coinciden con ventanas del editor",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Solo abre un panel o diálogo. La decisión final sigue en la interfaz."
+    }
   },
   "modal.save-as": {
-    "command": null,
+    "command": "editing.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/modal.save-as"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.save-as",
+    "params": {
+      "action": "saveAs"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#aperturas coinciden con ventanas del editor",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Solo abre un panel o diálogo. La decisión final sigue en la interfaz."
+    }
   },
   "modal.recovery": {
     "command": null,
@@ -4000,16 +4538,32 @@
     }
   },
   "modal.mask-selection-confirm": {
-    "command": null,
+    "command": "editing.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/modal.mask-selection-confirm"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.mask-selection-confirm",
+    "params": {
+      "action": "maskConflict"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#aperturas coinciden con ventanas del editor",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Solo abre un panel o diálogo. La decisión final sigue en la interfaz."
+    }
   },
   "modal.rasterize-confirm": {
-    "command": null,
+    "command": "editing.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/modal.rasterize-confirm"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.rasterize-confirm",
+    "params": {
+      "action": "rasterize"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#aperturas coinciden con ventanas del editor",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Solo abre un panel o diálogo. La decisión final sigue en la interfaz."
+    }
   },
   "modal.apply-mask-confirm": {
     "command": "mask.requestApply",
@@ -4044,16 +4598,32 @@
     }
   },
   "modal.raster-adj-confirm": {
-    "command": null,
+    "command": "editing.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/modal.raster-adj-confirm"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.raster-adj-confirm",
+    "params": {
+      "action": "adjustment"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#aperturas coinciden con ventanas del editor",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Solo abre un panel o diálogo. La decisión final sigue en la interfaz."
+    }
   },
   "modal.filter-confirm": {
-    "command": null,
+    "command": "editing.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/modal.filter-confirm"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.filter-confirm",
+    "params": {
+      "action": "filter"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#aperturas coinciden con ventanas del editor",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Solo abre un panel o diálogo. La decisión final sigue en la interfaz."
+    }
   },
   "modal.camera-raw": {
     "command": "app.openCameraRaw",
@@ -4062,10 +4632,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/modal.camera-raw"
   },
   "modal.smart-object-edit": {
-    "command": null,
+    "command": "editing.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/modal.smart-object-edit"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.smart-object-edit",
+    "params": {
+      "action": "smartObject"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#aperturas coinciden con ventanas del editor",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Solo abre un panel o diálogo. La decisión final sigue en la interfaz."
+    }
   },
   "modal.layer-styles": {
     "command": "advanced.open",
@@ -4256,10 +4834,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/gesture.clone.sample"
   },
   "gesture.layers.range": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/gesture.layers.range"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/gesture.layers.range",
+    "params": {
+      "action": "range"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Selección, comparación, herramienta o preferencia local fuera del archivo .cami."
+    }
   },
   "gesture.layers.toggle": {
     "command": "layer.select",
@@ -4268,10 +4854,33 @@
     "test": "src/core/documentInspector.test.ts#inventory/gesture.layers.toggle"
   },
   "gesture.gradient.stops": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/gesture.gradient.stops"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/gesture.gradient.stops",
+    "params": {
+      "tool": "gradient",
+      "targetMode": "layer",
+      "colorStops": [
+        {
+          "position": 0,
+          "color": "#112233"
+        },
+        {
+          "position": 40,
+          "color": "#ff6633"
+        },
+        {
+          "position": 100,
+          "color": "#ffffff"
+        }
+      ]
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "tool.select": {
     "command": "canvas.configure",
@@ -4762,22 +5371,46 @@
     }
   },
   "shortcut.ctrl.c": {
-    "command": null,
+    "command": "editing.pixels",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrl.c"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrl.c",
+    "params": {
+      "action": "copy"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#selección y píxeles coinciden con los atajos",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Selección, comparación, herramienta o preferencia local fuera del archivo .cami."
+    }
   },
   "shortcut.ctrl.x": {
-    "command": null,
+    "command": "editing.pixels",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrl.x"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrl.x",
+    "params": {
+      "action": "cut"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#selección y píxeles coinciden con los atajos",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "shortcut.ctrl.v": {
-    "command": null,
+    "command": "editing.pixels",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrl.v"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrl.v",
+    "params": {
+      "action": "paste"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#selección y píxeles coinciden con los atajos",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "shortcut.ctrl.o": {
     "command": "files.open",
@@ -4834,10 +5467,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrlShift.z"
   },
   "shortcut.ctrlShift.s": {
-    "command": null,
+    "command": "editing.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrlShift.s"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrlShift.s",
+    "params": {
+      "action": "saveAs"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#aperturas coinciden con ventanas del editor",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Solo abre un panel o diálogo. La decisión final sigue en la interfaz."
+    }
   },
   "shortcut.select": {
     "command": "canvas.configure",
@@ -5376,16 +6017,32 @@
     "test": "src/core/documentInspector.test.ts#inventory/shortcut.save"
   },
   "shortcut.duplicate": {
-    "command": null,
+    "command": "editing.pixels",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.duplicate"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.duplicate",
+    "params": {
+      "action": "duplicate"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#selección y píxeles coinciden con los atajos",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "shortcut.mergeLayers": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.mergeLayers"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.mergeLayers",
+    "params": {
+      "action": "merge"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "shortcut.groupLayers": {
     "command": "layer.group",
@@ -5408,10 +6065,18 @@
     }
   },
   "shortcut.invert": {
-    "command": null,
+    "command": "editing.pixels",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.invert"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.invert",
+    "params": {
+      "action": "invert"
+    },
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#selección y píxeles coinciden con los atajos",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
   },
   "shortcut.transform": {
     "command": "canvas.action",
@@ -5459,6 +6124,50 @@
       "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
       "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
       "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
+  },
+  "command:editing.pixels": {
+    "command": "editing.pixels",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#selección y píxeles coinciden con los atajos",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
+  },
+  "command:editing.layers": {
+    "command": "editing.layers",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#capas coinciden con menú y fusión por teclado",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
+  },
+  "command:editing.options": {
+    "command": "editing.options",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#opciones coinciden con el panel de pinceles",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
+    }
+  },
+  "command:editing.open": {
+    "command": "editing.open",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/editing.spec.ts#aperturas coinciden con ventanas del editor",
+      "rejection": "tests/e2e/editing.spec.ts#edición rechaza parámetros y destinos incompatibles",
+      "transient": "Solo abre un panel o diálogo. La decisión final sigue en la interfaz."
     }
   },
   "command:panel.inspect": {

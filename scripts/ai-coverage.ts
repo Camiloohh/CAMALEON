@@ -1,3 +1,4 @@
+import { editingRoutes } from '../src/core/editingRoutes';
 import { parse } from '@babel/parser';
 import { readFileSync } from 'node:fs';
 import { DEFAULT_KEYBOARD_SHORTCUTS } from '../src/constants/shortcuts';
@@ -108,6 +109,24 @@ for(const route of panelRoutes) {
 }
 proofs['command:panel.inspect']=proofs['command:panel.history'];
 
+
+const editingTest='tests/e2e/editing.spec.ts#';
+const editingParity={
+  'editing.pixels':'selección y píxeles coinciden con los atajos',
+  'editing.layers':'capas coinciden con menú y fusión por teclado',
+  'editing.options':'opciones coinciden con el panel de pinceles',
+  'editing.open':'aperturas coinciden con ventanas del editor',
+};
+for(const route of editingRoutes) {
+  const common={parity:editingTest+editingParity[route.command],rejection:editingTest+'edición rechaza parámetros y destinos incompatibles'};
+  const durable={...common,persistence:editingTest+'edición conserva capas guías y píxeles al reabrir'};
+  const dialog={...common,transient:'Solo abre un panel o diálogo. La decisión final sigue en la interfaz.'};
+  proofs['command:'+route.command]=route.command==='editing.open'?dialog:durable;
+  proofs[route.id]=route.command==='editing.open'?dialog:
+    (['range','copy'].includes(route.action)||(route.command==='editing.options' && route.action!=='color'))?
+    {...common,transient:'Selección, comparación, herramienta o preferencia local fuera del archivo .cami.'}:durable;
+}
+
 // Resolve a named, runnable test, never a comment, skipped test or file alone.
 export function verifyProof(id:string,proof:Proof,read=(file:string)=>readFileSync(file,'utf8'), surface=id, cache=new Map<string,ReturnType<typeof parse>>()) {
   if (!proof.parity || !proof.rejection || (!proof.persistence && (proof.transient?.trim().length ?? 0)<20)
@@ -198,6 +217,11 @@ export function coverage() {
     '', 'Las tres rutas onUpdateSmartFilter cubren el control de visibilidad individual. No se ha verificado aquí cada parámetro específico de los filtros.',
     '', 'Los ejemplos params de la matriz usan los valores iniciales. Consultar ui.inventory para las variantes activas de pluma, marco y reflejos. El zoom por gesto cubre la escala centrada. onUpdateSnapConfig cubre ajuste, guías inteligentes, cuadrícula y guía de composición. Las aperturas solo muestran el diálogo. Curvas requiere una capa raster desbloqueada.',
     '', 'En panel.* la matriz indica la acción. Completar los campos según el catálogo y los identificadores de panel.inspect o doc.inspect. onUpdateLayer de Capas y barra lateral cubre color de carpeta. Las tres rutas de actualización de degradado cubren inversión. Aplicar solo admite modo capa.',
+    '', '## Alcance de edición local', '',
+    'Los parámetros de cada fila identifican la acción. Completar argumentos en el catálogo 6.6 y consultar ui.inventory antes de ejecutar.',
+    'Copiar, cortar y pegar usan solo el portapapeles interno. La miniatura selecciona contenido en modo nuevo. El filtro rápido admite invertir en raster.',
+    'Las actualizaciones de propiedades cubren posición, relleno y densidad. La transformación inteligente alterna su estado. Las aperturas no confirman ni guardan.',
+    'Los casos de paridad comparan operaciones representativas por familia. La reapertura comprueba un documento combinado, sin certificar cada variante de cada control.',
     '', '## Comandos del editor', '',
     'Accesibles por MCP con sus restricciones — '+code([...mcp].sort()),
     '', 'Solo locales — '+code([...commands].filter(c=>!mcp.has(c)).sort()),

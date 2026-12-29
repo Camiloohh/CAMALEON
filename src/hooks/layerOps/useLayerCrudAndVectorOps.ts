@@ -752,6 +752,7 @@ export function useLayerCrudAndVectorOps({
         surf = new TiledSurface(surfaceId, nextW, nextH, [0, 0, 0, 0], 4);
       }
 
+      if(docRef.current!==doc || layersRef.current!==layers) return;
       surfaceStore.set(surf);
       const thumbnailUrl = surfaceStore.renderThumbnailDataUrl(surfaceId);
 
@@ -1207,10 +1208,16 @@ export function useLayerCrudAndVectorOps({
 
       const newLayerId = `layer_dup_sel_${Date.now()}`;
       const cutoutSurfaceId = `surf_${newLayerId}`;
+      const sourceDoc=docRef.current, sourceLayers=layersRef.current, version=selectionStateRef.current.surfaceVersion;
       const extracted = await extractLayerPixels(
         activeL, layersRef.current, docRef.current, getSelectionSurface(), cutoutSurfaceId
       );
 
+      if (extracted && (docRef.current!==sourceDoc || layersRef.current!==sourceLayers ||
+          version!==selectionStateRef.current.surfaceVersion)) {
+        surfaceStore.delete(cutoutSurfaceId);
+        return;
+      }
       if (extracted) {
         const thumb = surfaceStore.renderThumbnailDataUrl(extracted.surface.id);
         const newLayer: Layer = {
@@ -1345,6 +1352,10 @@ export function useLayerCrudAndVectorOps({
       surfaceStore,
       { includeBackground: false }
     );
+    if(docRef.current!==doc || layersRef.current!==layers) {
+      surfaceStore.delete(mergedSurfId);
+      return;
+    }
     const mergedThumb = surfaceStore.renderThumbnailDataUrl(mergedSurfId);
     const mergedBounds = mergedSurf.computeContentBounds();
 
@@ -1451,6 +1462,10 @@ export function useLayerCrudAndVectorOps({
         blendColorPolicy: currentDoc.blendColorPolicy,
       }
     );
+    if(docRef.current!==currentDoc || layersRef.current!==currentLayers) {
+      surfaceStore.delete(mergedSurfId);
+      return;
+    }
     const mergedThumb = surfaceStore.renderThumbnailDataUrl(mergedSurfId);
     const mergedBounds = mergedSurf.computeContentBounds();
 
@@ -2233,7 +2248,7 @@ export function useLayerCrudAndVectorOps({
   };
 
   const handleFlip = (axis: FlipAxis) => {
-    void flipActiveLayer(axis).catch(() => setProjectStatusError('No se pudo voltear la capa.'));
+    return flipActiveLayer(axis).catch(() => setProjectStatusError('No se pudo voltear la capa.'));
   };
   const handleFlipHorizontal = () => handleFlip('flip-h');
   const handleFlipVertical = () => handleFlip('flip-v');

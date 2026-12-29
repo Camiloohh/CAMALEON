@@ -2,7 +2,7 @@
 
 **Objetivo** — Una persona debe poder abrir el proyecto, entender cómo se construyó, modificar cada elemento y repetir las operaciones con las herramientas del editor. La IA debe poder explicar qué hizo, sobre qué capa y cómo lo verificó.
 
-**Estado actual** — Fase 13 implementada para capas, estilos, historial y degradados. Control continuo activo con 132 rutas pendientes. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
+**Estado actual** — Fase 14 implementada. Catálogo 6.6 con 500 rutas ejecutables, 43 asistidas y 51 pendientes. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
 
 ## Regla de trabajo
 
@@ -743,3 +743,29 @@ Para guardar el degradado actual usar `save` con `name`. Consultar el nuevo ID e
 - [x] Comparar comandos con botones y menús reales, comprobar rechazos, deshacer, reabrir `Paneles.cami` y recuperar presets desde otra pestaña en [Chromium](../tests/e2e/panels.spec.ts).
 - [x] Verificar [bloqueos](../src/core/uiInventory.test.ts), [historial y guardados en curso](../src/state/editorMachines.test.ts), [compatibilidad de recetas](../src/core/recipe.test.ts) y [evidencia por ruta](../scripts/ai-coverage.ts).
 - [ ] Agrupar las siguientes rutas por efectos de la operación. Priorizar edición y transformación de capas, selecciones y portapapeles. Verificar las confirmaciones de rasterización, las operaciones asíncronas y el alcance de los permisos antes de contabilizarlas.
+
+## Fase 14 · Edición de píxeles, capas y herramientas
+
+De las 132 entradas pendientes, **81 pasan a ejecutables**. Se conservan las 594 entradas del inventario. Las 43 asistidas mantienen su guía y quedan 51 pendientes. Hay 339 rutas con pruebas vinculadas por nombre. Varias entradas llaman a la misma operación desde menús, atajos o paneles.
+
+| Comando local | Rutas nuevas | Operaciones y límites |
+| --- | ---: | --- |
+| `editing.pixels` | 17 | `copy`, `cut`, `paste` y `duplicate` usan la selección o la capa completa. Pegar crea una capa desde el portapapeles interno. `transparency` crea una selección nueva desde el contenido y `path` desde una forma o un trazado válido. `invert` exige una capa rasterizada. |
+| `editing.layers` | 31 | `range` extiende la selección hasta la fila con `id`. `merge` fusiona capas hermanas y `mergeClip` el grupo de recorte sin carpetas. `rasterize` convierte directamente. `flipHorizontal` y `flipVertical` admiten la máscara activa. `smartTransform` activa o desactiva una transformación inteligente existente. |
+| `editing.options` | 12 | `brush` y `deleteBrush` requieren el ID de un pincel. Solo se eliminan pinceles personalizados del navegador. `color` cambia el color global y puede cambiar el objeto seleccionado. `eyedropper` admite `sample` con valor `composited` o `layer-original`. `clearClone` borra la muestra. `crop` prepara un marco libre con x, y, width y height dentro del lienzo. `compare` requiere un filtro seleccionado y un booleano `enabled`. |
+| `editing.open` | 18 | `newDocument`, `saveAs`, `rasterize`, `smartObject`, `adjustment`, `filter` y `maskConflict` abren la interfaz. `sidebar` recibe `tab`, `brushes` abre Pinceles y `filterProperties` usa el ID del filtro, salvo Camera Raw. |
+| `canvas.configure` | 3 | Tamaño del pincel, suavizado del borde de selección y paradas de color por posición. Adaptar el ejemplo de `ui.inventory`. En modo capa se puede editar el degradado activo. |
+
+### Flujo para la IA
+
+1. Leer `doc.inspect`, `panel.inspect` y `ui.inventory`. Confirmar pestaña, selección, bloqueo y miniatura. `editing` muestra guías, muestra del cuentagotas, comparación, transformación inteligente y disponibilidad del portapapeles. `brushes` identifica pinceles personalizados. Completar los argumentos según el [catálogo](ia/Catalogo.md).
+2. Enviar cada comando con el contexto vigente y un UUID nuevo en `requestId`. Volver a inspeccionar después de cada operación. Para conservar editabilidad duplicar antes de rasterizar, fusionar o cortar. Cortar puede crear una máscara. La automatización usa el portapapeles interno incluso para la ruta Ctrl+V.
+3. Para propiedades usar `editing.layers`. En `position` indicar x e y enteras de una capa raster o grupo. En `fillObject` usar `color` hexadecimal de seis dígitos. `deleteObject` elimina el objeto activo. En `maskDensity` y `filterDensity` seleccionar antes la máscara correspondiente y pasar `density` de 0 a 100. `guide` recibe `orientation` horizontal o vertical y `position` en píxeles. `clearGuides` borra todas las guías desbloqueadas.
+4. Para abrir ajustes pasar `kind` con brightness-contrast, levels, invert o hue-saturation. Para filtros elegir gaussian-blur, motion-blur o smart-sharpen. Revisar el diálogo y dejar la decisión final a la persona. Guardar como abre el diálogo interno. `INPUT_SENT` indica que se pidió mostrar el panel. Verificarlo en la interfaz.
+5. Esperar la respuesta antes de continuar. Las operaciones asíncronas comprueban el documento antes de publicar cambios. Ante `STALE_CONTEXT` o `VERIFY_STATE` revisar destino, historial y resultado antes de repetir. Los cuatro comandos nuevos son locales. Las recetas anteriores 6.0 a 6.5 conservan sus límites y MCP mantiene sus permisos.
+
+### Verificación y siguiente entrega
+
+- [x] [Rutas y bloqueos](../src/core/editingRoutes.ts), [controlador](../src/core/editingController.ts) y [matriz de cobertura](ia/Cobertura.md) con evidencia por familia. Probar en [Chromium](../tests/e2e/editing.spec.ts) atajos y menú frente a comandos, destinos incompatibles y reapertura de Edicion.cami con comparación de imagen, tipos de capa y guías. El caso combinado cubre operaciones representativas.
+- [x] Mantener el control de cambios mediante `npm run ai:generate` y `npm run ai:check -- --base <commit-anterior>`. Actualizar la [ficha](ia/cambios/014-edicion.json) junto con cada cambio de contrato.
+- [ ] Quedan 23 entradas de panel, 14 de menú, 5 de diálogos, 5 de plugins, 3 contextuales y un atajo. Priorizar operaciones de documento, recuperación, importación y capas técnicas. Revisar por separado los callbacks internos de cierre e historial antes de exponerlos.
