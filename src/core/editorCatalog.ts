@@ -84,6 +84,8 @@ function edit(title: string, description: string, verify: string,
     paramsSchema: { requestId, context: { type: 'string', required: true, description: 'context de doc.inspect para esta pestaña, revisión y destino.' }, ...fields },
     sample: { requestId: sampleId, context: '<doc.inspect.context>', ...sample } };
 }
+const filterId:CommandParamSchema = {type:'string',required:true,description:'ID de filters en el objeto inteligente activo. Selecciona solo su contenido, sin bloqueos.'};
+const visibleFilter:CommandParamSchema = {type:'boolean',required:true,description:'true para activar y false para ocultar. Repetir el mismo estado conserva el historial.'};
 const maskTarget: CommandParamSchema = { type:'string', required:true, enum:['mask','filter-mask'],
   description:'Miniatura activa de una sola capa desbloqueada. Usar effects.action con action target para seleccionarla. Requiere soporte de máscaras.' };
 const layerMaskOnly:CommandParamSchema = {...maskTarget,enum:['mask'],description:'Selecciona la miniatura de máscara de capa. No admite la máscara de filtros.'};
@@ -114,14 +116,14 @@ const specs = {
     {file:{type:'object',description:'Objeto File local. No se admiten rutas, URL ni identificadores de disco.'}},{},false),
   'files.copy': local('Guardar una copia editable','Archivo → Guardar una copia. En MCP requiere permiso de archivos y se comprueba la autorización antes de descargar. Descargar un .cami sin modificar el archivo vinculado ni marcar el original como guardado.',
     'Verificar la descarga y reabrir la copia. El editor solo confirma el inicio de la descarga.'),
-  'recipe.start': local('Empezar receta','Registrar hasta 128 pasos en memoria. Se admiten capas, inversión, relleno y eliminación de máscaras, efectos, newLayer y configuración o gestos de forma, texto, pincel, relleno y degradado. Empezar sin selección de píxeles y configurar la herramienta antes del gesto.',
+  'recipe.start': local('Empezar receta','Registrar hasta 128 pasos en memoria. Se admiten capas, selección, duplicación, orden y visibilidad de filtros inteligentes, inversión, relleno y eliminación de máscaras, efectos, newLayer y configuración o gestos de forma, texto, pincel, relleno y degradado. Empezar sin selección de píxeles y configurar la herramienta antes del gesto.',
     'Esperar recording y catalogVersion. No intercalar acciones manuales.'),
   'recipe.stop': local('Terminar receta','Devolver la receta local con parámetros, referencias y estados esperados. El texto y los nombres de capas pueden ser privados.',
     'Revisar steps antes de guardar o compartir. Usar discard para abandonar la grabación.',
     {discard:{type:'boolean',description:'Descartar la receta incluso si el destino cambió.'}}),
   'recipe.play': local('Reproducir receta revisada','Repetir comandos del catálogo con referencias resueltas en la pestaña actual. Se detiene al primer requisito o resultado distinto.',
     'Leer ok, log y step. Los pasos ya confirmados quedan en el historial.',{
-      recipe:{type:'object',required:true,description:'Objeto completo devuelto por recipe.stop. Recetas 6.2 y 6.1 o 6.0 sin mask.*. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.'}
+      recipe:{type:'object',required:true,description:'Objeto completo devuelto por recipe.stop. Recetas 6.3 o anteriores desde 6.0 con los comandos de su versión. Solo 6.3 permite smartFilter.* excepto collapse. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.'}
     },{recipe:{from:'recipe.stop'}}),
   'review.capture': local('Tomar referencia del proyecto','Guardar en memoria el árbol lógico, propiedades y render del exportador PNG a tamaño original. Sustituye la referencia anterior.',
     'Comprobar dimensiones, perfil, motor y número de capas. Máximo 16 777 216 píxeles.'),
@@ -129,6 +131,21 @@ const specs = {
     'Revisar match, changedLayers, engines, profiles, render y file. Las diferencias de perfil impiden aprobar.',
     {png:{type:'object',description:'File PNG a escala 100 %, perfil del documento e ICC incrustado.'}}),
 
+  'smartFilter.select': {...edit('Seleccionar filtro inteligente','Capas → fila de filtro. Omitir filterId para volver a Propiedades de la capa. No añade historial.',
+    'Comprobar target.selectedSmartFilterId y la revisión.',{filterId:{...filterId,required:false}},{filterId:'sf_1'}),effect:'selection'},
+  'smartFilter.duplicate': edit('Duplicar filtro inteligente','Capas → Duplicar filtro. La copia queda encima del original con ajustes independientes y la misma máscara compartida.',
+    'Releer filters y target.selectedSmartFilterId para obtener el ID nuevo.',{filterId},{filterId:'sf_1'}),
+  'smartFilter.move': edit('Reordenar filtros inteligentes','Capas → arrastrar una fila encima o debajo de otra. El panel invierte el orden de aplicación que devuelve filters. Soltar en la misma posición conserva el historial.',
+    'Comprobar que ambos filtros son vecinos. above queda después del ancla en filters.',{filterId,
+      anchorId:{type:'string',required:true,description:'Otro filtro del mismo objeto inteligente.'},
+      position:{type:'string',required:true,enum:['above','below'],description:'Posición visual respecto al ancla.'}},
+    {filterId:'sf_1',anchorId:'sf_2',position:'above'}),
+  'smartFilter.visibility': edit('Visibilidad de un filtro','Capas → ojo de la fila o Propiedades → Activar filtro. Solo controla enabled. Para opacidad usar effects.preview y effects.resolve.',
+    'Revisar enabled y filtersEnabled. El control general puede ocultar un filtro activo.',{filterId,visible:visibleFilter},{filterId:'sf_1',visible:false}),
+  'smartFilter.stackVisibility': edit('Visibilidad de los filtros inteligentes','Capas → ojo general de Filtros inteligentes. Conserva el estado individual y la máscara.',
+    'Comprobar filtersEnabled en la capa activa.',{visible:visibleFilter},{visible:true}),
+  'smartFilter.collapse': {...edit('Plegar filtros inteligentes','Capas → flecha del objeto inteligente. Plegar no desactiva los filtros ni añade historial.',
+    'Comprobar target.filtersCollapsed.',{collapsed:{type:'boolean',required:true,description:'true pliega y false despliega.'}},{collapsed:true}),effect:'control'},
   'mask.copy': {...edit('Copiar máscara', 'Propiedades o menú de Capas → Copiar máscara. Captura independiente de la miniatura activa para esta pestaña. No cambia el historial ni usa el portapapeles del sistema.',
     'Esperar COPIED. Si cambia el portapapeles o la pestaña repetir la copia.',{target:maskTarget},{target:'mask'}),effect:'control'},
   'mask.paste': edit('Pegar máscara','Capas → Pegar máscara copiada o Propiedades → Pegar. Requiere mask.copy en el documento actual con el mismo tamaño de lienzo. Para crear seleccionar la capa sin máscara. Para sustituir seleccionar la miniatura de destino. La máscara de filtros requiere objeto inteligente y máscara existente.',
@@ -221,7 +238,7 @@ const specs = {
     paramsSchema: { requestId }, sample: { requestId: sampleId }, verify: 'Consultar el estado final mediante operations.list. Para descartar una previsualización ya creada usar effects.resolve.' },
   'doc.inspect': { title: 'Inspeccionar sesión', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Ventana local de CAMALEON. Sin parámetros.',
-    description: 'Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.',
+    description: 'Leer filters en orden de aplicación y target.filtersCollapsed para la capa activa. Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.',
     verify: 'Comparar tabId, document.id, revision y destino antes de intervenir. Revisar blocked, pending y modal.' },
   'doc.thumbnail': { title: 'Miniatura de origen', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Documento activo estable en la ventana local.',
@@ -230,7 +247,7 @@ const specs = {
     verify: 'Comprobar layerId, kind y dataUrl. Nunca usar como exportación.' },
   'ui.inventory': { title: 'Inventario de interfaz', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Ventana local de CAMALEON. Sin parámetros.',
-    description: 'Consultar docs/ia/Cobertura.md y la guía mcp.session. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.',
+    description: 'Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.',
     verify: 'Comprobar reason con doc.inspect y volver a consultar tras resolverlo. Usar solo command registrado. assisted requiere seguir la guía y pending requiere revisión humana. La cobertura local no otorga acceso MCP.' },
   'catalog.get': { title: 'Consultar catálogo', category: 'automation', effect: 'read', requires: 'Puente de comandos activo',
     description: 'Incluye guías, comandos y permisos MCP. Consultar tools/list para los esquemas del adaptador. Los cambios de contrato de parámetros requieren otra versión de recetas en ai:check --base.', verify: 'Comprobar schemaVersion, catalogVersion y consultar getManifest antes de actuar.' },

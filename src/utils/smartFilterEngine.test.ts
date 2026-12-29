@@ -95,9 +95,14 @@ test('Smart Filter stack CRUD, reorder, duplicate, and master eye toggle', () =>
     ['f_hue', 'f_curves', 'f_bc']
   );
 
+  assert.equal(reorderSmartFiltersInLayer(layer,'f_hue','f_curves','below'),layer);
+  assert.equal(reorderSmartFiltersInLayer(layer,'f_curves','f_hue','above'),layer);
+
   // Duplicate f_curves
   const dupRes = duplicateSmartFilterInLayer(layer, 'f_curves');
   assert.ok(dupRes.duplicated);
+  assert.notEqual(dupRes.duplicated.data,layer.smartFilters?.[1].data);
+  assert.equal(dupRes.layer.smartFiltersMask,layer.smartFiltersMask);
   assert.equal(dupRes.layer.smartFilters?.length, 4);
   assert.equal(dupRes.layer.smartFilters?.[2].type, 'curves');
   assert.notEqual(dupRes.layer.smartFilters?.[2].id, 'f_curves');

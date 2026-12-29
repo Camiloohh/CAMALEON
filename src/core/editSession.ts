@@ -1,3 +1,4 @@
+import { filterResult } from './smartFilterCommands';
 import { effectCommands } from './effects';
 import { canvasCommands, type CanvasCommand } from './canvasCommands';
 import type { Layer } from '../types/editor';
@@ -133,9 +134,12 @@ export class EditSession {
         if (effectCommands.some(c => c === command)) {
           if (!f.runEffect) return record('failed', 'UNAVAILABLE');
           const error = f.runEffect(command, params);
+          if (error==='UNCHANGED') return record('confirmed','UNCHANGED');
           if (error) return record('failed', error);
           const after = this.frame!;
           if (after.tabId !== f.tabId || after.documentId !== f.documentId) return record('failed', 'VERIFY_STATE');
+          if (command.startsWith('smartFilter.')) return filterResult(command,f,after,params)
+            ? record('confirmed',after.revision===f.revision?'VIEW_CHANGED':'HISTORY_CHANGED') : record('failed','VERIFY_STATE');
           if (command === 'mask.requestApply') return after.canvasInputs?.modal==='apply-mask-confirm' &&
             after.revision===f.revision ? record('confirmed','DIALOG_OPEN') : record('failed','VERIFY_STATE');
           if (command === 'mask.copy') return after.canvasInputs?.maskClipboard &&

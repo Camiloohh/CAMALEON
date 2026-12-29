@@ -5,6 +5,7 @@ import { RecipeSession } from './core/recipe';
 import { captureProject, compareProject } from './core/projectReview';
 import { canLayerBeClipped } from './utils/clippingMasks';
 import { only, preparePreview } from './core/effects';
+import { filterCheck } from './core/smartFilterCommands';
 import { canLayerHaveMask } from './state/editorMachines';
 import { isPixelAdjustmentType, isSmartFilterEffectType } from './types/adjustments';
 import { getAllModelsCacheStatus } from './ai/aiModelManager';
@@ -856,6 +857,21 @@ export default function App() {
     if (!l || selectedLayerIds.length !== 1 || !selectedLayerIds.includes(l.id)) return 'INVALID_TARGET';
     if (layerLocked) return 'LOCKED';
     const id = l.id;
+    if (command.startsWith('smartFilter.')) {
+      if (effectiveEditTarget!=='layer') return 'INVALID_TARGET';
+      const result = filterCheck(command,l,p,layerOps.selectedSmartFilterId);
+      if (result) return result;
+      const filterId = p.filterId as string;
+      switch (command) {
+        case 'smartFilter.select': return send(()=>layerOps.handleSelectSmartFilter(id,filterId??null));
+        case 'smartFilter.duplicate': return send(()=>layerOps.handleDuplicateSmartFilter(id,filterId));
+        case 'smartFilter.move': return send(()=>layerOps.handleReorderSmartFilters(id,filterId,String(p.anchorId),p.position as 'above'|'below'));
+        case 'smartFilter.visibility': return send(()=>layerOps.handleUpdateSmartFilter(id,filterId,{enabled:p.visible===true}));
+        case 'smartFilter.stackVisibility': return send(()=>layerOps.handleToggleAllSmartFilters(id,p.visible===true));
+        case 'smartFilter.collapse': return send(()=>layerOps.handleToggleSmartFiltersCollapsed(id));
+        default: return 'INVALID_PARAMETERS';
+      }
+    }
     if (command.startsWith('mask.')) {
       if (!rendererCapabilities.supportsLayerMasks) return 'UNSUPPORTED_RENDERER';
       const filter = target === 'filter-mask';
@@ -1257,6 +1273,8 @@ export default function App() {
         return inventory(shortcuts,{
           unavailable:available() ? undefined : 'Abrir un documento y esperar a que termine la carga.',
           busy:modal !== 'none' ? 'Resolver diálogo ' + modal : pending.length ? 'Resolver ' + pending.join(', ') : undefined,
+          filterState:{count:activeLayerObj?.type==='smart_object' ? activeLayerObj.smartFilters?.length??0 : 0,
+            locked:layerLocked,single:selectedLayerIds.length===1,target:effectiveEditTarget},
           maskState:{target:effectiveEditTarget, clipboard:clipboardError(), canPaste:canLayerHaveMask(activeLayerObj),
             canApply:activeLayerObj?.type!=='group' && activeLayerObj?.type!=='adjustment', single:selectedLayerIds.length===1, locked:layerLocked,
             mask:!!activeLayerObj?.mask, filterMask:!!activeLayerObj?.smartFiltersMask},
@@ -1284,6 +1302,12 @@ export default function App() {
       },
       'effects.preview': p => edit('effects.preview',p),
       'effects.resolve': p => edit('effects.resolve',p),
+      'smartFilter.select': p => edit('smartFilter.select',p),
+      'smartFilter.duplicate': p => edit('smartFilter.duplicate',p),
+      'smartFilter.move': p => edit('smartFilter.move',p),
+      'smartFilter.visibility': p => edit('smartFilter.visibility',p),
+      'smartFilter.stackVisibility': p => edit('smartFilter.stackVisibility',p),
+      'smartFilter.collapse': p => edit('smartFilter.collapse',p),
       'mask.copy': p => edit('mask.copy',p),
       'mask.paste': p => edit('mask.paste',p),
       'mask.copyTo': p => edit('mask.copyTo',p),
@@ -1311,7 +1335,7 @@ export default function App() {
             gradient: structuredClone(prefs.gradientSettings) },
           ...inspectDocument(doc, selectionAi.selectionState), ...inspectLayers(layers),
           target: { activeLayerId, selectedLayerIds: [...selectedLayerIds], selectedVectorObjectId,
-            selectedSmartFilterId: layerOps.selectedSmartFilterId, edit: effectiveEditTarget, maskViewMode },
+            selectedSmartFilterId: layerOps.selectedSmartFilterId, filtersCollapsed:!!activeLayerObj?.smartFiltersCollapsed, edit: effectiveEditTarget, maskViewMode },
           blocked,
         };
       },

@@ -153,6 +153,8 @@ export function reorderSmartFiltersInLayer(
   const srcIdx = layer.smartFilters.findIndex(f => f.id === sourceFilterId);
   const tgtIdx = layer.smartFilters.findIndex(f => f.id === targetFilterId);
   if (srcIdx === -1 || tgtIdx === -1) return layer;
+  // The panel displays the stack in reverse. A drop in the same slot is not an edit.
+  if (srcIdx === tgtIdx + (position === 'above' ? 1 : -1)) return layer;
 
   const list = [...layer.smartFilters];
   const [moved] = list.splice(srcIdx, 1);

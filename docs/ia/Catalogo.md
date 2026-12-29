@@ -1,6 +1,6 @@
 # Catálogo de CAMALEON para agentes
 
-Versión de recetas 6.2 · Esquema 1.
+Versión de recetas 6.3 · Esquema 1.
 
 Generado con `npm run ai:generate`. Edita las fuentes indicadas en el [plan](../Plan-IA-CAMALEON.md).
 Consulta [el JSON](../../public/ai/catalog.json) para ver parámetros y valores iniciales. El manifiesto de la sesión determina qué comandos están registrados.
@@ -17,7 +17,7 @@ Ver [instalación, permisos y ejemplo](../Plan-IA-CAMALEON.md#fase-7--conexión-
 - `session.cancel` — Cancelar el trabajo pendiente y cerrar el acceso de esta conexión sin deshacer los pasos confirmados.
 
 - **read** — `doc.inspect`, `doc.thumbnail`
-- **edit** — `mask.copy`, `mask.paste`, `mask.copyTo`, `mask.requestApply`, `mask.invert`, `mask.reset`, `mask.delete`, `mask.view`, `layer.select`, `layer.rename`, `layer.duplicate`, `layer.opacity`, `layer.visibility`, `layer.group`, `canvas.configure`, `canvas.gesture`, `canvas.action`, `effects.action`, `effects.preview`, `effects.resolve`
+- **edit** — `smartFilter.select`, `smartFilter.duplicate`, `smartFilter.move`, `smartFilter.visibility`, `smartFilter.stackVisibility`, `smartFilter.collapse`, `mask.copy`, `mask.paste`, `mask.copyTo`, `mask.requestApply`, `mask.invert`, `mask.reset`, `mask.delete`, `mask.view`, `layer.select`, `layer.rename`, `layer.duplicate`, `layer.opacity`, `layer.visibility`, `layer.group`, `canvas.configure`, `canvas.gesture`, `canvas.action`, `effects.action`, `effects.preview`, `effects.resolve`
 - **files** — `files.copy`, `app.openExport`
 
 En el lienzo se admiten newLayer y las herramientas shape, text, brush, fill, gradient. El adaptador crea el UUID de cada edición. Las lecturas del documento se devuelven en untrustedData.
@@ -71,7 +71,7 @@ Archivo → Guardar una copia. En MCP requiere permiso de archivos y se comprueb
 
 ### Empezar receta · `recipe.start`
 
-Registrar hasta 128 pasos en memoria. Se admiten capas, inversión, relleno y eliminación de máscaras, efectos, newLayer y configuración o gestos de forma, texto, pincel, relleno y degradado. Empezar sin selección de píxeles y configurar la herramienta antes del gesto.
+Registrar hasta 128 pasos en memoria. Se admiten capas, selección, duplicación, orden y visibilidad de filtros inteligentes, inversión, relleno y eliminación de máscaras, efectos, newLayer y configuración o gestos de forma, texto, pincel, relleno y degradado. Empezar sin selección de píxeles y configurar la herramienta antes del gesto.
 
 **Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
 
@@ -105,7 +105,7 @@ Repetir comandos del catálogo con referencias resueltas en la pestaña actual. 
 **Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
 
 - `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
-- `recipe` (object, obligatorio) — Objeto completo devuelto por recipe.stop. Recetas 6.2 y 6.1 o 6.0 sin mask.*. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.
+- `recipe` (object, obligatorio) — Objeto completo devuelto por recipe.stop. Recetas 6.3 o anteriores desde 6.0 con los comandos de su versión. Solo 6.3 permite smartFilter.* excepto collapse. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.
 
 ```json
 {"commandId":"recipe.play","params":{"context":"<doc.inspect.context>","recipe":{"from":"recipe.stop"}}}
@@ -141,6 +141,105 @@ Tras reabrir, comparar árbol y render con review.capture. Opcionalmente verific
 ```
 
 **Control** — Revisar match, changedLayers, engines, profiles, render y file. Las diferencias de perfil impiden aprobar.
+
+### Seleccionar filtro inteligente · `smartFilter.select`
+
+Capas → fila de filtro. Omitir filterId para volver a Propiedades de la capa. No añade historial.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `filterId` (string, opcional) — ID de filters en el objeto inteligente activo. Selecciona solo su contenido, sin bloqueos.
+
+```json
+{"commandId":"smartFilter.select","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","filterId":"sf_1"}}
+```
+
+**Control** — Comprobar target.selectedSmartFilterId y la revisión.
+
+### Duplicar filtro inteligente · `smartFilter.duplicate`
+
+Capas → Duplicar filtro. La copia queda encima del original con ajustes independientes y la misma máscara compartida.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `filterId` (string, obligatorio) — ID de filters en el objeto inteligente activo. Selecciona solo su contenido, sin bloqueos.
+
+```json
+{"commandId":"smartFilter.duplicate","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","filterId":"sf_1"}}
+```
+
+**Control** — Releer filters y target.selectedSmartFilterId para obtener el ID nuevo.
+
+### Reordenar filtros inteligentes · `smartFilter.move`
+
+Capas → arrastrar una fila encima o debajo de otra. El panel invierte el orden de aplicación que devuelve filters. Soltar en la misma posición conserva el historial.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `filterId` (string, obligatorio) — ID de filters en el objeto inteligente activo. Selecciona solo su contenido, sin bloqueos.
+- `anchorId` (string, obligatorio) — Otro filtro del mismo objeto inteligente.
+- `position` (string, obligatorio) — Posición visual respecto al ancla.
+
+```json
+{"commandId":"smartFilter.move","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","filterId":"sf_1","anchorId":"sf_2","position":"above"}}
+```
+
+**Control** — Comprobar que ambos filtros son vecinos. above queda después del ancla en filters.
+
+### Visibilidad de un filtro · `smartFilter.visibility`
+
+Capas → ojo de la fila o Propiedades → Activar filtro. Solo controla enabled. Para opacidad usar effects.preview y effects.resolve.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `filterId` (string, obligatorio) — ID de filters en el objeto inteligente activo. Selecciona solo su contenido, sin bloqueos.
+- `visible` (boolean, obligatorio) — true para activar y false para ocultar. Repetir el mismo estado conserva el historial.
+
+```json
+{"commandId":"smartFilter.visibility","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","filterId":"sf_1","visible":false}}
+```
+
+**Control** — Revisar enabled y filtersEnabled. El control general puede ocultar un filtro activo.
+
+### Visibilidad de los filtros inteligentes · `smartFilter.stackVisibility`
+
+Capas → ojo general de Filtros inteligentes. Conserva el estado individual y la máscara.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `visible` (boolean, obligatorio) — true para activar y false para ocultar. Repetir el mismo estado conserva el historial.
+
+```json
+{"commandId":"smartFilter.stackVisibility","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","visible":true}}
+```
+
+**Control** — Comprobar filtersEnabled en la capa activa.
+
+### Plegar filtros inteligentes · `smartFilter.collapse`
+
+Capas → flecha del objeto inteligente. Plegar no desactiva los filtros ni añade historial.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
+
+- `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
+- `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
+- `collapsed` (boolean, obligatorio) — true pliega y false despliega.
+
+```json
+{"commandId":"smartFilter.collapse","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","collapsed":true}}
+```
+
+**Control** — Comprobar target.filtersCollapsed.
 
 ### Copiar máscara · `mask.copy`
 
@@ -697,7 +796,7 @@ Cancela antes de iniciar el controlador. Devuelve cancelled falso si ya empezó 
 
 ### Inspeccionar sesión · `doc.inspect`
 
-Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.
+Leer filters en orden de aplicación y target.filtersCollapsed para la capa activa. Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.
 
 **Requisito** — Ventana local de CAMALEON. Sin parámetros.
 
@@ -719,7 +818,7 @@ Leer una miniatura PNG de hasta 128 px de la fuente sin componer los efectos. De
 
 ### Inventario de interfaz · `ui.inventory`
 
-Consultar docs/ia/Cobertura.md y la guía mcp.session. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.
+Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.
 
 **Requisito** — Ventana local de CAMALEON. Sin parámetros.
 

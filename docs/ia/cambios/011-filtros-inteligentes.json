@@ -1,0 +1,36 @@
+{
+  "kind": "feature",
+  "files": [
+    "scripts/ai-coverage.ts",
+    "src/App.tsx",
+    "src/core/editSession.ts",
+    "src/core/editorCatalog.test.ts",
+    "src/core/editorCatalog.ts",
+    "src/core/effects.ts",
+    "src/core/mcpSession.ts",
+    "src/core/recipe.test.ts",
+    "src/core/recipe.ts",
+    "src/core/smartFilterCommands.ts",
+    "src/core/uiInventory.test.ts",
+    "src/core/uiInventory.ts",
+    "src/utils/smartFilterEngine.test.ts",
+    "src/utils/smartFilterEngine.ts",
+    "tests/e2e/masks.spec.ts",
+    "tests/e2e/mcp.spec.ts",
+    "tests/e2e/smartFilters.spec.ts"
+  ],
+  "capabilities": [
+    "recipe.start",
+    "recipe.play",
+    "smartFilter.select",
+    "smartFilter.duplicate",
+    "smartFilter.move",
+    "smartFilter.visibility",
+    "smartFilter.stackVisibility",
+    "smartFilter.collapse",
+    "doc.inspect",
+    "ui.inventory"
+  ],
+  "change": "Seis comandos gestionan la selección, duplicación, orden, visibilidad individual y general y plegado de filtros inteligentes. Conservan la máscara común y evitan pasos de historial redundantes. Las recetas 6.3 resuelven también el ancla de orden.",
+  "verification": "Comparar los gestos del panel con los comandos en Chromium, comprobar píxeles, historial, máscara y reapertura de Filtros.cami. Reproducir la receta en otra pestaña y verificar los permisos de edición por MCP."
+}

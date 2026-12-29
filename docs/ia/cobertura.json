@@ -1294,10 +1294,15 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onCommitHistory"
   },
   "panel.LayersPanel.onSelectSmartFilter": {
-    "command": null,
+    "command": "smartFilter.select",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onSelectSmartFilter"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onSelectSmartFilter",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#filtros coinciden con las filas, propiedades y arrastre",
+      "rejection": "tests/e2e/smartFilters.spec.ts#filtros rechazan IDs ajenos y destinos de máscara",
+      "transient": "La selección y el plegado solo afectan a la navegación del panel."
+    }
   },
   "panel.LayersPanel.onOpenFilterProperties": {
     "command": null,
@@ -1312,10 +1317,15 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onAddSmartFilter"
   },
   "panel.LayersPanel.onUpdateSmartFilter": {
-    "command": null,
+    "command": "smartFilter.visibility",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onUpdateSmartFilter"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onUpdateSmartFilter",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#filtros coinciden con las filas, propiedades y arrastre",
+      "rejection": "tests/e2e/smartFilters.spec.ts#filtros rechazan IDs ajenos y destinos de máscara",
+      "persistence": "tests/e2e/smartFilters.spec.ts#filtros conservan orden, estados y máscara al reabrir"
+    }
   },
   "panel.LayersPanel.onRemoveSmartFilter": {
     "command": null,
@@ -1330,10 +1340,15 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onClearAllSmartFilters"
   },
   "panel.LayersPanel.onDuplicateSmartFilter": {
-    "command": null,
+    "command": "smartFilter.duplicate",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDuplicateSmartFilter"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDuplicateSmartFilter",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#filtros coinciden con las filas, propiedades y arrastre",
+      "rejection": "tests/e2e/smartFilters.spec.ts#filtros rechazan IDs ajenos y destinos de máscara",
+      "persistence": "tests/e2e/smartFilters.spec.ts#filtros conservan orden, estados y máscara al reabrir"
+    }
   },
   "panel.LayersPanel.onCopySmartFilterToLayer": {
     "command": null,
@@ -1342,22 +1357,37 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onCopySmartFilterToLayer"
   },
   "panel.LayersPanel.onReorderSmartFilters": {
-    "command": null,
+    "command": "smartFilter.move",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onReorderSmartFilters"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onReorderSmartFilters",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#filtros coinciden con las filas, propiedades y arrastre",
+      "rejection": "tests/e2e/smartFilters.spec.ts#filtros rechazan IDs ajenos y destinos de máscara",
+      "persistence": "tests/e2e/smartFilters.spec.ts#filtros conservan orden, estados y máscara al reabrir"
+    }
   },
   "panel.LayersPanel.onToggleAllSmartFilters": {
-    "command": null,
+    "command": "smartFilter.stackVisibility",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleAllSmartFilters"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleAllSmartFilters",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#filtros coinciden con las filas, propiedades y arrastre",
+      "rejection": "tests/e2e/smartFilters.spec.ts#filtros rechazan IDs ajenos y destinos de máscara",
+      "persistence": "tests/e2e/smartFilters.spec.ts#filtros conservan orden, estados y máscara al reabrir"
+    }
   },
   "panel.LayersPanel.onToggleSmartFiltersCollapsed": {
-    "command": null,
+    "command": "smartFilter.collapse",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleSmartFiltersCollapsed"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleSmartFiltersCollapsed",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#filtros coinciden con las filas, propiedades y arrastre",
+      "rejection": "tests/e2e/smartFilters.spec.ts#filtros rechazan IDs ajenos y destinos de máscara",
+      "transient": "La selección y el plegado solo afectan a la navegación del panel."
+    }
   },
   "panel.LayersPanel.onAddFilterMask": {
     "command": "effects.action",
@@ -1726,10 +1756,15 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onCommitHistory"
   },
   "panel.PropertiesPanel.onSelectSmartFilter": {
-    "command": null,
+    "command": "smartFilter.select",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onSelectSmartFilter"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onSelectSmartFilter",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#filtros coinciden con las filas, propiedades y arrastre",
+      "rejection": "tests/e2e/smartFilters.spec.ts#filtros rechazan IDs ajenos y destinos de máscara",
+      "transient": "La selección y el plegado solo afectan a la navegación del panel."
+    }
   },
   "panel.PropertiesPanel.onAddSmartFilter": {
     "command": "effects.action",
@@ -1756,10 +1791,15 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onOpenLiquifyWorkspace"
   },
   "panel.PropertiesPanel.onUpdateSmartFilter": {
-    "command": null,
+    "command": "smartFilter.visibility",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateSmartFilter"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateSmartFilter",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#filtros coinciden con las filas, propiedades y arrastre",
+      "rejection": "tests/e2e/smartFilters.spec.ts#filtros rechazan IDs ajenos y destinos de máscara",
+      "persistence": "tests/e2e/smartFilters.spec.ts#filtros conservan orden, estados y máscara al reabrir"
+    }
   },
   "panel.PropertiesPanel.onRemoveSmartFilter": {
     "command": null,
@@ -2326,10 +2366,15 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onClearRequestedTopTab"
   },
   "panel.RightSidebar.onSelectSmartFilter": {
-    "command": null,
+    "command": "smartFilter.select",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSelectSmartFilter"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSelectSmartFilter",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#filtros coinciden con las filas, propiedades y arrastre",
+      "rejection": "tests/e2e/smartFilters.spec.ts#filtros rechazan IDs ajenos y destinos de máscara",
+      "transient": "La selección y el plegado solo afectan a la navegación del panel."
+    }
   },
   "panel.RightSidebar.onAddSmartFilter": {
     "command": "effects.action",
@@ -2356,10 +2401,15 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenLiquifyWorkspace"
   },
   "panel.RightSidebar.onUpdateSmartFilter": {
-    "command": null,
+    "command": "smartFilter.visibility",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateSmartFilter"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateSmartFilter",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#filtros coinciden con las filas, propiedades y arrastre",
+      "rejection": "tests/e2e/smartFilters.spec.ts#filtros rechazan IDs ajenos y destinos de máscara",
+      "persistence": "tests/e2e/smartFilters.spec.ts#filtros conservan orden, estados y máscara al reabrir"
+    }
   },
   "panel.RightSidebar.onRemoveSmartFilter": {
     "command": null,
@@ -2374,10 +2424,15 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onClearAllSmartFilters"
   },
   "panel.RightSidebar.onDuplicateSmartFilter": {
-    "command": null,
+    "command": "smartFilter.duplicate",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDuplicateSmartFilter"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDuplicateSmartFilter",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#filtros coinciden con las filas, propiedades y arrastre",
+      "rejection": "tests/e2e/smartFilters.spec.ts#filtros rechazan IDs ajenos y destinos de máscara",
+      "persistence": "tests/e2e/smartFilters.spec.ts#filtros conservan orden, estados y máscara al reabrir"
+    }
   },
   "panel.RightSidebar.onCopySmartFilterToLayer": {
     "command": null,
@@ -2386,22 +2441,37 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onCopySmartFilterToLayer"
   },
   "panel.RightSidebar.onReorderSmartFilters": {
-    "command": null,
+    "command": "smartFilter.move",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onReorderSmartFilters"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onReorderSmartFilters",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#filtros coinciden con las filas, propiedades y arrastre",
+      "rejection": "tests/e2e/smartFilters.spec.ts#filtros rechazan IDs ajenos y destinos de máscara",
+      "persistence": "tests/e2e/smartFilters.spec.ts#filtros conservan orden, estados y máscara al reabrir"
+    }
   },
   "panel.RightSidebar.onToggleAllSmartFilters": {
-    "command": null,
+    "command": "smartFilter.stackVisibility",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleAllSmartFilters"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleAllSmartFilters",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#filtros coinciden con las filas, propiedades y arrastre",
+      "rejection": "tests/e2e/smartFilters.spec.ts#filtros rechazan IDs ajenos y destinos de máscara",
+      "persistence": "tests/e2e/smartFilters.spec.ts#filtros conservan orden, estados y máscara al reabrir"
+    }
   },
   "panel.RightSidebar.onToggleSmartFiltersCollapsed": {
-    "command": null,
+    "command": "smartFilter.collapse",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleSmartFiltersCollapsed"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleSmartFiltersCollapsed",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#filtros coinciden con las filas, propiedades y arrastre",
+      "rejection": "tests/e2e/smartFilters.spec.ts#filtros rechazan IDs ajenos y destinos de máscara",
+      "transient": "La selección y el plegado solo afectan a la navegación del panel."
+    }
   },
   "panel.RightSidebar.onAddFilterMask": {
     "command": "effects.action",
@@ -3920,6 +3990,72 @@
     "guide": null,
     "status": "registered",
     "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:smartFilter.select": {
+    "command": "smartFilter.select",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#filtros coinciden con las filas, propiedades y arrastre",
+      "rejection": "tests/e2e/smartFilters.spec.ts#filtros rechazan IDs ajenos y destinos de máscara",
+      "transient": "La selección y el plegado solo afectan a la navegación del panel."
+    }
+  },
+  "command:smartFilter.duplicate": {
+    "command": "smartFilter.duplicate",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#filtros coinciden con las filas, propiedades y arrastre",
+      "rejection": "tests/e2e/smartFilters.spec.ts#filtros rechazan IDs ajenos y destinos de máscara",
+      "persistence": "tests/e2e/smartFilters.spec.ts#filtros conservan orden, estados y máscara al reabrir"
+    }
+  },
+  "command:smartFilter.move": {
+    "command": "smartFilter.move",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#filtros coinciden con las filas, propiedades y arrastre",
+      "rejection": "tests/e2e/smartFilters.spec.ts#filtros rechazan IDs ajenos y destinos de máscara",
+      "persistence": "tests/e2e/smartFilters.spec.ts#filtros conservan orden, estados y máscara al reabrir"
+    }
+  },
+  "command:smartFilter.visibility": {
+    "command": "smartFilter.visibility",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#filtros coinciden con las filas, propiedades y arrastre",
+      "rejection": "tests/e2e/smartFilters.spec.ts#filtros rechazan IDs ajenos y destinos de máscara",
+      "persistence": "tests/e2e/smartFilters.spec.ts#filtros conservan orden, estados y máscara al reabrir"
+    }
+  },
+  "command:smartFilter.stackVisibility": {
+    "command": "smartFilter.stackVisibility",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#filtros coinciden con las filas, propiedades y arrastre",
+      "rejection": "tests/e2e/smartFilters.spec.ts#filtros rechazan IDs ajenos y destinos de máscara",
+      "persistence": "tests/e2e/smartFilters.spec.ts#filtros conservan orden, estados y máscara al reabrir"
+    }
+  },
+  "command:smartFilter.collapse": {
+    "command": "smartFilter.collapse",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#filtros coinciden con las filas, propiedades y arrastre",
+      "rejection": "tests/e2e/smartFilters.spec.ts#filtros rechazan IDs ajenos y destinos de máscara",
+      "transient": "La selección y el plegado solo afectan a la navegación del panel."
+    }
   },
   "command:mask.copy": {
     "command": "mask.copy",

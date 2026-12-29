@@ -2,6 +2,7 @@ import { parse } from '@babel/parser';
 import { readFileSync } from 'node:fs';
 import { DEFAULT_KEYBOARD_SHORTCUTS } from '../src/constants/shortcuts';
 import { inventory, maskRoutes, type Contribution } from '../src/core/uiInventory';
+import { filterCommands, filterRoutes } from '../src/core/smartFilterCommands';
 import { maskCommands, transferCommands } from '../src/core/effects';
 import { getEditorCatalog } from '../src/core/editorCatalog';
 import * as starter from '../src/plugins/officialStarterPack';
@@ -50,6 +51,18 @@ for (const command of transferCommands) {
   };
   proofs['command:'+command] = proof;
   for (const route of maskRoutes) if (route.command===command) proofs[route.id] = proof;
+}
+
+for (const command of filterCommands) {
+  const common = {
+    parity:'tests/e2e/smartFilters.spec.ts#filtros coinciden con las filas, propiedades y arrastre',
+    rejection:'tests/e2e/smartFilters.spec.ts#filtros rechazan IDs ajenos y destinos de máscara',
+  };
+  const proof:Proof = command==='smartFilter.select' || command==='smartFilter.collapse'
+    ? {...common,transient:'La selección y el plegado solo afectan a la navegación del panel.'}
+    : {...common,persistence:'tests/e2e/smartFilters.spec.ts#filtros conservan orden, estados y máscara al reabrir'};
+  proofs['command:'+command] = proof;
+  for (const route of filterRoutes) if (route.command===command) proofs[route.id] = proof;
 }
 
 // Resolve a named, runnable test, never a comment, skipped test or file alone.
@@ -139,6 +152,7 @@ export function coverage() {
     '', '| Familia | Total | Ejecutables | Asistidas | Bloqueadas | Pendientes | Con pruebas vinculadas |',
     '| --- | ---: | ---: | ---: | ---: | ---: | ---: |', ...table,
     '', 'La última columna es transversal. Cuenta conjuntos de pruebas de comportamiento vinculados y validados por nombre, no resultados de ejecución. Las demás filas solo tienen comprobación de contrato en esta matriz.',
+    '', 'Las tres rutas onUpdateSmartFilter cubren el control de visibilidad individual. No se ha verificado aquí cada parámetro específico de los filtros.',
     '', '## Comandos del editor', '',
     'Accesibles por MCP con sus restricciones — '+code([...mcp].sort()),
     '', 'Solo locales — '+code([...commands].filter(c=>!mcp.has(c)).sort()),

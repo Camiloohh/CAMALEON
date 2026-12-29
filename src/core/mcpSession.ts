@@ -1,8 +1,9 @@
+import { filterCommands } from './smartFilterCommands';
 import type { CommandRegistry } from './commandRegistry';
 
 export const access = {
   read: ['doc.inspect','doc.thumbnail'],
-  edit: ['mask.copy','mask.paste','mask.copyTo','mask.requestApply','mask.invert','mask.reset','mask.delete','mask.view','layer.select','layer.rename','layer.duplicate','layer.opacity','layer.visibility','layer.group',
+  edit: [...filterCommands,'mask.copy','mask.paste','mask.copyTo','mask.requestApply','mask.invert','mask.reset','mask.delete','mask.view','layer.select','layer.rename','layer.duplicate','layer.opacity','layer.visibility','layer.group',
     'canvas.configure','canvas.gesture','canvas.action','effects.action','effects.preview','effects.resolve'],
   files: ['files.copy','app.openExport'],
 } as const;

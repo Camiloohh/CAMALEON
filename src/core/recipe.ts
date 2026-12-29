@@ -5,7 +5,7 @@ import { controls } from './canvasCommands';
 import { edits } from './editSession';
 import { transferCommands } from './effects';
 
-export const catalogVersion = '6.2';
+export const catalogVersion = '6.3';
 type Params = Record<string, unknown>;
 const refs = ['layerId','objectId','filterId','stopId'] as const;
 type Ref = typeof refs[number];
@@ -51,9 +51,9 @@ export function logicalTree(layers: Layer[]) {
     const copy = structuredClone(params);
     delete copy.context;
     delete copy.requestId;
-    for (const key of refs) {
+    for (const key of [...refs,'anchorId' as const]) {
       if (!(key in copy)) continue;
-      const map = ids.get(key)!;
+      const map = ids.get(key==='anchorId'?'filterId':key)!;
       const prefix = key === 'stopId' ? logical(active)+':' : '';
       const value = replay ? [...map].find(([id,path]) => path && path === copy[key] && id.startsWith(prefix))?.[0].slice(prefix.length)
         : map.get(prefix + copy[key]);
@@ -91,7 +91,7 @@ function gestureOptions(frame:RecipeFrame,command:string) {
 }
 type Recipe = {catalogVersion:string; initial:Requirements; steps:Step[]};
 const supported = (command:string,p:Params) => edits.some(id => id === command) &&
-  !transferCommands.some(id=>id===command) && !command.startsWith('history.') && command !== 'advanced.open' && command !== 'mask.view' &&
+  !transferCommands.some(id=>id===command) && command!=='smartFilter.collapse' && !command.startsWith('history.') && command !== 'advanced.open' && command !== 'mask.view' &&
   (!command.startsWith('canvas.') || (command === 'canvas.action' && p.action === 'newLayer') ||
     (['canvas.configure','canvas.gesture'].includes(command) && ['shape','text','brush','gradient','fill'].includes(String(p.tool))));
 function canonical(input:unknown) {
@@ -146,9 +146,10 @@ export class RecipeSession {
     if (this.busy || this.active || this.frame.preview) throw Error('BUSY');
     const recipe = structuredClone(input) as Recipe;
     const log:{step:number;command:string;status:string;code?:string}[] = [];
-    if (!recipe || (recipe.catalogVersion !== catalogVersion && recipe.catalogVersion !== '6.1' && recipe.catalogVersion !== '6.0')) return {ok:false,code:'VERSION',log};
+    if (!recipe || (recipe.catalogVersion !== catalogVersion && recipe.catalogVersion !== '6.2' && recipe.catalogVersion !== '6.1' && recipe.catalogVersion !== '6.0')) return {ok:false,code:'VERSION',log};
     if (!Array.isArray(recipe.steps) || !recipe.steps.length || recipe.steps.length > 128 ||
       recipe.steps.some(s => !s || !s.params || !s.after || typeof s.command !== 'string' ||
+        (recipe.catalogVersion!==catalogVersion && s.command.startsWith('smartFilter.')) ||
         (recipe.catalogVersion==='6.0' && s.command.startsWith('mask.')) || !supported(s.command,s.params)))
       return {ok:false,code:'INVALID_RECIPE',log};
     const {tab} = this.frame;

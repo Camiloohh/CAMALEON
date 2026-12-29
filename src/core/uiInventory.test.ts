@@ -89,3 +89,13 @@ test('inventario de transferencia distingue creación, reemplazo y confirmación
   assert.equal(status('modal.apply-mask-confirm',{...ready,canApply:false}),'blocked');
   assert.equal(status('modal.apply-mask-confirm',ready),'executable');
 });
+
+test('los filtros distinguen cantidad, bloqueo y destino de edición',()=>{
+  const commands = (change={})=>inventory(keys,{filterState:{count:2,locked:false,single:true,target:'layer',...change}})
+    .filter(r=>r.command?.startsWith('smartFilter.'));
+  assert.equal(commands().length,14);
+  assert.ok(commands().every(r=>r.status==='executable'));
+  for (const change of [{count:0},{locked:true},{single:false},{target:'filter-mask'}])
+    assert.ok(commands(change).every(r=>r.status==='blocked' && r.reason));
+  for (const row of commands({count:1})) assert.equal(row.status==='blocked',row.command==='smartFilter.move');
+});

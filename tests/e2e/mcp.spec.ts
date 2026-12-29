@@ -204,3 +204,28 @@ test('MCP solo solicita aplicar tras copiar y pegar en los pasos autorizados',as
   await page.getByTestId('apply-mask-confirm-modal').getByText('Cancelar',{exact:true}).click();
   expect((await local('doc.inspect')).revision).toBe(before.revision);
 });
+
+test('MCP limita la edición de filtros al plan y a la capa activa',async ({page})=>{
+  test.setTimeout(60000);
+  const {call,local,authorize} = await client(page);
+  await page.getByTestId('home-example').click();
+  await page.getByTestId('canvas-artboard').waitFor();
+  const step = async (id:string,args={})=>call(id,{...args,context:(await call('session.status')).context});
+  await authorize(['effects.action','effects.action','smartFilter.select','smartFilter.duplicate',
+    'smartFilter.move','smartFilter.visibility','smartFilter.stackVisibility','smartFilter.collapse'],[0,1]);
+  expect((await step('effects.action',{action:'smart'})).status).toBe('confirmed');
+  expect((await step('effects.action',{action:'filter',kind:'glass'})).status).toBe('confirmed');
+  const doc = (await call('doc.inspect')).untrustedData;
+  const filterId = doc.target.selectedSmartFilterId;
+  expect((await step('smartFilter.duplicate',{filterId})).error).toBe('OUT_OF_PLAN');
+  expect((await step('smartFilter.select',{filterId:'missing'})).error).toBe('MISSING_FILTER');
+  expect((await step('smartFilter.select',{filterId})).status).toBe('confirmed');
+  expect((await step('smartFilter.duplicate',{filterId})).status).toBe('confirmed');
+  const anchorId = (await local('doc.inspect')).target.selectedSmartFilterId;
+  expect((await step('smartFilter.move',{filterId,anchorId,position:'above'})).status).toBe('confirmed');
+  expect((await step('smartFilter.visibility',{filterId,visible:false})).status).toBe('confirmed');
+  expect((await step('smartFilter.stackVisibility',{visible:false})).status).toBe('confirmed');
+  expect((await step('smartFilter.collapse',{collapsed:true})).status).toBe('confirmed');
+  expect((await local('doc.inspect')).target.filtersCollapsed).toBe(true);
+  expect((await call('session.status')).index).toBe(8);
+});

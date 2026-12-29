@@ -2,7 +2,7 @@
 
 **Objetivo** — Una persona debe poder abrir el proyecto, entender cómo se construyó, modificar cada elemento y repetir las operaciones con las herramientas del editor. La IA debe poder explicar qué hizo, sobre qué capa y cómo lo verificó.
 
-**Estado actual** — Fase 10 implementada para transferencia y aplicación de máscaras. Control continuo activo con 338 rutas pendientes. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
+**Estado actual** — Fase 11 implementada para gestionar filtros inteligentes. Control continuo activo con 324 rutas pendientes. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
 
 ## Regla de trabajo
 
@@ -628,6 +628,35 @@ async function copiarEntreCapas(layerId) {
 
 La [prueba de paridad](../tests/e2e/masks.spec.ts) compara dos páginas del editor desde la preparación de sus capas. Usa los botones reales de Propiedades, el menú contextual y el arrastre. Comprueba que invertir el original no altera la copia, que se rechazan los reemplazos inesperados y que un recorte del lienzo exige otra copia. Guarda y reabre `Transferencia.cami`, comprueba ambas miniaturas y compara la composición antes y después de aplicar y al reabrir. La [prueba MCP](../tests/e2e/mcp.spec.ts) verifica que el agente no puede adelantar el diálogo ni confirmarlo. Las pruebas de [inventario](../src/core/uiInventory.test.ts) y [recetas](../src/core/recipe.test.ts) cubren los bloqueos y la compatibilidad.
 
+## Fase 11 · Gestión de filtros inteligentes
+
+**Resultado** — El catálogo 6.3 reúne 52 comandos y 79 guías. De 594 entradas, 227 son ejecutables, 43 asistidas y 324 pendientes. Las 14 que salen de pendientes tienen pruebas vinculadas, con lo que el total con evidencia pasa de 52 a 66. Se cuentan seis rutas de Capas, seis de la barra lateral y dos de Propiedades. Comparten seis comandos. Ver el [informe](ia/Cobertura.md), la [matriz](ia/cobertura.json) y la [nota de cambios](ia/cambios/011-filtros-inteligentes.json).
+
+### Flujo de trabajo
+
+1. Consultar `doc.inspect`. Seleccionar un solo objeto inteligente con filtros, sin bloqueos propios ni heredados. Activar la capa y salir de la edición de máscaras.
+2. Leer `layers[].filters` en la capa activa. El panel muestra los filtros en orden inverso al de aplicación. Identificarlos por ID aunque tengan el mismo nombre.
+3. Enviar cada operación local con UUID nuevo y el contexto vigente de `doc.inspect`. Por MCP solicitar lectura para consultar y edición para ejecutar el plan en el orden autorizado mediante `session.request`.
+4. Volver a inspeccionar la selección, el orden, los ojos individuales, `filtersEnabled` y la máscara compartida `filterMask`. Comparar el render si se espera un cambio visible. Con el ojo general apagado, cambiar un ojo individual puede conservar la imagen.
+
+| Comando | Parámetros y efecto | Historial | Receta |
+| --- | --- | --- | --- |
+| `smartFilter.select` | `filterId` abre el filtro. Omitirlo devuelve el foco a las propiedades de la capa. Ver `target.selectedSmartFilterId`. | No | Sí |
+| `smartFilter.duplicate` | `filterId` crea una copia independiente encima del original y la selecciona. Consultar su nuevo ID antes de editarla. | Sí | Sí |
+| `smartFilter.move` | `filterId`, `anchorId` y `position`. En el panel, `above` coloca justo encima y `below` justo debajo. En el arreglo corresponden a después y antes del ancla. | Sí | Sí |
+| `smartFilter.visibility` | `filterId` y `visible` booleano controlan el ojo individual. | Sí | Sí |
+| `smartFilter.stackVisibility` | `visible` booleano controla el ojo general y conserva los estados individuales. | Sí | Sí |
+| `smartFilter.collapse` | `collapsed` booleano pliega o despliega la lista. Consultar `target.filtersCollapsed`. | No | No |
+
+Las tres rutas de `onUpdateSmartFilter` cubren la visibilidad individual. Para opacidad se mantiene el flujo de `effects.preview` y `effects.resolve`. Los seis comandos conservan la máscara compartida. Las recetas 6.3 resuelven tanto el filtro como el ancla por referencias lógicas al reproducirse en otra pestaña. Las versiones 6.0 a 6.2 siguen admitidas con sus comandos originales.
+
+### Controles y pruebas
+
+- [x] Compartir los controladores del editor y [validar el resultado](../src/core/smartFilterCommands.ts). Repetir un estado o soltar el filtro en su posición devuelve `UNCHANGED` en el comando y evita pasos vacíos de historial también en el arrastre manual.
+- [x] Distinguir `SMART_OBJECT_REQUIRED`, `NO_FILTERS`, `MISSING_FILTER`, `INVALID_TARGET` y `LOCKED`. Usar dos IDs distintos de la misma capa al mover. Ante `BUSY` esperar a que termine la operación y ante `STALE_CONTEXT` volver a inspeccionar.
+- [x] Comparar [gestos reales y comandos](../tests/e2e/smartFilters.spec.ts), verificar píxeles, deshacer y rehacer, reabrir `Filtros.cami` y comprobar la máscara, la composición y el orden. Reproducir la receta con nuevos IDs.
+- [x] Probar [permisos MCP](../tests/e2e/mcp.spec.ts), [compatibilidad de recetas](../src/core/recipe.test.ts), [bloqueos del inventario](../src/core/uiInventory.test.ts) y [copias independientes y orden](../src/utils/smartFilterEngine.test.ts).
+
 ## Próximo incremento
 
-Revisar las rutas de filtros inteligentes que aún no tienen comandos, empezando por selección, duplicación, orden y visibilidad. Comprobar que se conserva la máscara compartida y que el historial reproduce cada paso.
+Evaluar la transferencia de filtros entre objetos inteligentes y la eliminación individual o de la pila completa. Verificar antes cómo conserva el editor la máscara compartida al retirar el último filtro y cómo se recupera al deshacer.

@@ -1,8 +1,10 @@
+import { filterRoutes } from './smartFilterCommands';
 import { bindings } from './uiBindings';
 import { RESERVED_CTRL_SHORTCUTS, RESERVED_CTRL_SHIFT_SHORTCUTS, CTRL_SHIFT_SHORTCUT_KEYS, CTRL_SHORTCUT_KEYS, SHIFT_SHORTCUT_KEYS, DEFAULT_KEYBOARD_SHORTCUTS } from '../constants/shortcuts';
 import { getEditorCatalog } from './editorCatalog';
 
 const commands: Record<string, string> = {
+  ...Object.fromEntries(filterRoutes.map(r=>[r.id,r.command])),
   'menu.Navbar.onNewDocument':'files.create', 'menu.Navbar.onOpenProjectFile':'files.open',
   'menu.Navbar.onOpenProjectPicker':'files.open', 'menu.Navbar.onSaveProjectCopy':'files.copy',
   'menu.Navbar.onAddEmptyLayer': 'canvas.action', 'menu.Navbar.onFreeTransform': 'canvas.action',
@@ -78,6 +80,7 @@ for (const prefix of ['panel.LayersPanel','context.LayerContextMenu','panel.Righ
 maskRoutes.push({id:'modal.apply-mask-confirm',command:'mask.requestApply',maskTarget:'mask'});
 const masks = new Map(maskRoutes.map(route=>[route.id,route]));
 type Context = {
+  filterState?:{count:number;single:boolean;locked:boolean;target:string};
   maskState?: {clipboard?:string|null;canPaste?:boolean;canApply?:boolean;target:string;single:boolean;locked:boolean;mask:boolean;filterMask:boolean};
   unavailable?:string; busy?:string; blocked?:Record<string, string | null>;
   plugins?:Contribution[];
@@ -121,12 +124,19 @@ export function inventory(shortcuts: typeof DEFAULT_KEYBOARD_SHORTCUTS, context:
     const check = command?.startsWith('history.') ? command : checks[action] ??
       (id.startsWith('adjustment.') && id !== 'adjustment.gradient-fill' ? 'addAdjustment' : undefined);
     const needsDocument = command ? !globalCommands.has(command) : !!check || /^(tool|shape|filter|gesture)\./.test(id);
+    const stack = context.filterState;
+    const filterReason = command?.startsWith('smartFilter.') && stack && (
+      (!stack.single && 'Seleccionar un solo objeto inteligente.') ||
+      (stack.locked && 'Desbloquear la capa o su grupo.') ||
+      (!stack.count && 'Seleccionar un objeto inteligente con filtros.') ||
+      (stack.target!=='layer' && 'Seleccionar el contenido del objeto inteligente.') ||
+      (command==='smartFilter.move' && stack.count<2 && 'Se necesitan dos filtros distintos.'));
     const reason = (needsDocument && context.unavailable) || ((command || check) && context.busy) ||
-      maskReason || (check && context.blocked?.[check]) || null;
+      filterReason || maskReason || (check && context.blocked?.[check]) || null;
     const status = reason ? 'blocked' : command ? 'executable' : guide ? 'assisted' : 'pending';
     return { id, action, command, coverage: command ? 'command' : 'ui-only',
       ...(maskTarget ? {maskTarget} : {}), family:id.split('.')[0], status, reason, guide:guide?.id ?? null,
-      next:reason || (command ? spec?.requires : guide?.steps) || 'Sin procedimiento validado. Solicitar intervención en la interfaz.',
+      next:reason || (command==='smartFilter.visibility' && 'Solo visibilidad individual. Para opacidad usar effects.preview y effects.resolve.') || (command ? spec?.requires : guide?.steps) || 'Sin procedimiento validado. Solicitar intervención en la interfaz.',
       test: 'src/core/documentInspector.test.ts#inventory/' + id };
   }
   return [
