@@ -2,7 +2,7 @@
 
 **Objetivo** — Una persona debe poder abrir el proyecto, entender cómo se construyó, modificar cada elemento y repetir las operaciones con las herramientas del editor. La IA debe poder explicar qué hizo, sobre qué capa y cómo lo verificó.
 
-**Estado actual** — Fase 11 implementada para gestionar filtros inteligentes. Control continuo activo con 324 rutas pendientes. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
+**Estado actual** — Fase 12 implementada por familias de controles. Control continuo activo con 215 rutas pendientes. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
 
 ## Regla de trabajo
 
@@ -657,6 +657,43 @@ Las tres rutas de `onUpdateSmartFilter` cubren la visibilidad individual. Para o
 - [x] Comparar [gestos reales y comandos](../tests/e2e/smartFilters.spec.ts), verificar píxeles, deshacer y rehacer, reabrir `Filtros.cami` y comprobar la máscara, la composición y el orden. Reproducir la receta con nuevos IDs.
 - [x] Probar [permisos MCP](../tests/e2e/mcp.spec.ts), [compatibilidad de recetas](../src/core/recipe.test.ts), [bloqueos del inventario](../src/core/uiInventory.test.ts) y [copias independientes y orden](../src/utils/smartFilterEngine.test.ts).
 
-## Próximo incremento
+## Fase 12 · Herramientas, vista, selección, diálogos y filtros
 
-Evaluar la transferencia de filtros entre objetos inteligentes y la eliminación individual o de la pila completa. Verificar antes cómo conserva el editor la máscara compartida al retirar el último filtro y cómo se recupera al deshacer.
+**Resultado** — El catálogo 6.4 agrupa 56 comandos y 79 guías. De 594 rutas, 336 son ejecutables, 43 asistidas y 215 pendientes. Las 109 incorporaciones incluyen 45 atajos, 33 controles de panel, 21 entradas de menú, 8 diálogos, una acción contextual y un gesto. Varias rutas invocan una misma operación. Las entradas con pruebas vinculadas pasan de 66 a 175. Ver [informe](ia/Cobertura.md), [matriz](ia/cobertura.json) y [nota](ia/cambios/012-controles-y-filtros.json).
+
+### Ejecutar desde el inventario
+
+1. Leer `doc.inspect` y consultar `ui.inventory`. Buscar el ID lógico de la acción, incluso si el usuario ha personalizado la tecla. Comprobar `status` y resolver `reason` antes de continuar.
+2. En las 101 rutas de [herramientas y controles](../src/core/workspaceRoutes.ts), `params` propone parámetros contextualizados. Revisar el valor antes de enviarlo. Para el marco y la pluma se tiene en cuenta la variante actual. Para los reflejos se propone el estado opuesto. Los ejemplos de forma, escala, ángulo y color se adaptan al diseño.
+3. Invocar `command` con los parámetros revisados, el contexto vigente y un UUID nuevo en `requestId`. Volver a leer tras cada acción. Ante `STALE_CONTEXT` o `BUSY`, comprobar de nuevo el destino. Evitar repetir alternancias sin verificar su resultado.
+4. Verificar `canvas.view`, `canvas.workspace`, `canvas.settings`, `canvas.selection`, `pixelSelection`, `modal` e historial según la operación. Un recibo `INPUT_SENT` confirma el envío. Esperar a que se actualice la vista.
+
+### Controles disponibles
+
+| Comando | Operaciones y comprobación |
+| --- | --- |
+| `canvas.configure` | Seleccionar las herramientas de los 23 atajos, incluidas las variantes de selección y pluma. Elegir una forma con `tool` igual a `shape` y el campo `shape`. Activar selección inteligente solo elige la herramienta. |
+| `canvas.view` | Usar `zoom` como factor, `rotation` en grados y `flipH` o `flipV` como booleanos. La ruta de la rueda cubre la escala centrada. El anclaje bajo el cursor queda fuera. |
+| `canvas.workspace` · navegación | `zoomIn` y `zoomOut` comparten el paso del teclado. `fit` encaja el documento. `resetView` restablece giro y reflejos. `mirror` alterna la simetría de pintura y cada documento nuevo empieza sin espejo. |
+| Ajuste y guías | `snapToggle`, `smartGuides`, `gridToggle` y `compositionGuideCycle` cambian las preferencias de ajuste, guías inteligentes, cuadrícula y composición. Son las operaciones cubiertas de `onUpdateSnapConfig`. |
+| Prueba de color | `softProof`, `gamutWarning`, `compareOriginal` y `rawUnmanaged` llaman a los controles de Vista. Comprobar el modo resultante y la comparación. Comparar con original se reinicia al recargar. |
+| Pinceles | `brushSizeDecrease`, `brushSizeIncrease`, `brushHardnessDecrease` y `brushHardnessIncrease` requieren pincel, borrador, tampón, corrector o pincel de selección. Este último usa ajustes propios. |
+| Colores de máscara | `maskForeground` y `maskBackground` reciben `color` en formato `#RRGGBB` y lo convierten a gris. `swapMaskColors` intercambia y `resetMaskColors` restaura negro y blanco. Requieren una máscara activa. |
+| Selección de píxeles | `selectAll`, `invertSelection` y `deselect` crean pasos de historial. Invertir y deseleccionar requieren selección activa. Comprobar límites y estado al deshacer. |
+| `advanced.open` | `fonts`, `palette`, `snap`, `canvasSize`, `curves`, `modifySelection`, `saveSelection` y `loadSelection` solo abren diálogos. Curvas requiere una capa raster desbloqueada. Modificar abre Expandir. Modificar y guardar requieren selección, y cargar exige una guardada. Confirmar o cancelar en la interfaz. |
+
+### Transferencia y eliminación de filtros
+
+Seleccionar el contenido de un solo objeto inteligente desbloqueado con filtros. Leer los ID de `filters` en la capa activa. Cada cambio afecta al historial y se puede deshacer.
+
+- `smartFilter.copyTo` corresponde a Alt y arrastrar. Indicar otra capa en `layerId`. Enviar `filterId` para un filtro u omitirlo para la pila completa. Grupos, ajustes, capas vacías y destinos bloqueados no son válidos. Para convertir un destino compatible a objeto inteligente se exige `convert` en verdadero. La copia se añade al final del orden de aplicación y selecciona el destino con nuevos ID.
+- El destino conserva su máscara. Si falta, la copia individual crea una blanca y la pila completa clona la máscara del origen cuando existe. Comprobar que editar la copia conserva el original.
+- `smartFilter.remove` elimina el `filterId` solicitado. Al retirar el último desaparece la máscara compartida. `smartFilter.clear` elimina toda la pila y su máscara. Verificar `filters` y `filterMask` antes y después de deshacer.
+
+Las recetas 6.0 a 6.3 siguen disponibles con sus límites. Los cuatro comandos nuevos son locales y quedan fuera de las recetas y del plan MCP. Se mantienen los permisos anteriores para los comandos existentes.
+
+### Verificación y próximos lotes
+
+- [x] Comparar [teclado, menús, preferencias y diálogos](../tests/e2e/workspace.spec.ts) y [arrastre, eliminación, historial y reapertura de Pila.cami](../tests/e2e/smartFilters.spec.ts) en Chromium.
+- [x] Comprobar [atajos personalizados y bloqueos](../src/core/uiInventory.test.ts), [compatibilidad de recetas](../src/core/recipe.test.ts) y [evidencia por ruta](../scripts/ai-coverage.ts).
+- [ ] Agrupar las siguientes entregas por controlador compartido. Priorizar organización de capas y estilos, historial y comentarios, y gestión de degradados. Usar el mismo flujo de validación por familia y publicar en conjunto las rutas que superen las pruebas. Mantener pendientes las operaciones sin controlador o sin verificación.

@@ -20,7 +20,7 @@ import {
   isSvgMarkupString,
 } from '../utils/dropAndPasteHelpers';
 import { ToolSettings } from '../components/ToolOptionsBar';
-import { requestExternalZoom } from '../state/editorUiStore';
+import { requestZoomStep } from '../state/editorUiStore';
 import { SnapConfig } from '../utils/snapping';
 import {
   ActiveModalState,
@@ -303,12 +303,12 @@ export function useGlobalWorkspaceShortcuts(params: UseGlobalWorkspaceShortcutsP
         }
         if (key === '=' || key === '+' || e.code === 'Equal' || e.code === 'NumpadAdd') {
           e.preventDefault();
-          requestExternalZoom(prev => Math.min(8, Number((prev * 1.15).toFixed(2))));
+          requestZoomStep('in');
           return;
         }
         if (key === '-' || key === '_' || e.code === 'Minus' || e.code === 'NumpadSubtract') {
           e.preventDefault();
-          requestExternalZoom(prev => Math.max(0.05, Number((prev / 1.15).toFixed(2))));
+          requestZoomStep('out');
           return;
         }
         if (key === '0' || e.code === 'Digit0' || e.code === 'Numpad0') {

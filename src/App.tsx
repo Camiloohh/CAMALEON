@@ -5,13 +5,16 @@ import { RecipeSession } from './core/recipe';
 import { captureProject, compareProject } from './core/projectReview';
 import { canLayerBeClipped } from './utils/clippingMasks';
 import { only, preparePreview } from './core/effects';
+import { canLayerReceiveSmartFilters } from './utils/smartFilterEngine';
 import { filterCheck } from './core/smartFilterCommands';
 import { canLayerHaveMask } from './state/editorMachines';
 import { isPixelAdjustmentType, isSmartFilterEffectType } from './types/adjustments';
 import { getAllModelsCacheStatus } from './ai/aiModelManager';
 import { outlineAngle, resizeTransform, rotateTransform, translateTransform } from './utils/freeTransformGeometry';
 import { isPenDraftingTool, isSelectionTool } from './constants/shortcuts';
-import { requestExternalZoom } from './state/editorUiStore';
+import { workspaceReason, type WorkspaceState } from './core/workspaceRoutes';
+import { adjustBrushSize, adjustBrushHardness } from './constants/shortcuts';
+import { requestExternalZoom, requestZoomStep } from './state/editorUiStore';
 import type { ShapeType, ToolType } from './types/editor';
 import type { GradientColorStop, GradientOpacityStop, GradientShapeType, GradientToolSettings } from './types/gradient';
 import { payload, validateCanvas, type CanvasCommand, type CanvasPort, type Gesture } from './core/canvasCommands';
@@ -829,6 +832,12 @@ export default function App() {
     if (!source.snapshot?.surfaceId || !surfaceStore.has(source.snapshot.surfaceId)) return 'MASK_NOT_READY';
     return null;
   }
+  const workspaceState:WorkspaceState = {
+    tool:prefs.activeTool,pen:prefs.activePenTool,mask:isAnyMaskEditing,
+    selection:selectionAi.selectionState.hasSelection,saved:selectionAi.savedSelections.length>0,
+    raster:activeLayerObj?.type==='raster' && !layerLocked && effectiveEditTarget==='layer' && selectedLayerIds.length===1,
+    flipH:prefs.viewFlipH,flipV:prefs.viewFlipV,
+  };
   function runEffect(command:string, p:Record<string, unknown>): string | null {
     const l = activeLayerObj;
     const { action, kind, target, objectId, text } = p;
@@ -840,7 +849,17 @@ export default function App() {
         return send(() => pluginSystem.openPluginPanel(item.pluginId,item.panel.id));
       }
       if (!only(p)) return 'INVALID_PARAMETERS';
+      const reason = workspaceReason(action,workspaceState);
+      if (reason) return reason;
       switch (action) {
+        case 'fonts': return send(actions.handleOpenFontsModal);
+        case 'palette': return send(actions.handleOpenPaletteCustomizerModal);
+        case 'snap': return send(actions.handleOpenSnapSettingsModal);
+        case 'canvasSize': return send(actions.handleOpenCanvasSizeModal);
+        case 'curves': return send(layerOps.handleOpenCurvesModal);
+        case 'modifySelection': return send(actions.handleOpenModifySelectionExpandModal);
+        case 'saveSelection': return send(actions.handleOpenSaveSelectionModal);
+        case 'loadSelection': return send(actions.handleOpenLoadSelectionModal);
         case 'size': return send(actions.handleOpenImageSizeModal);
         case 'color': return send(actions.handleOpenColorSettingsModal);
         case 'assign': return send(actions.handleOpenAssignProfileModal);
@@ -863,6 +882,15 @@ export default function App() {
       if (result) return result;
       const filterId = p.filterId as string;
       switch (command) {
+        case 'smartFilter.clear': return send(()=>layerOps.handleClearAllSmartFilters(id));
+        case 'smartFilter.remove': return send(()=>layerOps.handleRemoveSmartFilter(id,filterId));
+        case 'smartFilter.copyTo': {
+          const dst = layers.find(layer=>layer.id===p.layerId);
+          if (!dst || dst.id===id || !canLayerReceiveSmartFilters(dst)) return 'INVALID_TARGET';
+          if (isLayerOrParentLocked(layers,dst)) return 'LOCKED';
+          if (dst.type!=='smart_object' && p.convert!==true) return 'SMART_OBJECT_REQUIRED';
+          return send(()=>layerOps.handleCopySmartFilterToLayer(id,filterId??null,dst.id));
+        }
         case 'smartFilter.select': return send(()=>layerOps.handleSelectSmartFilter(id,filterId??null));
         case 'smartFilter.duplicate': return send(()=>layerOps.handleDuplicateSmartFilter(id,filterId));
         case 'smartFilter.move': return send(()=>layerOps.handleReorderSmartFilters(id,filterId,String(p.anchorId),p.position as 'above'|'below'));
@@ -986,7 +1014,15 @@ export default function App() {
       default: return 'INVALID_PARAMETERS';
     }
   }
-  const canvasInputs = { maskClipboard:layerOps.copiedMask, maskViewMode, effectPreview, modal:activeModal.type, cloneSourceAnchor, tool: prefs.activeTool, shape: prefs.activeShape, settings: prefs.toolSettings,
+  const workspaceInfo = {
+    mirror:prefs.mirror.enabled, snap:prefs.snapConfig,
+    colorMode:prefs.colorSettings.viewColorMode,compareOriginal:!!prefs.colorSettings.compareOriginal,
+    maskForeground:layerOps.maskForegroundColor,maskBackground:layerOps.maskBackgroundColor,
+    savedSelections:selectionAi.savedSelections.length,
+  };
+  const canvasInputs = { snap:prefs.snapConfig,mirror:prefs.mirror.enabled,colorMode:workspaceInfo.colorMode,
+    compareOriginal:workspaceInfo.compareOriginal,foreground:workspaceInfo.maskForeground,background:workspaceInfo.maskBackground,
+    savedCount:workspaceInfo.savedSelections, maskClipboard:layerOps.copiedMask, maskViewMode, effectPreview, modal:activeModal.type, cloneSourceAnchor, tool: prefs.activeTool, shape: prefs.activeShape, settings: prefs.toolSettings,
     gradient: prefs.gradientSettings, selection: selectionAi.selectionToolSettings, crop: prefs.cropBox,
     transform: Boolean(freeTransform?.active), preview: freeTransform, rotation: prefs.viewRotation,
     flipH: prefs.viewFlipH, flipV: prefs.viewFlipV };
@@ -1051,6 +1087,44 @@ export default function App() {
           }
         }
       });
+      return null;
+    }
+    if (command === 'canvas.workspace') {
+      const action = String(args.action);
+      const reason = workspaceReason(action,workspaceState);
+      if (reason) return reason;
+      const color = args.color;
+      if (action==='maskForeground' || action==='maskBackground') {
+        if (typeof color!=='string' || !/^#[0-9a-f]{6}$/i.test(color)) return 'INVALID_COLOR';
+        flushSync(()=>action==='maskForeground' ? layerOps.handleMaskForegroundColorChange(color) :
+          layerOps.handleMaskBackgroundColorChange(color));
+        return null;
+      }
+      if (color!==undefined) return 'INVALID_PARAMETERS';
+      if (action.startsWith('brush')) {
+        const selection = prefs.activeTool==='select-brush';
+        const settings = selection ? selectionAi.selectionToolSettings : prefs.toolSettings;
+        const direction = action.endsWith('Increase') ? 'increase' : 'decrease';
+        const patch = action.startsWith('brushSize') ? {brushSize:adjustBrushSize(settings.brushSize,direction)} :
+          {brushHardness:adjustBrushHardness(settings.brushHardness,direction)};
+        flushSync(()=>selection ? actions.handleUpdateSelectionSettingsPartial(patch) : prefs.setToolSettings(prev=>({...prev,...patch})));
+        return null;
+      }
+      const controls:Record<string,()=>void> = {
+        selectAll:selectionAi.handleSelectAll,deselect:selectionAi.handleDeselect,invertSelection:selectionAi.handleInvertSelection,
+        swapMaskColors:layerOps.handleSwapMaskColors,resetMaskColors:layerOps.handleResetMaskColors,
+        mirror:prefs.handleToggleMirror,resetView:prefs.handleResetViewTransform,fit:actions.handleFitToScreen,
+        zoomIn:()=>requestZoomStep('in'),
+        zoomOut:()=>requestZoomStep('out'),
+        softProof:prefs.handleToggleSoftProof,gamutWarning:prefs.handleToggleGamutWarning,
+        compareOriginal:prefs.handleToggleCompareOriginal,rawUnmanaged:prefs.handleToggleRawUnmanaged,
+        snapToggle:()=>prefs.handleUpdateSnapConfig({enabled:!prefs.snapConfig.enabled}),
+        smartGuides:()=>prefs.handleUpdateSnapConfig({smartGuides:!prefs.snapConfig.smartGuides}),
+        gridToggle:()=>prefs.handleUpdateSnapConfig({showGrid:!prefs.snapConfig.showGrid}),
+        compositionGuideCycle:prefs.handleCycleCompositionGuide,
+      };
+      if (!Object.hasOwn(controls,action)) return 'INVALID_PARAMETERS';
+      flushSync(controls[action]);
       return null;
     }
     if (command === 'canvas.view') {
@@ -1263,6 +1337,7 @@ export default function App() {
         actions.handleOpenSettingsModal();
         return { opened: 'settings' };
       },
+      'canvas.workspace': p => edit('canvas.workspace',p),
       'canvas.configure': p => edit('canvas.configure', p),
       'canvas.gesture': p => edit('canvas.gesture', p),
       'canvas.action': p => edit('canvas.action', p),
@@ -1270,7 +1345,7 @@ export default function App() {
       'canvas.transform': p => edit('canvas.transform', p),
       'ui.inventory': () => {
         const {modal,pending,blocked} = inventoryContext();
-        return inventory(shortcuts,{
+        return inventory(shortcuts,{workspace:workspaceState,
           unavailable:available() ? undefined : 'Abrir un documento y esperar a que termine la carga.',
           busy:modal !== 'none' ? 'Resolver diálogo ' + modal : pending.length ? 'Resolver ' + pending.join(', ') : undefined,
           filterState:{count:activeLayerObj?.type==='smart_object' ? activeLayerObj.smartFilters?.length??0 : 0,
@@ -1302,6 +1377,9 @@ export default function App() {
       },
       'effects.preview': p => edit('effects.preview',p),
       'effects.resolve': p => edit('effects.resolve',p),
+      'smartFilter.remove': p => edit('smartFilter.remove',p),
+      'smartFilter.clear': p => edit('smartFilter.clear',p),
+      'smartFilter.copyTo': p => edit('smartFilter.copyTo',p),
       'smartFilter.select': p => edit('smartFilter.select',p),
       'smartFilter.duplicate': p => edit('smartFilter.duplicate',p),
       'smartFilter.move': p => edit('smartFilter.move',p),
@@ -1327,7 +1405,7 @@ export default function App() {
           revision: historyState.mutationVersion, modal, pending,
           history: { index: historyState.index, length: historyState.stack.length, dirty: historyState.hasUnsavedChanges },
           renderer: { ...rendererCapabilities }, tool: prefs.activeTool,
-          canvas: { cloneSource: cloneSourceAnchor ? { ...cloneSourceAnchor } : null, interaction: canvasPort.current?.interaction,
+          canvas: { workspace:structuredClone(workspaceInfo), cloneSource: cloneSourceAnchor ? { ...cloneSourceAnchor } : null, interaction: canvasPort.current?.interaction,
             draftCount: canvasPort.current?.draftCount, view: canvasPort.current?.view(), shape: prefs.activeShape, crop: { ...prefs.cropBox },
             transform: freeTransform?.active ? { x: freeTransform.x, y: freeTransform.y, width: freeTransform.width,
               height: freeTransform.height, lockAspectRatio: freeTransform.lockAspectRatio, rotation: outlineAngle(freeTransform) } : null,

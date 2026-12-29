@@ -214,3 +214,96 @@ test('la visibilidad modifica el render y plegar conserva los píxeles',async ({
   await edit(page,'smartFilter.stackVisibility',{visible:true});
   expect(await pixels()).toBe(0);
 });
+
+async function prepareTransfer(p:Page) {
+  await open(p);
+  const source = await stack(p);
+  await edit(p,'layer.duplicate');
+  const dst = await stack(p);
+  expect(dst.layerId).not.toBe(source.layerId);
+  await edit(p,'layer.select',{layerId:source.layerId});
+  return {source,dst};
+}
+
+test('copiar y eliminar filtros coincide con Alt y menú contextual',async ({page,context})=>{
+  test.setTimeout(90000);
+  const via=await context.newPage();
+  const routes={
+    'panel.LayersPanel.onRemoveSmartFilter':'smartFilter.remove',
+    'panel.RightSidebar.onRemoveSmartFilter':'smartFilter.remove',
+    'panel.PropertiesPanel.onRemoveSmartFilter':'smartFilter.remove',
+    'panel.LayersPanel.onClearAllSmartFilters':'smartFilter.clear',
+    'panel.RightSidebar.onClearAllSmartFilters':'smartFilter.clear',
+    'context.LayerContextMenu.onClearAllSmartFilters':'smartFilter.clear',
+    'panel.LayersPanel.onCopySmartFilterToLayer':'smartFilter.copyTo',
+    'panel.RightSidebar.onCopySmartFilterToLayer':'smartFilter.copyTo',
+  };
+  const ui=await prepareTransfer(page), agent=await prepareTransfer(via);
+  const inventory=await run(via,'ui.inventory');
+  for (const [id,command] of Object.entries(routes)) expect(inventory.find((r:{id:string})=>r.id===id)).toMatchObject({command});
+  const compare=async (count:number)=>{
+    for (const [p,pair] of [[page,ui],[via,agent]] as const) {
+      const s=await stack(p);
+      expect(s.layerId).toBe(pair.dst.layerId);
+      expect(s.items).toHaveLength(count);
+      expect(s.mask).toEqual(count ? pair.dst.mask : null);
+      expect(s.items.some(i=>i.id===pair.source.items[0].id)).toBe(false);
+    }
+    expect((await stack(page)).history).toBe((await stack(via)).history);
+  };
+  const row=page.locator('[data-layer-id="'+ui.dst.layerId+'"]').first();
+  await page.keyboard.down('Alt');
+  await page.getByTestId('smart-filter-row-'+ui.source.items[0].id).dragTo(row);
+  await page.keyboard.up('Alt');
+  await edit(via,'smartFilter.copyTo',{layerId:agent.dst.layerId,filterId:agent.source.items[0].id});
+  await compare(2);
+  await page.getByTestId('sf-del-'+(await stack(page)).items[1].id).click();
+  await edit(via,'smartFilter.remove',{filterId:(await stack(via)).items[1].id});
+  await compare(1);
+  await row.click({button:'right'});
+  await page.getByTestId('layer-context-menu').getByText('Eliminar filtros inteligentes',{exact:true}).click();
+  await edit(via,'smartFilter.clear');
+  await compare(0);
+});
+
+test('la transferencia rechaza destinos y filtros inexistentes',async ({page})=>{
+  await open(page);
+  const s=await stack(page);
+  for (const layerId of [s.layerId,'unknown']) expect((await submit(page,'smartFilter.copyTo',{layerId})).code).toBe('INVALID_TARGET');
+  expect((await submit(page,'smartFilter.remove',{filterId:'missing'})).code).toBe('MISSING_FILTER');
+  expect((await submit(page,'smartFilter.clear',{context:'expired'})).code).toBe('STALE_CONTEXT');
+  expect(await stack(page)).toEqual(s);
+});
+
+test('la pila copiada recupera su máscara al deshacer y reabrir',async ({page},info)=>{
+  test.setTimeout(90000);
+  const {source,dst}=await prepareTransfer(page);
+  await edit(page,'layer.select',{layerId:dst.layerId});
+  await edit(page,'smartFilter.clear');
+  expect((await stack(page)).mask).toBeNull();
+  await edit(page,'layer.select',{layerId:source.layerId});
+  await edit(page,'smartFilter.copyTo',{layerId:dst.layerId});
+  const copy=await stack(page);
+  expect(copy.mask).toBeTruthy();
+  expect(copy.mask.id).not.toBe(source.mask.id);
+  expect(copy.items[0].id).not.toBe(source.items[0].id);
+  await edit(page,'smartFilter.remove',{filterId:copy.items[0].id});
+  expect((await stack(page)).mask).toBeNull();
+  await edit(page,'history.undo');
+  expect((await stack(page)).mask).toEqual(copy.mask);
+  await edit(page,'layer.select',{layerId:source.layerId});
+  await edit(page,'smartFilter.copyTo',{layerId:dst.layerId,filterId:source.items[0].id});
+  await edit(page,'smartFilter.remove',{filterId:(await stack(page)).items[1].id});
+  expect((await stack(page)).items).toEqual(copy.items);
+  await control(page,'review.capture');
+  const download=page.waitForEvent('download');
+  await control(page,'files.copy');
+  const path=info.outputPath('Pila.cami');
+  await (await download).saveAs(path);
+  const input=await page.evaluateHandle(()=>Object.assign(document.createElement('input'),{type:'file'}));
+  await input.setInputFiles(path);
+  const result=await input.evaluate(i=>Reflect.get(window,'__CAMALEON_COMMANDS__').execute('files.open',{file:i.files![0]}));
+  expect(result.opened).toBe(true);
+  await expect.poll(async ()=>(await read(page)).available).toBe(true);
+  expect((await control(page,'review.compare')).match).toBe(true);
+});

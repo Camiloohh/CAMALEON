@@ -2,7 +2,8 @@ import { parse } from '@babel/parser';
 import { readFileSync } from 'node:fs';
 import { DEFAULT_KEYBOARD_SHORTCUTS } from '../src/constants/shortcuts';
 import { inventory, maskRoutes, type Contribution } from '../src/core/uiInventory';
-import { filterCommands, filterRoutes } from '../src/core/smartFilterCommands';
+import { workspaceRoutes } from '../src/core/workspaceRoutes';
+import { stackCommands, stackRoutes, filterCommands, filterRoutes } from '../src/core/smartFilterCommands';
 import { maskCommands, transferCommands } from '../src/core/effects';
 import { getEditorCatalog } from '../src/core/editorCatalog';
 import * as starter from '../src/plugins/officialStarterPack';
@@ -10,7 +11,7 @@ import * as starter from '../src/plugins/officialStarterPack';
 export type Proof = { parity:string; rejection:string } & (
   { persistence:string; transient?:never } | { transient:string; persistence?:never }
 );
-type Row = {maskTarget?:string; command:string|null; guide:string|null; status:string; test:string; proof?:Proof};
+type Row = {params?:Record<string,unknown>;maskTarget?:string; command:string|null; guide:string|null; status:string; test:string; proof?:Proof};
 export type Index = Record<string,Row>;
 const layerParity = 'tests/e2e/editCommands.spec.ts#layer commands produce the same layers, history and pixels as panel and menu actions';
 const layerReject = 'tests/e2e/editCommands.spec.ts#no partial changes for stale targets, invalid input or cancellation';
@@ -63,6 +64,32 @@ for (const command of filterCommands) {
     : {...common,persistence:'tests/e2e/smartFilters.spec.ts#filtros conservan orden, estados y máscara al reabrir'};
   proofs['command:'+command] = proof;
   for (const route of filterRoutes) if (route.command===command) proofs[route.id] = proof;
+}
+
+for (const command of stackCommands) {
+  const proof = {
+    parity:'tests/e2e/smartFilters.spec.ts#copiar y eliminar filtros coincide con Alt y menú contextual',
+    rejection:'tests/e2e/smartFilters.spec.ts#la transferencia rechaza destinos y filtros inexistentes',
+    persistence:'tests/e2e/smartFilters.spec.ts#la pila copiada recupera su máscara al deshacer y reabrir',
+  };
+  proofs['command:'+command] = proof;
+  for (const route of stackRoutes) if (route.command===command) proofs[route.id]=proof;
+}
+
+const workspaceProof = {
+  parity:'tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz',
+  rejection:'tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos',
+};
+const preferences = {...workspaceProof,
+  persistence:'tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace'};
+proofs['command:canvas.workspace']=preferences;
+for (const [id,{command,params}] of workspaceRoutes) {
+  if (command==='advanced.open') proofs[id]={...workspaceProof,
+    parity:'tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios',
+    transient:'Solo abre el diálogo. La confirmación corresponde al usuario.'};
+  else if (command==='canvas.workspace' && !/^(mask|swapMask|resetMask|brush|zoom|fit|resetView)/.test(String(params.action)))
+    proofs[id]=preferences;
+  else proofs[id]={...workspaceProof,transient:'Control de herramienta, color de máscara o vista sin cambios en el documento.'};
 }
 
 // Resolve a named, runnable test, never a comment, skipped test or file alone.
@@ -133,7 +160,7 @@ export function coverage() {
   }
   for (const row of rows) {
     const {id,command,guide,status,test,maskTarget} = row;
-    add(id,{command,guide,status,test,maskTarget});
+    add(id,{command,guide,status,test,maskTarget,params:workspaceRoutes.get(id)?.params});
   }
   for (const id of commands) add('command:'+id,{command:id,guide:null,status:'registered',
     test:'src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers'});
@@ -153,6 +180,7 @@ export function coverage() {
     '| --- | ---: | ---: | ---: | ---: | ---: | ---: |', ...table,
     '', 'La última columna es transversal. Cuenta conjuntos de pruebas de comportamiento vinculados y validados por nombre, no resultados de ejecución. Las demás filas solo tienen comprobación de contrato en esta matriz.',
     '', 'Las tres rutas onUpdateSmartFilter cubren el control de visibilidad individual. No se ha verificado aquí cada parámetro específico de los filtros.',
+    '', 'Los ejemplos params de la matriz usan los valores iniciales. Consultar ui.inventory para las variantes activas de pluma, marco y reflejos. El zoom por gesto cubre la escala centrada. onUpdateSnapConfig cubre ajuste, guías inteligentes, cuadrícula y guía de composición. Las aperturas solo muestran el diálogo. Curvas requiere una capa raster desbloqueada.',
     '', '## Comandos del editor', '',
     'Accesibles por MCP con sus restricciones — '+code([...mcp].sort()),
     '', 'Solo locales — '+code([...commands].filter(c=>!mcp.has(c)).sort()),

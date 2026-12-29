@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "6.3",
+  "catalogVersion": "6.4",
   "mcp": {
     "access": {
       "read": [
@@ -211,7 +211,7 @@
         "recipe": {
           "type": "object",
           "required": true,
-          "description": "Objeto completo devuelto por recipe.stop. Recetas 6.3 o anteriores desde 6.0 con los comandos de su versión. Solo 6.3 permite smartFilter.* excepto collapse. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas."
+          "description": "Objeto completo devuelto por recipe.stop. Recetas 6.4 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas."
         }
       },
       "example": {
@@ -271,6 +271,115 @@
         "commandId": "review.compare",
         "params": {
           "context": "<doc.inspect.context>"
+        }
+      }
+    },
+    {
+      "id": "smartFilter.remove",
+      "title": "Eliminar un filtro",
+      "description": "Capas → papelera del filtro. Requiere un objeto inteligente desbloqueado. El último filtro retira también la máscara compartida.",
+      "verify": "Verificar filters y filterMask. Deshacer recupera el estado anterior.",
+      "localOnly": true,
+      "category": "layer",
+      "effect": "history",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "filterId": {
+          "type": "string",
+          "required": true,
+          "description": "ID de filters en el objeto inteligente activo. Selecciona solo su contenido, sin bloqueos."
+        }
+      },
+      "example": {
+        "commandId": "smartFilter.remove",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "filterId": "sf_1"
+        }
+      }
+    },
+    {
+      "id": "smartFilter.clear",
+      "title": "Eliminar todos los filtros",
+      "description": "Menú contextual del objeto inteligente activo → Eliminar filtros inteligentes. Retira también la máscara compartida.",
+      "verify": "Comprobar filters vacío y ausencia de filterMask. Usar history.undo para recuperar.",
+      "localOnly": true,
+      "category": "layer",
+      "effect": "history",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        }
+      },
+      "example": {
+        "commandId": "smartFilter.clear",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>"
+        }
+      }
+    },
+    {
+      "id": "smartFilter.copyTo",
+      "title": "Copiar filtros a otra capa",
+      "description": "Capas → arrastrar con Alt a otra capa desbloqueada. Omitir filterId para copiar la pila. Anexa las copias, conserva la máscara del destino o crea una blanca para un filtro y clona la de origen para la pila.",
+      "verify": "Inspeccionar la nueva capa activa y los IDs de filters. El origen debe seguir intacto.",
+      "localOnly": true,
+      "category": "layer",
+      "effect": "history",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "layerId": {
+          "type": "string",
+          "required": true,
+          "description": "Otra capa compatible. Excluye grupos, ajustes y capas vacías."
+        },
+        "convert": {
+          "type": "boolean",
+          "description": "Requiere true para convertir el destino a objeto inteligente si todavía no lo es."
+        },
+        "filterId": {
+          "type": "string",
+          "required": false,
+          "description": "ID de filters en el objeto inteligente activo. Selecciona solo su contenido, sin bloqueos."
+        }
+      },
+      "example": {
+        "commandId": "smartFilter.copyTo",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "layerId": "destino",
+          "filterId": "sf_1"
         }
       }
     },
@@ -1128,7 +1237,7 @@
     {
       "id": "advanced.open",
       "title": "Abrir herramienta avanzada",
-      "description": "Imagen → color, perfiles, tamaño y profundidad. Capa → Estilos. Archivo → PBR. Complementos → gestor o panel habilitado. Solo abre el diálogo. Confirmar allí las conversiones y descargas.",
+      "description": "Fuentes, paleta, ajuste, tamaño de lienzo y curvas sobre una capa raster desbloqueada. modifySelection abre Expandir y saveSelection requiere selección. loadSelection exige una guardada. Imagen → color, perfiles, tamaño y profundidad. Capa → Estilos. Archivo → PBR. Complementos → gestor o panel habilitado. Solo abre el diálogo. Confirmar allí las conversiones y descargas.",
       "verify": "Verificar modal. Aplicar o cancelar en la interfaz y esperar pending vacío antes de continuar.",
       "localOnly": true,
       "category": "layer",
@@ -1157,7 +1266,15 @@
             "styles",
             "pbrExport",
             "plugins",
-            "panel"
+            "panel",
+            "fonts",
+            "palette",
+            "snap",
+            "canvasSize",
+            "curves",
+            "modifySelection",
+            "saveSelection",
+            "loadSelection"
           ],
           "description": "Diálogo de destino."
         },
@@ -1176,6 +1293,71 @@
           "requestId": "00000000-0000-4000-8000-000000000001",
           "context": "<doc.inspect.context>",
           "action": "size"
+        }
+      }
+    },
+    {
+      "id": "canvas.workspace",
+      "title": "Operar la vista, pinceles, máscaras y selección",
+      "description": "Vista, barra de opciones y Selección. Usar params de ui.inventory. zoomIn y zoomOut avanzan un paso, fit encaja el lienzo y resetView restablece giro y reflejos. Guías, ajuste, cuadrícula y modo de color se guardan como preferencias. Comparar con original se reinicia al recargar y un documento nuevo comienza sin espejo. Tamaño y dureza requieren pincel, borrador, clonación, corrector o pincel de selección. Colores solo al editar máscara. selectAll, invertSelection y deselect generan historial. Las dos últimas exigen selección.",
+      "verify": "Leer canvas.view, canvas.workspace, canvas.settings, canvas.selection y pixelSelection. Esperar el ajuste de vista. No grabable en recetas.",
+      "localOnly": true,
+      "category": "automation",
+      "effect": "control",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "action": {
+          "type": "string",
+          "required": true,
+          "enum": [
+            "zoomIn",
+            "zoomOut",
+            "fit",
+            "resetView",
+            "mirror",
+            "snapToggle",
+            "smartGuides",
+            "gridToggle",
+            "compositionGuideCycle",
+            "softProof",
+            "gamutWarning",
+            "compareOriginal",
+            "rawUnmanaged",
+            "brushSizeDecrease",
+            "brushSizeIncrease",
+            "brushHardnessDecrease",
+            "brushHardnessIncrease",
+            "maskForeground",
+            "maskBackground",
+            "swapMaskColors",
+            "resetMaskColors",
+            "selectAll",
+            "deselect",
+            "invertSelection"
+          ],
+          "description": "Acción exacta del inventario. Las alternancias invierten el estado actual."
+        },
+        "color": {
+          "type": "string",
+          "description": "Solo maskForeground o maskBackground. #RRGGBB se convierte a gris."
+        }
+      },
+      "example": {
+        "commandId": "canvas.workspace",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "action": "gridToggle"
         }
       }
     },
@@ -2198,7 +2380,7 @@
       "effect": "read",
       "localOnly": true,
       "requires": "Ventana local de CAMALEON. Sin parámetros.",
-      "description": "Leer filters en orden de aplicación y target.filtersCollapsed para la capa activa. Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.",
+      "description": "Leer canvas.workspace para espejo, ajuste, prueba de color, selecciones guardadas y colores de máscara. Leer filters en orden de aplicación y target.filtersCollapsed para la capa activa. Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.",
       "verify": "Comparar tabId, document.id, revision y destino antes de intervenir. Revisar blocked, pending y modal.",
       "paramsSchema": {},
       "example": {
@@ -2233,7 +2415,7 @@
       "effect": "read",
       "localOnly": true,
       "requires": "Ventana local de CAMALEON. Sin parámetros.",
-      "description": "Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.",
+      "description": "Cuando exista params contiene un ejemplo contextual para la ruta. Adaptar herramienta, forma, color, giro o zoom al objetivo. Añadir context y requestId. Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.",
       "verify": "Comprobar reason con doc.inspect y volver a consultar tras resolverlo. Usar solo command registrado. assisted requiere seguir la guía y pending requiere revisión humana. La cobertura local no otorga acceso MCP.",
       "paramsSchema": {},
       "example": {

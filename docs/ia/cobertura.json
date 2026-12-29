@@ -35,10 +35,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onRedo"
   },
   "menu.Navbar.onFitToScreen": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onFitToScreen"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onFitToScreen",
+    "params": {
+      "action": "fit"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "menu.Navbar.onHome": {
     "command": null,
@@ -137,10 +145,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenSettingsModal"
   },
   "menu.Navbar.onToggleMirror": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onToggleMirror"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onToggleMirror",
+    "params": {
+      "action": "mirror"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
   },
   "menu.Navbar.onDuplicateActiveLayer": {
     "command": "layer.duplicate",
@@ -167,10 +183,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onFlipVertical"
   },
   "menu.Navbar.onOpenCurvesModal": {
-    "command": null,
+    "command": "advanced.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenCurvesModal"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenCurvesModal",
+    "params": {
+      "action": "curves"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Solo abre el diálogo. La confirmación corresponde al usuario."
+    }
   },
   "menu.Navbar.onApplyFastFilter": {
     "command": null,
@@ -191,22 +215,46 @@
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onFreeTransform"
   },
   "menu.Navbar.onOpenFontsModal": {
-    "command": null,
+    "command": "advanced.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenFontsModal"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenFontsModal",
+    "params": {
+      "action": "fonts"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Solo abre el diálogo. La confirmación corresponde al usuario."
+    }
   },
   "menu.Navbar.onUpdateSnapConfig": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onUpdateSnapConfig"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onUpdateSnapConfig",
+    "params": {
+      "action": "snapToggle"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
   },
   "menu.Navbar.onOpenSnapSettings": {
-    "command": null,
+    "command": "advanced.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenSnapSettings"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenSnapSettings",
+    "params": {
+      "action": "snap"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Solo abre el diálogo. La confirmación corresponde al usuario."
+    }
   },
   "menu.Navbar.onAddGuide": {
     "command": null,
@@ -245,28 +293,60 @@
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onAddFolder"
   },
   "menu.Navbar.onSelectAll": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onSelectAll"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onSelectAll",
+    "params": {
+      "action": "selectAll"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
   },
   "menu.Navbar.onDeselect": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onDeselect"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onDeselect",
+    "params": {
+      "action": "deselect"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
   },
   "menu.Navbar.onInvertSelection": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onInvertSelection"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onInvertSelection",
+    "params": {
+      "action": "invertSelection"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
   },
   "menu.Navbar.onOpenModifySelection": {
-    "command": null,
+    "command": "advanced.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenModifySelection"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenModifySelection",
+    "params": {
+      "action": "modifySelection"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Solo abre el diálogo. La confirmación corresponde al usuario."
+    }
   },
   "menu.Navbar.onSelectFromTransparency": {
     "command": null,
@@ -275,16 +355,32 @@
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onSelectFromTransparency"
   },
   "menu.Navbar.onOpenSaveSelection": {
-    "command": null,
+    "command": "advanced.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenSaveSelection"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenSaveSelection",
+    "params": {
+      "action": "saveSelection"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Solo abre el diálogo. La confirmación corresponde al usuario."
+    }
   },
   "menu.Navbar.onOpenLoadSelection": {
-    "command": null,
+    "command": "advanced.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenLoadSelection"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenLoadSelection",
+    "params": {
+      "action": "loadSelection"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Solo abre el diálogo. La confirmación corresponde al usuario."
+    }
   },
   "menu.Navbar.onCopySelection": {
     "command": null,
@@ -311,28 +407,60 @@
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onPasteFromClipboardOrSelection"
   },
   "menu.Navbar.onToggleFlipView": {
-    "command": null,
+    "command": "canvas.view",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onToggleFlipView"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onToggleFlipView",
+    "params": {
+      "flipH": true
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "menu.Navbar.onToggleFlipViewVertical": {
-    "command": null,
+    "command": "canvas.view",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onToggleFlipViewVertical"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onToggleFlipViewVertical",
+    "params": {
+      "flipV": true
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "menu.Navbar.onResetViewTransform": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onResetViewTransform"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onResetViewTransform",
+    "params": {
+      "action": "resetView"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "menu.Navbar.onActivateAiSelect": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onActivateAiSelect"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onActivateAiSelect",
+    "params": {
+      "tool": "ai-select"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "menu.Navbar.onAiDetectObjects": {
     "command": null,
@@ -359,10 +487,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenImageSize"
   },
   "menu.Navbar.onOpenCanvasSize": {
-    "command": null,
+    "command": "advanced.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenCanvasSize"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenCanvasSize",
+    "params": {
+      "action": "canvasSize"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Solo abre el diálogo. La confirmación corresponde al usuario."
+    }
   },
   "menu.Navbar.onRotateDocument": {
     "command": null,
@@ -395,10 +531,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenConvertProfile"
   },
   "menu.Navbar.onToggleSoftProof": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onToggleSoftProof"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onToggleSoftProof",
+    "params": {
+      "action": "softProof"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
   },
   "menu.Navbar.onOpenSoftProofSetup": {
     "command": "advanced.open",
@@ -407,22 +551,46 @@
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenSoftProofSetup"
   },
   "menu.Navbar.onToggleGamutWarning": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onToggleGamutWarning"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onToggleGamutWarning",
+    "params": {
+      "action": "gamutWarning"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
   },
   "menu.Navbar.onToggleCompareOriginal": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onToggleCompareOriginal"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onToggleCompareOriginal",
+    "params": {
+      "action": "compareOriginal"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
   },
   "menu.Navbar.onToggleRawUnmanaged": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onToggleRawUnmanaged"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onToggleRawUnmanaged",
+    "params": {
+      "action": "rawUnmanaged"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
   },
   "menu.Navbar.onToggleClippingMask": {
     "command": "effects.action",
@@ -509,22 +677,47 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.Toolbar.onSelectTool"
   },
   "panel.Toolbar.onSelectSelectionTool": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.Toolbar.onSelectSelectionTool"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.Toolbar.onSelectSelectionTool",
+    "params": {
+      "tool": "marquee-rect"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "panel.Toolbar.onSelectPenTool": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.Toolbar.onSelectPenTool"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.Toolbar.onSelectPenTool",
+    "params": {
+      "tool": "pen"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "panel.Toolbar.onSelectShape": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.Toolbar.onSelectShape"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.Toolbar.onSelectShape",
+    "params": {
+      "tool": "shape",
+      "shape": "ellipse"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "panel.ToolOptionsBar.onUpdateSettings": {
     "command": null,
@@ -533,10 +726,19 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onUpdateSettings"
   },
   "panel.ToolOptionsBar.onSelectShape": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onSelectShape"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onSelectShape",
+    "params": {
+      "tool": "shape",
+      "shape": "ellipse"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "panel.ToolOptionsBar.onDeleteSelectedObject": {
     "command": null,
@@ -575,10 +777,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onFlipVertical"
   },
   "panel.ToolOptionsBar.onOpenFontsModal": {
-    "command": null,
+    "command": "advanced.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onOpenFontsModal"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onOpenFontsModal",
+    "params": {
+      "action": "fonts"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Solo abre el diálogo. La confirmación corresponde al usuario."
+    }
   },
   "panel.ToolOptionsBar.onInstallFontFile": {
     "command": null,
@@ -593,10 +803,19 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onOpenBrushesPanel"
   },
   "panel.ToolOptionsBar.onMaskForegroundColorChange": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onMaskForegroundColorChange"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onMaskForegroundColorChange",
+    "params": {
+      "action": "maskForeground",
+      "color": "#444444"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "panel.ToolOptionsBar.onUpdateSelectionSettings": {
     "command": null,
@@ -605,46 +824,102 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onUpdateSelectionSettings"
   },
   "panel.ToolOptionsBar.onInvertSelection": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onInvertSelection"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onInvertSelection",
+    "params": {
+      "action": "invertSelection"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
   },
   "panel.ToolOptionsBar.onDeselect": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onDeselect"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onDeselect",
+    "params": {
+      "action": "deselect"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
   },
   "panel.ToolOptionsBar.onOpenModifySelection": {
-    "command": null,
+    "command": "advanced.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onOpenModifySelection"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onOpenModifySelection",
+    "params": {
+      "action": "modifySelection"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Solo abre el diálogo. La confirmación corresponde al usuario."
+    }
   },
   "panel.ToolOptionsBar.onViewRotationChange": {
-    "command": null,
+    "command": "canvas.view",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onViewRotationChange"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onViewRotationChange",
+    "params": {
+      "rotation": 30
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "panel.ToolOptionsBar.onToggleFlipView": {
-    "command": null,
+    "command": "canvas.view",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onToggleFlipView"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onToggleFlipView",
+    "params": {
+      "flipH": true
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "panel.ToolOptionsBar.onToggleFlipViewVertical": {
-    "command": null,
+    "command": "canvas.view",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onToggleFlipViewVertical"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onToggleFlipViewVertical",
+    "params": {
+      "flipV": true
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "panel.ToolOptionsBar.onResetViewTransform": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onResetViewTransform"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onResetViewTransform",
+    "params": {
+      "action": "resetView"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "panel.ToolOptionsBar.onAiDetectObjects": {
     "command": null,
@@ -725,10 +1000,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onUpdateSelectedVectorObject"
   },
   "panel.ToolOptionsBar.onUpdateSnapConfig": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onUpdateSnapConfig"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onUpdateSnapConfig",
+    "params": {
+      "action": "snapToggle"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
   },
   "panel.ToolOptionsBar.onSelectTool": {
     "command": "canvas.configure",
@@ -917,10 +1200,15 @@
     "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onOpenEditSmartObject"
   },
   "context.LayerContextMenu.onClearAllSmartFilters": {
-    "command": null,
+    "command": "smartFilter.clear",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onClearAllSmartFilters"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onClearAllSmartFilters",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#copiar y eliminar filtros coincide con Alt y menú contextual",
+      "rejection": "tests/e2e/smartFilters.spec.ts#la transferencia rechaza destinos y filtros inexistentes",
+      "persistence": "tests/e2e/smartFilters.spec.ts#la pila copiada recupera su máscara al deshacer y reabrir"
+    }
   },
   "context.LayerContextMenu.onAddFilterMask": {
     "command": "effects.action",
@@ -1328,16 +1616,26 @@
     }
   },
   "panel.LayersPanel.onRemoveSmartFilter": {
-    "command": null,
+    "command": "smartFilter.remove",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onRemoveSmartFilter"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onRemoveSmartFilter",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#copiar y eliminar filtros coincide con Alt y menú contextual",
+      "rejection": "tests/e2e/smartFilters.spec.ts#la transferencia rechaza destinos y filtros inexistentes",
+      "persistence": "tests/e2e/smartFilters.spec.ts#la pila copiada recupera su máscara al deshacer y reabrir"
+    }
   },
   "panel.LayersPanel.onClearAllSmartFilters": {
-    "command": null,
+    "command": "smartFilter.clear",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onClearAllSmartFilters"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onClearAllSmartFilters",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#copiar y eliminar filtros coincide con Alt y menú contextual",
+      "rejection": "tests/e2e/smartFilters.spec.ts#la transferencia rechaza destinos y filtros inexistentes",
+      "persistence": "tests/e2e/smartFilters.spec.ts#la pila copiada recupera su máscara al deshacer y reabrir"
+    }
   },
   "panel.LayersPanel.onDuplicateSmartFilter": {
     "command": "smartFilter.duplicate",
@@ -1351,10 +1649,15 @@
     }
   },
   "panel.LayersPanel.onCopySmartFilterToLayer": {
-    "command": null,
+    "command": "smartFilter.copyTo",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onCopySmartFilterToLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onCopySmartFilterToLayer",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#copiar y eliminar filtros coincide con Alt y menú contextual",
+      "rejection": "tests/e2e/smartFilters.spec.ts#la transferencia rechaza destinos y filtros inexistentes",
+      "persistence": "tests/e2e/smartFilters.spec.ts#la pila copiada recupera su máscara al deshacer y reabrir"
+    }
   },
   "panel.LayersPanel.onReorderSmartFilters": {
     "command": "smartFilter.move",
@@ -1582,28 +1885,61 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.ColorPanel.onColorChange"
   },
   "panel.ColorPanel.onOpenPaletteCustomizer": {
-    "command": null,
+    "command": "advanced.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ColorPanel.onOpenPaletteCustomizer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ColorPanel.onOpenPaletteCustomizer",
+    "params": {
+      "action": "palette"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Solo abre el diálogo. La confirmación corresponde al usuario."
+    }
   },
   "panel.ColorPanel.onMaskBackgroundColorChange": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ColorPanel.onMaskBackgroundColorChange"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ColorPanel.onMaskBackgroundColorChange",
+    "params": {
+      "action": "maskBackground",
+      "color": "#cccccc"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "panel.ColorPanel.onSwapMaskColors": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ColorPanel.onSwapMaskColors"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ColorPanel.onSwapMaskColors",
+    "params": {
+      "action": "swapMaskColors"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "panel.ColorPanel.onResetMaskColors": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ColorPanel.onResetMaskColors"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ColorPanel.onResetMaskColors",
+    "params": {
+      "action": "resetMaskColors"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "panel.CustomBrushesPanel.onSelectBrush": {
     "command": null,
@@ -1744,10 +2080,18 @@
     }
   },
   "panel.PropertiesPanel.onOpenFontsModal": {
-    "command": null,
+    "command": "advanced.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onOpenFontsModal"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onOpenFontsModal",
+    "params": {
+      "action": "fonts"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Solo abre el diálogo. La confirmación corresponde al usuario."
+    }
   },
   "panel.PropertiesPanel.onCommitHistory": {
     "command": null,
@@ -1802,10 +2146,15 @@
     }
   },
   "panel.PropertiesPanel.onRemoveSmartFilter": {
-    "command": null,
+    "command": "smartFilter.remove",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onRemoveSmartFilter"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onRemoveSmartFilter",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#copiar y eliminar filtros coincide con Alt y menú contextual",
+      "rejection": "tests/e2e/smartFilters.spec.ts#la transferencia rechaza destinos y filtros inexistentes",
+      "persistence": "tests/e2e/smartFilters.spec.ts#la pila copiada recupera su máscara al deshacer y reabrir"
+    }
   },
   "panel.PropertiesPanel.onUpdateFilterMask": {
     "command": null,
@@ -2012,28 +2361,62 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onToggleClippingMask"
   },
   "panel.RightSidebar.onMaskForegroundColorChange": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onMaskForegroundColorChange"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onMaskForegroundColorChange",
+    "params": {
+      "action": "maskForeground",
+      "color": "#444444"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "panel.RightSidebar.onMaskBackgroundColorChange": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onMaskBackgroundColorChange"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onMaskBackgroundColorChange",
+    "params": {
+      "action": "maskBackground",
+      "color": "#cccccc"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "panel.RightSidebar.onSwapMaskColors": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSwapMaskColors"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSwapMaskColors",
+    "params": {
+      "action": "swapMaskColors"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "panel.RightSidebar.onResetMaskColors": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onResetMaskColors"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onResetMaskColors",
+    "params": {
+      "action": "resetMaskColors"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "panel.RightSidebar.onColorChange": {
     "command": null,
@@ -2042,10 +2425,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onColorChange"
   },
   "panel.RightSidebar.onOpenPaletteCustomizer": {
-    "command": null,
+    "command": "advanced.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenPaletteCustomizer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenPaletteCustomizer",
+    "params": {
+      "action": "palette"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Solo abre el diálogo. La confirmación corresponde al usuario."
+    }
   },
   "panel.RightSidebar.onSelectLayer": {
     "command": "layer.select",
@@ -2192,10 +2583,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onApplyAdjustments"
   },
   "panel.RightSidebar.onOpenCurvesModal": {
-    "command": null,
+    "command": "advanced.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenCurvesModal"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenCurvesModal",
+    "params": {
+      "action": "curves"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Solo abre el diálogo. La confirmación corresponde al usuario."
+    }
   },
   "panel.RightSidebar.onJumpToHistoryStep": {
     "command": null,
@@ -2204,10 +2603,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onJumpToHistoryStep"
   },
   "panel.RightSidebar.onOpenFontsModal": {
-    "command": null,
+    "command": "advanced.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenFontsModal"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenFontsModal",
+    "params": {
+      "action": "fonts"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Solo abre el diálogo. La confirmación corresponde al usuario."
+    }
   },
   "panel.RightSidebar.onCommitHistory": {
     "command": null,
@@ -2412,16 +2819,26 @@
     }
   },
   "panel.RightSidebar.onRemoveSmartFilter": {
-    "command": null,
+    "command": "smartFilter.remove",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onRemoveSmartFilter"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onRemoveSmartFilter",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#copiar y eliminar filtros coincide con Alt y menú contextual",
+      "rejection": "tests/e2e/smartFilters.spec.ts#la transferencia rechaza destinos y filtros inexistentes",
+      "persistence": "tests/e2e/smartFilters.spec.ts#la pila copiada recupera su máscara al deshacer y reabrir"
+    }
   },
   "panel.RightSidebar.onClearAllSmartFilters": {
-    "command": null,
+    "command": "smartFilter.clear",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onClearAllSmartFilters"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onClearAllSmartFilters",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#copiar y eliminar filtros coincide con Alt y menú contextual",
+      "rejection": "tests/e2e/smartFilters.spec.ts#la transferencia rechaza destinos y filtros inexistentes",
+      "persistence": "tests/e2e/smartFilters.spec.ts#la pila copiada recupera su máscara al deshacer y reabrir"
+    }
   },
   "panel.RightSidebar.onDuplicateSmartFilter": {
     "command": "smartFilter.duplicate",
@@ -2435,10 +2852,15 @@
     }
   },
   "panel.RightSidebar.onCopySmartFilterToLayer": {
-    "command": null,
+    "command": "smartFilter.copyTo",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onCopySmartFilterToLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onCopySmartFilterToLayer",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#copiar y eliminar filtros coincide con Alt y menú contextual",
+      "rejection": "tests/e2e/smartFilters.spec.ts#la transferencia rechaza destinos y filtros inexistentes",
+      "persistence": "tests/e2e/smartFilters.spec.ts#la pila copiada recupera su máscara al deshacer y reabrir"
+    }
   },
   "panel.RightSidebar.onReorderSmartFilters": {
     "command": "smartFilter.move",
@@ -2804,10 +3226,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/modal.pbr-batch-export"
   },
   "modal.curves": {
-    "command": null,
+    "command": "advanced.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/modal.curves"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.curves",
+    "params": {
+      "action": "curves"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Solo abre el diálogo. La confirmación corresponde al usuario."
+    }
   },
   "modal.research": {
     "command": null,
@@ -2822,40 +3252,88 @@
     "test": "src/core/documentInspector.test.ts#inventory/modal.settings"
   },
   "modal.fonts": {
-    "command": null,
+    "command": "advanced.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/modal.fonts"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.fonts",
+    "params": {
+      "action": "fonts"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Solo abre el diálogo. La confirmación corresponde al usuario."
+    }
   },
   "modal.snap-settings": {
-    "command": null,
+    "command": "advanced.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/modal.snap-settings"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.snap-settings",
+    "params": {
+      "action": "snap"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Solo abre el diálogo. La confirmación corresponde al usuario."
+    }
   },
   "modal.palette-customizer": {
-    "command": null,
+    "command": "advanced.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/modal.palette-customizer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.palette-customizer",
+    "params": {
+      "action": "palette"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Solo abre el diálogo. La confirmación corresponde al usuario."
+    }
   },
   "modal.modify-selection": {
-    "command": null,
+    "command": "advanced.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/modal.modify-selection"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.modify-selection",
+    "params": {
+      "action": "modifySelection"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Solo abre el diálogo. La confirmación corresponde al usuario."
+    }
   },
   "modal.save-selection": {
-    "command": null,
+    "command": "advanced.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/modal.save-selection"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.save-selection",
+    "params": {
+      "action": "saveSelection"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Solo abre el diálogo. La confirmación corresponde al usuario."
+    }
   },
   "modal.load-selection": {
-    "command": null,
+    "command": "advanced.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/modal.load-selection"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.load-selection",
+    "params": {
+      "action": "loadSelection"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Solo abre el diálogo. La confirmación corresponde al usuario."
+    }
   },
   "modal.mask-selection-confirm": {
     "command": null,
@@ -2888,10 +3366,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/modal.image-size"
   },
   "modal.canvas-size": {
-    "command": null,
+    "command": "advanced.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/modal.canvas-size"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.canvas-size",
+    "params": {
+      "action": "canvasSize"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Solo abre el diálogo. La confirmación corresponde al usuario."
+    }
   },
   "modal.raster-adj-confirm": {
     "command": null,
@@ -3014,10 +3500,18 @@
     "test": "src/core/uiInventory.test.ts#plugin inventory"
   },
   "gesture.viewport.zoom": {
-    "command": null,
+    "command": "canvas.view",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/gesture.viewport.zoom"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/gesture.viewport.zoom",
+    "params": {
+      "zoom": 1.25
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "gesture.viewport.pan": {
     "command": "canvas.gesture",
@@ -3590,10 +4084,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/text.separateTrail"
   },
   "shortcut.ctrl.0": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrl.0"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrl.0",
+    "params": {
+      "action": "fit"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.ctrl.c": {
     "command": null,
@@ -3620,22 +4122,46 @@
     "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrl.o"
   },
   "shortcut.ctrl.key61": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrl.key61"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrl.key61",
+    "params": {
+      "action": "zoomIn"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.ctrl.key43": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrl.key43"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrl.key43",
+    "params": {
+      "action": "zoomIn"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.ctrl.key45": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrl.key45"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrl.key45",
+    "params": {
+      "action": "zoomOut"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.ctrlShift.z": {
     "command": "history.redo",
@@ -3650,226 +4176,522 @@
     "test": "src/core/documentInspector.test.ts#inventory/shortcut.ctrlShift.s"
   },
   "shortcut.select": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.select"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.select",
+    "params": {
+      "tool": "select"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.directSelect": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.directSelect"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.directSelect",
+    "params": {
+      "tool": "direct-select"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.marquee": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.marquee"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.marquee",
+    "params": {
+      "tool": "marquee-rect"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.magicWand": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.magicWand"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.magicWand",
+    "params": {
+      "tool": "magic-wand"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.selectBrush": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.selectBrush"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.selectBrush",
+    "params": {
+      "tool": "select-brush"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.lasso": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.lasso"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.lasso",
+    "params": {
+      "tool": "lasso"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.polyLasso": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.polyLasso"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.polyLasso",
+    "params": {
+      "tool": "poly-lasso"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.magneticLasso": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.magneticLasso"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.magneticLasso",
+    "params": {
+      "tool": "magnetic-lasso"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.aiSelect": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.aiSelect"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.aiSelect",
+    "params": {
+      "tool": "ai-select"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.brush": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.brush"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.brush",
+    "params": {
+      "tool": "brush"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.eraser": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.eraser"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.eraser",
+    "params": {
+      "tool": "eraser"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.cloneStamp": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.cloneStamp"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.cloneStamp",
+    "params": {
+      "tool": "clone-stamp"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.healingBrush": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.healingBrush"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.healingBrush",
+    "params": {
+      "tool": "healing-brush"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.fill": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.fill"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.fill",
+    "params": {
+      "tool": "fill"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.gradient": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.gradient"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.gradient",
+    "params": {
+      "tool": "gradient"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.eyedropper": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.eyedropper"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.eyedropper",
+    "params": {
+      "tool": "eyedropper"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.pen": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.pen"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.pen",
+    "params": {
+      "tool": "pen"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.shape": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.shape"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.shape",
+    "params": {
+      "tool": "shape"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.text": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.text"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.text",
+    "params": {
+      "tool": "text"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.crop": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.crop"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.crop",
+    "params": {
+      "tool": "crop"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.hand": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.hand"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.hand",
+    "params": {
+      "tool": "hand"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.rotateView": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.rotateView"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.rotateView",
+    "params": {
+      "tool": "rotate-view"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.zoom": {
-    "command": null,
+    "command": "canvas.configure",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.zoom"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.zoom",
+    "params": {
+      "tool": "zoom"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.brushSizeDecrease": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.brushSizeDecrease"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.brushSizeDecrease",
+    "params": {
+      "action": "brushSizeDecrease"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.brushSizeIncrease": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.brushSizeIncrease"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.brushSizeIncrease",
+    "params": {
+      "action": "brushSizeIncrease"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.brushHardnessDecrease": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.brushHardnessDecrease"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.brushHardnessDecrease",
+    "params": {
+      "action": "brushHardnessDecrease"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.brushHardnessIncrease": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.brushHardnessIncrease"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.brushHardnessIncrease",
+    "params": {
+      "action": "brushHardnessIncrease"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.swapMaskColors": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.swapMaskColors"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.swapMaskColors",
+    "params": {
+      "action": "swapMaskColors"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.resetMaskColors": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.resetMaskColors"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.resetMaskColors",
+    "params": {
+      "action": "resetMaskColors"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.mirror": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.mirror"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.mirror",
+    "params": {
+      "action": "mirror"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
   },
   "shortcut.flipViewHorizontal": {
-    "command": null,
+    "command": "canvas.view",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.flipViewHorizontal"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.flipViewHorizontal",
+    "params": {
+      "flipH": true
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.flipViewVertical": {
-    "command": null,
+    "command": "canvas.view",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.flipViewVertical"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.flipViewVertical",
+    "params": {
+      "flipV": true
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.resetView": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.resetView"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.resetView",
+    "params": {
+      "action": "resetView"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Control de herramienta, color de máscara o vista sin cambios en el documento."
+    }
   },
   "shortcut.compositionGuideCycle": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.compositionGuideCycle"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.compositionGuideCycle",
+    "params": {
+      "action": "compositionGuideCycle"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
   },
   "shortcut.selectAll": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.selectAll"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.selectAll",
+    "params": {
+      "action": "selectAll"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
   },
   "shortcut.deselect": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.deselect"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.deselect",
+    "params": {
+      "action": "deselect"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
   },
   "shortcut.invertSelection": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.invertSelection"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.invertSelection",
+    "params": {
+      "action": "invertSelection"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
   },
   "shortcut.undo": {
     "command": "history.undo",
@@ -3908,10 +4730,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/shortcut.groupLayers"
   },
   "shortcut.curves": {
-    "command": null,
+    "command": "advanced.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.curves"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.curves",
+    "params": {
+      "action": "curves"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#los diálogos coinciden con menú y teclado sin confirmar cambios",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "transient": "Solo abre el diálogo. La confirmación corresponde al usuario."
+    }
   },
   "shortcut.invert": {
     "command": null,
@@ -3926,22 +4756,46 @@
     "test": "src/core/documentInspector.test.ts#inventory/shortcut.transform"
   },
   "shortcut.snapToggle": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.snapToggle"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.snapToggle",
+    "params": {
+      "action": "snapToggle"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
   },
   "shortcut.smartGuides": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.smartGuides"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.smartGuides",
+    "params": {
+      "action": "smartGuides"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
   },
   "shortcut.gridToggle": {
-    "command": null,
+    "command": "canvas.workspace",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.gridToggle"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.gridToggle",
+    "params": {
+      "action": "gridToggle"
+    },
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
   },
   "command:files.create": {
     "command": "files.create",
@@ -3990,6 +4844,39 @@
     "guide": null,
     "status": "registered",
     "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:smartFilter.remove": {
+    "command": "smartFilter.remove",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#copiar y eliminar filtros coincide con Alt y menú contextual",
+      "rejection": "tests/e2e/smartFilters.spec.ts#la transferencia rechaza destinos y filtros inexistentes",
+      "persistence": "tests/e2e/smartFilters.spec.ts#la pila copiada recupera su máscara al deshacer y reabrir"
+    }
+  },
+  "command:smartFilter.clear": {
+    "command": "smartFilter.clear",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#copiar y eliminar filtros coincide con Alt y menú contextual",
+      "rejection": "tests/e2e/smartFilters.spec.ts#la transferencia rechaza destinos y filtros inexistentes",
+      "persistence": "tests/e2e/smartFilters.spec.ts#la pila copiada recupera su máscara al deshacer y reabrir"
+    }
+  },
+  "command:smartFilter.copyTo": {
+    "command": "smartFilter.copyTo",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/smartFilters.spec.ts#copiar y eliminar filtros coincide con Alt y menú contextual",
+      "rejection": "tests/e2e/smartFilters.spec.ts#la transferencia rechaza destinos y filtros inexistentes",
+      "persistence": "tests/e2e/smartFilters.spec.ts#la pila copiada recupera su máscara al deshacer y reabrir"
+    }
   },
   "command:smartFilter.select": {
     "command": "smartFilter.select",
@@ -4174,6 +5061,17 @@
     "guide": null,
     "status": "registered",
     "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:canvas.workspace": {
+    "command": "canvas.workspace",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
+      "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
+      "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
   },
   "command:canvas.configure": {
     "command": "canvas.configure",

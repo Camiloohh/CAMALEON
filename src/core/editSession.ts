@@ -186,6 +186,8 @@ export class EditSession {
           const after = this.frame!;
           if (after.tabId !== f.tabId || after.documentId !== f.documentId) return record('failed', 'VERIFY_STATE');
           if (command === 'canvas.configure' && after.canvasInputs?.tool !== params.tool) return record('failed', 'WRONG_TOOL');
+          if (command==='canvas.workspace' && ['selectAll','invertSelection','deselect'].includes(String(params.action)) &&
+              after.revision===f.revision) return record('failed','VERIFY_STATE');
           if (params.action === 'newLayer' && after.layers.length !== f.layers.length + 1) return record('failed', 'VERIFY_STATE');
           if (params.action === 'startTransform' && !after.canvasInputs?.transform) return record('failed', 'NO_TRANSFORM');
           if ((params.action === 'applyTransform' || params.action === 'cancelTransform') && after.canvasInputs?.transform)

@@ -1,0 +1,35 @@
+{
+  "kind": "feature",
+  "files": [
+    "scripts/ai-coverage.ts",
+    "src/App.tsx",
+    "src/core/canvasCommands.ts",
+    "src/core/editSession.ts",
+    "src/core/editorCatalog.test.ts",
+    "src/core/editorCatalog.ts",
+    "src/core/effects.ts",
+    "src/core/recipe.test.ts",
+    "src/core/recipe.ts",
+    "src/core/smartFilterCommands.ts",
+    "src/core/uiInventory.test.ts",
+    "src/core/uiInventory.ts",
+    "src/core/workspaceRoutes.ts",
+    "src/hooks/useGlobalWorkspaceShortcuts.ts",
+    "src/state/editorUiStore.ts",
+    "tests/e2e/masks.spec.ts",
+    "tests/e2e/smartFilters.spec.ts",
+    "tests/e2e/workspace.spec.ts"
+  ],
+  "capabilities": [
+    "recipe.play",
+    "smartFilter.remove",
+    "smartFilter.clear",
+    "smartFilter.copyTo",
+    "advanced.open",
+    "canvas.workspace",
+    "doc.inspect",
+    "ui.inventory"
+  ],
+  "change": "El catálogo 6.4 añade 109 rutas locales. El inventario propone parámetros para 101 controles de vista, herramientas, selección, máscaras y diálogos. Otras ocho rutas permiten copiar y retirar filtros. Se conservan los límites de recetas anteriores y MCP.",
+  "verification": "Comparar atajos, menús y Alt con los comandos en Chromium. Probar bloqueos, preferencias tras recarga, historial de selección, conservación de la máscara y reapertura de Pila.cami. Validar inventario, recetas, tipos y compilación."
+}

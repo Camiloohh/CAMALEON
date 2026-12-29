@@ -2,7 +2,7 @@ import type { CommandParamSchema as Field } from './commandRegistry';
 import type { ToolType } from '../types/editor';
 import type { GradientColorStop, GradientOpacityStop } from '../types/gradient';
 
-export const canvasCommands = ['canvas.configure', 'canvas.gesture', 'canvas.action', 'canvas.view', 'canvas.transform'] as const;
+export const canvasCommands = ['canvas.workspace', 'canvas.configure', 'canvas.gesture', 'canvas.action', 'canvas.view', 'canvas.transform'] as const;
 export type CanvasCommand = typeof canvasCommands[number];
 type Params = Record<string, unknown>;
 type Sample = { x: number; y: number; pressure?: number };

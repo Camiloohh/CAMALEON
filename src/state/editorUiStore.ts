@@ -95,6 +95,12 @@ export function requestViewportFit(): void {
   emit();
 }
 
+export function requestZoomStep(direction:'in'|'out') {
+  return requestExternalZoom(prev=>direction==='in'
+    ? Math.min(8,Number((prev*1.15).toFixed(2)))
+    : Math.max(0.05,Number((prev/1.15).toFixed(2))));
+}
+
 export function requestExternalZoom(
   next: number | ((prev: number) => number)
 ): number {

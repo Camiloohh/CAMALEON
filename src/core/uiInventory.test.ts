@@ -93,9 +93,28 @@ test('inventario de transferencia distingue creación, reemplazo y confirmación
 test('los filtros distinguen cantidad, bloqueo y destino de edición',()=>{
   const commands = (change={})=>inventory(keys,{filterState:{count:2,locked:false,single:true,target:'layer',...change}})
     .filter(r=>r.command?.startsWith('smartFilter.'));
-  assert.equal(commands().length,14);
+  assert.equal(commands().length,22);
   assert.ok(commands().every(r=>r.status==='executable'));
   for (const change of [{count:0},{locked:true},{single:false},{target:'filter-mask'}])
     assert.ok(commands(change).every(r=>r.status==='blocked' && r.reason));
   for (const row of commands({count:1})) assert.equal(row.status==='blocked',row.command==='smartFilter.move');
+});
+
+test('los parámetros del inventario siguen el destino y los atajos personalizados',()=>{
+  const workspace = {tool:'marquee-ellipse',pen:'pen-curvature',mask:false,selection:false,saved:false,
+    raster:false,flipH:true,flipV:false} as const;
+  const rows = inventory({...keys,brush:'ñ'},{workspace});
+  const route = (id:string)=>rows.find(row=>row.id===id)!;
+  assert.equal(route('shortcut.brush').params?.tool,'brush');
+  const shortcut = route('shortcut.brush');
+  assert.ok('shortcut' in shortcut && shortcut.shortcut==='ñ');
+  assert.equal(route('shortcut.pen').params?.tool,'pen-curvature');
+  assert.equal(route('shortcut.marquee').params?.tool,'marquee-ellipse');
+  assert.equal(route('shortcut.flipViewHorizontal').params?.flipH,false);
+  assert.equal(route('shortcut.flipViewVertical').params?.flipV,true);
+  for (const id of ['shortcut.brushSizeDecrease','shortcut.swapMaskColors','shortcut.invertSelection',
+    'modal.curves','modal.modify-selection','modal.load-selection','modal.save-selection'])
+    assert.equal(route(id).status,'blocked',id);
+  const ready=inventory(keys,{workspace:{...workspace,tool:'brush',mask:true,selection:true,saved:true}});
+  for (const row of ready.filter(r=>r.params && r.params.action!=='curves')) assert.equal(row.status,'executable',row.id);
 });
