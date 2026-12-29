@@ -165,10 +165,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onDuplicateActiveLayer"
   },
   "menu.Navbar.onDeleteActiveLayer": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onDeleteActiveLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onDeleteActiveLayer",
+    "params": {
+      "action": "deleteLayer"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "menu.Navbar.onFlipHorizontal": {
     "command": null,
@@ -275,10 +283,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onAddAdjustmentLayer"
   },
   "menu.Navbar.onAddGradientLayer": {
-    "command": null,
+    "command": "panel.gradient",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onAddGradientLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onAddGradientLayer",
+    "params": {
+      "action": "create"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#degradados y presets coinciden con Propiedades",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "menu.Navbar.onAddEmptyLayer": {
     "command": "canvas.action",
@@ -287,10 +303,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onAddEmptyLayer"
   },
   "menu.Navbar.onAddFolder": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onAddFolder"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onAddFolder",
+    "params": {
+      "action": "addFolder"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "menu.Navbar.onSelectAll": {
     "command": "canvas.workspace",
@@ -599,10 +623,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onToggleClippingMask"
   },
   "menu.Navbar.onReleaseClippingGroup": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onReleaseClippingGroup"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onReleaseClippingGroup",
+    "params": {
+      "action": "releaseClippingGroup"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "menu.Navbar.onMergeClippingGroup": {
     "command": null,
@@ -946,46 +978,102 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onUpdateGradientSettings"
   },
   "panel.ToolOptionsBar.onUpdateActiveGradientLayer": {
-    "command": null,
+    "command": "panel.gradient",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onUpdateActiveGradientLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onUpdateActiveGradientLayer",
+    "params": {
+      "action": "reverse"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#degradados y presets coinciden con Propiedades",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.ToolOptionsBar.onApplyGradientTool": {
-    "command": null,
+    "command": "panel.gradient",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onApplyGradientTool"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onApplyGradientTool",
+    "params": {
+      "action": "apply"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#degradados y presets coinciden con Propiedades",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.ToolOptionsBar.onResetGradientTool": {
-    "command": null,
+    "command": "panel.gradient",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onResetGradientTool"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onResetGradientTool",
+    "params": {
+      "action": "reset"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#degradados y presets coinciden con Propiedades",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.ToolOptionsBar.onSaveGradientPreset": {
-    "command": null,
+    "command": "panel.gradient",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onSaveGradientPreset"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onSaveGradientPreset",
+    "params": {
+      "action": "save"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#degradados y presets coinciden con Propiedades",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.ToolOptionsBar.onRenameGradientPreset": {
-    "command": null,
+    "command": "panel.gradient",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onRenameGradientPreset"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onRenameGradientPreset",
+    "params": {
+      "action": "rename"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#degradados y presets coinciden con Propiedades",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.ToolOptionsBar.onDuplicateGradientPreset": {
-    "command": null,
+    "command": "panel.gradient",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onDuplicateGradientPreset"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onDuplicateGradientPreset",
+    "params": {
+      "action": "duplicate"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#degradados y presets coinciden con Propiedades",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.ToolOptionsBar.onDeleteGradientPreset": {
-    "command": null,
+    "command": "panel.gradient",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onDeleteGradientPreset"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onDeleteGradientPreset",
+    "params": {
+      "action": "delete"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#degradados y presets coinciden con Propiedades",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.ToolOptionsBar.onClearCloneSource": {
     "command": null,
@@ -1050,10 +1138,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onGroupSelectedLayers"
   },
   "context.LayerContextMenu.onExtractLayersFromFolder": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onExtractLayersFromFolder"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onExtractLayersFromFolder",
+    "params": {
+      "action": "extractLayersFromFolder"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "context.LayerContextMenu.onDuplicateSelectedLayers": {
     "command": "layer.duplicate",
@@ -1062,22 +1158,46 @@
     "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onDuplicateSelectedLayers"
   },
   "context.LayerContextMenu.onDuplicateLayer": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onDuplicateLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onDuplicateLayer",
+    "params": {
+      "action": "duplicateLayer"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "context.LayerContextMenu.onDeleteSelectedLayers": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onDeleteSelectedLayers"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onDeleteSelectedLayers",
+    "params": {
+      "action": "deleteSelectedLayers"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "context.LayerContextMenu.onDeleteLayer": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onDeleteLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onDeleteLayer",
+    "params": {
+      "action": "deleteLayer"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "context.LayerContextMenu.onRasterizeLayer": {
     "command": null,
@@ -1092,10 +1212,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onConvertToSmartObject"
   },
   "context.LayerContextMenu.onUnpackSmartObject": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onUnpackSmartObject"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onUnpackSmartObject",
+    "params": {
+      "action": "unpackSmartObject"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "context.LayerContextMenu.onAddLayerMask": {
     "command": "effects.action",
@@ -1182,10 +1310,18 @@
     }
   },
   "context.LayerContextMenu.onToggleLock": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onToggleLock"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onToggleLock",
+    "params": {
+      "action": "toggleLock"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "context.LayerContextMenu.onStartRename": {
     "command": "layer.rename",
@@ -1271,10 +1407,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onToggleFilterMaskEnabled"
   },
   "context.LayerContextMenu.onChangeFolderColor": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onChangeFolderColor"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onChangeFolderColor",
+    "params": {
+      "action": "folderColor"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "context.LayerContextMenu.onToggleClippingMask": {
     "command": "effects.action",
@@ -1283,16 +1427,32 @@
     "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onToggleClippingMask"
   },
   "context.LayerContextMenu.onReleaseClippingGroup": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onReleaseClippingGroup"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onReleaseClippingGroup",
+    "params": {
+      "action": "releaseClippingGroup"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "context.LayerContextMenu.onDuplicateClippingSet": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onDuplicateClippingSet"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onDuplicateClippingSet",
+    "params": {
+      "action": "duplicateClippingSet"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "context.LayerContextMenu.onMergeClippingGroup": {
     "command": null,
@@ -1307,22 +1467,46 @@
     "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onOpenLayerStyles"
   },
   "context.LayerContextMenu.onCopyLayerStyle": {
-    "command": null,
+    "command": "panel.styles",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onCopyLayerStyle"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onCopyLayerStyle",
+    "params": {
+      "action": "copy"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "transient": "El portapapeles de estilo y la apertura de Propiedades son locales a la sesión."
+    }
   },
   "context.LayerContextMenu.onPasteLayerStyle": {
-    "command": null,
+    "command": "panel.styles",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onPasteLayerStyle"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onPasteLayerStyle",
+    "params": {
+      "action": "paste"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "context.LayerContextMenu.onClearLayerStyles": {
-    "command": null,
+    "command": "panel.styles",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onClearLayerStyles"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onClearLayerStyles",
+    "params": {
+      "action": "clear"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "context.AdjustmentLayerPortalMenu.onSelect": {
     "command": null,
@@ -1348,10 +1532,18 @@
     }
   },
   "panel.LayersPanel.onAddLayer": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onAddLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onAddLayer",
+    "params": {
+      "action": "addLayer"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.LayersPanel.onAddEmptyLayer": {
     "command": "canvas.action",
@@ -1360,22 +1552,46 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onAddEmptyLayer"
   },
   "panel.LayersPanel.onAddFolder": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onAddFolder"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onAddFolder",
+    "params": {
+      "action": "addFolder"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.LayersPanel.onDeleteLayer": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDeleteLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDeleteLayer",
+    "params": {
+      "action": "deleteLayer"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.LayersPanel.onDuplicateLayer": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDuplicateLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDuplicateLayer",
+    "params": {
+      "action": "duplicateLayer"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.LayersPanel.onToggleVisibility": {
     "command": "layer.visibility",
@@ -1384,46 +1600,102 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleVisibility"
   },
   "panel.LayersPanel.onToggleLock": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleLock"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleLock",
+    "params": {
+      "action": "toggleLock"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.LayersPanel.onUpdateLayer": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onUpdateLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onUpdateLayer",
+    "params": {
+      "action": "folderColor"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.LayersPanel.onMoveLayer": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onMoveLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onMoveLayer",
+    "params": {
+      "action": "moveLayer"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.LayersPanel.onSetLayerParent": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onSetLayerParent"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onSetLayerParent",
+    "params": {
+      "action": "setLayerParent"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.LayersPanel.onReorderLayers": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onReorderLayers"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onReorderLayers",
+    "params": {
+      "action": "reorderLayers"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.LayersPanel.onDuplicateAndReorderLayers": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDuplicateAndReorderLayers"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDuplicateAndReorderLayers",
+    "params": {
+      "action": "duplicateAndReorderLayers"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.LayersPanel.onExtractLayersFromFolder": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onExtractLayersFromFolder"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onExtractLayersFromFolder",
+    "params": {
+      "action": "extractLayersFromFolder"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.LayersPanel.onRasterizeLayer": {
     "command": null,
@@ -1438,10 +1710,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onConvertToSmartObject"
   },
   "panel.LayersPanel.onUnpackSmartObject": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onUnpackSmartObject"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onUnpackSmartObject",
+    "params": {
+      "action": "unpackSmartObject"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.LayersPanel.onMergeLayers": {
     "command": null,
@@ -1456,10 +1736,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onGroupSelectedLayers"
   },
   "panel.LayersPanel.onDeleteSelectedLayers": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDeleteSelectedLayers"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDeleteSelectedLayers",
+    "params": {
+      "action": "deleteSelectedLayers"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.LayersPanel.onDuplicateSelectedLayers": {
     "command": "layer.duplicate",
@@ -1789,10 +2077,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onSelectPixelsFromThumbnail"
   },
   "panel.LayersPanel.onOpenGradientEditor": {
-    "command": null,
+    "command": "panel.gradient",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onOpenGradientEditor"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onOpenGradientEditor",
+    "params": {
+      "action": "open"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#degradados y presets coinciden con Propiedades",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "transient": "El portapapeles de estilo y la apertura de Propiedades son locales a la sesión."
+    }
   },
   "panel.LayersPanel.onToggleClippingMask": {
     "command": "effects.action",
@@ -1801,16 +2097,32 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onToggleClippingMask"
   },
   "panel.LayersPanel.onReleaseClippingGroup": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onReleaseClippingGroup"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onReleaseClippingGroup",
+    "params": {
+      "action": "releaseClippingGroup"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.LayersPanel.onDuplicateClippingSet": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDuplicateClippingSet"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onDuplicateClippingSet",
+    "params": {
+      "action": "duplicateClippingSet"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.LayersPanel.onMergeClippingGroup": {
     "command": null,
@@ -1825,58 +2137,130 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onOpenLayerStyles"
   },
   "panel.LayersPanel.onCopyLayerStyle": {
-    "command": null,
+    "command": "panel.styles",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onCopyLayerStyle"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onCopyLayerStyle",
+    "params": {
+      "action": "copy"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "transient": "El portapapeles de estilo y la apertura de Propiedades son locales a la sesión."
+    }
   },
   "panel.LayersPanel.onPasteLayerStyle": {
-    "command": null,
+    "command": "panel.styles",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onPasteLayerStyle"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onPasteLayerStyle",
+    "params": {
+      "action": "paste"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.LayersPanel.onClearLayerStyles": {
-    "command": null,
+    "command": "panel.styles",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onClearLayerStyles"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onClearLayerStyles",
+    "params": {
+      "action": "clear"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.HistoryPanel.onJumpToStep": {
-    "command": null,
+    "command": "panel.history",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.HistoryPanel.onJumpToStep"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.HistoryPanel.onJumpToStep",
+    "params": {
+      "action": "jump"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#pasos versiones y comentarios coinciden con Historial",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.HistoryPanel.onSaveSnapshot": {
-    "command": null,
+    "command": "panel.history",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.HistoryPanel.onSaveSnapshot"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.HistoryPanel.onSaveSnapshot",
+    "params": {
+      "action": "snapshot"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#pasos versiones y comentarios coinciden con Historial",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.HistoryPanel.onDeleteSnapshot": {
-    "command": null,
+    "command": "panel.history",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.HistoryPanel.onDeleteSnapshot"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.HistoryPanel.onDeleteSnapshot",
+    "params": {
+      "action": "deleteSnapshot"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#pasos versiones y comentarios coinciden con Historial",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.HistoryPanel.onAddComment": {
-    "command": null,
+    "command": "panel.history",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.HistoryPanel.onAddComment"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.HistoryPanel.onAddComment",
+    "params": {
+      "action": "comment"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#pasos versiones y comentarios coinciden con Historial",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.HistoryPanel.onToggleCommentResolved": {
-    "command": null,
+    "command": "panel.history",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.HistoryPanel.onToggleCommentResolved"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.HistoryPanel.onToggleCommentResolved",
+    "params": {
+      "action": "resolve"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#pasos versiones y comentarios coinciden con Historial",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.HistoryPanel.onDeleteComment": {
-    "command": null,
+    "command": "panel.history",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.HistoryPanel.onDeleteComment"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.HistoryPanel.onDeleteComment",
+    "params": {
+      "action": "deleteComment"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#pasos versiones y comentarios coinciden con Historial",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.ColorPanel.onColorChange": {
     "command": null,
@@ -2253,34 +2637,74 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onOpenEditSmartObject"
   },
   "panel.PropertiesPanel.onUpdateGradientLayer": {
-    "command": null,
+    "command": "panel.gradient",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateGradientLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateGradientLayer",
+    "params": {
+      "action": "reverse"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#degradados y presets coinciden con Propiedades",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.PropertiesPanel.onSaveGradientPreset": {
-    "command": null,
+    "command": "panel.gradient",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onSaveGradientPreset"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onSaveGradientPreset",
+    "params": {
+      "action": "save"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#degradados y presets coinciden con Propiedades",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.PropertiesPanel.onRenameGradientPreset": {
-    "command": null,
+    "command": "panel.gradient",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onRenameGradientPreset"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onRenameGradientPreset",
+    "params": {
+      "action": "rename"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#degradados y presets coinciden con Propiedades",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.PropertiesPanel.onDuplicateGradientPreset": {
-    "command": null,
+    "command": "panel.gradient",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onDuplicateGradientPreset"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onDuplicateGradientPreset",
+    "params": {
+      "action": "duplicate"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#degradados y presets coinciden con Propiedades",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.PropertiesPanel.onDeleteGradientPreset": {
-    "command": null,
+    "command": "panel.gradient",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onDeleteGradientPreset"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onDeleteGradientPreset",
+    "params": {
+      "action": "delete"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#degradados y presets coinciden con Propiedades",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.PropertiesPanel.onRasterizeLayer": {
     "command": null,
@@ -2445,10 +2869,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSelectLayer"
   },
   "panel.RightSidebar.onAddLayer": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onAddLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onAddLayer",
+    "params": {
+      "action": "addLayer"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onAddEmptyLayer": {
     "command": "canvas.action",
@@ -2457,22 +2889,46 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onAddEmptyLayer"
   },
   "panel.RightSidebar.onAddFolder": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onAddFolder"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onAddFolder",
+    "params": {
+      "action": "addFolder"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onDeleteLayer": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteLayer",
+    "params": {
+      "action": "deleteLayer"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onDuplicateLayer": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDuplicateLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDuplicateLayer",
+    "params": {
+      "action": "duplicateLayer"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onToggleVisibility": {
     "command": "layer.visibility",
@@ -2481,46 +2937,102 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleVisibility"
   },
   "panel.RightSidebar.onToggleLock": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleLock"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleLock",
+    "params": {
+      "action": "toggleLock"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onUpdateLayer": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateLayer",
+    "params": {
+      "action": "folderColor"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onMoveLayer": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onMoveLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onMoveLayer",
+    "params": {
+      "action": "moveLayer"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onSetLayerParent": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSetLayerParent"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSetLayerParent",
+    "params": {
+      "action": "setLayerParent"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onReorderLayers": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onReorderLayers"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onReorderLayers",
+    "params": {
+      "action": "reorderLayers"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onDuplicateAndReorderLayers": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDuplicateAndReorderLayers"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDuplicateAndReorderLayers",
+    "params": {
+      "action": "duplicateAndReorderLayers"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onExtractLayersFromFolder": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onExtractLayersFromFolder"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onExtractLayersFromFolder",
+    "params": {
+      "action": "extractLayersFromFolder"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onRasterizeLayer": {
     "command": null,
@@ -2535,10 +3047,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onConvertToSmartObject"
   },
   "panel.RightSidebar.onUnpackSmartObject": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUnpackSmartObject"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUnpackSmartObject",
+    "params": {
+      "action": "unpackSmartObject"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onMergeLayers": {
     "command": null,
@@ -2553,10 +3073,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onGroupSelectedLayers"
   },
   "panel.RightSidebar.onDeleteSelectedLayers": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteSelectedLayers"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteSelectedLayers",
+    "params": {
+      "action": "deleteSelectedLayers"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onDuplicateSelectedLayers": {
     "command": "layer.duplicate",
@@ -2597,10 +3125,18 @@
     }
   },
   "panel.RightSidebar.onJumpToHistoryStep": {
-    "command": null,
+    "command": "panel.history",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onJumpToHistoryStep"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onJumpToHistoryStep",
+    "params": {
+      "action": "jump"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#pasos versiones y comentarios coinciden con Historial",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onOpenFontsModal": {
     "command": "advanced.open",
@@ -3010,40 +3546,88 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSelectPixelsFromThumbnail"
   },
   "panel.RightSidebar.onUpdateGradientLayer": {
-    "command": null,
+    "command": "panel.gradient",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateGradientLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateGradientLayer",
+    "params": {
+      "action": "reverse"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#degradados y presets coinciden con Propiedades",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onSaveGradientPreset": {
-    "command": null,
+    "command": "panel.gradient",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSaveGradientPreset"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSaveGradientPreset",
+    "params": {
+      "action": "save"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#degradados y presets coinciden con Propiedades",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onRenameGradientPreset": {
-    "command": null,
+    "command": "panel.gradient",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onRenameGradientPreset"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onRenameGradientPreset",
+    "params": {
+      "action": "rename"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#degradados y presets coinciden con Propiedades",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onDuplicateGradientPreset": {
-    "command": null,
+    "command": "panel.gradient",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDuplicateGradientPreset"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDuplicateGradientPreset",
+    "params": {
+      "action": "duplicate"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#degradados y presets coinciden con Propiedades",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onDeleteGradientPreset": {
-    "command": null,
+    "command": "panel.gradient",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteGradientPreset"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteGradientPreset",
+    "params": {
+      "action": "delete"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#degradados y presets coinciden con Propiedades",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onOpenGradientEditor": {
-    "command": null,
+    "command": "panel.gradient",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenGradientEditor"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenGradientEditor",
+    "params": {
+      "action": "open"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#degradados y presets coinciden con Propiedades",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "transient": "El portapapeles de estilo y la apertura de Propiedades son locales a la sesión."
+    }
   },
   "panel.RightSidebar.onChangeEyedropperTarget": {
     "command": null,
@@ -3082,16 +3666,32 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleClippingMask"
   },
   "panel.RightSidebar.onReleaseClippingGroup": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onReleaseClippingGroup"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onReleaseClippingGroup",
+    "params": {
+      "action": "releaseClippingGroup"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onDuplicateClippingSet": {
-    "command": null,
+    "command": "panel.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDuplicateClippingSet"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDuplicateClippingSet",
+    "params": {
+      "action": "duplicateClippingSet"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onMergeClippingGroup": {
     "command": null,
@@ -3106,22 +3706,46 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenLayerStyles"
   },
   "panel.RightSidebar.onCopyLayerStyle": {
-    "command": null,
+    "command": "panel.styles",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onCopyLayerStyle"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onCopyLayerStyle",
+    "params": {
+      "action": "copy"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "transient": "El portapapeles de estilo y la apertura de Propiedades son locales a la sesión."
+    }
   },
   "panel.RightSidebar.onPasteLayerStyle": {
-    "command": null,
+    "command": "panel.styles",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onPasteLayerStyle"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onPasteLayerStyle",
+    "params": {
+      "action": "paste"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onClearLayerStyles": {
-    "command": null,
+    "command": "panel.styles",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onClearLayerStyles"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onClearLayerStyles",
+    "params": {
+      "action": "clear"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onUpdateTechnicalLayer": {
     "command": null,
@@ -3160,34 +3784,74 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onConvertPathToSelection"
   },
   "panel.RightSidebar.onSaveVersionSnapshot": {
-    "command": null,
+    "command": "panel.history",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSaveVersionSnapshot"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onSaveVersionSnapshot",
+    "params": {
+      "action": "snapshot"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#pasos versiones y comentarios coinciden con Historial",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onDeleteVersionSnapshot": {
-    "command": null,
+    "command": "panel.history",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteVersionSnapshot"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteVersionSnapshot",
+    "params": {
+      "action": "deleteSnapshot"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#pasos versiones y comentarios coinciden con Historial",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onAddDocumentComment": {
-    "command": null,
+    "command": "panel.history",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onAddDocumentComment"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onAddDocumentComment",
+    "params": {
+      "action": "comment"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#pasos versiones y comentarios coinciden con Historial",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onToggleDocumentCommentResolved": {
-    "command": null,
+    "command": "panel.history",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleDocumentCommentResolved"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onToggleDocumentCommentResolved",
+    "params": {
+      "action": "resolve"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#pasos versiones y comentarios coinciden con Historial",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "panel.RightSidebar.onDeleteDocumentComment": {
-    "command": null,
+    "command": "panel.history",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteDocumentComment"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onDeleteDocumentComment",
+    "params": {
+      "action": "deleteComment"
+    },
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#pasos versiones y comentarios coinciden con Historial",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
   },
   "modal.new-doc": {
     "command": null,
@@ -4795,6 +5459,61 @@
       "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
       "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
       "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
+  },
+  "command:panel.inspect": {
+    "command": "panel.inspect",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#pasos versiones y comentarios coinciden con Historial",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
+  },
+  "command:panel.layers": {
+    "command": "panel.layers",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
+  },
+  "command:panel.styles": {
+    "command": "panel.styles",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#capas y estilos coinciden con los botones y el menú",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
+  },
+  "command:panel.history": {
+    "command": "panel.history",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#pasos versiones y comentarios coinciden con Historial",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
+    }
+  },
+  "command:panel.gradient": {
+    "command": "panel.gradient",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/panels.spec.ts#degradados y presets coinciden con Propiedades",
+      "rejection": "tests/e2e/panels.spec.ts#los paneles rechazan destinos y parámetros sin efectos parciales",
+      "persistence": "tests/e2e/panels.spec.ts#persisten capas estilos degradados y anotaciones al reabrir"
     }
   },
   "command:files.create": {

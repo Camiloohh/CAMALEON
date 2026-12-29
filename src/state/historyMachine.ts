@@ -50,6 +50,7 @@ export type HistoryMachineAction =
     }
   | { type: 'SET_MAX_STEPS'; maxSteps: number }
   | { type: 'SET_MAX_MEMORY_BYTES'; maxMemoryBytes: number }
+  | { type: 'ANNOTATIONS_CHANGED' }
   | { type: 'MARK_SAVED'; ifMutationVersion?: number }
   | { type: 'RESTORE_TAB_STATE'; state: HistoryMachineState }
   | {
@@ -690,6 +691,9 @@ export function historyReducer(
       };
     }
 
+    case 'ANNOTATIONS_CHANGED':
+      // Annotations belong to the document across undo/redo. No old step can mark them saved.
+      return {...state,savedEntryId:undefined,hasUnsavedChanges:true,mutationVersion:state.mutationVersion+1};
     case 'MARK_SAVED': {
       if (
         action.ifMutationVersion !== undefined &&

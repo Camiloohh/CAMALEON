@@ -1,3 +1,4 @@
+import { panelCommands } from './panelRoutes';
 import { stackCommands, filterCommands } from './smartFilterCommands';
 import type { Layer } from '../types/editor';
 import type { RendererCapabilities } from '../engine/rendererCapabilities';
@@ -7,7 +8,7 @@ import type { CommandParamSchema } from './commandRegistry';
 
 export const maskCommands = ['mask.invert', 'mask.reset', 'mask.delete', 'mask.view'] as const;
 export const transferCommands = ['mask.copy', 'mask.paste', 'mask.copyTo', 'mask.requestApply'] as const;
-export const effectCommands = [...stackCommands,...filterCommands,...maskCommands,...transferCommands,'effects.preview','effects.resolve','effects.action','advanced.open'] as const;
+export const effectCommands = [...panelCommands,...stackCommands,...filterCommands,...maskCommands,...transferCommands,'effects.preview','effects.resolve','effects.action','advanced.open'] as const;
 export const styles = [...SURFACE_EFFECTS,'dropShadow','outerGlow','innerGlow','stroke'] as const;
 export const previewFields: Record<string, CommandParamSchema> = {
   action: { type:'string', required:true, enum:['style','filter','blend','stop','reverse','mask','filterMask'], description:'Elegir una operación y solo sus campos.' },

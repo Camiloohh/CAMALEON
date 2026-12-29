@@ -1143,3 +1143,20 @@ test('resolveDeleteShortcutAction deletes only the active mask or filter mask be
 });
 
 
+
+test('las anotaciones invalidan el guardado en curso sin perder pasos ni rehacer',()=>{
+  const initial=createInitialHistoryState(sampleDoc,[sampleLayer]);
+  const edited=historyReducer(initial,{type:'PUSH',actionName:'Mover',doc:sampleDoc,layers:[{...sampleLayer,x:9}]});
+  const before=historyReducer(edited,{type:'UNDO'});
+  const annotated=historyReducer(before,{type:'ANNOTATIONS_CHANGED'});
+  assert.equal(annotated.stack,before.stack);
+  assert.equal(annotated.entries,before.entries);
+  assert.equal(annotated.index,before.index);
+  assert.equal(annotated.hasUnsavedChanges,true);
+  const stale=historyReducer(annotated,{type:'MARK_SAVED',ifMutationVersion:before.mutationVersion});
+  assert.equal(stale.hasUnsavedChanges,true);
+  const redo=historyReducer(stale,{type:'REDO'});
+  assert.equal(redo.index,1);
+  assert.equal(historyReducer(redo,{type:'UNDO'}).hasUnsavedChanges,true);
+  assert.equal(historyReducer(redo,{type:'MARK_SAVED',ifMutationVersion:redo.mutationVersion}).hasUnsavedChanges,false);
+});

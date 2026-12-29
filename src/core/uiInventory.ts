@@ -1,9 +1,11 @@
+import { panelRoutes, panelReason, type PanelState } from './panelRoutes';
 import { workspaceRoutes, suggestion, workspaceReason, type WorkspaceState } from './workspaceRoutes';
 import { stackRoutes, filterRoutes } from './smartFilterCommands';
 import { bindings } from './uiBindings';
 import { RESERVED_CTRL_SHORTCUTS, RESERVED_CTRL_SHIFT_SHORTCUTS, CTRL_SHIFT_SHORTCUT_KEYS, CTRL_SHORTCUT_KEYS, SHIFT_SHORTCUT_KEYS, DEFAULT_KEYBOARD_SHORTCUTS } from '../constants/shortcuts';
 import { getEditorCatalog } from './editorCatalog';
 
+const panels = new Map(panelRoutes.map(route=>[route.id,route]));
 const commands: Record<string, string> = {
   ...Object.fromEntries([...filterRoutes,...stackRoutes].map(r=>[r.id,r.command])),
   'menu.Navbar.onNewDocument':'files.create', 'menu.Navbar.onOpenProjectFile':'files.open',
@@ -81,6 +83,7 @@ for (const prefix of ['panel.LayersPanel','context.LayerContextMenu','panel.Righ
 maskRoutes.push({id:'modal.apply-mask-confirm',command:'mask.requestApply',maskTarget:'mask'});
 const masks = new Map(maskRoutes.map(route=>[route.id,route]));
 type Context = {
+  panels?:PanelState;
   workspace?:WorkspaceState;
   filterState?:{count:number;single:boolean;locked:boolean;target:string};
   maskState?: {clipboard?:string|null;canPaste?:boolean;canApply?:boolean;target:string;single:boolean;locked:boolean;mask:boolean;filterMask:boolean};
@@ -120,8 +123,9 @@ export function inventory(shortcuts: typeof DEFAULT_KEYBOARD_SHORTCUTS, context:
       (creating ? state.target!=='layer' && 'Seleccionar el contenido de la capa.' :
         state.target!==maskTarget && 'Seleccionar la miniatura '+maskTarget+' con effects.action.'));
     const work = workspaceRoutes.get(id);
-    const params = work && suggestion(id,work,context.workspace);
-    const command = work?.command ?? route?.command ?? commands[id] ?? effect ?? (id.startsWith('tool.') || id.startsWith('shape.') ? 'canvas.configure' :
+    const panel = panels.get(id);
+    const params = panel ? {action:panel.action} : work && suggestion(id,work,context.workspace);
+    const command = panel?.command ?? work?.command ?? route?.command ?? commands[id] ?? effect ?? (id.startsWith('tool.') || id.startsWith('shape.') ? 'canvas.configure' :
       id.startsWith('gesture.') && !id.startsWith('gesture.layers.') && id !== 'gesture.gradient.stops' && id !== 'gesture.viewport.zoom' ? 'canvas.gesture' : null);
     const guide = guides.get(id);
     const spec = command ? specs.get(command) : undefined;
@@ -136,7 +140,7 @@ export function inventory(shortcuts: typeof DEFAULT_KEYBOARD_SHORTCUTS, context:
       (stack.target!=='layer' && 'Seleccionar el contenido del objeto inteligente.') ||
       (command==='smartFilter.move' && stack.count<2 && 'Se necesitan dos filtros distintos.'));
     const reason = (needsDocument && context.unavailable) || ((command || check) && context.busy) ||
-      (params && context.workspace && workspaceReason(params.action,context.workspace)) || filterReason || maskReason || (check && context.blocked?.[check]) || null;
+      (panel && context.panels && panelReason(panel.command,panel.action,context.panels)) || (work && params && context.workspace && workspaceReason(params.action,context.workspace)) || filterReason || maskReason || (check && context.blocked?.[check]) || null;
     const status = reason ? 'blocked' : command ? 'executable' : guide ? 'assisted' : 'pending';
     return { id, action, command, ...(params ? {params} : {}), coverage: command ? 'command' : 'ui-only',
       ...(maskTarget ? {maskTarget} : {}), family:id.split('.')[0], status, reason, guide:guide?.id ?? null,

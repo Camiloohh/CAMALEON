@@ -2,7 +2,7 @@
 
 **Objetivo** — Una persona debe poder abrir el proyecto, entender cómo se construyó, modificar cada elemento y repetir las operaciones con las herramientas del editor. La IA debe poder explicar qué hizo, sobre qué capa y cómo lo verificó.
 
-**Estado actual** — Fase 12 implementada por familias de controles. Control continuo activo con 215 rutas pendientes. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
+**Estado actual** — Fase 13 implementada para capas, estilos, historial y degradados. Control continuo activo con 132 rutas pendientes. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
 
 ## Regla de trabajo
 
@@ -696,4 +696,50 @@ Las recetas 6.0 a 6.3 siguen disponibles con sus límites. Los cuatro comandos n
 
 - [x] Comparar [teclado, menús, preferencias y diálogos](../tests/e2e/workspace.spec.ts) y [arrastre, eliminación, historial y reapertura de Pila.cami](../tests/e2e/smartFilters.spec.ts) en Chromium.
 - [x] Comprobar [atajos personalizados y bloqueos](../src/core/uiInventory.test.ts), [compatibilidad de recetas](../src/core/recipe.test.ts) y [evidencia por ruta](../scripts/ai-coverage.ts).
-- [ ] Agrupar las siguientes entregas por controlador compartido. Priorizar organización de capas y estilos, historial y comentarios, y gestión de degradados. Usar el mismo flujo de validación por familia y publicar en conjunto las rutas que superen las pruebas. Mantener pendientes las operaciones sin controlador o sin verificación.
+- [x] Agrupar las siguientes entregas por controlador compartido. Priorizar organización de capas y estilos, historial y comentarios, y gestión de degradados. Usar el mismo flujo de validación por familia y publicar en conjunto las rutas que superen las pruebas. Mantener pendientes las operaciones sin controlador o sin verificación.
+
+## Fase 13 · Organización, estilos, anotaciones y degradados
+
+**Resultado** — Catálogo 6.5 con 61 comandos y 79 guías. De 594 rutas, 419 son ejecutables, 43 asistidas y 132 pendientes. Se incorporan 83 rutas, repartidas entre 67 controles de panel, 12 acciones contextuales y 4 de menú. Las entradas con pruebas vinculadas pasan de 175 a 258. Ver [cobertura](ia/Cobertura.md), [matriz por ID](ia/cobertura.json) y [nota de cambios](ia/cambios/013-paneles.json).
+
+### Flujo local
+
+1. Consultar `doc.inspect` y `ui.inventory`. Las [rutas de panel](../src/core/panelRoutes.ts) indican el comando, `params.action` y el motivo de bloqueo. Completar los campos con el [catálogo](ia/Catalogo.md).
+2. Usar `panel.inspect` sin parámetros para consultar `steps`, `snapshots`, `comments`, `presets` y `styleCopied`. Verificar que el contexto sigue vigente. Los nombres, comentarios y presets se consultan localmente. Los cinco comandos de panel quedan fuera de MCP y de las recetas. Se conservan los límites de las recetas 6.0 a 6.4.
+3. Enviar la operación con el contexto actual y un UUID nuevo en `requestId`. Al terminar, volver a inspeccionar la pestaña, la capa, el historial y los identificadores. Si hay un bloqueo, corregir el destino antes de volver a intentarlo. El [controlador](../src/core/panelCommands.ts) comparte las operaciones del editor.
+4. Guardar una copia antes de eliminar contenido. Al reabrir, comparar el árbol y los píxeles con `review.compare`. Consultar las anotaciones por separado. Los presets se guardan en el navegador.
+
+### Capas y estilos
+
+| Comando | Rutas | Uso y comprobación |
+| --- | ---: | --- |
+| `panel.layers` | 42 | Seleccionar el contenido de una sola capa salvo para borrar la selección múltiple. Revisar tipo, orden, `parentId`, `folderColor`, `locked` y `clippingBaseId`. |
+| `panel.styles` | 9 | Copiar, pegar o borrar el estilo configurado mediante el menú contextual. Revisar `styleCopied`, `styles` y `styleOpacity`. |
+
+- `addLayer` crea una capa vacía. `addFolder` añade una carpeta. `folderColor` recibe `color` en formato `#RRGGBB`. Omitir el campo restaura el valor predeterminado. Las dos rutas `onUpdateLayer` incorporadas cubren el color de carpeta.
+- `toggleLock` alterna el bloqueo propio. Si hay bloqueo heredado, desbloquear primero la carpeta. `duplicateLayer` duplica la activa. `deleteLayer` y `deleteSelectedLayers` rechazan carpetas con hijos y capas bloqueadas.
+- `moveLayer` recibe `direction` con `up` o `down` entre vecinos del mismo nivel sin carpetas. `setLayerParent` recibe el `layerId` de una carpeta. `extractLayersFromFolder` saca la capa activa. `reorderLayers` y `duplicateAndReorderLayers` usan el `layerId` de otra fila y `position` con `above`, `below` o `inside-folder`. Estas operaciones de arrastre requieren una capa de origen que no sea carpeta.
+- `duplicateClippingSet` duplica el conjunto de recorte. `releaseClippingGroup` libera sus recortes. Ambos revisan los bloqueos de todos los miembros. `unpackSmartObject` recupera el tipo original y retira la pila de filtros y su máscara.
+- En estilos, `copy` usa el portapapeles del editor sin añadir historial. `paste` exige `replace` en verdadero si el destino ya tiene estilos. Tanto pegar como `clear` se pueden deshacer. Las carpetas quedan excluidas.
+
+### Historial y comentarios · 12 rutas
+
+`panel.history` usa `jump` con el índice entero de un paso de la pestaña. Confirmar el nuevo índice en `doc.inspect`. Un índice almacenado en una versión puede dejar de corresponder al mismo paso cuando cambia el historial.
+
+- `snapshot` guarda un nombre de hasta 120 caracteres en `name`, dimensiones, número de capas e índice. Es una referencia descriptiva. Para restaurar el proyecto completo conservar una copia .cami. `deleteSnapshot` usa el `id` de la versión.
+- `comment` recibe `text` de hasta 1000 caracteres. `resolve` alterna la resolución y `deleteComment` elimina el comentario por `id`. Revisar el estado antes de repetir una alternancia.
+- Las anotaciones marcan el documento como modificado e invalidan un guardado anterior aún en curso. Se conservan al deshacer, rehacer y saltar entre pasos. No crean pasos propios. El editor mantiene como máximo 100 versiones y 500 comentarios.
+
+### Degradados · 20 rutas
+
+`panel.gradient` crea una capa editable con `create` y abre sus propiedades con `open`. Las tres rutas de actualización cubren `reverse`. Para modificar paradas y demás opciones compatibles se conserva `canvas.configure`. `apply` exige la herramienta en modo capa y añade una capa. `reset` restaura los ajustes de la herramienta y actualiza el degradado activo en modo capa. Revisar siempre el destino antes de restablecer.
+
+Para guardar el degradado actual usar `save` con `name`. Consultar el nuevo ID en `panel.inspect`. `duplicate` acepta un preset de fábrica o personalizado mediante `id`. `rename` requiere `id` y `name`, y `delete` solo `id`. Los dos últimos operan exclusivamente sobre presets personalizados. Los cambios de biblioteca quedan fuera de Deshacer.
+
+### Verificación y siguiente lote
+
+- [x] Encajar el lienzo completo con Ctrl+0 en la [prueba de edición](../tests/e2e/editCommands.spec.ts) para excluir los paneles de la captura. Se mantiene la comparación exacta de los dos PNG.
+
+- [x] Comparar comandos con botones y menús reales, comprobar rechazos, deshacer, reabrir `Paneles.cami` y recuperar presets desde otra pestaña en [Chromium](../tests/e2e/panels.spec.ts).
+- [x] Verificar [bloqueos](../src/core/uiInventory.test.ts), [historial y guardados en curso](../src/state/editorMachines.test.ts), [compatibilidad de recetas](../src/core/recipe.test.ts) y [evidencia por ruta](../scripts/ai-coverage.ts).
+- [ ] Agrupar las siguientes rutas por efectos de la operación. Priorizar edición y transformación de capas, selecciones y portapapeles. Verificar las confirmaciones de rasterización, las operaciones asíncronas y el alcance de los permisos antes de contabilizarlas.

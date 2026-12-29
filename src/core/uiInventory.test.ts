@@ -118,3 +118,22 @@ test('los parámetros del inventario siguen el destino y los atajos personalizad
   const ready=inventory(keys,{workspace:{...workspace,tool:'brush',mask:true,selection:true,saved:true}});
   for (const row of ready.filter(r=>r.params && r.params.action!=='curves')) assert.equal(row.status,'executable',row.id);
 });
+
+test('los paneles reflejan bloqueos, contenido y disponibilidad de datos',()=>{
+  const panels={type:'shape',single:true,locked:false,parentLocked:false,content:true,hasParent:false,
+    clipped:false,styled:false,copied:false,gradient:false,layerMode:true,hasPresets:false,snapshots:0,comments:0,steps:1};
+  const status=(id:string,change={})=>inventory(keys,{panels:{...panels,...change}}).find(row=>row.id===id);
+  const prefix='panel.LayersPanel.on';
+  assert.equal(status(prefix+'ToggleLock',{locked:true})?.status,'executable');
+  assert.equal(status(prefix+'ToggleLock',{parentLocked:true})?.reason,'LOCKED');
+  assert.equal(status(prefix+'DeleteLayer',{single:false})?.reason,'INVALID_TARGET');
+  assert.equal(status(prefix+'DeleteSelectedLayers',{single:false})?.status,'executable');
+  assert.equal(status(prefix+'PasteLayerStyle')?.reason,'COPY_REQUIRED');
+  assert.equal(status(prefix+'PasteLayerStyle',{copied:true})?.status,'executable');
+  assert.equal(status(prefix+'DuplicateClippingSet')?.reason,'NO_CLIPPING_GROUP');
+  assert.equal(status('panel.HistoryPanel.onJumpToStep')?.reason,'NO_STEP');
+  assert.equal(status('panel.HistoryPanel.onDeleteComment')?.reason,'NO_COMMENT');
+  assert.equal(status('panel.RightSidebar.onDeleteVersionSnapshot')?.reason,'NO_SNAPSHOT');
+  assert.equal(status('panel.PropertiesPanel.onDeleteGradientPreset')?.reason,'NO_CUSTOM_PRESET');
+  assert.equal(status('panel.ToolOptionsBar.onUpdateActiveGradientLayer')?.reason,'GRADIENT_REQUIRED');
+});

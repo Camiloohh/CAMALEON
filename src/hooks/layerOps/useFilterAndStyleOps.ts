@@ -1559,6 +1559,7 @@ export function useFilterAndStyleOps({
   );
 
   return {
+    copiedLayerStyle,
     hasCopiedLayerStyle: Boolean(copiedLayerStyle),
     handleApplyAdjustments,
     handleApplyFastFilter,

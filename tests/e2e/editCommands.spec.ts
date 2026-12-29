@@ -79,6 +79,9 @@ test('layer commands produce the same layers, history and pixels as panel and me
   await compare();
   const pixels = async (p: Page) => {
     await p.bringToFront();
+    // Fit the entire artboard inside the canvas viewport before comparing pixels.
+    // Otherwise the cropped artboard's bounding box includes the sidebar and footer.
+    await p.keyboard.press('Control+0');
     await p.mouse.move(0, 0);
     await p.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     return p.getByTestId('canvas-artboard').screenshot({ animations: 'disabled' });

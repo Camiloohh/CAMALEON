@@ -1,3 +1,4 @@
+import { actionsFor, type PanelCommand } from './panelRoutes';
 import { dialogs, workspaceActions } from './workspaceRoutes';
 import { access, mcpTools, mcpControl } from './mcpSession';
 import { catalogVersion } from './recipe';
@@ -104,7 +105,33 @@ function local(title:string,description:string,verify:string,fields:Record<strin
     paramsSchema:needsDoc ? {context:contextField,...fields} : fields,
     sample:needsDoc ? {context:'<doc.inspect.context>',...sample} : sample};
 }
+const panelAction=(command:PanelCommand):CommandParamSchema=>({type:'string',enum:actionsFor(command),required:true,description:'Acción de params en ui.inventory.'});
+const panelId:CommandParamSchema={type:'string',description:'Identificador actual consultado en panel.inspect.'};
+const panelName:CommandParamSchema={type:'string',description:'Nombre de 1 a 120 caracteres.'};
 const specs = {
+  'panel.inspect':{title:'Consultar paneles',category:'automation',effect:'read',localOnly:true,
+    requires:idle,description:'Historial y Propiedades. Leer pasos, versiones, comentarios, portapapeles de estilo disponible y presets de degradado.',
+    verify:'Comprobar context con doc.inspect antes de usar un índice o ID. No se muestran los datos internos del estilo.'},
+  'panel.layers':edit('Organizar capas','Capas y menú contextual. Usar el contenido activo sin bloqueos. addLayer crea una capa vacía. deleteSelectedLayers usa la selección completa. Evitar carpetas con hijos al eliminar. unpackSmartObject descarta los filtros. Para recortes comprobar todo el conjunto.',
+    'Revisar orden, carpeta, folderColor, tipo, bloqueo y selección en doc.inspect. Deshacer recupera la edición.',{
+      action:panelAction('panel.layers'),layerId:{type:'string',description:'Carpeta en setLayerParent o ancla distinta en reorderLayers y duplicateAndReorderLayers.'},
+      direction:{type:'string',enum:['up','down'],description:'moveLayer entre vecinos del mismo nivel.'},
+      position:{type:'string',enum:['above','below','inside-folder'],description:'Posición visual al arrastrar o copiar. inside-folder exige carpeta.'},
+      color:{type:'string',description:'folderColor recibe #RRGGBB. Omitir para restaurar el predeterminado.'},
+    },{action:'addFolder'}),
+  'panel.styles':edit('Transferir estilos','Menú contextual de una capa sin bloqueo. copy requiere estilos configurados. paste usa la última copia del editor. clear borra los estilos.',
+    'Comprobar styleCopied en panel.inspect y styles en doc.inspect. Solo pegar y borrar crean historial.',{
+      action:panelAction('panel.styles'),replace:{type:'boolean',description:'Enviar true en paste si ya hay estilos que reemplazar.'},
+    },{action:'copy'}),
+  'panel.history':canvas('Historial, versiones y comentarios','Historial → Pasos, Versiones o Comentarios. jump restaura un paso de la pestaña. snapshot registra una referencia descriptiva. resolve alterna la resolución. Crear, resolver o borrar anotaciones marca el documento como modificado. Los comentarios y versiones se conservan al deshacer, rehacer y saltar sin añadir un paso.',
+    'Consultar panel.inspect y comprobar el índice en doc.inspect. Guardar el proyecto para conservar los metadatos.',{
+      action:panelAction('panel.history'),id:panelId,name:panelName,index:{type:'number',minimum:0,description:'Índice entero de steps para jump.'},
+      text:{type:'string',description:'comment requiere texto de 1 a 1000 caracteres.'},
+    },{action:'comment',text:'Revisar el contraste'}),
+  'panel.gradient':canvas('Degradados y presets','Barra de degradado y Propiedades. create añade una capa. open muestra su editor. apply requiere modo capa. reverse invierte la capa. reset restablece la herramienta y, en modo capa, el degradado activo. save toma el degradado actual. Solo se pueden renombrar o eliminar presets personalizados.',
+    'Releer capas y canvas.gradient en doc.inspect. Revisar presets en panel.inspect. Los presets son locales y no se deshacen con el historial.',{
+      action:panelAction('panel.gradient'),id:panelId,name:panelName,
+    },{action:'save',name:'Atardecer'}),
   'files.create': local('Crear documento en otra pestaña','Archivo → Nuevo. Confirmar un lienzo híbrido sRGB de 8 bits a 150 ppp.',
     'Comprobar que tabId cambia y el documento tiene las dimensiones solicitadas.',{
       name:{type:'string',required:true,description:'Título sin ruta, hasta 128 caracteres.'},
@@ -124,7 +151,7 @@ const specs = {
     {discard:{type:'boolean',description:'Descartar la receta incluso si el destino cambió.'}}),
   'recipe.play': local('Reproducir receta revisada','Repetir comandos del catálogo con referencias resueltas en la pestaña actual. Se detiene al primer requisito o resultado distinto.',
     'Leer ok, log y step. Los pasos ya confirmados quedan en el historial.',{
-      recipe:{type:'object',required:true,description:'Objeto completo devuelto por recipe.stop. Recetas 6.4 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.'}
+      recipe:{type:'object',required:true,description:'Objeto completo devuelto por recipe.stop. Los comandos panel.* son locales y quedan fuera de recetas. Recetas 6.5 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.'}
     },{recipe:{from:'recipe.stop'}}),
   'review.capture': local('Tomar referencia del proyecto','Guardar en memoria el árbol lógico, propiedades y render del exportador PNG a tamaño original. Sustituye la referencia anterior.',
     'Comprobar dimensiones, perfil, motor y número de capas. Máximo 16 777 216 píxeles.'),
@@ -255,7 +282,7 @@ const specs = {
     paramsSchema: { requestId }, sample: { requestId: sampleId }, verify: 'Consultar el estado final mediante operations.list. Para descartar una previsualización ya creada usar effects.resolve.' },
   'doc.inspect': { title: 'Inspeccionar sesión', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Ventana local de CAMALEON. Sin parámetros.',
-    description: 'Leer canvas.workspace para espejo, ajuste, prueba de color, selecciones guardadas y colores de máscara. Leer filters en orden de aplicación y target.filtersCollapsed para la capa activa. Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.',
+    description: 'Consultar folderColor para carpetas y panel.inspect para metadatos locales. Leer canvas.workspace para espejo, ajuste, prueba de color, selecciones guardadas y colores de máscara. Leer filters en orden de aplicación y target.filtersCollapsed para la capa activa. Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.',
     verify: 'Comparar tabId, document.id, revision y destino antes de intervenir. Revisar blocked, pending y modal.' },
   'doc.thumbnail': { title: 'Miniatura de origen', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Documento activo estable en la ventana local.',
@@ -264,7 +291,7 @@ const specs = {
     verify: 'Comprobar layerId, kind y dataUrl. Nunca usar como exportación.' },
   'ui.inventory': { title: 'Inventario de interfaz', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Ventana local de CAMALEON. Sin parámetros.',
-    description: 'Cuando exista params contiene un ejemplo contextual para la ruta. Adaptar herramienta, forma, color, giro o zoom al objetivo. Añadir context y requestId. Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.',
+    description: 'En panel.* completar params.action con los campos requeridos por su ficha. Cuando exista params contiene un ejemplo contextual para la ruta. Adaptar herramienta, forma, color, giro o zoom al objetivo. Añadir context y requestId. Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.',
     verify: 'Comprobar reason con doc.inspect y volver a consultar tras resolverlo. Usar solo command registrado. assisted requiere seguir la guía y pending requiere revisión humana. La cobertura local no otorga acceso MCP.' },
   'catalog.get': { title: 'Consultar catálogo', category: 'automation', effect: 'read', requires: 'Puente de comandos activo',
     description: 'Incluye guías, comandos y permisos MCP. Consultar tools/list para los esquemas del adaptador. Los cambios de contrato de parámetros requieren otra versión de recetas en ai:check --base.', verify: 'Comprobar schemaVersion, catalogVersion y consultar getManifest antes de actuar.' },

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "6.4",
+  "catalogVersion": "6.5",
   "mcp": {
     "access": {
       "read": [
@@ -56,6 +56,258 @@
   },
   "locale": "es",
   "commands": [
+    {
+      "id": "panel.inspect",
+      "title": "Consultar paneles",
+      "category": "automation",
+      "effect": "read",
+      "localOnly": true,
+      "requires": "Documento abierto sin diálogo ni transformación pendiente.",
+      "description": "Historial y Propiedades. Leer pasos, versiones, comentarios, portapapeles de estilo disponible y presets de degradado.",
+      "verify": "Comprobar context con doc.inspect antes de usar un índice o ID. No se muestran los datos internos del estilo.",
+      "paramsSchema": {},
+      "example": {
+        "commandId": "panel.inspect",
+        "params": {}
+      }
+    },
+    {
+      "id": "panel.layers",
+      "title": "Organizar capas",
+      "description": "Capas y menú contextual. Usar el contenido activo sin bloqueos. addLayer crea una capa vacía. deleteSelectedLayers usa la selección completa. Evitar carpetas con hijos al eliminar. unpackSmartObject descarta los filtros. Para recortes comprobar todo el conjunto.",
+      "verify": "Revisar orden, carpeta, folderColor, tipo, bloqueo y selección en doc.inspect. Deshacer recupera la edición.",
+      "localOnly": true,
+      "category": "layer",
+      "effect": "history",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "addLayer",
+            "addFolder",
+            "deleteLayer",
+            "deleteSelectedLayers",
+            "duplicateLayer",
+            "toggleLock",
+            "moveLayer",
+            "setLayerParent",
+            "reorderLayers",
+            "duplicateAndReorderLayers",
+            "extractLayersFromFolder",
+            "releaseClippingGroup",
+            "duplicateClippingSet",
+            "unpackSmartObject",
+            "folderColor"
+          ],
+          "required": true,
+          "description": "Acción de params en ui.inventory."
+        },
+        "layerId": {
+          "type": "string",
+          "description": "Carpeta en setLayerParent o ancla distinta en reorderLayers y duplicateAndReorderLayers."
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "up",
+            "down"
+          ],
+          "description": "moveLayer entre vecinos del mismo nivel."
+        },
+        "position": {
+          "type": "string",
+          "enum": [
+            "above",
+            "below",
+            "inside-folder"
+          ],
+          "description": "Posición visual al arrastrar o copiar. inside-folder exige carpeta."
+        },
+        "color": {
+          "type": "string",
+          "description": "folderColor recibe #RRGGBB. Omitir para restaurar el predeterminado."
+        }
+      },
+      "example": {
+        "commandId": "panel.layers",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "action": "addFolder"
+        }
+      }
+    },
+    {
+      "id": "panel.styles",
+      "title": "Transferir estilos",
+      "description": "Menú contextual de una capa sin bloqueo. copy requiere estilos configurados. paste usa la última copia del editor. clear borra los estilos.",
+      "verify": "Comprobar styleCopied en panel.inspect y styles en doc.inspect. Solo pegar y borrar crean historial.",
+      "localOnly": true,
+      "category": "layer",
+      "effect": "history",
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "copy",
+            "paste",
+            "clear"
+          ],
+          "required": true,
+          "description": "Acción de params en ui.inventory."
+        },
+        "replace": {
+          "type": "boolean",
+          "description": "Enviar true en paste si ya hay estilos que reemplazar."
+        }
+      },
+      "example": {
+        "commandId": "panel.styles",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "action": "copy"
+        }
+      }
+    },
+    {
+      "id": "panel.history",
+      "title": "Historial, versiones y comentarios",
+      "description": "Historial → Pasos, Versiones o Comentarios. jump restaura un paso de la pestaña. snapshot registra una referencia descriptiva. resolve alterna la resolución. Crear, resolver o borrar anotaciones marca el documento como modificado. Los comentarios y versiones se conservan al deshacer, rehacer y saltar sin añadir un paso.",
+      "verify": "Consultar panel.inspect y comprobar el índice en doc.inspect. Guardar el proyecto para conservar los metadatos.",
+      "localOnly": true,
+      "category": "automation",
+      "effect": "control",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "jump",
+            "snapshot",
+            "deleteSnapshot",
+            "comment",
+            "resolve",
+            "deleteComment"
+          ],
+          "required": true,
+          "description": "Acción de params en ui.inventory."
+        },
+        "id": {
+          "type": "string",
+          "description": "Identificador actual consultado en panel.inspect."
+        },
+        "name": {
+          "type": "string",
+          "description": "Nombre de 1 a 120 caracteres."
+        },
+        "index": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Índice entero de steps para jump."
+        },
+        "text": {
+          "type": "string",
+          "description": "comment requiere texto de 1 a 1000 caracteres."
+        }
+      },
+      "example": {
+        "commandId": "panel.history",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "action": "comment",
+          "text": "Revisar el contraste"
+        }
+      }
+    },
+    {
+      "id": "panel.gradient",
+      "title": "Degradados y presets",
+      "description": "Barra de degradado y Propiedades. create añade una capa. open muestra su editor. apply requiere modo capa. reverse invierte la capa. reset restablece la herramienta y, en modo capa, el degradado activo. save toma el degradado actual. Solo se pueden renombrar o eliminar presets personalizados.",
+      "verify": "Releer capas y canvas.gradient en doc.inspect. Revisar presets en panel.inspect. Los presets son locales y no se deshacen con el historial.",
+      "localOnly": true,
+      "category": "automation",
+      "effect": "control",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "save",
+            "rename",
+            "duplicate",
+            "delete",
+            "create",
+            "apply",
+            "reset",
+            "open",
+            "reverse"
+          ],
+          "required": true,
+          "description": "Acción de params en ui.inventory."
+        },
+        "id": {
+          "type": "string",
+          "description": "Identificador actual consultado en panel.inspect."
+        },
+        "name": {
+          "type": "string",
+          "description": "Nombre de 1 a 120 caracteres."
+        }
+      },
+      "example": {
+        "commandId": "panel.gradient",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "action": "save",
+          "name": "Atardecer"
+        }
+      }
+    },
     {
       "id": "files.create",
       "title": "Crear documento en otra pestaña",
@@ -211,7 +463,7 @@
         "recipe": {
           "type": "object",
           "required": true,
-          "description": "Objeto completo devuelto por recipe.stop. Recetas 6.4 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas."
+          "description": "Objeto completo devuelto por recipe.stop. Los comandos panel.* son locales y quedan fuera de recetas. Recetas 6.5 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas."
         }
       },
       "example": {
@@ -2380,7 +2632,7 @@
       "effect": "read",
       "localOnly": true,
       "requires": "Ventana local de CAMALEON. Sin parámetros.",
-      "description": "Leer canvas.workspace para espejo, ajuste, prueba de color, selecciones guardadas y colores de máscara. Leer filters en orden de aplicación y target.filtersCollapsed para la capa activa. Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.",
+      "description": "Consultar folderColor para carpetas y panel.inspect para metadatos locales. Leer canvas.workspace para espejo, ajuste, prueba de color, selecciones guardadas y colores de máscara. Leer filters en orden de aplicación y target.filtersCollapsed para la capa activa. Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.",
       "verify": "Comparar tabId, document.id, revision y destino antes de intervenir. Revisar blocked, pending y modal.",
       "paramsSchema": {},
       "example": {
@@ -2415,7 +2667,7 @@
       "effect": "read",
       "localOnly": true,
       "requires": "Ventana local de CAMALEON. Sin parámetros.",
-      "description": "Cuando exista params contiene un ejemplo contextual para la ruta. Adaptar herramienta, forma, color, giro o zoom al objetivo. Añadir context y requestId. Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.",
+      "description": "En panel.* completar params.action con los campos requeridos por su ficha. Cuando exista params contiene un ejemplo contextual para la ruta. Adaptar herramienta, forma, color, giro o zoom al objetivo. Añadir context y requestId. Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.",
       "verify": "Comprobar reason con doc.inspect y volver a consultar tras resolverlo. Usar solo command registrado. assisted requiere seguir la guía y pending requiere revisión humana. La cobertura local no otorga acceso MCP.",
       "paramsSchema": {},
       "example": {

@@ -1,3 +1,5 @@
+import { panelController } from './core/panelCommands';
+import { panelCommands, type PanelCommand } from './core/panelRoutes';
 import { AgentPanel } from './components/AgentPanel';
 import { McpSession } from './core/mcpSession';
 import { connectMcp, mcpWindow } from './core/mcpLink';
@@ -832,6 +834,26 @@ export default function App() {
     if (!source.snapshot?.surfaceId || !surfaceStore.has(source.snapshot.surfaceId)) return 'MASK_NOT_READY';
     return null;
   }
+  function updateAnnotations(update:(prev:DocumentSettings)=>DocumentSettings) {
+    setDoc(update);
+    dispatchHistory({type:'ANNOTATIONS_CHANGED'});
+  }
+  const notes = {
+    snapshot(name:string) {
+      const snap=createVersionSnapshot({name,layerCount:layers.length,width:doc.width,height:doc.height,historyIndex:historyState.index});
+      updateAnnotations(prev=>({...prev,snapshots:appendVersionSnapshot(prev.snapshots,snap)}));
+    },
+    deleteSnapshot:(id:string)=>updateAnnotations(prev=>({...prev,snapshots:removeVersionSnapshot(prev.snapshots,id)})),
+    comment(text:string) {
+      if(!text.trim()) return;
+      const comment=createDocumentComment({text});
+      updateAnnotations(prev=>({...prev,comments:appendDocumentComment(prev.comments,comment)}));
+    },
+    resolve:(id:string)=>updateAnnotations(prev=>({...prev,comments:toggleDocumentCommentResolved(prev.comments,id)})),
+    deleteComment:(id:string)=>updateAnnotations(prev=>({...prev,comments:removeDocumentComment(prev.comments,id)})),
+  };
+  const panels=()=>panelController({layers,active:activeLayerObj??undefined,selected:selectedLayerIds,target:effectiveEditTarget,
+    doc,index:historyState.index,steps:historyState.stack.length,ops:layerOps,prefs,actions,notes});
   const workspaceState:WorkspaceState = {
     tool:prefs.activeTool,pen:prefs.activePenTool,mask:isAnyMaskEditing,
     selection:selectionAi.selectionState.hasSelection,saved:selectionAi.savedSelections.length>0,
@@ -842,6 +864,7 @@ export default function App() {
     const l = activeLayerObj;
     const { action, kind, target, objectId, text } = p;
     const send = (fn: () => void) => { flushSync(fn); return null; };
+    if (panelCommands.some(id=>id===command)) return flushSync(()=>panels().run(command as PanelCommand,p));
     if (command === 'advanced.open') {
       if (action === 'panel') {
         const item = pluginSystem.registeredPanels.find(x => x.pluginId === p.pluginId && x.panel.id === p.panelId);
@@ -1020,7 +1043,8 @@ export default function App() {
     maskForeground:layerOps.maskForegroundColor,maskBackground:layerOps.maskBackgroundColor,
     savedSelections:selectionAi.savedSelections.length,
   };
-  const canvasInputs = { snap:prefs.snapConfig,mirror:prefs.mirror.enabled,colorMode:workspaceInfo.colorMode,
+  const canvasInputs = { snapshots:doc.snapshots,comments:doc.comments,presets:prefs.gradientPresets,
+    styleClipboard:layerOps.copiedLayerStyle, snap:prefs.snapConfig,mirror:prefs.mirror.enabled,colorMode:workspaceInfo.colorMode,
     compareOriginal:workspaceInfo.compareOriginal,foreground:workspaceInfo.maskForeground,background:workspaceInfo.maskBackground,
     savedCount:workspaceInfo.savedSelections, maskClipboard:layerOps.copiedMask, maskViewMode, effectPreview, modal:activeModal.type, cloneSourceAnchor, tool: prefs.activeTool, shape: prefs.activeShape, settings: prefs.toolSettings,
     gradient: prefs.gradientSettings, selection: selectionAi.selectionToolSettings, crop: prefs.cropBox,
@@ -1345,7 +1369,7 @@ export default function App() {
       'canvas.transform': p => edit('canvas.transform', p),
       'ui.inventory': () => {
         const {modal,pending,blocked} = inventoryContext();
-        return inventory(shortcuts,{workspace:workspaceState,
+        return inventory(shortcuts,{panels:panels().state,workspace:workspaceState,
           unavailable:available() ? undefined : 'Abrir un documento y esperar a que termine la carga.',
           busy:modal !== 'none' ? 'Resolver diálogo ' + modal : pending.length ? 'Resolver ' + pending.join(', ') : undefined,
           filterState:{count:activeLayerObj?.type==='smart_object' ? activeLayerObj.smartFilters?.length??0 : 0,
@@ -1395,7 +1419,17 @@ export default function App() {
       'mask.delete': p => edit('mask.delete',p),
       'mask.view': p => edit('mask.view',p),
       'effects.action': p => edit('effects.action',p),
+      'panel.layers': p => edit('panel.layers',p),
+      'panel.styles': p => edit('panel.styles',p),
+      'panel.gradient': p => edit('panel.gradient',p),
+      'panel.history': p => edit('panel.history',p),
       'advanced.open': p => edit('advanced.open',p),
+      'panel.inspect': () => {
+        if(!available()) throw Error('BUSY');
+        return structuredClone({context,steps:historyState.entries.map(({name},index)=>({index,name})),
+          comments:doc.comments??[],snapshots:doc.snapshots??[],styleCopied:layerOps.hasCopiedLayerStyle,
+          presets:prefs.gradientPresets.map(({id,name,isBuiltin})=>({id,name,builtin:!!isBuiltin}))});
+      },
       'doc.inspect': () => {
         const {modal,pending,blocked} = inventoryContext();
         if (!available()) return { available: false, modal, pending, reason: homeVisible ? 'Inicio' : 'Pestaña en transición' };
@@ -1927,48 +1961,11 @@ export default function App() {
           history={historyState.entries}
           currentHistoryIndex={historyState.index}
           onJumpToHistoryStep={actions.handleJumpToHistory}
-          onSaveVersionSnapshot={name => {
-            const snap = createVersionSnapshot({
-              name,
-              layerCount: layers.length,
-              width: doc.width,
-              height: doc.height,
-              historyIndex: historyState.index,
-            });
-            setDoc(prev => ({
-              ...prev,
-              snapshots: appendVersionSnapshot(prev.snapshots, snap),
-            }));
-          }}
-          onDeleteVersionSnapshot={snapshotId => {
-            setDoc(prev => ({
-              ...prev,
-              snapshots: removeVersionSnapshot(prev.snapshots, snapshotId),
-            }));
-          }}
-          onAddDocumentComment={text => {
-            try {
-              const comment = createDocumentComment({ text });
-              setDoc(prev => ({
-                ...prev,
-                comments: appendDocumentComment(prev.comments, comment),
-              }));
-            } catch {
-              // ignore blank comment
-            }
-          }}
-          onToggleDocumentCommentResolved={commentId => {
-            setDoc(prev => ({
-              ...prev,
-              comments: toggleDocumentCommentResolved(prev.comments, commentId),
-            }));
-          }}
-          onDeleteDocumentComment={commentId => {
-            setDoc(prev => ({
-              ...prev,
-              comments: removeDocumentComment(prev.comments, commentId),
-            }));
-          }}
+          onSaveVersionSnapshot={notes.snapshot}
+          onDeleteVersionSnapshot={notes.deleteSnapshot}
+          onAddDocumentComment={notes.comment}
+          onToggleDocumentCommentResolved={notes.resolve}
+          onDeleteDocumentComment={notes.deleteComment}
           customFonts={customFonts}
           onOpenFontsModal={actions.handleOpenFontsModal}
           maxHistorySteps={historyState.maxSteps}

@@ -2,6 +2,7 @@ import { parse } from '@babel/parser';
 import { readFileSync } from 'node:fs';
 import { DEFAULT_KEYBOARD_SHORTCUTS } from '../src/constants/shortcuts';
 import { inventory, maskRoutes, type Contribution } from '../src/core/uiInventory';
+import { panelRoutes } from '../src/core/panelRoutes';
 import { workspaceRoutes } from '../src/core/workspaceRoutes';
 import { stackCommands, stackRoutes, filterCommands, filterRoutes } from '../src/core/smartFilterCommands';
 import { maskCommands, transferCommands } from '../src/core/effects';
@@ -92,6 +93,21 @@ for (const [id,{command,params}] of workspaceRoutes) {
   else proofs[id]={...workspaceProof,transient:'Control de herramienta, color de máscara o vista sin cambios en el documento.'};
 }
 
+const panelTest='tests/e2e/panels.spec.ts#';
+for(const route of panelRoutes) {
+  const proof={
+    parity:panelTest+(route.command==='panel.gradient'?'degradados y presets coinciden con Propiedades':
+      route.command==='panel.history'?'pasos versiones y comentarios coinciden con Historial':
+      'capas y estilos coinciden con los botones y el menú'),
+    rejection:panelTest+'los paneles rechazan destinos y parámetros sin efectos parciales',
+    persistence:panelTest+'persisten capas estilos degradados y anotaciones al reabrir',
+  };
+  proofs['command:'+route.command]=proof;
+  proofs[route.id]=route.action==='copy'||route.action==='open'?
+    {parity:proof.parity,rejection:proof.rejection,transient:'El portapapeles de estilo y la apertura de Propiedades son locales a la sesión.'}:proof;
+}
+proofs['command:panel.inspect']=proofs['command:panel.history'];
+
 // Resolve a named, runnable test, never a comment, skipped test or file alone.
 export function verifyProof(id:string,proof:Proof,read=(file:string)=>readFileSync(file,'utf8'), surface=id, cache=new Map<string,ReturnType<typeof parse>>()) {
   if (!proof.parity || !proof.rejection || (!proof.persistence && (proof.transient?.trim().length ?? 0)<20)
@@ -160,7 +176,7 @@ export function coverage() {
   }
   for (const row of rows) {
     const {id,command,guide,status,test,maskTarget} = row;
-    add(id,{command,guide,status,test,maskTarget,params:workspaceRoutes.get(id)?.params});
+    add(id,{command,guide,status,test,maskTarget,params:row.params});
   }
   for (const id of commands) add('command:'+id,{command:id,guide:null,status:'registered',
     test:'src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers'});
@@ -181,6 +197,7 @@ export function coverage() {
     '', 'La última columna es transversal. Cuenta conjuntos de pruebas de comportamiento vinculados y validados por nombre, no resultados de ejecución. Las demás filas solo tienen comprobación de contrato en esta matriz.',
     '', 'Las tres rutas onUpdateSmartFilter cubren el control de visibilidad individual. No se ha verificado aquí cada parámetro específico de los filtros.',
     '', 'Los ejemplos params de la matriz usan los valores iniciales. Consultar ui.inventory para las variantes activas de pluma, marco y reflejos. El zoom por gesto cubre la escala centrada. onUpdateSnapConfig cubre ajuste, guías inteligentes, cuadrícula y guía de composición. Las aperturas solo muestran el diálogo. Curvas requiere una capa raster desbloqueada.',
+    '', 'En panel.* la matriz indica la acción. Completar los campos según el catálogo y los identificadores de panel.inspect o doc.inspect. onUpdateLayer de Capas y barra lateral cubre color de carpeta. Las tres rutas de actualización de degradado cubren inversión. Aplicar solo admite modo capa.',
     '', '## Comandos del editor', '',
     'Accesibles por MCP con sus restricciones — '+code([...mcp].sort()),
     '', 'Solo locales — '+code([...commands].filter(c=>!mcp.has(c)).sort()),

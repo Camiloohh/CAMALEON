@@ -1,0 +1,37 @@
+{
+  "kind": "feature",
+  "files": [
+    "scripts/ai-coverage.ts",
+    "src/App.tsx",
+    "src/core/documentInspector.ts",
+    "src/core/editSession.ts",
+    "src/core/editorCatalog.test.ts",
+    "src/core/editorCatalog.ts",
+    "src/core/effects.ts",
+    "src/core/panelCommands.ts",
+    "src/core/panelRoutes.ts",
+    "src/core/recipe.test.ts",
+    "src/core/recipe.ts",
+    "src/core/uiInventory.test.ts",
+    "src/core/uiInventory.ts",
+    "src/hooks/layerOps/useFilterAndStyleOps.ts",
+    "src/hooks/useAppWorkspaceActions.ts",
+    "src/state/editorMachines.test.ts",
+    "src/state/historyMachine.ts",
+    "tests/e2e/editCommands.spec.ts",
+    "tests/e2e/masks.spec.ts",
+    "tests/e2e/panels.spec.ts"
+  ],
+  "capabilities": [
+    "panel.inspect",
+    "panel.layers",
+    "panel.styles",
+    "panel.history",
+    "panel.gradient",
+    "recipe.play",
+    "doc.inspect",
+    "ui.inventory"
+  ],
+  "change": "Catálogo 6.5 con inspección local y 83 rutas de organización de capas, estilos, historial, versiones, comentarios, degradados y presets. Las anotaciones marcan cambios pendientes y se conservan al navegar por el historial. Se mantienen los límites anteriores de MCP y de recetas.",
+  "verification": "Encajar el lienzo y comparar los PNG exactos. Comparar botones, menú de capas, Historial y Propiedades en Chromium. Verificar rechazos, recortes, carpetas, estilos, guardado en curso, deshacer y reapertura de Paneles.cami con anotaciones y presets locales. Verificar documentación, tipos, pruebas y compilación."
+}

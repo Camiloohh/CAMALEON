@@ -138,6 +138,24 @@ export class EditSession {
           if (error) return record('failed', error);
           const after = this.frame!;
           if (after.tabId !== f.tabId || after.documentId !== f.documentId) return record('failed', 'VERIFY_STATE');
+          if (command.startsWith('panel.')) {
+            const changed=(key:string)=>after.canvasInputs?.[key]!==f.canvasInputs?.[key];
+            const action=String(params.action);
+            if(command==='panel.history') {
+              const ok=action==='jump'?after.index===params.index:
+                changed(action==='snapshot'||action==='deleteSnapshot'?'snapshots':'comments');
+              return ok?record('confirmed',action==='jump'?'HISTORY_CHANGED':'METADATA_CHANGED'):record('failed','VERIFY_STATE');
+            }
+            if(command==='panel.styles' && action==='copy')
+              return changed('styleClipboard')?record('confirmed','COPIED'):record('failed','VERIFY_STATE');
+            if(command==='panel.gradient') {
+              if(['save','rename','duplicate','delete'].includes(action))
+                return changed('presets')?record('confirmed','PRESETS_CHANGED'):record('failed','VERIFY_STATE');
+              if(action==='open') return after.canvasInputs?.tool==='gradient'?record('confirmed','VIEW_CHANGED'):record('failed','VERIFY_STATE');
+              if(action==='reset' && changed('gradient') && after.revision===f.revision) return record('confirmed','TOOL_CHANGED');
+            }
+            return after.revision!==f.revision?record('confirmed','HISTORY_CHANGED'):record('failed','VERIFY_STATE');
+          }
           if (command.startsWith('smartFilter.')) return filterResult(command,f,after,params)
             ? record('confirmed',after.revision===f.revision?'VIEW_CHANGED':'HISTORY_CHANGED') : record('failed','VERIFY_STATE');
           if (command === 'mask.requestApply') return after.canvasInputs?.modal==='apply-mask-confirm' &&
