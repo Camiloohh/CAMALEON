@@ -1,0 +1,16 @@
+{
+  "kind": "feature",
+  "files": [
+    "docs/ia/Conectar-Codex-Claude.md",
+    "scripts/mcp.ts",
+    "src/core/catalogQuery.ts",
+    "src/core/editorCatalog.ts",
+    "src/core/effectSettings.test.ts",
+    "tests/e2e/mcp.spec.ts"
+  ],
+  "capabilities": [
+    "catalog.get"
+  ],
+  "change": "Consulta breve de las fichas automáticas por ID o lista. El servidor MCP declara required en el esquema raíz y conserva los permisos anteriores.",
+  "verification": "Comprobar tools/list, catálogo completo, resumen, filtro por ID, rechazo sin avanzar el plan, modificación de desenfoque y paradas mediante stdio."
+}

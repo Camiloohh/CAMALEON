@@ -151,11 +151,14 @@ for(const id of assistedIds) proofs[id]={
   transient:'Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba.',
 };
 
-proofs["filter.median"] = {
-  parity:"tests/e2e/effects.spec.ts#Mediana coincide con el selector y el radio de Propiedades",
-  rejection:"tests/e2e/effects.spec.ts#Mediana rechaza un destino sin objeto inteligente",
-  persistence:"tests/e2e/effects.spec.ts#Mediana conserva radio y texto editable al reabrir una copia",
-};
+
+for (const guide of getEditorCatalog().ui) {
+  if ('command' in guide && guide.command==='effects.action') proofs[guide.id]={
+    parity:'tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor',
+    rejection:'tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial',
+    persistence:'tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir',
+  };
+}
 
 // Resolve a named, runnable test, never a comment, skipped test or file alone.
 export function verifyProof(id:string,proof:Proof,read=(file:string)=>readFileSync(file,'utf8'), surface=id, cache=new Map<string,ReturnType<typeof parse>>()) {
@@ -257,7 +260,7 @@ export function coverage() {
     'Los callbacks de historial se recorren mediante opacidad o densidad y el cambio de panel mediante sidebar. Las capas técnicas admiten actualización automática y recálculo. Los destellos permiten cambiar intensidad y localizar el centro.',
     'La matriz incluye las cinco contribuciones de ejemplo. Un plugin desconocido sigue pendiente hasta documentarse. El inventario en vivo solo incluye contribuciones activas.',
     '', '## Alcance de edición local', '',
-    'Los parámetros de cada fila identifican la acción. Completar argumentos en el catálogo 6.8 y consultar ui.inventory antes de ejecutar.',
+    'Los parámetros de cada fila identifican la acción. Completar argumentos en el catálogo 6.9 y consultar ui.inventory antes de ejecutar.',
     'Copiar, cortar y pegar usan solo el portapapeles interno. La miniatura selecciona contenido en modo nuevo. El filtro rápido admite invertir en raster.',
     'Las actualizaciones de propiedades cubren posición, relleno y densidad. La transformación inteligente alterna su estado. Las aperturas no confirman ni guardan.',
     'Los casos de paridad comparan operaciones representativas por familia. La reapertura comprueba un documento combinado, sin certificar cada variante de cada control.',

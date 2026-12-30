@@ -230,3 +230,42 @@ test('MCP limita la edición de filtros al plan y a la capa activa',async ({page
   expect((await local('doc.inspect')).target.filtersCollapsed).toBe(true);
   expect((await call('session.status')).index).toBe(8);
 });
+
+test('MCP descubre rutas y edita valores sin consumir pasos rechazados',async ({page})=>{
+  test.setTimeout(90000);
+  const {call,local,authorize,rpc}=await client(page);
+  const command='effects.action';
+  const tools=(await rpc('tools/list')).result.tools;
+  const schema=tools.find((t:{name:string})=>t.name===command).inputSchema;
+  expect(schema.required).toEqual(expect.arrayContaining(['action','context']));
+  expect(schema.properties.action.required).toBeUndefined();
+  expect(schema.properties.action.enum).toContain('tune');
+  expect(schema.properties.settings.type).toBe('object');
+  const routes=(await call('catalog.get')).ui.filter((g:{command:string})=>g.command===command);
+  expect(routes).toHaveLength(43);
+  expect((await call('catalog.get',{effect:'list'})).effects).toHaveLength(43);
+  expect((await call('catalog.get',{effect:'filter.motion-blur'})).guide.params)
+    .toEqual({action:'filter',kind:'motion-blur'});
+  expect((await call('catalog.get',{effect:'missing'})).error).toBe('UNKNOWN_EFFECT');
+  await page.getByTestId('home-example').click();
+  await page.getByTestId('canvas-artboard').waitFor();
+  await authorize(Array(5).fill(command),[0,1]);
+  const step=async (args:object)=>call(command,{...args,context:(await call('session.status')).context});
+  const add=(id:string)=>step(routes.find((g:{id:string})=>g.id===id).params);
+  expect((await step({action:'smart'})).status).toBe('confirmed');
+  expect((await add('filter.motion-blur')).status).toBe('confirmed');
+  const filterId=(await call('doc.inspect')).untrustedData.target.selectedSmartFilterId;
+  const tune={action:'tune',filterId,kind:'motion-blur'};
+  expect((await step({...tune,settings:{distance:9999}})).error).toBe('INVALID_PARAMETERS');
+  expect((await call('session.status')).index).toBe(2);
+  expect((await step({...tune,settings:{angle:90,distance:180,samples:64}})).status).toBe('confirmed');
+  const doc=(await call('doc.inspect')).untrustedData;
+  expect(doc.layers.find((l:{id:string})=>l.id===doc.target.activeLayerId).filters[0].settings)
+    .toMatchObject({angle:90,distance:180,samples:64});
+  expect((await add('adjustment.gradient-map')).status).toBe('confirmed');
+  const stops=[{position:0,color:'#000c0b'},{position:46,color:'#e2f1f2'},{position:100,color:'#111207'}];
+  expect((await step({action:'tune',kind:'gradient-map',settings:{stops}})).status).toBe('confirmed');
+  const after=await local('doc.inspect');
+  expect(after.layers.find((l:{id:string})=>l.id===after.target.activeLayerId).adjustment.stops).toMatchObject(stops);
+  expect((await add('filter.glass')).error).toBe('OUT_OF_PLAN');
+});

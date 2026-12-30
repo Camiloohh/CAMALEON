@@ -1,6 +1,6 @@
 # Catálogo de CAMALEON para agentes
 
-Versión de recetas 6.8 · Esquema 1.
+Versión de recetas 6.9 · Esquema 1.
 
 Generado con `npm run ai:generate`. Edita las fuentes indicadas en el [plan](../Plan-IA-CAMALEON.md).
 Consulta [el JSON](../../public/ai/catalog.json) para ver parámetros y valores iniciales. El manifiesto de la sesión determina qué comandos están registrados.
@@ -292,7 +292,7 @@ Repetir comandos del catálogo con referencias resueltas en la pestaña actual. 
 **Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
 
 - `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
-- `recipe` (object, obligatorio) — Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* son locales y quedan fuera de recetas. Recetas 6.8 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.
+- `recipe` (object, obligatorio) — Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* son locales y quedan fuera de recetas. Recetas 6.9 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.
 
 ```json
 {"commandId":"recipe.play","params":{"context":"<doc.inspect.context>","recipe":{"from":"recipe.stop"}}}
@@ -651,7 +651,7 @@ Aplicar mediante el control de origen o cancelar. Releer context después de pre
 
 ### Operar sobre la capa activa · `effects.action`
 
-Capas → máscara, recorte, objeto inteligente, filtro o ajuste. target selecciona miniatura. link y clip alternan. text edita la frase y sincroniza copias desbloqueadas. separateTrail crea la estela por capas para texto en trazado sin copias previas. Duplicar antes de convertir. No rasterizar.
+Capas → máscara, recorte, objeto inteligente, filtro o ajuste. target selecciona miniatura. link y clip alternan. text edita la frase y sincroniza copias desbloqueadas. separateTrail crea la estela por capas para texto en trazado sin copias previas. Duplicar antes de convertir. No rasterizar. Para editar, releer doc.inspect y usar action tune con kind, settings y filterId solo para filtros. Ejemplo de settings de motion-blur con angle 90 y distance 180.
 
 **Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
 
@@ -659,7 +659,10 @@ Capas → máscara, recorte, objeto inteligente, filtro o ajuste. target selecci
 - `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
 - `action` (string, obligatorio) — En una sola capa desbloqueada crear máscara, alternar vínculo o recorte, convertir, añadir efecto, cambiar texto o destino.
 - `target` (string, opcional) — Miniatura para target.
-- `kind` (string, opcional) — filter sobre objeto inteligente o adjustment con ajuste de píxel o color-fill. Usar el diálogo para Camera Raw y Licuar.
+- `kind` (string, opcional) — filter sobre objeto inteligente o adjustment para ajustes y rellenos. tune exige el tipo exacto del efecto. Usar el diálogo para Camera Raw. Para Licuar usar action liquify sin kind.
+- `points` (array, opcional) — Solo liquify. Un trazo de 1 a 128 puntos {x,y} del documento en px. Empujar requiere al menos dos. Sin filterId añade un filtro inteligente. Con filterId modifica Licuar en la pila activa.
+- `filterId` (string, opcional) — Para tune sobre un filtro, ID de la pila activa. Omitir en capas de ajuste.
+- `settings` (object, opcional) — En liquify se admite tool (push, bloat, pucker, twirl, reconstruct, freeze, thaw), brushSize 10–400, brushStrength 5–100, brushHardness 0–100 y brushSpeed 10–100. En tune usar campos parciales según defaults de la ficha, sin type, version, referencias ni archivos. Filtros admiten campos escalares y field-blur admite pins. En ajustes se admiten también curvas por canal, ranges, tonos y stops ordenadas con position 0–100, color #RRGGBB y opacity 0–1.
 - `objectId` (string, opcional) — Objeto de texto de la capa para text o separateTrail.
 - `text` (string, opcional) — Frase para text, hasta 4096 caracteres.
 
@@ -1049,7 +1052,7 @@ Cancela antes de iniciar el controlador. Devuelve cancelled falso si ya empezó 
 
 ### Inspeccionar sesión · `doc.inspect`
 
-En editing leer detections, autoUpdate, manualMap y flare (centerX, centerY, intensity) para la capa activa. Revisar pending antes de actuar durante Licuar o consentimiento de IA. Leer editing para guías, disponibilidad del portapapeles interno, comparación de filtros, muestra y transformación inteligente. Consultar folderColor para carpetas y panel.inspect para metadatos locales. Leer canvas.workspace para espejo, ajuste, prueba de color, selecciones guardadas y colores de máscara. Leer filters en orden de aplicación y target.filtersCollapsed para la capa activa. Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.
+Leer settings en los filtros y adjustment en las capas de ajuste. Las curvas, tonos, rangos y pines se devuelven sin archivos incrustados. En editing leer detections, autoUpdate, manualMap y flare (centerX, centerY, intensity) para la capa activa. Revisar pending antes de actuar durante Licuar o consentimiento de IA. Leer editing para guías, disponibilidad del portapapeles interno, comparación de filtros, muestra y transformación inteligente. Consultar folderColor para carpetas y panel.inspect para metadatos locales. Leer canvas.workspace para espejo, ajuste, prueba de color, selecciones guardadas y colores de máscara. Leer filters en orden de aplicación y target.filtersCollapsed para la capa activa. Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.
 
 **Requisito** — Ventana local de CAMALEON. Sin parámetros.
 
@@ -1071,7 +1074,7 @@ Leer una miniatura PNG de hasta 128 px de la fuente sin componer los efectos. De
 
 ### Inventario de interfaz · `ui.inventory`
 
-En editing.* y panel.* completar params.action con los campos requeridos por su ficha. Cuando exista params contiene un ejemplo contextual para la ruta. Adaptar herramienta, forma, color, giro o zoom al objetivo. Añadir context y requestId. Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.
+En rutas de efectos consultar params y el destino antes de usar effects.action. En editing.* y panel.* completar params.action con los campos requeridos por su ficha. Cuando exista params contiene un ejemplo contextual para la ruta. Adaptar herramienta, forma, color, giro o zoom al objetivo. Añadir context y requestId. Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.
 
 **Requisito** — Ventana local de CAMALEON. Sin parámetros.
 
@@ -1079,9 +1082,15 @@ En editing.* y panel.* completar params.action con los campos requeridos por su 
 
 ### Consultar catálogo · `catalog.get`
 
-Incluye guías, comandos y permisos MCP. Consultar tools/list para los esquemas del adaptador. Los cambios de contrato de parámetros requieren otra versión de recetas en ai:check --base.
+Consultar con effect=list para descubrir los efectos o con effect igual al ID para obtener una sola ficha. Sin argumentos incluye guías, comandos y permisos MCP. Buscar en ui las fichas con command y params para ejecutar efectos con el contexto vigente. Consultar tools/list para los esquemas del adaptador. Los cambios de contrato de parámetros requieren otra versión de recetas en ai:check --base.
 
 **Requisito** — Puente de comandos activo
+
+- `effect` (string, opcional) — Usar list para enumerar efectos automáticos o el ID exacto, por ejemplo filter.motion-blur, para obtener guide. Omitir para el catálogo completo.
+
+```json
+{"commandId":"catalog.get","params":{}}
+```
 
 **Control** — Comprobar schemaVersion, catalogVersion y consultar getManifest antes de actuar.
 
@@ -1839,105 +1848,131 @@ Elegir una variante y arrastrar en el lienzo.
 
 ### Brillo / Contraste · `adjustment.brightness-contrast`
 
-Capa → Nueva capa de ajuste · Documento abierto y soporte para capas de ajuste.
+Capa → Nueva capa de ajuste · Una capa desbloqueada y soporte para capas de ajuste.
 
 Ajustar brillo y contraste revisando luces y sombras.
+
+MCP · `effects.action` con `{"action":"adjustment","kind":"brightness-contrast"}` y context vigente. Para cambiar propiedades usar tune con kind y settings.
 
 **Control** — Revisar la capa y sus propiedades. Alternar su visibilidad.
 
 ### Niveles · `adjustment.levels`
 
-Capa → Nueva capa de ajuste · Documento abierto y soporte para capas de ajuste.
+Capa → Nueva capa de ajuste · Una capa desbloqueada y soporte para capas de ajuste.
 
 Fijar puntos negro y blanco, gamma y niveles de salida.
+
+MCP · `effects.action` con `{"action":"adjustment","kind":"levels"}` y context vigente. Para cambiar propiedades usar tune con kind y settings.
 
 **Control** — Revisar la capa y sus propiedades. Alternar su visibilidad.
 
 ### Curvas · `adjustment.curves`
 
-Capa → Nueva capa de ajuste · Documento abierto y soporte para capas de ajuste.
+Capa → Nueva capa de ajuste · Una capa desbloqueada y soporte para capas de ajuste.
 
 Elegir canal y mover puntos de la curva tonal.
+
+MCP · `effects.action` con `{"action":"adjustment","kind":"curves"}` y context vigente. Para cambiar propiedades usar tune con kind y settings.
 
 **Control** — Revisar la capa y sus propiedades. Alternar su visibilidad.
 
 ### Tono / Saturación · `adjustment.hue-saturation`
 
-Capa → Nueva capa de ajuste · Documento abierto y soporte para capas de ajuste.
+Capa → Nueva capa de ajuste · Una capa desbloqueada y soporte para capas de ajuste.
 
 Elegir rango cromático y ajustar tono, saturación y luminosidad.
+
+MCP · `effects.action` con `{"action":"adjustment","kind":"hue-saturation"}` y context vigente. Para cambiar propiedades usar tune con kind y settings.
 
 **Control** — Revisar la capa y sus propiedades. Alternar su visibilidad.
 
 ### Equilibrio de color · `adjustment.color-balance`
 
-Capa → Nueva capa de ajuste · Documento abierto y soporte para capas de ajuste.
+Capa → Nueva capa de ajuste · Una capa desbloqueada y soporte para capas de ajuste.
 
 Equilibrar los colores del intervalo tonal elegido.
+
+MCP · `effects.action` con `{"action":"adjustment","kind":"color-balance"}` y context vigente. Para cambiar propiedades usar tune con kind y settings.
 
 **Control** — Revisar la capa y sus propiedades. Alternar su visibilidad.
 
 ### Blanco y negro · `adjustment.black-white`
 
-Capa → Nueva capa de ajuste · Documento abierto y soporte para capas de ajuste.
+Capa → Nueva capa de ajuste · Una capa desbloqueada y soporte para capas de ajuste.
 
 Ajustar la contribución de cada color al gris.
+
+MCP · `effects.action` con `{"action":"adjustment","kind":"black-white"}` y context vigente. Para cambiar propiedades usar tune con kind y settings.
 
 **Control** — Revisar la capa y sus propiedades. Alternar su visibilidad.
 
 ### Filtro de fotografía · `adjustment.photo-filter`
 
-Capa → Nueva capa de ajuste · Documento abierto y soporte para capas de ajuste.
+Capa → Nueva capa de ajuste · Una capa desbloqueada y soporte para capas de ajuste.
 
 Elegir filtro y densidad de color.
+
+MCP · `effects.action` con `{"action":"adjustment","kind":"photo-filter"}` y context vigente. Para cambiar propiedades usar tune con kind y settings.
 
 **Control** — Revisar la capa y sus propiedades. Alternar su visibilidad.
 
 ### Invertir · `adjustment.invert`
 
-Capa → Nueva capa de ajuste · Documento abierto y soporte para capas de ajuste.
+Capa → Nueva capa de ajuste · Una capa desbloqueada y soporte para capas de ajuste.
 
 Invertir los valores de los canales.
+
+MCP · `effects.action` con `{"action":"adjustment","kind":"invert"}` y context vigente.
 
 **Control** — Revisar la capa y sus propiedades. Alternar su visibilidad.
 
 ### Mapa de degradado · `adjustment.gradient-map`
 
-Capa → Nueva capa de ajuste · Documento abierto y soporte para capas de ajuste.
+Capa → Nueva capa de ajuste · Una capa desbloqueada y soporte para capas de ajuste.
 
 Asignar colores por luminosidad mediante paradas. Revisar si se invierte el mapa.
+
+MCP · `effects.action` con `{"action":"adjustment","kind":"gradient-map"}` y context vigente. Para cambiar propiedades usar tune con kind y settings.
 
 **Control** — Revisar la capa y sus propiedades. Alternar su visibilidad.
 
 ### Posterizar · `adjustment.posterize`
 
-Capa → Nueva capa de ajuste · Documento abierto y soporte para capas de ajuste.
+Capa → Nueva capa de ajuste · Una capa desbloqueada y soporte para capas de ajuste.
 
 Reducir la cantidad de niveles tonales.
+
+MCP · `effects.action` con `{"action":"adjustment","kind":"posterize"}` y context vigente. Para cambiar propiedades usar tune con kind y settings.
 
 **Control** — Revisar la capa y sus propiedades. Alternar su visibilidad.
 
 ### Umbral · `adjustment.threshold`
 
-Capa → Nueva capa de ajuste · Documento abierto y soporte para capas de ajuste.
+Capa → Nueva capa de ajuste · Una capa desbloqueada y soporte para capas de ajuste.
 
 Elegir el corte entre blanco y negro.
+
+MCP · `effects.action` con `{"action":"adjustment","kind":"threshold"}` y context vigente. Para cambiar propiedades usar tune con kind y settings.
 
 **Control** — Revisar la capa y sus propiedades. Alternar su visibilidad.
 
 ### Color uniforme · `adjustment.color-fill`
 
-Capas → Nueva capa de ajuste o de relleno · Documento abierto y soporte para capas de ajuste.
+Capas → Nueva capa de ajuste o de relleno · Una capa desbloqueada y soporte para capas de ajuste.
 
 Elegir el color de la capa de relleno.
+
+MCP · `effects.action` con `{"action":"adjustment","kind":"color-fill"}` y context vigente. Para cambiar propiedades usar tune con kind y settings.
 
 **Control** — Revisar la capa y sus propiedades. Alternar su visibilidad.
 
 ### Degradado · `adjustment.gradient-fill`
 
-Degradado · Documento abierto
+Capas → Nueva capa de ajuste o de relleno · Una capa desbloqueada y soporte para capas de ajuste.
 
-Para crear un degradado usar la herramienta Degradado. Conservar los rellenos anteriores.
+Crear una capa de relleno lineal o radial. Para dibujar con gestos usar la herramienta Degradado.
+
+MCP · `effects.action` con `{"action":"adjustment","kind":"gradient-fill"}` y context vigente. Para cambiar propiedades usar tune con kind y settings.
 
 **Control** — Revisar la capa y sus propiedades. Alternar su visibilidad.
 
@@ -1947,6 +1982,8 @@ Filtro → Desenfoque · Capa compatible, desbloqueada y opción habilitada.
 
 Desenfoque separable preciso con control de bordes y transparencia limpia.
 
+MCP · `effects.action` con `{"action":"filter","kind":"gaussian-blur"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
+
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
 ### Desenfoque de campo · `filter.field-blur`
@@ -1954,6 +1991,8 @@ Desenfoque separable preciso con control de bordes y transparencia limpia.
 Filtro → Desenfoque · Capa compatible, desbloqueada y opción habilitada.
 
 Ajusta el desenfoque por puntos.
+
+MCP · `effects.action` con `{"action":"filter","kind":"field-blur"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
 
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
@@ -1963,6 +2002,8 @@ Filtro → Desenfoque · Capa compatible, desbloqueada y opción habilitada.
 
 Simulación de movimiento Lineal, Radial o Zoom con punto focal editable en el lienzo.
 
+MCP · `effects.action` con `{"action":"filter","kind":"motion-blur"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
+
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
 ### Desenfoque Bokeh / Lente · `filter.bokeh-blur`
@@ -1970,6 +2011,8 @@ Simulación de movimiento Lineal, Radial o Zoom con punto focal editable en el l
 Filtro → Desenfoque · Capa compatible, desbloqueada y opción habilitada.
 
 Simulación real de diafragma óptico (hexágono, octágono, anamórfico, estrella, corazón) con realce especular y mapa de profundidad.
+
+MCP · `effects.action` con `{"action":"filter","kind":"bokeh-blur"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
 
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
@@ -1979,6 +2022,8 @@ Filtro → Desenfoque · Capa compatible, desbloqueada y opción habilitada.
 
 Plano focal selectivo lineal o radial con efecto maqueta miniatura, ángulo editable en lienzo y realce cromático.
 
+MCP · `effects.action` con `{"action":"filter","kind":"tilt-shift"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
+
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
 ### Enfoque inteligente · `filter.smart-sharpen`
@@ -1986,6 +2031,8 @@ Plano focal selectivo lineal o radial con efecto maqueta miniatura, ángulo edit
 Filtro → Nitidez y ruido · Capa compatible, desbloqueada y opción habilitada.
 
 Realce perceptual controlado con protección de bordes, reducción de halos y guardia contra ruido.
+
+MCP · `effects.action` con `{"action":"filter","kind":"smart-sharpen"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
 
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
@@ -1995,6 +2042,8 @@ Filtro → Nitidez y ruido · Capa compatible, desbloqueada y opción habilitada
 
 Sobre un objeto inteligente usar effects.action con action filter y kind median. En Propiedades elegir un radio entero de 0 a 8 px. Filtra cada canal RGBA en un cuadrado con borde repetido. Cero conserva el original. Revisar los detalles finos y la transparencia.
 
+MCP · `effects.action` con `{"action":"filter","kind":"median"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
+
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
 ### Reducir ruido · `filter.reduce-noise`
@@ -2002,6 +2051,8 @@ Sobre un objeto inteligente usar effects.action con action filter y kind median.
 Filtro → Nitidez y ruido · Capa compatible, desbloqueada y opción habilitada.
 
 Filtrado bilateral algorítmico con separación independiente de luminancia y crominancia.
+
+MCP · `effects.action` con `{"action":"filter","kind":"reduce-noise"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
 
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
@@ -2011,6 +2062,8 @@ Filtro → Nitidez y ruido · Capa compatible, desbloqueada y opción habilitada
 
 Grano fílmico orgánico, ruido digital ISO y textura escaneada determinista en espacio documento (presets estilizados).
 
+MCP · `effects.action` con `{"action":"filter","kind":"add-noise"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
+
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
 ### Resplandor (Bloom) · `filter.bloom`
@@ -2018,6 +2071,8 @@ Grano fílmico orgánico, ruido digital ISO y textura escaneada determinista en 
 Filtro → Efectos · Capa compatible, desbloqueada y opción habilitada.
 
 Halo luminoso multirresolución sobre altas luces respetando la gestión de color.
+
+MCP · `effects.action` con `{"action":"filter","kind":"bloom"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
 
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
@@ -2027,6 +2082,8 @@ Filtro → Efectos · Capa compatible, desbloqueada y opción habilitada.
 
 Trama gráfica en coordenadas del documento (puntos, líneas y simulación CMYK).
 
+MCP · `effects.action` con `{"action":"filter","kind":"halftone"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
+
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
 ### Mosaico / Pixelado · `filter.mosaic`
@@ -2034,6 +2091,8 @@ Trama gráfica en coordenadas del documento (puntos, líneas y simulación CMYK)
 Filtro → Efectos · Capa compatible, desbloqueada y opción habilitada.
 
 Teselado uniforme estable en coordenadas del documento (cuadrados, rectángulos y hexágonos).
+
+MCP · `effects.action` con `{"action":"filter","kind":"mosaic"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
 
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
@@ -2043,6 +2102,8 @@ Filtro → Efectos · Capa compatible, desbloqueada y opción habilitada.
 
 Separación óptica y estilizada de canales R/G/B (óptico, lineal, radial o glitch) con bordes limpios.
 
+MCP · `effects.action` con `{"action":"filter","kind":"chromatic-aberration"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
+
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
 ### Lens Flare · `filter.lens-flare`
@@ -2050,6 +2111,8 @@ Separación óptica y estilizada de canales R/G/B (óptico, lineal, radial o gli
 Filtro → Efectos · Documento abierto
 
 Destellos ópticos 100% procedurales con halos anamórficos, anillos de iris, rayos starburst y dispersión espectral.
+
+MCP · `effects.action` con `{"action":"filter","kind":"lens-flare"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
 
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
@@ -2059,6 +2122,8 @@ Filtro → Efectos · Documento abierto
 
 Cristal esmerilado con muestreo real del fondo detrás del elemento, refracción en bordes, reflejo especular y sombra.
 
+MCP · `effects.action` con `{"action":"filter","kind":"glassmorphism"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
+
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
 ### Glow / Neon · `filter.neon-glow`
@@ -2066,6 +2131,8 @@ Cristal esmerilado con muestreo real del fondo detrás del elemento, refracción
 Filtro → Efectos · Capa compatible, desbloqueada y opción habilitada.
 
 Resplandor neón interior y exterior sobre silueta alfa o luminancia con radio, expansión y mezcla independiente de Bloom.
+
+MCP · `effects.action` con `{"action":"filter","kind":"neon-glow"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
 
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
@@ -2075,6 +2142,8 @@ Filtro → Efectos · Capa compatible, desbloqueada y opción habilitada.
 
 Viñeta óptica personalizable con centro móvil, redondez, suavidad y modos oscurecer, iluminar o teñir.
 
+MCP · `effects.action` con `{"action":"filter","kind":"vignette"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
+
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
 ### Duotono / Tritono · `filter.duotone-tritone`
@@ -2082,6 +2151,8 @@ Viñeta óptica personalizable con centro móvil, redondez, suavidad y modos osc
 Filtro → Efectos · Capa compatible, desbloqueada y opción habilitada.
 
 Mapeo tonal artístico de sombras, medios tonos y altas luces en espacio perceptual OKLab o RGB con presets guardables.
+
+MCP · `effects.action` con `{"action":"filter","kind":"duotone-tritone"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
 
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
@@ -2091,6 +2162,8 @@ Filtro → Distorsión · Capa compatible, desbloqueada y opción habilitada.
 
 Deformación interactiva por campo de desplazamiento con reconstrucción y máscara congelada.
 
+MCP · `effects.action` con `{"action":"liquify"}` y context vigente. Añadir points y las opciones del pincel en settings.
+
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
 ### Vidrio · `filter.glass`
@@ -2098,6 +2171,8 @@ Deformación interactiva por campo de desplazamiento con reconstrucción y másc
 Filtro → Distorsión · Capa compatible, desbloqueada y opción habilitada.
 
 Desplaza la imagen según una textura de luminosidad.
+
+MCP · `effects.action` con `{"action":"filter","kind":"glass"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
 
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
@@ -2107,6 +2182,8 @@ Filtro → Distorsión · Capa compatible, desbloqueada y opción habilitada.
 
 Corrupción digital discreta con bloques desplazados, desgarro RGB, bandas de interferencia y scanlines.
 
+MCP · `effects.action` con `{"action":"filter","kind":"rgb-glitch"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
+
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
 ### Prisma / Dispersión · `filter.prism-dispersion`
@@ -2114,6 +2191,8 @@ Corrupción digital discreta con bloques desplazados, desgarro RGB, bandas de in
 Filtro → Distorsión · Capa compatible, desbloqueada y opción habilitada.
 
 Refracción geométrica multifaceta en cristal con dispersión espectral arcoíris.
+
+MCP · `effects.action` con `{"action":"filter","kind":"prism-dispersion"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
 
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
@@ -2123,6 +2202,8 @@ Filtro → Mapas técnicos · Capa compatible, desbloqueada y opción habilitada
 
 Genera normales en Tangent Space (OpenGL Y+ / DirectX Y-) desde mapa de altura o luminancia.
 
+MCP · `effects.action` con `{"action":"filter","kind":"normal-map"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
+
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
 ### Height Map · `filter.height-map`
@@ -2130,6 +2211,8 @@ Genera normales en Tangent Space (OpenGL Y+ / DirectX Y-) desde mapa de altura o
 Filtro → Mapas técnicos · Capa compatible, desbloqueada y opción habilitada.
 
 Mapa de desplazamiento en escala de grises con curvas de altura, microdetalle y precisión de hasta 16 bits.
+
+MCP · `effects.action` con `{"action":"filter","kind":"height-map"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
 
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
@@ -2139,6 +2222,8 @@ Filtro → Mapas técnicos · Capa compatible, desbloqueada y opción habilitada
 
 Estimación artística de rugosidad/brillo basada en varianza superficial y niveles editables.
 
+MCP · `effects.action` con `{"action":"filter","kind":"roughness-map"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
+
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
 ### Ambient Occlusion · `filter.ambient-occlusion`
@@ -2146,6 +2231,8 @@ Estimación artística de rugosidad/brillo basada en varianza superficial y nive
 Filtro → Mapas técnicos · Capa compatible, desbloqueada y opción habilitada.
 
 Oclusión ambiental direccional (HBAO 2D) por trazado de horizontes sobre mapa de altura.
+
+MCP · `effects.action` con `{"action":"filter","kind":"ambient-occlusion"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
 
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
@@ -2155,6 +2242,8 @@ Filtro → Mapas técnicos · Capa compatible, desbloqueada y opción habilitada
 
 Curvatura diferencial convexa/cóncava desde altura o normales para máscaras de desgaste y suciedad.
 
+MCP · `effects.action` con `{"action":"filter","kind":"curvature-map"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
+
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
 ### Seamless Texture · `filter.seamless-texture`
@@ -2163,6 +2252,8 @@ Filtro → Mapas técnicos · Capa compatible, desbloqueada y opción habilitada
 
 Textura repetible H/V con separación de frecuencias y preservación de microdetalle sin desenfoque global.
 
+MCP · `effects.action` con `{"action":"filter","kind":"seamless-texture"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
+
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
 ### Channel Packing · `filter.channel-packing`
@@ -2170,6 +2261,8 @@ Textura repetible H/V con separación de frecuencias y preservación de microdet
 Filtro → Mapas técnicos · Capa compatible, desbloqueada y opción habilitada.
 
 Empaquetado exacto por canales (ORM, RMA, Unity/Unreal) en datos lineales sin alteración sRGB.
+
+MCP · `effects.action` con `{"action":"filter","kind":"channel-packing"}` y context vigente. Para cambiar propiedades usar tune con kind y settings. Indicar filterId.
 
 **Control** — Revisar la previsualización y confirmar el destino antes de aplicar.
 
@@ -2194,5 +2287,7 @@ Revisar solicitante y plan. Marcar permisos de lectura, edición o archivos y au
 Propiedades → Texto sobre trazado · Texto editable sobre trazado, capa desbloqueada.
 
 Pulsar Crear estela por capas. Ajustar los desenfoques inteligentes, la pluma y el semitono por separado.
+
+MCP · `effects.action` con `{"action":"separateTrail"}` y context vigente. Añadir objectId.
 
 **Control** — Editar la frase y verificar las tres estelas. Si había trazo, comprobar también Contorno.

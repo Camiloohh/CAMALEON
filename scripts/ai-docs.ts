@@ -40,7 +40,12 @@ const manual = [
   'Estos identificadores sirven para consultar instrucciones. No los pases a execute.',
   '',
   ...catalog.ui.map(c => '### ' + c.title + ' · `' + c.id + '`\n\n' + c.route + ' · ' + c.requires +
-    '\n\n' + c.steps + ('options' in c && c.options ?
+    '\n\n' + c.steps +
+    ('params' in c && 'command' in c && c.command==='effects.action'
+      ? '\n\nMCP · `effects.action` con `' + JSON.stringify(c.params) + '` y context vigente.' +
+        (c.id==='filter.liquify' ? ' Añadir points y las opciones del pincel en settings.' : c.id==='text.separateTrail' ? ' Añadir objectId.' : c.id==='adjustment.invert' ? '' :
+        ' Para cambiar propiedades usar tune con kind y settings.' + (c.id.startsWith('filter.') ? ' Indicar filterId.' : '')) : '') +
+    ('options' in c && c.options ?
       '\n\nUsar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `' + c.id.slice(5) + '`.' +
       Object.entries(c.options).map(([key, value]) => '\n\n- `' + key + '` — ' + value.description).join('') : '') +
     '\n\n**Control** — ' + c.verify + '\n'),

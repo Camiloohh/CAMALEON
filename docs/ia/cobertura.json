@@ -5402,261 +5402,633 @@
     "test": "src/core/documentInspector.test.ts#inventory/shape.line"
   },
   "adjustment.brightness-contrast": {
-    "command": null,
+    "command": "effects.action",
     "guide": "adjustment.brightness-contrast",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/adjustment.brightness-contrast"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.brightness-contrast",
+    "params": {
+      "action": "adjustment",
+      "kind": "brightness-contrast"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "adjustment.levels": {
-    "command": null,
+    "command": "effects.action",
     "guide": "adjustment.levels",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/adjustment.levels"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.levels",
+    "params": {
+      "action": "adjustment",
+      "kind": "levels"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "adjustment.curves": {
-    "command": null,
+    "command": "effects.action",
     "guide": "adjustment.curves",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/adjustment.curves"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.curves",
+    "params": {
+      "action": "adjustment",
+      "kind": "curves"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "adjustment.hue-saturation": {
-    "command": null,
+    "command": "effects.action",
     "guide": "adjustment.hue-saturation",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/adjustment.hue-saturation"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.hue-saturation",
+    "params": {
+      "action": "adjustment",
+      "kind": "hue-saturation"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "adjustment.color-balance": {
-    "command": null,
+    "command": "effects.action",
     "guide": "adjustment.color-balance",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/adjustment.color-balance"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.color-balance",
+    "params": {
+      "action": "adjustment",
+      "kind": "color-balance"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "adjustment.black-white": {
-    "command": null,
+    "command": "effects.action",
     "guide": "adjustment.black-white",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/adjustment.black-white"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.black-white",
+    "params": {
+      "action": "adjustment",
+      "kind": "black-white"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "adjustment.photo-filter": {
-    "command": null,
+    "command": "effects.action",
     "guide": "adjustment.photo-filter",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/adjustment.photo-filter"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.photo-filter",
+    "params": {
+      "action": "adjustment",
+      "kind": "photo-filter"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "adjustment.invert": {
-    "command": null,
+    "command": "effects.action",
     "guide": "adjustment.invert",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/adjustment.invert"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.invert",
+    "params": {
+      "action": "adjustment",
+      "kind": "invert"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "adjustment.gradient-map": {
-    "command": null,
+    "command": "effects.action",
     "guide": "adjustment.gradient-map",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/adjustment.gradient-map"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.gradient-map",
+    "params": {
+      "action": "adjustment",
+      "kind": "gradient-map"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "adjustment.posterize": {
-    "command": null,
+    "command": "effects.action",
     "guide": "adjustment.posterize",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/adjustment.posterize"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.posterize",
+    "params": {
+      "action": "adjustment",
+      "kind": "posterize"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "adjustment.threshold": {
-    "command": null,
+    "command": "effects.action",
     "guide": "adjustment.threshold",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/adjustment.threshold"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.threshold",
+    "params": {
+      "action": "adjustment",
+      "kind": "threshold"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "adjustment.color-fill": {
-    "command": null,
+    "command": "effects.action",
     "guide": "adjustment.color-fill",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/adjustment.color-fill"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.color-fill",
+    "params": {
+      "action": "adjustment",
+      "kind": "color-fill"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "adjustment.gradient-fill": {
-    "command": null,
+    "command": "effects.action",
     "guide": "adjustment.gradient-fill",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/adjustment.gradient-fill"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/adjustment.gradient-fill",
+    "params": {
+      "action": "adjustment",
+      "kind": "gradient-fill"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.gaussian-blur": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.gaussian-blur",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.gaussian-blur"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.gaussian-blur",
+    "params": {
+      "action": "filter",
+      "kind": "gaussian-blur"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.field-blur": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.field-blur",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.field-blur"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.field-blur",
+    "params": {
+      "action": "filter",
+      "kind": "field-blur"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.motion-blur": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.motion-blur",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.motion-blur"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.motion-blur",
+    "params": {
+      "action": "filter",
+      "kind": "motion-blur"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.bokeh-blur": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.bokeh-blur",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.bokeh-blur"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.bokeh-blur",
+    "params": {
+      "action": "filter",
+      "kind": "bokeh-blur"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.tilt-shift": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.tilt-shift",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.tilt-shift"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.tilt-shift",
+    "params": {
+      "action": "filter",
+      "kind": "tilt-shift"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.smart-sharpen": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.smart-sharpen",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.smart-sharpen"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.smart-sharpen",
+    "params": {
+      "action": "filter",
+      "kind": "smart-sharpen"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.median": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.median",
-    "status": "assisted",
+    "status": "executable",
     "test": "src/core/documentInspector.test.ts#inventory/filter.median",
+    "params": {
+      "action": "filter",
+      "kind": "median"
+    },
     "proof": {
-      "parity": "tests/e2e/effects.spec.ts#Mediana coincide con el selector y el radio de Propiedades",
-      "rejection": "tests/e2e/effects.spec.ts#Mediana rechaza un destino sin objeto inteligente",
-      "persistence": "tests/e2e/effects.spec.ts#Mediana conserva radio y texto editable al reabrir una copia"
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
     }
   },
   "filter.reduce-noise": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.reduce-noise",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.reduce-noise"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.reduce-noise",
+    "params": {
+      "action": "filter",
+      "kind": "reduce-noise"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.add-noise": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.add-noise",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.add-noise"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.add-noise",
+    "params": {
+      "action": "filter",
+      "kind": "add-noise"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.bloom": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.bloom",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.bloom"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.bloom",
+    "params": {
+      "action": "filter",
+      "kind": "bloom"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.halftone": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.halftone",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.halftone"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.halftone",
+    "params": {
+      "action": "filter",
+      "kind": "halftone"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.mosaic": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.mosaic",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.mosaic"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.mosaic",
+    "params": {
+      "action": "filter",
+      "kind": "mosaic"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.chromatic-aberration": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.chromatic-aberration",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.chromatic-aberration"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.chromatic-aberration",
+    "params": {
+      "action": "filter",
+      "kind": "chromatic-aberration"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.lens-flare": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.lens-flare",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.lens-flare"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.lens-flare",
+    "params": {
+      "action": "filter",
+      "kind": "lens-flare"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.glassmorphism": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.glassmorphism",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.glassmorphism"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.glassmorphism",
+    "params": {
+      "action": "filter",
+      "kind": "glassmorphism"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.neon-glow": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.neon-glow",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.neon-glow"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.neon-glow",
+    "params": {
+      "action": "filter",
+      "kind": "neon-glow"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.vignette": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.vignette",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.vignette"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.vignette",
+    "params": {
+      "action": "filter",
+      "kind": "vignette"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.duotone-tritone": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.duotone-tritone",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.duotone-tritone"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.duotone-tritone",
+    "params": {
+      "action": "filter",
+      "kind": "duotone-tritone"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.liquify": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.liquify",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.liquify"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.liquify",
+    "params": {
+      "action": "liquify"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.glass": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.glass",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.glass"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.glass",
+    "params": {
+      "action": "filter",
+      "kind": "glass"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.rgb-glitch": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.rgb-glitch",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.rgb-glitch"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.rgb-glitch",
+    "params": {
+      "action": "filter",
+      "kind": "rgb-glitch"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.prism-dispersion": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.prism-dispersion",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.prism-dispersion"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.prism-dispersion",
+    "params": {
+      "action": "filter",
+      "kind": "prism-dispersion"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.normal-map": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.normal-map",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.normal-map"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.normal-map",
+    "params": {
+      "action": "filter",
+      "kind": "normal-map"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.height-map": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.height-map",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.height-map"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.height-map",
+    "params": {
+      "action": "filter",
+      "kind": "height-map"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.roughness-map": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.roughness-map",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.roughness-map"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.roughness-map",
+    "params": {
+      "action": "filter",
+      "kind": "roughness-map"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.ambient-occlusion": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.ambient-occlusion",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.ambient-occlusion"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.ambient-occlusion",
+    "params": {
+      "action": "filter",
+      "kind": "ambient-occlusion"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.curvature-map": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.curvature-map",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.curvature-map"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.curvature-map",
+    "params": {
+      "action": "filter",
+      "kind": "curvature-map"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.seamless-texture": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.seamless-texture",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.seamless-texture"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.seamless-texture",
+    "params": {
+      "action": "filter",
+      "kind": "seamless-texture"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.channel-packing": {
-    "command": null,
+    "command": "effects.action",
     "guide": "filter.channel-packing",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/filter.channel-packing"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.channel-packing",
+    "params": {
+      "action": "filter",
+      "kind": "channel-packing"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "filter.camera-raw": {
     "command": "app.openCameraRaw",
@@ -5671,10 +6043,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/mcp.session"
   },
   "text.separateTrail": {
-    "command": null,
+    "command": "effects.action",
     "guide": "text.separateTrail",
-    "status": "assisted",
-    "test": "src/core/documentInspector.test.ts#inventory/text.separateTrail"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/text.separateTrail",
+    "params": {
+      "action": "separateTrail"
+    },
+    "proof": {
+      "parity": "tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor",
+      "rejection": "tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial",
+      "persistence": "tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir"
+    }
   },
   "shortcut.ctrl.0": {
     "command": "canvas.workspace",

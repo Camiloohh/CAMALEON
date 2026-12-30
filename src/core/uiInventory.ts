@@ -89,6 +89,7 @@ type Context = {
   editing?:EditingState;
   panels?:PanelState;
   workspace?:WorkspaceState;
+  effectState?:{smart:boolean;trailIds:string[]};
   filterState?:{count:number;single:boolean;locked:boolean;target:string};
   maskState?: {clipboard?:string|null;canPaste?:boolean;canApply?:boolean;target:string;single:boolean;locked:boolean;mask:boolean;filterMask:boolean};
   unavailable?:string; busy?:string; blocked?:Record<string, string | null>;
@@ -129,13 +130,16 @@ export function inventory(shortcuts: typeof DEFAULT_KEYBOARD_SHORTCUTS, context:
     const work = workspaceRoutes.get(id);
     const panel = panels.get(id);
     const edit=edits.get(id);
-    const params = edit ? {action:edit.action} : panel ? {action:panel.action} : work && suggestion(id,work,context.workspace);
-    const command = edit?.command ?? panel?.command ?? work?.command ?? route?.command ?? commands[id] ?? effect ?? (id.startsWith('tool.') || id.startsWith('shape.') ? 'canvas.configure' :
-      id.startsWith('gesture.') && !id.startsWith('gesture.layers.') && id !== 'gesture.gradient.stops' && id !== 'gesture.viewport.zoom' ? 'canvas.gesture' : null);
     const guide = guides.get(id);
+    const effectParams = guide && 'params' in guide && guide.params && 'command' in guide &&
+      guide.command==='effects.action' ? guide.params : undefined;
+    const trail = context.effectState?.trailIds;
+    const params = effectParams ? {...effectParams,...(id==='text.separateTrail' && trail?.length===1 && {objectId:trail[0]})} : edit ? {action:edit.action} : panel ? {action:panel.action} : work && suggestion(id,work,context.workspace);
+    const command = effectParams ? 'effects.action' : edit?.command ?? panel?.command ?? work?.command ?? route?.command ?? commands[id] ?? effect ?? (id.startsWith('tool.') || id.startsWith('shape.') ? 'canvas.configure' :
+      id.startsWith('gesture.') && !id.startsWith('gesture.layers.') && id !== 'gesture.gradient.stops' && id !== 'gesture.viewport.zoom' ? 'canvas.gesture' : null);
     const spec = command ? specs.get(command) : undefined;
     const check = command?.startsWith('history.') ? command : checks[action] ??
-      (id.startsWith('adjustment.') && id !== 'adjustment.gradient-fill' ? 'addAdjustment' : undefined);
+      (id.startsWith('adjustment.') ? 'addAdjustment' : undefined);
     const needsDocument = command ? !globalCommands.has(command) : !!check || /^(tool|shape|filter|gesture)\./.test(id);
     const stack = context.filterState;
     const filterReason = command?.startsWith('smartFilter.') && stack && (
@@ -144,12 +148,16 @@ export function inventory(shortcuts: typeof DEFAULT_KEYBOARD_SHORTCUTS, context:
       (!stack.count && 'Seleccionar un objeto inteligente con filtros.') ||
       (stack.target!=='layer' && 'Seleccionar el contenido del objeto inteligente.') ||
       (command==='smartFilter.move' && stack.count<2 && 'Se necesitan dos filtros distintos.'));
+    const effectReason = effectParams && stack && (
+      (!stack.single && 'Seleccionar una sola capa.') || (stack.locked && 'Desbloquear la capa o su grupo.') ||
+      (id.startsWith('filter.') && context.effectState?.smart===false && 'Convertir una copia a objeto inteligente.') ||
+      (id==='text.separateTrail' && trail?.length===0 && 'Elegir texto sobre trazado sin estela previa.'));
     const reason = (needsDocument && context.unavailable) || ((command || check) && context.busy) ||
-      (edit && context.editing && editingReason(edit.command,edit.action,context.editing)) || (panel && context.panels && panelReason(panel.command,panel.action,context.panels)) || (work && params && context.workspace && workspaceReason(params.action,context.workspace)) || filterReason || maskReason || (check && context.blocked?.[check]) || null;
+      (edit && context.editing && editingReason(edit.command,edit.action,context.editing)) || (panel && context.panels && panelReason(panel.command,panel.action,context.panels)) || (work && params && context.workspace && workspaceReason(params.action,context.workspace)) || effectReason || filterReason || maskReason || (check && context.blocked?.[check]) || null;
     const status = reason ? 'blocked' : command ? 'executable' : guide ? 'assisted' : 'pending';
     return { id, action, command, ...(params ? {params} : {}), coverage: command ? 'command' : 'ui-only',
       ...(maskTarget ? {maskTarget} : {}), family:id.split('.')[0], status, reason, guide:guide?.id ?? null,
-      next:reason || (command==='smartFilter.visibility' && 'Solo visibilidad individual. Para opacidad usar effects.preview y effects.resolve.') || (command ? spec?.requires : guide?.steps) || 'Sin procedimiento validado. Solicitar intervención en la interfaz.',
+      next:reason || (effectParams && (id==='filter.liquify' ? 'Añadir points y, si se desea, settings del pincel.' : id==='text.separateTrail' ? 'Completar objectId del texto sobre trazado.' : 'Aplicar params. Releer doc.inspect y usar tune para ajustar propiedades, salvo Invertir.')) || (command==='smartFilter.visibility' && 'Solo visibilidad individual. Para opacidad usar effects.preview y effects.resolve.') || (command ? spec?.requires : guide?.steps) || 'Sin procedimiento validado. Solicitar intervención en la interfaz.',
       test: 'src/core/documentInspector.test.ts#inventory/' + id };
   }
   return [

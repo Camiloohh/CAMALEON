@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "6.8",
+  "catalogVersion": "6.9",
   "mcp": {
     "access": {
       "read": [
@@ -837,7 +837,7 @@
         "recipe": {
           "type": "object",
           "required": true,
-          "description": "Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* son locales y quedan fuera de recetas. Recetas 6.8 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas."
+          "description": "Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* son locales y quedan fuera de recetas. Recetas 6.9 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas."
         }
       },
       "example": {
@@ -1737,7 +1737,7 @@
     {
       "id": "effects.action",
       "title": "Operar sobre la capa activa",
-      "description": "Capas → máscara, recorte, objeto inteligente, filtro o ajuste. target selecciona miniatura. link y clip alternan. text edita la frase y sincroniza copias desbloqueadas. separateTrail crea la estela por capas para texto en trazado sin copias previas. Duplicar antes de convertir. No rasterizar.",
+      "description": "Capas → máscara, recorte, objeto inteligente, filtro o ajuste. target selecciona miniatura. link y clip alternan. text edita la frase y sincroniza copias desbloqueadas. separateTrail crea la estela por capas para texto en trazado sin copias previas. Duplicar antes de convertir. No rasterizar. Para editar, releer doc.inspect y usar action tune con kind, settings y filterId solo para filtros. Ejemplo de settings de motion-blur con angle 90 y distance 180.",
       "verify": "Comprobar target, máscara, clippingBaseId, filtros, texto y dependencias según la acción. target conserva el historial.",
       "localOnly": true,
       "category": "layer",
@@ -1768,7 +1768,9 @@
             "adjustment",
             "text",
             "separateTrail",
-            "target"
+            "target",
+            "tune",
+            "liquify"
           ],
           "description": "En una sola capa desbloqueada crear máscara, alternar vínculo o recorte, convertir, añadir efecto, cambiar texto o destino."
         },
@@ -1796,6 +1798,7 @@
             "posterize",
             "threshold",
             "color-fill",
+            "gradient-fill",
             "field-blur",
             "gaussian-blur",
             "motion-blur",
@@ -1825,7 +1828,19 @@
             "seamless-texture",
             "channel-packing"
           ],
-          "description": "filter sobre objeto inteligente o adjustment con ajuste de píxel o color-fill. Usar el diálogo para Camera Raw y Licuar."
+          "description": "filter sobre objeto inteligente o adjustment para ajustes y rellenos. tune exige el tipo exacto del efecto. Usar el diálogo para Camera Raw. Para Licuar usar action liquify sin kind."
+        },
+        "points": {
+          "type": "array",
+          "description": "Solo liquify. Un trazo de 1 a 128 puntos {x,y} del documento en px. Empujar requiere al menos dos. Sin filterId añade un filtro inteligente. Con filterId modifica Licuar en la pila activa."
+        },
+        "filterId": {
+          "type": "string",
+          "description": "Para tune sobre un filtro, ID de la pila activa. Omitir en capas de ajuste."
+        },
+        "settings": {
+          "type": "object",
+          "description": "En liquify se admite tool (push, bloat, pucker, twirl, reconstruct, freeze, thaw), brushSize 10–400, brushStrength 5–100, brushHardness 0–100 y brushSpeed 10–100. En tune usar campos parciales según defaults de la ficha, sin type, version, referencias ni archivos. Filtros admiten campos escalares y field-blur admite pins. En ajustes se admiten también curvas por canal, ranges, tonos y stops ordenadas con position 0–100, color #RRGGBB y opacity 0–1."
         },
         "objectId": {
           "type": "string",
@@ -3007,7 +3022,7 @@
       "effect": "read",
       "localOnly": true,
       "requires": "Ventana local de CAMALEON. Sin parámetros.",
-      "description": "En editing leer detections, autoUpdate, manualMap y flare (centerX, centerY, intensity) para la capa activa. Revisar pending antes de actuar durante Licuar o consentimiento de IA. Leer editing para guías, disponibilidad del portapapeles interno, comparación de filtros, muestra y transformación inteligente. Consultar folderColor para carpetas y panel.inspect para metadatos locales. Leer canvas.workspace para espejo, ajuste, prueba de color, selecciones guardadas y colores de máscara. Leer filters en orden de aplicación y target.filtersCollapsed para la capa activa. Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.",
+      "description": "Leer settings en los filtros y adjustment en las capas de ajuste. Las curvas, tonos, rangos y pines se devuelven sin archivos incrustados. En editing leer detections, autoUpdate, manualMap y flare (centerX, centerY, intensity) para la capa activa. Revisar pending antes de actuar durante Licuar o consentimiento de IA. Leer editing para guías, disponibilidad del portapapeles interno, comparación de filtros, muestra y transformación inteligente. Consultar folderColor para carpetas y panel.inspect para metadatos locales. Leer canvas.workspace para espejo, ajuste, prueba de color, selecciones guardadas y colores de máscara. Leer filters en orden de aplicación y target.filtersCollapsed para la capa activa. Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.",
       "verify": "Comparar tabId, document.id, revision y destino antes de intervenir. Revisar blocked, pending y modal.",
       "paramsSchema": {},
       "example": {
@@ -3042,7 +3057,7 @@
       "effect": "read",
       "localOnly": true,
       "requires": "Ventana local de CAMALEON. Sin parámetros.",
-      "description": "En editing.* y panel.* completar params.action con los campos requeridos por su ficha. Cuando exista params contiene un ejemplo contextual para la ruta. Adaptar herramienta, forma, color, giro o zoom al objetivo. Añadir context y requestId. Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.",
+      "description": "En rutas de efectos consultar params y el destino antes de usar effects.action. En editing.* y panel.* completar params.action con los campos requeridos por su ficha. Cuando exista params contiene un ejemplo contextual para la ruta. Adaptar herramienta, forma, color, giro o zoom al objetivo. Añadir context y requestId. Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.",
       "verify": "Comprobar reason con doc.inspect y volver a consultar tras resolverlo. Usar solo command registrado. assisted requiere seguir la guía y pending requiere revisión humana. La cobertura local no otorga acceso MCP.",
       "paramsSchema": {},
       "example": {
@@ -3056,9 +3071,14 @@
       "category": "automation",
       "effect": "read",
       "requires": "Puente de comandos activo",
-      "description": "Incluye guías, comandos y permisos MCP. Consultar tools/list para los esquemas del adaptador. Los cambios de contrato de parámetros requieren otra versión de recetas en ai:check --base.",
+      "paramsSchema": {
+        "effect": {
+          "type": "string",
+          "description": "Usar list para enumerar efectos automáticos o el ID exacto, por ejemplo filter.motion-blur, para obtener guide. Omitir para el catálogo completo."
+        }
+      },
+      "description": "Consultar con effect=list para descubrir los efectos o con effect igual al ID para obtener una sola ficha. Sin argumentos incluye guías, comandos y permisos MCP. Buscar en ui las fichas con command y params para ejecutar efectos con el contexto vigente. Consultar tools/list para los esquemas del adaptador. Los cambios de contrato de parámetros requieren otra versión de recetas en ai:check --base.",
       "verify": "Comprobar schemaVersion, catalogVersion y consultar getManifest antes de actuar.",
-      "paramsSchema": {},
       "example": {
         "commandId": "catalog.get",
         "params": {}
@@ -4259,8 +4279,13 @@
       "id": "adjustment.brightness-contrast",
       "title": "Brillo / Contraste",
       "steps": "Ajustar brillo y contraste revisando luces y sombras.",
+      "command": "effects.action",
+      "params": {
+        "action": "adjustment",
+        "kind": "brightness-contrast"
+      },
       "route": "Capa → Nueva capa de ajuste",
-      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "requires": "Una capa desbloqueada y soporte para capas de ajuste.",
       "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
       "defaults": {
         "type": "brightness-contrast",
@@ -4273,8 +4298,13 @@
       "id": "adjustment.levels",
       "title": "Niveles",
       "steps": "Fijar puntos negro y blanco, gamma y niveles de salida.",
+      "command": "effects.action",
+      "params": {
+        "action": "adjustment",
+        "kind": "levels"
+      },
       "route": "Capa → Nueva capa de ajuste",
-      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "requires": "Una capa desbloqueada y soporte para capas de ajuste.",
       "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
       "defaults": {
         "type": "levels",
@@ -4291,8 +4321,13 @@
       "id": "adjustment.curves",
       "title": "Curvas",
       "steps": "Elegir canal y mover puntos de la curva tonal.",
+      "command": "effects.action",
+      "params": {
+        "action": "adjustment",
+        "kind": "curves"
+      },
       "route": "Capa → Nueva capa de ajuste",
-      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "requires": "Una capa desbloqueada y soporte para capas de ajuste.",
       "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
       "defaults": {
         "type": "curves",
@@ -4344,8 +4379,13 @@
       "id": "adjustment.hue-saturation",
       "title": "Tono / Saturación",
       "steps": "Elegir rango cromático y ajustar tono, saturación y luminosidad.",
+      "command": "effects.action",
+      "params": {
+        "action": "adjustment",
+        "kind": "hue-saturation"
+      },
       "route": "Capa → Nueva capa de ajuste",
-      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "requires": "Una capa desbloqueada y soporte para capas de ajuste.",
       "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
       "defaults": {
         "type": "hue-saturation",
@@ -4398,8 +4438,13 @@
       "id": "adjustment.color-balance",
       "title": "Equilibrio de color",
       "steps": "Equilibrar los colores del intervalo tonal elegido.",
+      "command": "effects.action",
+      "params": {
+        "action": "adjustment",
+        "kind": "color-balance"
+      },
       "route": "Capa → Nueva capa de ajuste",
-      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "requires": "Una capa desbloqueada y soporte para capas de ajuste.",
       "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
       "defaults": {
         "type": "color-balance",
@@ -4427,8 +4472,13 @@
       "id": "adjustment.black-white",
       "title": "Blanco y negro",
       "steps": "Ajustar la contribución de cada color al gris.",
+      "command": "effects.action",
+      "params": {
+        "action": "adjustment",
+        "kind": "black-white"
+      },
       "route": "Capa → Nueva capa de ajuste",
-      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "requires": "Una capa desbloqueada y soporte para capas de ajuste.",
       "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
       "defaults": {
         "type": "black-white",
@@ -4449,8 +4499,13 @@
       "id": "adjustment.photo-filter",
       "title": "Filtro de fotografía",
       "steps": "Elegir filtro y densidad de color.",
+      "command": "effects.action",
+      "params": {
+        "action": "adjustment",
+        "kind": "photo-filter"
+      },
       "route": "Capa → Nueva capa de ajuste",
-      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "requires": "Una capa desbloqueada y soporte para capas de ajuste.",
       "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
       "defaults": {
         "type": "photo-filter",
@@ -4465,8 +4520,13 @@
       "id": "adjustment.invert",
       "title": "Invertir",
       "steps": "Invertir los valores de los canales.",
+      "command": "effects.action",
+      "params": {
+        "action": "adjustment",
+        "kind": "invert"
+      },
       "route": "Capa → Nueva capa de ajuste",
-      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "requires": "Una capa desbloqueada y soporte para capas de ajuste.",
       "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
       "defaults": {
         "type": "invert"
@@ -4477,8 +4537,13 @@
       "id": "adjustment.gradient-map",
       "title": "Mapa de degradado",
       "steps": "Asignar colores por luminosidad mediante paradas. Revisar si se invierte el mapa.",
+      "command": "effects.action",
+      "params": {
+        "action": "adjustment",
+        "kind": "gradient-map"
+      },
       "route": "Capa → Nueva capa de ajuste",
-      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "requires": "Una capa desbloqueada y soporte para capas de ajuste.",
       "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
       "defaults": {
         "type": "gradient-map",
@@ -4504,8 +4569,13 @@
       "id": "adjustment.posterize",
       "title": "Posterizar",
       "steps": "Reducir la cantidad de niveles tonales.",
+      "command": "effects.action",
+      "params": {
+        "action": "adjustment",
+        "kind": "posterize"
+      },
       "route": "Capa → Nueva capa de ajuste",
-      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "requires": "Una capa desbloqueada y soporte para capas de ajuste.",
       "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
       "defaults": {
         "type": "posterize",
@@ -4517,8 +4587,13 @@
       "id": "adjustment.threshold",
       "title": "Umbral",
       "steps": "Elegir el corte entre blanco y negro.",
+      "command": "effects.action",
+      "params": {
+        "action": "adjustment",
+        "kind": "threshold"
+      },
       "route": "Capa → Nueva capa de ajuste",
-      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "requires": "Una capa desbloqueada y soporte para capas de ajuste.",
       "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
       "defaults": {
         "type": "threshold",
@@ -4530,8 +4605,13 @@
       "id": "adjustment.color-fill",
       "title": "Color uniforme",
       "steps": "Elegir el color de la capa de relleno.",
+      "command": "effects.action",
+      "params": {
+        "action": "adjustment",
+        "kind": "color-fill"
+      },
       "route": "Capas → Nueva capa de ajuste o de relleno",
-      "requires": "Documento abierto y soporte para capas de ajuste.",
+      "requires": "Una capa desbloqueada y soporte para capas de ajuste.",
       "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
       "defaults": {
         "type": "color-fill",
@@ -4542,9 +4622,14 @@
     {
       "id": "adjustment.gradient-fill",
       "title": "Degradado",
-      "steps": "Para crear un degradado usar la herramienta Degradado. Conservar los rellenos anteriores.",
-      "route": "Degradado",
-      "requires": "Documento abierto",
+      "steps": "Crear una capa de relleno lineal o radial. Para dibujar con gestos usar la herramienta Degradado.",
+      "command": "effects.action",
+      "params": {
+        "action": "adjustment",
+        "kind": "gradient-fill"
+      },
+      "route": "Capas → Nueva capa de ajuste o de relleno",
+      "requires": "Una capa desbloqueada y soporte para capas de ajuste.",
       "verify": "Revisar la capa y sus propiedades. Alternar su visibilidad.",
       "defaults": {
         "type": "gradient-fill",
@@ -4573,6 +4658,11 @@
       "id": "filter.gaussian-blur",
       "title": "Desenfoque gaussiano",
       "route": "Filtro → Desenfoque",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "gaussian-blur"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Desenfoque separable preciso con control de bordes y transparencia limpia.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -4591,6 +4681,11 @@
       "id": "filter.field-blur",
       "title": "Desenfoque de campo",
       "route": "Filtro → Desenfoque",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "field-blur"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Ajusta el desenfoque por puntos.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -4613,6 +4708,11 @@
       "id": "filter.motion-blur",
       "title": "Desenfoque de movimiento",
       "route": "Filtro → Desenfoque",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "motion-blur"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Simulación de movimiento Lineal, Radial o Zoom con punto focal editable en el lienzo.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -4635,6 +4735,11 @@
       "id": "filter.bokeh-blur",
       "title": "Desenfoque Bokeh / Lente",
       "route": "Filtro → Desenfoque",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "bokeh-blur"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Simulación real de diafragma óptico (hexágono, octágono, anamórfico, estrella, corazón) con realce especular y mapa de profundidad.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -4665,6 +4770,11 @@
       "id": "filter.tilt-shift",
       "title": "Tilt-Shift",
       "route": "Filtro → Desenfoque",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "tilt-shift"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Plano focal selectivo lineal o radial con efecto maqueta miniatura, ángulo editable en lienzo y realce cromático.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -4689,6 +4799,11 @@
       "id": "filter.smart-sharpen",
       "title": "Enfoque inteligente",
       "route": "Filtro → Nitidez y ruido",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "smart-sharpen"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Realce perceptual controlado con protección de bordes, reducción de halos y guardia contra ruido.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -4709,6 +4824,11 @@
       "id": "filter.median",
       "title": "Mediana",
       "route": "Filtro → Nitidez y ruido",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "median"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Sobre un objeto inteligente usar effects.action con action filter y kind median. En Propiedades elegir un radio entero de 0 a 8 px. Filtra cada canal RGBA en un cuadrado con borde repetido. Cero conserva el original. Revisar los detalles finos y la transparencia.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -4724,6 +4844,11 @@
       "id": "filter.reduce-noise",
       "title": "Reducir ruido",
       "route": "Filtro → Nitidez y ruido",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "reduce-noise"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Filtrado bilateral algorítmico con separación independiente de luminancia y crominancia.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -4743,6 +4868,11 @@
       "id": "filter.add-noise",
       "title": "Añadir ruido / Grano fotográfico",
       "route": "Filtro → Nitidez y ruido",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "add-noise"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Grano fílmico orgánico, ruido digital ISO y textura escaneada determinista en espacio documento (presets estilizados).",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -4770,6 +4900,11 @@
       "id": "filter.bloom",
       "title": "Resplandor (Bloom)",
       "route": "Filtro → Efectos",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "bloom"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Halo luminoso multirresolución sobre altas luces respetando la gestión de color.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -4792,6 +4927,11 @@
       "id": "filter.halftone",
       "title": "Semitono (Halftone)",
       "route": "Filtro → Efectos",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "halftone"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Trama gráfica en coordenadas del documento (puntos, líneas y simulación CMYK).",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -4822,6 +4962,11 @@
       "id": "filter.mosaic",
       "title": "Mosaico / Pixelado",
       "route": "Filtro → Efectos",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "mosaic"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Teselado uniforme estable en coordenadas del documento (cuadrados, rectángulos y hexágonos).",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -4843,6 +4988,11 @@
       "id": "filter.chromatic-aberration",
       "title": "Aberración cromática",
       "route": "Filtro → Efectos",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "chromatic-aberration"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Separación óptica y estilizada de canales R/G/B (óptico, lineal, radial o glitch) con bordes limpios.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -4869,6 +5019,11 @@
       "id": "filter.lens-flare",
       "title": "Lens Flare",
       "route": "Filtro → Efectos",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "lens-flare"
+      },
       "requires": "Documento abierto",
       "steps": "Destellos ópticos 100% procedurales con halos anamórficos, anillos de iris, rayos starburst y dispersión espectral.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -4905,6 +5060,11 @@
       "id": "filter.glassmorphism",
       "title": "Glassmorphism",
       "route": "Filtro → Efectos",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "glassmorphism"
+      },
       "requires": "Documento abierto",
       "steps": "Cristal esmerilado con muestreo real del fondo detrás del elemento, refracción en bordes, reflejo especular y sombra.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -4936,6 +5096,11 @@
       "id": "filter.neon-glow",
       "title": "Glow / Neon",
       "route": "Filtro → Efectos",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "neon-glow"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Resplandor neón interior y exterior sobre silueta alfa o luminancia con radio, expansión y mezcla independiente de Bloom.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -4962,6 +5127,11 @@
       "id": "filter.vignette",
       "title": "Viñeta",
       "route": "Filtro → Efectos",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "vignette"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Viñeta óptica personalizable con centro móvil, redondez, suavidad y modos oscurecer, iluminar o teñir.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -4985,6 +5155,11 @@
       "id": "filter.duotone-tritone",
       "title": "Duotono / Tritono",
       "route": "Filtro → Efectos",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "duotone-tritone"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Mapeo tonal artístico de sombras, medios tonos y altas luces en espacio perceptual OKLab o RGB con presets guardables.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -5008,6 +5183,10 @@
       "id": "filter.liquify",
       "title": "Licuar",
       "route": "Filtro → Distorsión",
+      "command": "effects.action",
+      "params": {
+        "action": "liquify"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Deformación interactiva por campo de desplazamiento con reconstrucción y máscara congelada.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -5032,6 +5211,11 @@
       "id": "filter.glass",
       "title": "Vidrio",
       "route": "Filtro → Distorsión",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "glass"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Desplaza la imagen según una textura de luminosidad.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -5053,6 +5237,11 @@
       "id": "filter.rgb-glitch",
       "title": "Glitch RGB",
       "route": "Filtro → Distorsión",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "rgb-glitch"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Corrupción digital discreta con bloques desplazados, desgarro RGB, bandas de interferencia y scanlines.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -5077,6 +5266,11 @@
       "id": "filter.prism-dispersion",
       "title": "Prisma / Dispersión",
       "route": "Filtro → Distorsión",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "prism-dispersion"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Refracción geométrica multifaceta en cristal con dispersión espectral arcoíris.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -5100,6 +5294,11 @@
       "id": "filter.normal-map",
       "title": "Normal Map",
       "route": "Filtro → Mapas técnicos",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "normal-map"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Genera normales en Tangent Space (OpenGL Y+ / DirectX Y-) desde mapa de altura o luminancia.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -5131,6 +5330,11 @@
       "id": "filter.height-map",
       "title": "Height Map",
       "route": "Filtro → Mapas técnicos",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "height-map"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Mapa de desplazamiento en escala de grises con curvas de altura, microdetalle y precisión de hasta 16 bits.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -5169,6 +5373,11 @@
       "id": "filter.roughness-map",
       "title": "Roughness Map",
       "route": "Filtro → Mapas técnicos",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "roughness-map"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Estimación artística de rugosidad/brillo basada en varianza superficial y niveles editables.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -5198,6 +5407,11 @@
       "id": "filter.ambient-occlusion",
       "title": "Ambient Occlusion",
       "route": "Filtro → Mapas técnicos",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "ambient-occlusion"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Oclusión ambiental direccional (HBAO 2D) por trazado de horizontes sobre mapa de altura.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -5224,6 +5438,11 @@
       "id": "filter.curvature-map",
       "title": "Curvature Map",
       "route": "Filtro → Mapas técnicos",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "curvature-map"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Curvatura diferencial convexa/cóncava desde altura o normales para máscaras de desgaste y suciedad.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -5251,6 +5470,11 @@
       "id": "filter.seamless-texture",
       "title": "Seamless Texture",
       "route": "Filtro → Mapas técnicos",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "seamless-texture"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Textura repetible H/V con separación de frecuencias y preservación de microdetalle sin desenfoque global.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -5278,6 +5502,11 @@
       "id": "filter.channel-packing",
       "title": "Channel Packing",
       "route": "Filtro → Mapas técnicos",
+      "command": "effects.action",
+      "params": {
+        "action": "filter",
+        "kind": "channel-packing"
+      },
       "requires": "Capa compatible, desbloqueada y opción habilitada.",
       "steps": "Empaquetado exacto por canales (ORM, RMA, Unity/Unreal) en datos lineales sin alteración sRGB.",
       "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
@@ -5491,6 +5720,10 @@
     },
     {
       "id": "text.separateTrail",
+      "command": "effects.action",
+      "params": {
+        "action": "separateTrail"
+      },
       "route": "Propiedades → Texto sobre trazado",
       "title": "Crear estela por capas",
       "requires": "Texto editable sobre trazado, capa desbloqueada.",

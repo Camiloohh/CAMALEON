@@ -5,14 +5,14 @@ import { controls } from './canvasCommands';
 import { edits } from './editSession';
 import { transferCommands } from './effects';
 
-export const catalogVersion = '6.8';
+export const catalogVersion = '6.9';
 type Params = Record<string, unknown>;
 const refs = ['layerId','objectId','filterId','stopId'] as const;
 type Ref = typeof refs[number];
 
 // References are scoped by kind and by position in a verified top-down tree.
-export function logicalTree(layers: Layer[]) {
-  const {layers: rows} = inspectLayers(layers);
+export function logicalTree(layers: Layer[], detailed=true) {
+  const {layers: rows} = inspectLayers(layers,detailed);
   const ids = new Map<Ref,Map<string,string>>(refs.map(k => [k,new Map()]));
   function add(key:Ref, id:string, path:string) {
     const map = ids.get(key)!;
@@ -33,7 +33,9 @@ export function logicalTree(layers: Layer[]) {
       // Stop IDs are only unique in their own adjustment.
       ids.get('stopId')!.set(path+':'+s.id,path+'/S'+j);
     });
-    return {...row, adjustment:data?.type === 'gradient-map' ? {
+    return {...row, adjustment:detailed && data?.type==='gradient-fill' ? {
+      ...row.adjustment,stops:data.stops.map(({color,position,opacity})=>({color,position,opacity:opacity??1}))
+    } : data?.type === 'gradient-map' ? {
       type:data.type,reverse:data.reverse,stops:data.stops.map(({color,position,opacity}) => ({color,position,opacity:opacity ?? 1}))
     } : row.adjustment};
   });
@@ -76,8 +78,8 @@ export interface RecipeFrame {
   options?:Record<string,unknown>;
   target:string; vector:string|null; engine:string; tool:string; selection:boolean; preview:boolean;
 }
-function state(f:RecipeFrame) {
-  const {tree,logical,translate} = logicalTree(f.layers);
+function state(f:RecipeFrame,detailed=true) {
+  const {tree,logical,translate} = logicalTree(f.layers,detailed);
   return {translate, requires: {document:documentSpec(f.doc), engine:f.engine, tree,
     active:logical(f.active), selected:f.selected.map(id => logical(id)), target:f.target,
     vector:logical(f.vector,'objectId'), selection:f.selection, preview:f.preview}};
@@ -146,11 +148,12 @@ export class RecipeSession {
     if (this.busy || this.active || this.frame.preview) throw Error('BUSY');
     const recipe = structuredClone(input) as Recipe;
     const log:{step:number;command:string;status:string;code?:string}[] = [];
-    const versions = ['6.0','6.1','6.2','6.3','6.4','6.5','6.6','6.7',catalogVersion];
+    const versions = ['6.0','6.1','6.2','6.3','6.4','6.5','6.6','6.7','6.8',catalogVersion];
     const version = versions.indexOf(recipe?.catalogVersion);
     if (version < 0) return {ok:false,code:'VERSION',log};
     if (!Array.isArray(recipe.steps) || !recipe.steps.length || recipe.steps.length > 128 ||
       recipe.steps.some(s => !s || !s.params || !s.after || typeof s.command !== 'string' ||
+        (version < 9 && s.command==='effects.action' && (s.params.action==='tune' || s.params.action==='liquify' || s.params.kind==='gradient-fill')) ||
         (version < 8 && s.command === 'effects.action' && s.params.kind === 'median') ||
         (version < 3 && s.command.startsWith('smartFilter.')) ||
         (recipe.catalogVersion==='6.0' && s.command.startsWith('mask.')) || !supported(s.command,s.params)))
@@ -160,7 +163,7 @@ export class RecipeSession {
     try {
       for (const [i,s] of recipe.steps.entries()) {
         const f = this.frame;
-        const current = state(f);
+        const current = state(f,version>=9);
         if (tab !== f.tab || !equal(current.requires,expected) || !equal(gestureOptions(f,s.command),s.options) ||
           (s.command === 'canvas.gesture' && f.tool !== s.params.tool))
           return {ok:false,code:'DEPENDENCY_CHANGED',step:i+1,log};
@@ -169,7 +172,7 @@ export class RecipeSession {
         const result = await registry.execute<Result>(s.command,{...params,context:f.context,requestId:this.replayId});
         log.push({step:i+1,command:s.command,status:result.status,code:result.code});
         if (result.status !== 'confirmed') return {ok:false,code:result.code,step:i+1,log};
-        if (this.frame.tab !== tab || !equal(state(this.frame).requires,s.after))
+        if (this.frame.tab !== tab || !equal(state(this.frame,version>=9).requires,s.after))
           return {ok:false,code:'RESULT_CHANGED',step:i+1,log};
         expected = s.after;
       }

@@ -19,7 +19,26 @@ function settings(data?: object) {
     (typeof v === 'string' && ['type', 'mode', 'shape', 'channel', 'interpolation'].includes(k))));
 }
 
-export function inspectLayers(layers: Layer[]) {
+// Read only controls. Omit imported images, lookup tables and external layer references.
+function effectDetails(data?:object) {
+  if (!data) return {};
+  const extra:Record<string,unknown>={};
+  for (const [key,value] of Object.entries(data)) {
+    if (typeof value==='string' && (/Color$/.test(key) ? /^#[0-9a-f]{6}$/i.test(value) :
+        ['lastTool','edgeMode','quality','apertureShape','depthSource','blendMode','sampling','sourceMode','convention',
+          'sourceChannel','outputMode','sourceKind','resampleMode','previewChannel','activeChannel','activeRange',
+          'activeTone','gradientType'].includes(key) && /^[a-zA-Z0-9-]{1,48}$/.test(value))) extra[key]=value;
+    if (['rgb','red','green','blue','pins'].includes(key) && Array.isArray(value))
+      extra[key]=value.slice(0,32).map(p=>settings(p));
+    if (['shadows','midtones','highlights'].includes(key) && value && typeof value==='object') extra[key]=settings(value);
+    if (key==='ranges' && value && typeof value==='object')
+      extra[key]=Object.fromEntries(Object.entries(value).filter(([k])=>['master','reds','yellows','greens','cyans','blues','magentas'].includes(k))
+        .map(([k,v])=>[k,settings(v && typeof v==='object' ? v : undefined)]));
+  }
+  return extra;
+}
+
+export function inspectLayers(layers: Layer[], detailed=true) {
   const topDown = layers.slice().reverse();
   const byId = new Map(layers.map(l => [l.id, l]));
   const children = new Map<string | null, string[]>();
@@ -63,8 +82,10 @@ export function inspectLayers(layers: Layer[]) {
         ...(o.type === 'text' && { text: o.text, font: o.fontFamily, size: o.fontSize,
           dependentLayerIds: dependents.get(o.id) ?? [] }),
       })),
-      adjustment: l.adjustmentData?.type === 'gradient-map' ? { ...settings(l.adjustmentData),
-        stops:l.adjustmentData.stops.map(({id,color,position,opacity}) => ({id,color,position,opacity})) } : settings(l.adjustmentData),
+      adjustment: l.adjustmentData && (l.adjustmentData.type === 'gradient-map' || (detailed && l.adjustmentData.type==='gradient-fill')) ?
+        { ...settings(l.adjustmentData), ...effectDetails(l.adjustmentData),
+        stops:l.adjustmentData.stops.map(({id,color,position,opacity}) => ({id,color,position,opacity})) } : detailed && l.adjustmentData ?
+          {...settings(l.adjustmentData),...effectDetails(l.adjustmentData)} : settings(l.adjustmentData),
       styleOpacity: Object.fromEntries(Object.entries(l.layerStyles ?? {}).filter(([,v]) => typeof v?.opacity === 'number').map(([k,v]) => [k,v.opacity])),
       gradient: l.gradientData ? { ...settings(l.gradientData),
         opacityStops: l.gradientData.opacityStops.map(({position,opacity}) => ({position,opacity})),
@@ -74,7 +95,7 @@ export function inspectLayers(layers: Layer[]) {
       filtersEnabled: l.smartFiltersEnabled !== false,
       filters: (l.smartFilters ?? []).map(f => ({
         id: f.id, type: f.type, name: f.name, enabled: f.enabled, opacity: f.opacity,
-        blendMode: f.blendMode, settings: settings(f.data),
+        blendMode: f.blendMode, settings: detailed ? {...settings(f.data),...effectDetails(f.data)} : settings(f.data),
       })),
     };
   });

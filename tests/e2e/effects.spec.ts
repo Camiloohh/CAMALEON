@@ -136,9 +136,9 @@ test('Mediana conserva radio y texto editable al reabrir una copia', async ({pag
 test('Mediana coincide con el selector y el radio de Propiedades', async ({page}) => {
   await open(page);
   const guide = 'filter.median';
-  const row = (await run(page,'ui.inventory')).find((r:{id:string}) => r.id === guide);
-  expect(row).toMatchObject({guide,status:'assisted'});
   await edit(page,'effects.action',{action:'smart'});
+  const row = (await run(page,'ui.inventory')).find((r:{id:string}) => r.id === guide);
+  expect(row).toMatchObject({guide,status:'executable',command:'effects.action'});
   await page.getByTestId('props-quick-add-smart-filter').click();
   await page.getByTestId('props-quick-add-smart-filter-option-median').click();
   const filters = async () => {

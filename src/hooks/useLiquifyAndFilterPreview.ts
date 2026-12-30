@@ -328,6 +328,7 @@ export function useLiquifyAndFilterPreview({
         liquifyPackedRgbaRef.current = packLiquifyDisplacementToRgba(s.field);
         setLiquifySession(prev => (prev ? { ...prev, fieldVersion: s.field.version } : null));
       }
+      return changed;
     },
     [docRef, getSelectionSurface, selectionStateRef]
   );

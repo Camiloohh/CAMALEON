@@ -11,7 +11,8 @@ import { only, preparePreview } from './core/effects';
 import { canLayerReceiveSmartFilters } from './utils/smartFilterEngine';
 import { filterCheck } from './core/smartFilterCommands';
 import { canLayerHaveMask } from './state/editorMachines';
-import { isPixelAdjustmentType, isSmartFilterEffectType } from './types/adjustments';
+import { liquifyStroke, tuneFilter, tuneAdjustment } from './core/effectSettings';
+import { isProfessionalFilterType, isPixelAdjustmentType, isSmartFilterEffectType } from './types/adjustments';
 import { getAllModelsCacheStatus } from './ai/aiModelManager';
 import { outlineAngle, resizeTransform, rotateTransform, translateTransform } from './utils/freeTransformGeometry';
 import { isPenDraftingTool, isSelectionTool } from './constants/shortcuts';
@@ -1020,6 +1021,55 @@ export default function App() {
         }
       });
     }
+    if (action === 'liquify') {
+      if (!only(p,'points','settings','filterId')) return 'INVALID_PARAMETERS';
+      if (l.type!=='smart_object' || effectiveEditTarget!=='layer') return 'INVALID_TARGET';
+      const current=l.smartFilters?.find(f=>f.id===p.filterId && f.type==='liquify');
+      if ('filterId' in p && (!current || typeof p.filterId!=='string')) return 'INVALID_TARGET';
+      const stroke=liquifyStroke(p.points,p.settings,doc.width,doc.height);
+      if (!stroke) return 'INVALID_PARAMETERS';
+      const workspace=liquifyPreview;
+      // Mount the same session used by the HUD before its pointer handlers read the session ref.
+      flushSync(()=>{
+        workspace.handleStartLiquifySession(l,current);
+        workspace.handleLiquifyChangeTool(stroke.mode);
+        workspace.handleLiquifyUpdateBrush(stroke.brush);
+      });
+      let changed=false;
+      try {
+        flushSync(()=>{
+          workspace.handleLiquifyStrokeStart();
+          let prev=stroke.points[0];
+          for (const pt of stroke.points) {
+            if (workspace.handleLiquifyDab(pt.x,pt.y,prev.x,prev.y)) changed=true;
+            prev=pt;
+          }
+          workspace.handleLiquifyStrokeEnd();
+        });
+        if (!changed) return 'NO_EFFECT';
+        return send(()=>{void workspace.handleLiquifyApply('smart-object');});
+      } finally {
+        if (!changed) flushSync(workspace.handleLiquifyCancel);
+      }
+    }
+    if (action === 'tune') {
+      if (!only(p,'kind','settings','filterId') || typeof kind!=='string') return 'INVALID_PARAMETERS';
+      if (effectiveEditTarget!=='layer') return 'INVALID_TARGET';
+      if (l.type==='smart_object') {
+        if (typeof p.filterId!=='string') return 'INVALID_PARAMETERS';
+        const filter=l.smartFilters?.find(item=>item.id===p.filterId);
+        if (!filter || filter.type!==kind || filter.data.type!==kind || !isProfessionalFilterType(filter.data.type)) return 'INVALID_TARGET';
+        const data=tuneFilter(filter.data as import('./filters/types').ProfessionalFilterData,p.settings);
+        if (!data) return 'INVALID_PARAMETERS';
+        return send(()=>layerOps.handleUpdateSmartFilter(id,filter.id,{data},'Editar filtro inteligente'));
+      }
+      if (l.type!=='adjustment' || !l.adjustmentData || l.adjustmentData.type!==kind || 'filterId' in p)
+        return 'INVALID_TARGET';
+      if (!rendererCapabilities.supportsAdjustmentLayers) return 'UNSUPPORTED_RENDERER';
+      const adjustmentData=tuneAdjustment(l.adjustmentData,p.settings);
+      if (!adjustmentData) return 'INVALID_PARAMETERS';
+      return send(()=>layerOps.handleUpdateLayer(id,{adjustmentData},'Editar ajuste'));
+    }
     if (!only(p,...(action === 'text' ? ['objectId','text'] : action === 'separateTrail' ? ['objectId'] : action === 'target' ? ['target'] :
       action === 'filter' || action === 'adjustment' ? ['kind'] : []))) return 'INVALID_PARAMETERS';
     if (['mask','filterMask','link','filterLink'].includes(String(action)) && !rendererCapabilities.supportsLayerMasks)
@@ -1043,7 +1093,7 @@ export default function App() {
         return send(() => layerOps.handleAddSmartFilter(id,kind));
       case 'adjustment':
         if (!rendererCapabilities.supportsAdjustmentLayers) return 'UNSUPPORTED_RENDERER';
-        if (typeof kind !== 'string' || !(kind === 'color-fill' || isPixelAdjustmentType(kind))) return 'INVALID_PARAMETERS';
+        if (typeof kind !== 'string' || !(kind === 'color-fill' || kind === 'gradient-fill' || isPixelAdjustmentType(kind))) return 'INVALID_PARAMETERS';
         return send(() => layerOps.handleAddAdjustmentLayer(kind));
       case 'separateTrail':
         if (l.type !== 'text' || typeof objectId !== 'string' ||
@@ -1411,6 +1461,9 @@ export default function App() {
         return inventory(shortcuts,{editing:editing().state,panels:panels().state,workspace:workspaceState,
           unavailable:available() ? undefined : 'Abrir un documento y esperar a que termine la carga.',
           busy:modal !== 'none' ? 'Resolver diálogo ' + modal : pending.length ? 'Resolver ' + pending.join(', ') : undefined,
+          effectState:{smart:activeLayerObj?.type==='smart_object',
+            trailIds:activeLayerObj?.type==='text' ? (activeLayerObj.objects??[]).filter(o=>o.type==='text' && o.textPathData &&
+              !layers.some(x=>x.smartObjectData?.textSourceId===o.id || (x!==activeLayerObj && x.objects?.some(v=>v.id===o.id)))).map(o=>o.id) : []},
           filterState:{count:activeLayerObj?.type==='smart_object' ? activeLayerObj.smartFilters?.length??0 : 0,
             locked:layerLocked,single:selectedLayerIds.length===1,target:effectiveEditTarget},
           maskState:{target:effectiveEditTarget, clipboard:clipboardError(), canPaste:canLayerHaveMask(activeLayerObj),

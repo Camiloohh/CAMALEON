@@ -45,6 +45,7 @@ test('la receta resuelve IDs nuevos sin filtrar UUID y detiene cambios de requis
   assert.equal((await r.play({...recipe,catalogVersion:'6.5'},registry)).ok,true);
   assert.equal((await r.play({...recipe,catalogVersion:'6.6'},registry)).ok,true);
   assert.equal((await r.play({...recipe,catalogVersion:'6.7'},registry)).ok,true);
+  assert.equal((await r.play({...recipe,catalogVersion:'6.8'},registry)).ok,true);
   assert.equal((await r.play({...recipe,catalogVersion:'6.7',steps:[{...recipe.steps[0],command:'effects.action',params:{action:'filter',kind:'median'}}]},registry)).code,'INVALID_RECIPE');
   for (const command of ['editing.document','editing.pixels','editing.layers','editing.options','editing.open','panel.layers','panel.styles','panel.history','panel.gradient','canvas.workspace','smartFilter.remove','smartFilter.clear','smartFilter.copyTo']) {
     assert.equal((await r.play({...recipe,steps:[{...recipe.steps[0],command}]},registry)).code,'INVALID_RECIPE');
@@ -54,7 +55,7 @@ test('la receta resuelve IDs nuevos sin filtrar UUID y detiene cambios de requis
   }
   r.frame.layers[0].locked = true;
   assert.equal((await r.play(recipe,registry)).code,'DEPENDENCY_CHANGED');
-  assert.deepEqual(calls,Array(9).fill('new-id'));
+  assert.deepEqual(calls,Array(10).fill('new-id'));
 });
 test('las paradas son locales a la capa y las referencias inexistentes se rechazan',() => {
   const a = frame('a').layers[0];

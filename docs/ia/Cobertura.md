@@ -1,14 +1,14 @@
 # Cobertura de CAMALEON
 
-Catálogo 6.8 · [Matriz por ID](cobertura.json) · [Criterios y actualización](../Plan-IA-CAMALEON.md#fase-8--cobertura-continua)
+Catálogo 6.9 · [Matriz por ID](cobertura.json) · [Criterios y actualización](../Plan-IA-CAMALEON.md#fase-8--cobertura-continua)
 
 Instantánea sin documento de prueba ni bloqueos simulados. Incluye el paquete inicial de plugins. En la sesión real consulta `ui.inventory` para ver las contribuciones activas y los bloqueos transitorios.
 
 | Familia | Total | Ejecutables | Asistidas | Bloqueadas | Pendientes | Con pruebas vinculadas |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| adjustment | 13 | 0 | 13 | 0 | 0 | 0 |
+| adjustment | 13 | 13 | 0 | 0 | 0 | 13 |
 | context | 41 | 39 | 2 | 0 | 0 | 30 |
-| filter | 30 | 1 | 29 | 0 | 0 | 1 |
+| filter | 30 | 30 | 0 | 0 | 0 | 29 |
 | gesture | 17 | 17 | 0 | 0 | 0 | 3 |
 | mcp | 1 | 0 | 1 | 0 | 0 | 0 |
 | menu | 81 | 71 | 10 | 0 | 0 | 56 |
@@ -17,9 +17,9 @@ Instantánea sin documento de prueba ni bloqueos simulados. Incluye el paquete i
 | plugin | 5 | 0 | 5 | 0 | 0 | 5 |
 | shape | 6 | 6 | 0 | 0 | 0 | 0 |
 | shortcut | 59 | 58 | 1 | 0 | 0 | 53 |
-| text | 1 | 0 | 1 | 0 | 0 | 0 |
+| text | 1 | 1 | 0 | 0 | 0 | 1 |
 | tool | 29 | 29 | 0 | 0 | 0 | 0 |
-| Total | 594 | 523 | 71 | 0 | 0 | 390 |
+| Total | 594 | 566 | 28 | 0 | 0 | 432 |
 
 La última columna es transversal. Cuenta conjuntos de pruebas de comportamiento vinculados y validados por nombre, no resultados de ejecución. Las demás filas solo tienen comprobación de contrato en esta matriz.
 
@@ -37,7 +37,7 @@ La matriz incluye las cinco contribuciones de ejemplo. Un plugin desconocido sig
 
 ## Alcance de edición local
 
-Los parámetros de cada fila identifican la acción. Completar argumentos en el catálogo 6.8 y consultar ui.inventory antes de ejecutar.
+Los parámetros de cada fila identifican la acción. Completar argumentos en el catálogo 6.9 y consultar ui.inventory antes de ejecutar.
 Copiar, cortar y pegar usan solo el portapapeles interno. La miniatura selecciona contenido en modo nuevo. El filtro rápido admite invertir en raster.
 Las actualizaciones de propiedades cubren posición, relleno y densidad. La transformación inteligente alterna su estado. Las aperturas no confirman ni guardan.
 Los casos de paridad comparan operaciones representativas por familia. La reapertura comprueba un documento combinado, sin certificar cada variante de cada control.
@@ -54,8 +54,6 @@ Sin conjunto de pruebas vinculado — `advanced.open`, `advanced.status`, `app.o
 
 ### adjustment
 
-Con guía manual — `adjustment.brightness-contrast`, `adjustment.levels`, `adjustment.curves`, `adjustment.hue-saturation`, `adjustment.color-balance`, `adjustment.black-white`, `adjustment.photo-filter`, `adjustment.invert`, `adjustment.gradient-map`, `adjustment.posterize`, `adjustment.threshold`, `adjustment.color-fill`, `adjustment.gradient-fill`
-
 
 ### context
 
@@ -63,8 +61,6 @@ Con comando sin pruebas vinculadas — `context.LayerContextMenu.onSelectLayer`,
 
 
 ### filter
-
-Con guía manual — `filter.gaussian-blur`, `filter.field-blur`, `filter.motion-blur`, `filter.bokeh-blur`, `filter.tilt-shift`, `filter.smart-sharpen`, `filter.reduce-noise`, `filter.add-noise`, `filter.bloom`, `filter.halftone`, `filter.mosaic`, `filter.chromatic-aberration`, `filter.lens-flare`, `filter.glassmorphism`, `filter.neon-glow`, `filter.vignette`, `filter.duotone-tritone`, `filter.liquify`, `filter.glass`, `filter.rgb-glitch`, `filter.prism-dispersion`, `filter.normal-map`, `filter.height-map`, `filter.roughness-map`, `filter.ambient-occlusion`, `filter.curvature-map`, `filter.seamless-texture`, `filter.channel-packing`
 
 Con comando sin pruebas vinculadas — `filter.camera-raw`
 
@@ -108,8 +104,6 @@ Con comando sin pruebas vinculadas — `shortcut.ctrl.o`, `shortcut.ctrlShift.z`
 
 
 ### text
-
-Con guía manual — `text.separateTrail`
 
 
 ### tool

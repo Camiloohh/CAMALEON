@@ -2,7 +2,7 @@
 
 **Objetivo** — Una persona debe poder abrir el proyecto, entender cómo se construyó, modificar cada elemento y repetir las operaciones con las herramientas del editor. La IA debe poder explicar qué hizo, sobre qué capa y cómo lo verificó.
 
-**Estado actual** — Fase 16 implementada. Catálogo 6.8 con 523 rutas ejecutables, 71 asistidas y ninguna pendiente en el inventario base. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
+**Estado actual** — Fase 17 implementada. Catálogo 6.9 con 566 rutas ejecutables, 28 asistidas y ninguna pendiente en el inventario base. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
 
 ## Regla de trabajo
 
@@ -824,3 +824,43 @@ El catálogo 6.8 incluye 594 entradas, 523 ejecutables, 71 asistidas y 0 pendien
 ### Automatización
 
 El [lanzador](../scripts/camaleon-mcp.mjs) carga el servidor local desde la carpeta de instalación. La [guía de conexión con Codex y Claude Code](ia/Conectar-Codex-Claude.md) incluye instalación, permisos, instrucciones y una prueba de duplicación. Se mantienen las restricciones de la fase 7. El tutorial combina comandos y controles de interfaz.
+
+## Fase 17 · Efectos y estelas desde MCP
+
+El catálogo 6.9 convierte 43 de las 71 entradas asistidas en rutas ejecutables. El inventario sigue teniendo 594 entradas. Las 566 ejecutables corresponden al editor local. El cliente MCP debe consultar `tools/list` y los permisos de sesión para conocer su propio alcance. Las 43 incorporaciones de esta fase se pueden invocar por MCP mediante `effects.action`.
+
+| Familia | Rutas nuevas | Operación |
+| --- | ---: | --- |
+| Ajustes y rellenos | 13 | Crear una capa de ajuste o relleno desde Capas y modificar sus propiedades |
+| Filtros inteligentes | 28 | Añadir el filtro con valores iniciales y editarlo por su ID |
+| Licuar | 1 | Dibujar un trazo en un objeto inteligente y confirmar la deformación |
+| Texto sobre trazado | 1 | Crear una estela con capas vinculadas a la fuente |
+
+Los comandos de creación de filtros, ajustes y estelas ya existían para parte del flujo. Esta fase conecta las fichas con sus argumentos, añade la edición de valores, permite crear el relleno degradado que aparece en el menú y ejecuta trazos de Licuar. Camera Raw conserva su ruta local anterior.
+
+### Flujo verificable
+
+1. Consultar `catalog.get` con `{"effect":"list"}` y después con el ID elegido. La respuesta específica incluye `guide.command` y `guide.params`. Un ID desconocido devuelve `UNKNOWN_EFFECT`. Sin parámetros se mantiene la respuesta completa.
+2. Pedir una sesión con las acciones en orden, incluidas las repeticiones. El cliente lee `doc.inspect` después de cada cambio. Usar `untrustedData.context` en MCP, o `context` y un UUID nuevo como `requestId` al ejecutar localmente. Los parámetros del catálogo son plantillas. Completar los identificadores con los del documento actual.
+3. Conservar la capa original. Duplicar y convertir la copia en objeto inteligente para filtros. Elegir una sola capa desbloqueada. Seleccionar el contenido para editar propiedades y usar Licuar. Crear cada ajuste en su propia capa. El nuevo relleno degradado se distingue del mapa de degradado y del gesto de dibujo de la herramienta Degradado.
+4. Verificar `filters[].settings`, `adjustment`, `objects[].dependentLayerIds`, selección e historial. Un rechazo mantiene el paso del plan. Consultar el estado antes de repetir una acción. Guardar una copia y abrir la exportación solo si están autorizadas.
+5. Usar la [guía de Codex y Claude Code](ia/Conectar-Codex-Claude.md) para los argumentos y los límites. Las recetas 6.0 a 6.8 conservan su comparación original. Las operaciones tune, liquify y la creación de gradient-fill necesitan 6.9. Las recetas nuevas comparan también los ajustes ampliados de las capas. El inspector omite las imágenes incrustadas, tablas de consulta y campos binarios de deformación.
+
+### Lo que sigue asistido
+
+| Grupo | Entradas | Motivo |
+| --- | ---: | --- |
+| Archivo, guardado, perfiles, recuperación y recientes | 10 | Elección local, sobrescritura, avisos y decisiones de conservación |
+| IA local | 4 | Descarga de modelos, detección, selección y revisión del resultado |
+| Complementos | 8 | Permisos, ejecución y exportación de contribuciones instaladas |
+| Fuentes y pinceles | 3 | Selección e instalación de recursos locales |
+| Cierre de menús contextuales | 2 | Estado transitorio de las superposiciones |
+| Autorización MCP | 1 | Consentimiento de la persona y revisión del plan |
+
+La autorización de la sesión MCP permanece en manos de la persona. El desglose exacto por ID está en [Cobertura](ia/Cobertura.md).
+
+### Pruebas reproducibles
+
+- `tests/e2e/automaticEffects.spec.ts` compara las acciones con los controles reales, prueba rechazos y reabre Efectos.cami. La comparación de Licuar cubre el tipo y los parámetros del pincel, sin afirmar igualdad de cada píxel de la malla.
+- `tests/e2e/mcp.spec.ts` inicia el servidor por stdio, examina los esquemas, verifica el plan y cambia el desenfoque y las paradas del mapa. La prueba de Pulso requiere indicar la carpeta de los archivos de la fase 6 en CAMALEON_PULSO.
+- `src/core/effectSettings.test.ts` comprueba la consulta compacta, los límites del registro, la geometría y la conservación de los datos originales.

@@ -52,4 +52,40 @@ Pídele al agente «Duplica la capa activa, llama Halo a la copia, ponla al 42 %
 
 En la ventana nueva abre un documento y selecciona una capa desbloqueada. Revisa el plan, concede lectura, edición y archivos y pulsa **Autorizar**. Comprueba que Halo está encima de la original y que el navegador ha descargado el archivo. Revoca la sesión al terminar.
 
-La autorización fija el orden de acciones para esa pestaña. La IA elige los parámetros. Se puede leer sin consumir pasos. Para cambiar de documento o de plan abre otra conexión. El cliente solo puede invocar lo anunciado en tools/list. Por ejemplo, puede agregar Mediana con effects.action a un objeto inteligente. Ajustar el radio en Propiedades y confirmar el PNG en Exportar requieren intervención en la interfaz. Consulta [la fase 7](../Plan-IA-CAMALEON.md#autorizar-y-ejecutar) para los límites y permisos.
+La autorización fija el orden de acciones para esa pestaña. La IA elige los parámetros. Se puede leer sin consumir pasos. Para cambiar de documento o de plan abre otra conexión. El cliente solo puede invocar lo anunciado en tools/list. Por ejemplo, puede agregar Mediana con effects.action a un objeto inteligente. El radio se puede cambiar con tune. La confirmación del PNG en Exportar sigue siendo manual. Consulta [la fase 7](../Plan-IA-CAMALEON.md#autorizar-y-ejecutar) para los límites y permisos.
+
+## Efectos desde la versión 6.9
+
+Actualiza la copia local, ejecuta `npm run build` y reinicia el cliente si ya tenías el servidor registrado. El servidor carga el catálogo compilado al iniciar. Comprueba que la versión sea 6.9. Los esquemas MCP enumeran los campos obligatorios en el objeto raíz y describen los elementos de los arreglos.
+
+### Descubrimiento
+
+Usa `catalog.get` con `{"effect":"list"}` para obtener 43 identificadores y títulos. Con `{"effect":"filter.motion-blur"}` recibirás una ficha con la acción, parámetros iniciales, límites del flujo y valores predeterminados. Para un filtro inteligente elige una copia desbloqueada. Los pasos de creación y modificación quedan separados en el historial.
+
+### Ejemplo de desenfoque vertical
+
+Pide `session.request` con este plan para una capa de texto activa.
+
+```json
+{"goal":"Conservar el original y añadir una estela vertical a una copia","plan":["layer.duplicate","effects.action","effects.action","effects.action"]}
+```
+
+Tras la autorización, ejecuta las cuatro llamadas de la tabla. Añade a cada objeto el `context` recién leído. Cambia `ID_ACTUAL` por el identificador de `target.selectedSmartFilterId` obtenido tras el tercer paso. MCP crea el UUID de cada edición.
+
+| Herramienta | Argumentos antes de añadir context |
+| --- | --- |
+| layer.duplicate | `{}` |
+| effects.action | `{"action":"smart"}` |
+| effects.action | `{"action":"filter","kind":"motion-blur"}` |
+| effects.action | `{"action":"tune","kind":"motion-blur","filterId":"ID_ACTUAL","settings":{"mode":"linear","distance":180,"angle":90,"samples":64}}` |
+
+Verifica que la copia conserve el texto y el filtro con los cuatro valores. Para ajustar Mediana usa su propio ID y `{"action":"tune","kind":"median","filterId":"ID_ACTUAL","settings":{"radius":3}}`. No reutilices IDs de una pestaña anterior.
+
+### Otras operaciones de effects.action
+
+- **Ajustes y rellenos.** Crea con `{"action":"adjustment","kind":"gradient-map"}`. En la capa recién creada usa `{"action":"tune","kind":"gradient-map","settings":{"stops":[{"position":0,"color":"#000c0b"},{"position":46,"color":"#e2f1f2"},{"position":100,"color":"#111207"}]}}`. Omite filterId en ajustes. Invertir se aplica al crear la capa y carece de parámetros.
+- **Estela vinculada.** Sobre texto en un trazado usa `{"action":"separateTrail","objectId":"ID_DEL_TEXTO"}`. Comprueba los vínculos de las copias. Para cambiar la frase edita la capa original. Una segunda separación del mismo texto se rechaza.
+- **Licuar.** En un objeto inteligente usa `{"action":"liquify","points":[{"x":25,"y":40},{"x":50,"y":52}],"settings":{"tool":"push","brushSize":60}}`. Se confirma un trazo por llamada. Para continuar indica filterId del filtro Licuar existente. Admite de 1 a 128 puntos dentro del documento, al menos dos para push. Las demás herramientas son bloat, pucker, twirl, reconstruct, freeze y thaw. Tamaño de 10 a 400 px, intensidad de 5 a 100, dureza de 0 a 100 y velocidad de 10 a 100. Un trazo sin efecto devuelve NO_EFFECT.
+- **Valores.** tune modifica los campos indicados. Los filtros admiten los campos escalares de defaults que valida el registro. Desenfoque de campo acepta de 1 a 16 pins con x e y de 0 a 1 y radius de 0 a 150. No se admiten referencias a otras capas, texturas externas, versiones ni datos binarios. En ajustes se admiten de 2 a 32 paradas ordenadas, posición de 0 a 100, opacidad de 0 a 1 y color hexadecimal de seis cifras. Curvas usa de 2 a 32 puntos x e y de 0 a 255 con x creciente. Tono y saturación admite cambios parciales en ranges y Equilibrio de color en shadows, midtones y highlights.
+
+Usa siempre datos de una lectura reciente. Si la capa o el tipo no coincide, revisa la selección y el paso actual. No reintentes una operación confirmada. Las entradas asistidas restantes y sus motivos se detallan en la fase 17 del [plan](../Plan-IA-CAMALEON.md).

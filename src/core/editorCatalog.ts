@@ -1,3 +1,4 @@
+import { queryCatalog } from './catalogQuery';
 import {assistedRoutes} from './assistedRoutes';
 import {editingActions,type EditingCommand} from './editingRoutes';
 import { actionsFor, type PanelCommand } from './panelRoutes';
@@ -71,7 +72,7 @@ const adjustments = {
   posterize: 'Reducir la cantidad de niveles tonales.',
   threshold: 'Elegir el corte entre blanco y negro.',
   'color-fill': 'Elegir el color de la capa de relleno.',
-  'gradient-fill': 'Para crear un degradado usar la herramienta Degradado. Conservar los rellenos anteriores.',
+  'gradient-fill': 'Crear una capa de relleno lineal o radial. Para dibujar con gestos usar la herramienta Degradado.',
 } satisfies Record<AdjustmentType, string>;
 
 type Spec = { localOnly?: boolean; title: string; category: CommandCategory; description: string; requires: string;
@@ -186,7 +187,7 @@ const specs = {
     {discard:{type:'boolean',description:'Descartar la receta incluso si el destino cambió.'}}),
   'recipe.play': local('Reproducir receta revisada','Repetir comandos del catálogo con referencias resueltas en la pestaña actual. Se detiene al primer requisito o resultado distinto.',
     'Leer ok, log y step. Los pasos ya confirmados quedan en el historial.',{
-      recipe:{type:'object',required:true,description:'Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* son locales y quedan fuera de recetas. Recetas 6.8 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.'}
+      recipe:{type:'object',required:true,description:'Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* son locales y quedan fuera de recetas. Recetas 6.9 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.'}
     },{recipe:{from:'recipe.stop'}}),
   'review.capture': local('Tomar referencia del proyecto','Guardar en memoria el árbol lógico, propiedades y render del exportador PNG a tamaño original. Sustituye la referencia anterior.',
     'Comprobar dimensiones, perfil, motor y número de capas. Máximo 16 777 216 píxeles.'),
@@ -246,11 +247,14 @@ const specs = {
   'effects.resolve': { ...edit('Resolver vista previa', 'Aplicar mediante el control de origen o cancelar. Releer context después de previsualizar.',
     'effectPreview debe quedar vacío. Solo aplicar crea historial.', {
       action:{type:'string',enum:['apply','cancel'],required:true,description:'Aplicar una vez o descartar.'} }, {action:'apply'}), effect:'control' },
-  'effects.action': { ...edit('Operar sobre la capa activa', 'Capas → máscara, recorte, objeto inteligente, filtro o ajuste. target selecciona miniatura. link y clip alternan. text edita la frase y sincroniza copias desbloqueadas. separateTrail crea la estela por capas para texto en trazado sin copias previas. Duplicar antes de convertir. No rasterizar.',
+  'effects.action': { ...edit('Operar sobre la capa activa', 'Capas → máscara, recorte, objeto inteligente, filtro o ajuste. target selecciona miniatura. link y clip alternan. text edita la frase y sincroniza copias desbloqueadas. separateTrail crea la estela por capas para texto en trazado sin copias previas. Duplicar antes de convertir. No rasterizar. Para editar, releer doc.inspect y usar action tune con kind, settings y filterId solo para filtros. Ejemplo de settings de motion-blur con angle 90 y distance 180.',
     'Comprobar target, máscara, clippingBaseId, filtros, texto y dependencias según la acción. target conserva el historial.', {
-      action:{type:'string',required:true,enum:['mask','filterMask','link','filterLink','clip','smart','filter','adjustment','text','separateTrail','target'],description:'En una sola capa desbloqueada crear máscara, alternar vínculo o recorte, convertir, añadir efecto, cambiar texto o destino.'},
+      action:{type:'string',required:true,enum:['mask','filterMask','link','filterLink','clip','smart','filter','adjustment','text','separateTrail','target','tune','liquify'],description:'En una sola capa desbloqueada crear máscara, alternar vínculo o recorte, convertir, añadir efecto, cambiar texto o destino.'},
       target:{type:'string',enum:['layer','mask','filter-mask'],description:'Miniatura para target.'},
-      kind:{type:'string',enum:[...PIXEL_ADJUSTMENT_TYPES,'color-fill',...PROFESSIONAL_FILTER_TYPES].filter(t => !['camera-raw','liquify'].includes(t)),description:'filter sobre objeto inteligente o adjustment con ajuste de píxel o color-fill. Usar el diálogo para Camera Raw y Licuar.'},
+      kind:{type:'string',enum:[...PIXEL_ADJUSTMENT_TYPES,'color-fill','gradient-fill',...PROFESSIONAL_FILTER_TYPES].filter(t => !['camera-raw','liquify'].includes(t)),description:'filter sobre objeto inteligente o adjustment para ajustes y rellenos. tune exige el tipo exacto del efecto. Usar el diálogo para Camera Raw. Para Licuar usar action liquify sin kind.'},
+      points:{type:'array',description:'Solo liquify. Un trazo de 1 a 128 puntos {x,y} del documento en px. Empujar requiere al menos dos. Sin filterId añade un filtro inteligente. Con filterId modifica Licuar en la pila activa.'},
+      filterId:{type:'string',description:'Para tune sobre un filtro, ID de la pila activa. Omitir en capas de ajuste.'},
+      settings:{type:'object',description:'En liquify se admite tool (push, bloat, pucker, twirl, reconstruct, freeze, thaw), brushSize 10–400, brushStrength 5–100, brushHardness 0–100 y brushSpeed 10–100. En tune usar campos parciales según defaults de la ficha, sin type, version, referencias ni archivos. Filtros admiten campos escalares y field-blur admite pins. En ajustes se admiten también curvas por canal, ranges, tonos y stops ordenadas con position 0–100, color #RRGGBB y opacity 0–1.'},
       objectId:{type:'string',description:'Objeto de texto de la capa para text o separateTrail.'},
       text:{type:'string',description:'Frase para text, hasta 4096 caracteres.'},
     },{action:'adjustment',kind:'gradient-map'}), effect:'control' },
@@ -317,7 +321,7 @@ const specs = {
     paramsSchema: { requestId }, sample: { requestId: sampleId }, verify: 'Consultar el estado final mediante operations.list. Para descartar una previsualización ya creada usar effects.resolve.' },
   'doc.inspect': { title: 'Inspeccionar sesión', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Ventana local de CAMALEON. Sin parámetros.',
-    description: 'En editing leer detections, autoUpdate, manualMap y flare (centerX, centerY, intensity) para la capa activa. Revisar pending antes de actuar durante Licuar o consentimiento de IA. Leer editing para guías, disponibilidad del portapapeles interno, comparación de filtros, muestra y transformación inteligente. Consultar folderColor para carpetas y panel.inspect para metadatos locales. Leer canvas.workspace para espejo, ajuste, prueba de color, selecciones guardadas y colores de máscara. Leer filters en orden de aplicación y target.filtersCollapsed para la capa activa. Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.',
+    description: 'Leer settings en los filtros y adjustment en las capas de ajuste. Las curvas, tonos, rangos y pines se devuelven sin archivos incrustados. En editing leer detections, autoUpdate, manualMap y flare (centerX, centerY, intensity) para la capa activa. Revisar pending antes de actuar durante Licuar o consentimiento de IA. Leer editing para guías, disponibilidad del portapapeles interno, comparación de filtros, muestra y transformación inteligente. Consultar folderColor para carpetas y panel.inspect para metadatos locales. Leer canvas.workspace para espejo, ajuste, prueba de color, selecciones guardadas y colores de máscara. Leer filters en orden de aplicación y target.filtersCollapsed para la capa activa. Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.',
     verify: 'Comparar tabId, document.id, revision y destino antes de intervenir. Revisar blocked, pending y modal.' },
   'doc.thumbnail': { title: 'Miniatura de origen', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Documento activo estable en la ventana local.',
@@ -326,16 +330,17 @@ const specs = {
     verify: 'Comprobar layerId, kind y dataUrl. Nunca usar como exportación.' },
   'ui.inventory': { title: 'Inventario de interfaz', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Ventana local de CAMALEON. Sin parámetros.',
-    description: 'En editing.* y panel.* completar params.action con los campos requeridos por su ficha. Cuando exista params contiene un ejemplo contextual para la ruta. Adaptar herramienta, forma, color, giro o zoom al objetivo. Añadir context y requestId. Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.',
+    description: 'En rutas de efectos consultar params y el destino antes de usar effects.action. En editing.* y panel.* completar params.action con los campos requeridos por su ficha. Cuando exista params contiene un ejemplo contextual para la ruta. Adaptar herramienta, forma, color, giro o zoom al objetivo. Añadir context y requestId. Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.',
     verify: 'Comprobar reason con doc.inspect y volver a consultar tras resolverlo. Usar solo command registrado. assisted requiere seguir la guía y pending requiere revisión humana. La cobertura local no otorga acceso MCP.' },
   'catalog.get': { title: 'Consultar catálogo', category: 'automation', effect: 'read', requires: 'Puente de comandos activo',
-    description: 'Incluye guías, comandos y permisos MCP. Consultar tools/list para los esquemas del adaptador. Los cambios de contrato de parámetros requieren otra versión de recetas en ai:check --base.', verify: 'Comprobar schemaVersion, catalogVersion y consultar getManifest antes de actuar.' },
+    paramsSchema:{effect:{type:'string',description:'Usar list para enumerar efectos automáticos o el ID exacto, por ejemplo filter.motion-blur, para obtener guide. Omitir para el catálogo completo.'}},
+    description: 'Consultar con effect=list para descubrir los efectos o con effect igual al ID para obtener una sola ficha. Sin argumentos incluye guías, comandos y permisos MCP. Buscar en ui las fichas con command y params para ejecutar efectos con el contexto vigente. Consultar tools/list para los esquemas del adaptador. Los cambios de contrato de parámetros requieren otra versión de recetas en ai:check --base.', verify: 'Comprobar schemaVersion, catalogVersion y consultar getManifest antes de actuar.' },
 } satisfies Record<string, Spec>;
 
 export type EditorHandlers = Record<Exclude<keyof typeof specs, 'catalog.get'>, (params: Record<string, unknown>) => unknown>;
 
 export function registerEditorCommands(registry: CommandRegistry, handlers: EditorHandlers) {
-  const all = { ...handlers, 'catalog.get': getEditorCatalog };
+  const all = { ...handlers, 'catalog.get': (p:Record<string,unknown>)=>queryCatalog(getEditorCatalog(),p.effect) };
   const disposers = (Object.keys(specs) as (keyof typeof specs)[]).map(id =>
     registry.register({ id, ...specs[id], execute: all[id] }));
   return () => disposers.forEach(dispose => dispose());
@@ -352,14 +357,16 @@ export function getEditorCatalog() {
     ...Object.entries(adjustments).map(([id, steps]) => {
       const type = id as AdjustmentType;
       return { id: 'adjustment.' + id, title: getAdjustmentTypeName(type), steps,
-        route: type === 'gradient-fill' ? 'Degradado' : type === 'color-fill' ? 'Capas → Nueva capa de ajuste o de relleno' : 'Capa → Nueva capa de ajuste',
-        requires: type === 'gradient-fill' ? doc : 'Documento abierto y soporte para capas de ajuste.',
+        command:'effects.action', params:{action:'adjustment',kind:id},
+        route: type === 'gradient-fill' || type === 'color-fill' ? 'Capas → Nueva capa de ajuste o de relleno' : 'Capa → Nueva capa de ajuste',
+        requires: 'Una capa desbloqueada y soporte para capas de ajuste.',
         verify: 'Revisar la capa y sus propiedades. Alternar su visibilidad.',
         defaults: createDefaultAdjustmentData(type), pixelAdjustment: PIXEL_ADJUSTMENT_TYPES.some(t => t === type) };
     }),
     ...FILTER_MENU_CATEGORIES.flatMap(group => group.items.map(type => {
       const f = FILTER_REGISTRY[type];
       return { id: 'filter.' + f.id, title: f.name, route: type === 'camera-raw' ? 'Filtro → Camera Raw' : 'Filtro → ' + group.label,
+        ...(type!=='camera-raw' && {command:'effects.action',params:type==='liquify' ? {action:'liquify'} : {action:'filter',kind:type}}),
         requires: isSpecialEffectLayerFilterType(type) ? doc : 'Capa compatible, desbloqueada y opción habilitada.',
         steps: f.description, verify: 'Revisar la previsualización y confirmar el destino antes de aplicar.',
         smartObject: f.supportsSmartObject, destructive: f.supportsDestructive, defaults: f.createDefaultData() };
@@ -368,7 +375,7 @@ export function getEditorCatalog() {
       ...guide('Autorizar una sesión MCP','Abrir el editor desde el servidor local y elegir un documento.',
         'Revisar solicitante y plan. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.',
         'Comprobar paso actual e historial. Otra pestaña requiere una sesión nueva.') },
-    { id: 'text.separateTrail', route: 'Propiedades → Texto sobre trazado',
+    { id: 'text.separateTrail', command:'effects.action', params:{action:'separateTrail'}, route: 'Propiedades → Texto sobre trazado',
       ...guide('Crear estela por capas', 'Texto editable sobre trazado, capa desbloqueada.',
         'Pulsar Crear estela por capas. Ajustar los desenfoques inteligentes, la pluma y el semitono por separado.',
         'Editar la frase y verificar las tres estelas. Si había trazo, comprobar también Contorno.') },
