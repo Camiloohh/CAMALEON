@@ -89,14 +89,15 @@
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenProjectPicker"
   },
   "menu.Navbar.onSaveProject": {
-    "command": null,
+    "command": "files.save",
     "guide": "menu.Navbar.onSaveProject",
-    "status": "assisted",
+    "status": "executable",
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onSaveProject",
+    "params": {},
     "proof": {
-      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
-      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
-      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+      "parity": "tests/e2e/resources.spec.ts#recursos locales y menús respetan los controles",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "persistence": "tests/e2e/resources.spec.ts#los recursos y filtros se conservan al reabrir"
     }
   },
   "menu.Navbar.onSaveProjectAs": {
@@ -120,14 +121,17 @@
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onSaveProjectCopy"
   },
   "menu.Navbar.onImportFiles": {
-    "command": null,
+    "command": "files.asset",
     "guide": "menu.Navbar.onImportFiles",
-    "status": "assisted",
+    "status": "executable",
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onImportFiles",
+    "params": {
+      "kind": "image"
+    },
     "proof": {
-      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
-      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
-      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+      "parity": "tests/e2e/resources.spec.ts#recursos locales y menús respetan los controles",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "persistence": "tests/e2e/resources.spec.ts#los recursos y filtros se conservan al reabrir"
     }
   },
   "menu.Navbar.onOpenExportModal": {
@@ -638,25 +642,31 @@
     }
   },
   "menu.Navbar.onAiDetectObjects": {
-    "command": null,
+    "command": "selection.ai",
     "guide": "menu.Navbar.onAiDetectObjects",
-    "status": "assisted",
+    "status": "executable",
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onAiDetectObjects",
+    "params": {
+      "action": "detect"
+    },
     "proof": {
-      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
-      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
-      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+      "parity": "tests/e2e/resources.spec.ts#la IA conserva el consentimiento del modelo",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "transient": "Se verifica la solicitud y cancelación antes de descargar modelos. La inferencia requiere pesos locales."
     }
   },
   "menu.Navbar.onAiInpaintSelection": {
-    "command": null,
+    "command": "selection.ai",
     "guide": "menu.Navbar.onAiInpaintSelection",
-    "status": "assisted",
+    "status": "executable",
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onAiInpaintSelection",
+    "params": {
+      "action": "inpaint"
+    },
     "proof": {
-      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
-      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
-      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+      "parity": "tests/e2e/resources.spec.ts#la IA conserva el consentimiento del modelo",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "transient": "Se verifica la solicitud y cancelación antes de descargar modelos. La inferencia requiere pesos locales."
     }
   },
   "menu.Navbar.onApplyImageAdjustment": {
@@ -842,14 +852,17 @@
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenLayerStyles"
   },
   "menu.Navbar.onOpenRecoveryDraft": {
-    "command": null,
+    "command": "files.recovery",
     "guide": "menu.Navbar.onOpenRecoveryDraft",
-    "status": "assisted",
+    "status": "executable",
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenRecoveryDraft",
+    "params": {
+      "action": "open"
+    },
     "proof": {
-      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
-      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
-      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+      "parity": "tests/e2e/resources.spec.ts#los borradores se recuperan sin reemplazar la pestaña",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "transient": "Estado de menú, pestañas recuperadas o archivo de salida independiente del proyecto guardado."
     }
   },
   "menu.Navbar.onDiscardDraft": {
@@ -881,25 +894,31 @@
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenPluginsManager"
   },
   "menu.Navbar.onRunPluginFilter": {
-    "command": null,
+    "command": "plugin.run",
     "guide": "menu.Navbar.onRunPluginFilter",
-    "status": "assisted",
+    "status": "executable",
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onRunPluginFilter",
+    "params": {
+      "kind": "filter"
+    },
     "proof": {
-      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
-      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
-      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+      "parity": "tests/e2e/resources.spec.ts#los complementos habilitados operan en el documento",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "persistence": "tests/e2e/resources.spec.ts#los recursos y filtros se conservan al reabrir"
     }
   },
   "menu.Navbar.onRunPluginCommand": {
-    "command": null,
+    "command": "plugin.run",
     "guide": "menu.Navbar.onRunPluginCommand",
-    "status": "assisted",
+    "status": "executable",
     "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onRunPluginCommand",
+    "params": {
+      "kind": "command"
+    },
     "proof": {
-      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
-      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
-      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+      "parity": "tests/e2e/resources.spec.ts#los complementos habilitados operan en el documento",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "persistence": "tests/e2e/resources.spec.ts#los recursos y filtros se conservan al reabrir"
     }
   },
   "menu.Navbar.onOpenPluginPanel": {
@@ -1082,14 +1101,17 @@
     }
   },
   "panel.ToolOptionsBar.onInstallFontFile": {
-    "command": null,
+    "command": "files.asset",
     "guide": "panel.ToolOptionsBar.onInstallFontFile",
-    "status": "assisted",
+    "status": "executable",
     "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onInstallFontFile",
+    "params": {
+      "kind": "font"
+    },
     "proof": {
-      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
-      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
-      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+      "parity": "tests/e2e/resources.spec.ts#recursos locales y menús respetan los controles",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "persistence": "tests/e2e/resources.spec.ts#los recursos y filtros se conservan al reabrir"
     }
   },
   "panel.ToolOptionsBar.onOpenBrushesPanel": {
@@ -1235,25 +1257,31 @@
     }
   },
   "panel.ToolOptionsBar.onAiDetectObjects": {
-    "command": null,
+    "command": "selection.ai",
     "guide": "panel.ToolOptionsBar.onAiDetectObjects",
-    "status": "assisted",
+    "status": "executable",
     "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onAiDetectObjects",
+    "params": {
+      "action": "detect"
+    },
     "proof": {
-      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
-      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
-      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+      "parity": "tests/e2e/resources.spec.ts#la IA conserva el consentimiento del modelo",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "transient": "Se verifica la solicitud y cancelación antes de descargar modelos. La inferencia requiere pesos locales."
     }
   },
   "panel.ToolOptionsBar.onAiRemoveSelectedObject": {
-    "command": null,
+    "command": "selection.ai",
     "guide": "panel.ToolOptionsBar.onAiRemoveSelectedObject",
-    "status": "assisted",
+    "status": "executable",
     "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onAiRemoveSelectedObject",
+    "params": {
+      "action": "inpaint"
+    },
     "proof": {
-      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
-      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
-      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+      "parity": "tests/e2e/resources.spec.ts#la IA conserva el consentimiento del modelo",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "transient": "Se verifica la solicitud y cancelación antes de descargar modelos. La inferencia requiere pesos locales."
     }
   },
   "panel.ToolOptionsBar.onClearDetectedObjects": {
@@ -1437,14 +1465,17 @@
     }
   },
   "context.LayerContextMenu.onClose": {
-    "command": null,
+    "command": "panel.closeMenu",
     "guide": "context.LayerContextMenu.onClose",
-    "status": "assisted",
+    "status": "executable",
     "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onClose",
+    "params": {
+      "menu": "context-menu"
+    },
     "proof": {
-      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
-      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
-      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+      "parity": "tests/e2e/resources.spec.ts#recursos locales y menús respetan los controles",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "transient": "Estado de menú, pestañas recuperadas o archivo de salida independiente del proyecto guardado."
     }
   },
   "context.LayerContextMenu.onSelectLayer": {
@@ -1884,14 +1915,17 @@
     }
   },
   "context.AdjustmentLayerPortalMenu.onClose": {
-    "command": null,
+    "command": "panel.closeMenu",
     "guide": "context.AdjustmentLayerPortalMenu.onClose",
-    "status": "assisted",
+    "status": "executable",
     "test": "src/core/documentInspector.test.ts#inventory/context.AdjustmentLayerPortalMenu.onClose",
+    "params": {
+      "menu": "adjustment-menu"
+    },
     "proof": {
-      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
-      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
-      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+      "parity": "tests/e2e/resources.spec.ts#recursos locales y menús respetan los controles",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "transient": "Estado de menú, pestañas recuperadas o archivo de salida independiente del proyecto guardado."
     }
   },
   "panel.LayersPanel.onSelectLayer": {
@@ -2786,14 +2820,17 @@
     }
   },
   "panel.CustomBrushesPanel.onAddCustomBrushes": {
-    "command": null,
+    "command": "files.asset",
     "guide": "panel.CustomBrushesPanel.onAddCustomBrushes",
-    "status": "assisted",
+    "status": "executable",
     "test": "src/core/documentInspector.test.ts#inventory/panel.CustomBrushesPanel.onAddCustomBrushes",
+    "params": {
+      "kind": "brush"
+    },
     "proof": {
-      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
-      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
-      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+      "parity": "tests/e2e/resources.spec.ts#recursos locales y menús respetan los controles",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "persistence": "tests/e2e/resources.spec.ts#los recursos y filtros se conservan al reabrir"
     }
   },
   "panel.CustomBrushesPanel.onDeleteCustomBrush": {
@@ -3936,14 +3973,17 @@
     }
   },
   "panel.RightSidebar.onAddCustomBrushes": {
-    "command": null,
+    "command": "files.asset",
     "guide": "panel.RightSidebar.onAddCustomBrushes",
-    "status": "assisted",
+    "status": "executable",
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onAddCustomBrushes",
+    "params": {
+      "kind": "brush"
+    },
     "proof": {
-      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
-      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
-      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+      "parity": "tests/e2e/resources.spec.ts#recursos locales y menús respetan los controles",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "persistence": "tests/e2e/resources.spec.ts#los recursos y filtros se conservan al reabrir"
     }
   },
   "panel.RightSidebar.onDeleteCustomBrush": {
@@ -4660,14 +4700,17 @@
     }
   },
   "modal.recovery": {
-    "command": null,
+    "command": "files.recovery",
     "guide": "modal.recovery",
-    "status": "assisted",
+    "status": "executable",
     "test": "src/core/documentInspector.test.ts#inventory/modal.recovery",
+    "params": {
+      "action": "startup"
+    },
     "proof": {
-      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
-      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
-      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+      "parity": "tests/e2e/resources.spec.ts#los borradores se recuperan sin reemplazar la pestaña",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "transient": "Estado de menú, pestañas recuperadas o archivo de salida independiente del proyecto guardado."
     }
   },
   "modal.unsaved-changes-confirm": {
@@ -4979,14 +5022,17 @@
     "test": "src/core/documentInspector.test.ts#inventory/modal.pbr-3d-preview"
   },
   "modal.plugin-filter-run": {
-    "command": null,
+    "command": "plugin.run",
     "guide": "modal.plugin-filter-run",
-    "status": "assisted",
+    "status": "executable",
     "test": "src/core/documentInspector.test.ts#inventory/modal.plugin-filter-run",
+    "params": {
+      "kind": "filter"
+    },
     "proof": {
-      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
-      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
-      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+      "parity": "tests/e2e/resources.spec.ts#los complementos habilitados operan en el documento",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "persistence": "tests/e2e/resources.spec.ts#los recursos y filtros se conservan al reabrir"
     }
   },
   "modal.plugin-panel-run": {
@@ -4996,58 +5042,79 @@
     "test": "src/core/documentInspector.test.ts#inventory/modal.plugin-panel-run"
   },
   "plugin.panel.camaleon-starter-color-harmonies.color-harmonies-panel": {
-    "command": null,
+    "command": "advanced.open",
     "guide": "plugin.panel.camaleon-starter-color-harmonies.color-harmonies-panel",
-    "status": "assisted",
+    "status": "executable",
     "test": "src/core/uiInventory.test.ts#plugin inventory",
+    "params": {
+      "action": "panel",
+      "pluginId": "camaleon-starter-color-harmonies",
+      "panelId": "color-harmonies-panel"
+    },
     "proof": {
-      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
-      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
-      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+      "parity": "tests/e2e/resources.spec.ts#los complementos habilitados operan en el documento",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "transient": "Estado de menú, pestañas recuperadas o archivo de salida independiente del proyecto guardado."
     }
   },
   "plugin.filter.camaleon-starter-procedural-noise.procedural-fbm-grain": {
-    "command": null,
+    "command": "plugin.run",
     "guide": "plugin.filter.camaleon-starter-procedural-noise.procedural-fbm-grain",
-    "status": "assisted",
+    "status": "executable",
     "test": "src/core/uiInventory.test.ts#plugin inventory",
+    "params": {
+      "kind": "filter",
+      "pluginId": "camaleon-starter-procedural-noise",
+      "id": "procedural-fbm-grain"
+    },
     "proof": {
-      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
-      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
-      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+      "parity": "tests/e2e/resources.spec.ts#los complementos habilitados operan en el documento",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "persistence": "tests/e2e/resources.spec.ts#los recursos y filtros se conservan al reabrir"
     }
   },
   "plugin.command.camaleon-starter-social-guides.add-social-safe-zone": {
-    "command": null,
+    "command": "plugin.run",
     "guide": "plugin.command.camaleon-starter-social-guides.add-social-safe-zone",
-    "status": "assisted",
+    "status": "executable",
     "test": "src/core/uiInventory.test.ts#plugin inventory",
+    "params": {
+      "kind": "command",
+      "pluginId": "camaleon-starter-social-guides",
+      "id": "add-social-safe-zone"
+    },
     "proof": {
-      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
-      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
-      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+      "parity": "tests/e2e/resources.spec.ts#los complementos habilitados operan en el documento",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "persistence": "tests/e2e/resources.spec.ts#los recursos y filtros se conservan al reabrir"
     }
   },
   "plugin.command.camaleon-starter-social-guides.add-youtube-title-safe": {
-    "command": null,
+    "command": "plugin.run",
     "guide": "plugin.command.camaleon-starter-social-guides.add-youtube-title-safe",
-    "status": "assisted",
+    "status": "executable",
     "test": "src/core/uiInventory.test.ts#plugin inventory",
+    "params": {
+      "kind": "command",
+      "pluginId": "camaleon-starter-social-guides",
+      "id": "add-youtube-title-safe"
+    },
     "proof": {
-      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
-      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
-      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+      "parity": "tests/e2e/resources.spec.ts#los complementos habilitados operan en el documento",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "persistence": "tests/e2e/resources.spec.ts#los recursos y filtros se conservan al reabrir"
     }
   },
   "plugin.exporter.camaleon-starter-sprite-atlas.sprite-atlas-json": {
-    "command": null,
+    "command": "files.atlas",
     "guide": "plugin.exporter.camaleon-starter-sprite-atlas.sprite-atlas-json",
-    "status": "assisted",
+    "status": "executable",
     "test": "src/core/uiInventory.test.ts#plugin inventory",
+    "params": {},
     "proof": {
-      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
-      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
-      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+      "parity": "tests/e2e/resources.spec.ts#los complementos habilitados operan en el documento",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "transient": "Estado de menú, pestañas recuperadas o archivo de salida independiente del proyecto guardado."
     }
   },
   "gesture.viewport.zoom": {
@@ -6711,14 +6778,15 @@
     "test": "src/core/documentInspector.test.ts#inventory/shortcut.redo"
   },
   "shortcut.save": {
-    "command": null,
+    "command": "files.save",
     "guide": "shortcut.save",
-    "status": "assisted",
+    "status": "executable",
     "test": "src/core/documentInspector.test.ts#inventory/shortcut.save",
+    "params": {},
     "proof": {
-      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
-      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
-      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+      "parity": "tests/e2e/resources.spec.ts#recursos locales y menús respetan los controles",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "persistence": "tests/e2e/resources.spec.ts#los recursos y filtros se conservan al reabrir"
     }
   },
   "shortcut.duplicate": {
@@ -6952,6 +7020,105 @@
     "guide": null,
     "status": "registered",
     "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
+  },
+  "command:files.importPng": {
+    "command": "files.importPng",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/resources.spec.ts#recursos locales y menús respetan los controles",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "persistence": "tests/e2e/resources.spec.ts#los recursos y filtros se conservan al reabrir"
+    }
+  },
+  "command:files.atlas": {
+    "command": "files.atlas",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/resources.spec.ts#los complementos habilitados operan en el documento",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "transient": "Estado de menú, pestañas recuperadas o archivo de salida independiente del proyecto guardado."
+    }
+  },
+  "command:selection.ai": {
+    "command": "selection.ai",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/resources.spec.ts#la IA conserva el consentimiento del modelo",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "transient": "Se verifica la solicitud y cancelación antes de descargar modelos. La inferencia requiere pesos locales."
+    }
+  },
+  "command:files.recovery": {
+    "command": "files.recovery",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/resources.spec.ts#los borradores se recuperan sin reemplazar la pestaña",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "transient": "Estado de menú, pestañas recuperadas o archivo de salida independiente del proyecto guardado."
+    }
+  },
+  "command:files.png": {
+    "command": "files.png",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/resources.spec.ts#recursos locales y menús respetan los controles",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "persistence": "tests/e2e/resources.spec.ts#los recursos y filtros se conservan al reabrir"
+    }
+  },
+  "command:files.save": {
+    "command": "files.save",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/resources.spec.ts#recursos locales y menús respetan los controles",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "persistence": "tests/e2e/resources.spec.ts#los recursos y filtros se conservan al reabrir"
+    }
+  },
+  "command:files.asset": {
+    "command": "files.asset",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/resources.spec.ts#recursos locales y menús respetan los controles",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "persistence": "tests/e2e/resources.spec.ts#los recursos y filtros se conservan al reabrir"
+    }
+  },
+  "command:panel.closeMenu": {
+    "command": "panel.closeMenu",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/resources.spec.ts#recursos locales y menús respetan los controles",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "transient": "Estado de menú, pestañas recuperadas o archivo de salida independiente del proyecto guardado."
+    }
+  },
+  "command:plugin.run": {
+    "command": "plugin.run",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/resources.spec.ts#los complementos habilitados operan en el documento",
+      "rejection": "tests/e2e/resources.spec.ts#las acciones rechazan recursos y destinos no autorizados",
+      "persistence": "tests/e2e/resources.spec.ts#los recursos y filtros se conservan al reabrir"
+    }
   },
   "command:files.copy": {
     "command": "files.copy",

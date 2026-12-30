@@ -3,9 +3,9 @@ import type { CommandRegistry } from './commandRegistry';
 
 export const access = {
   read: ['doc.inspect','doc.thumbnail'],
-  edit: [...filterCommands,'mask.copy','mask.paste','mask.copyTo','mask.requestApply','mask.invert','mask.reset','mask.delete','mask.view','layer.select','layer.rename','layer.duplicate','layer.opacity','layer.visibility','layer.group',
+  edit: ['files.importPng',...filterCommands,'mask.copy','mask.paste','mask.copyTo','mask.requestApply','mask.invert','mask.reset','mask.delete','mask.view','layer.select','layer.rename','layer.duplicate','layer.opacity','layer.visibility','layer.group',
     'canvas.configure','canvas.gesture','canvas.action','effects.action','effects.preview','effects.resolve'],
-  files: ['files.copy','app.openExport'],
+  files: ['files.png','files.copy','app.openExport'],
 } as const;
 export const mcpTools = ['shape','text','brush','fill','gradient'] as const;
 export type Permission = keyof typeof access;
@@ -69,7 +69,7 @@ export class McpSession {
   }
   downloadGuard() {
     const t = this.task;
-    return t?.command === 'files.copy' ? () => !t.cancelled && this.task === t && !!this.bound : undefined;
+    return t && (t.command === 'files.copy' || t.command === 'files.png' || t.command === 'files.importPng') ? () => !t.cancelled && this.task === t && !!this.bound : undefined;
   }
   private request(args:Args,client:string) {
     if (this.view.status !== 'waiting') return publicError('SESSION_USED');
@@ -105,8 +105,8 @@ export class McpSession {
     let status = 'failed';
     try {
       // Never forward a caller's cached UUID or a file path.
-      const params = role === 'edit' ? {...args,requestId:t.uuid} :
-        command === 'files.copy' ? {...args,context:this.scope.context} : args;
+      const params = role === 'edit' ? (command === 'files.importPng' ? args : {...args,requestId:t.uuid}) :
+        (command === 'files.copy' || command === 'files.png') ? {...args,context:this.scope.context} : args;
       const result = await this.registry.execute<Record<string,unknown>>(command,params);
       if (t.cancelled || !this.bound) return publicError('CANCELLED');
       if (role === 'edit' && result.status !== 'confirmed') return publicError(String(result.code || 'FAILED'));

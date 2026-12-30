@@ -1,6 +1,6 @@
 # Catálogo de CAMALEON para agentes
 
-Versión de recetas 6.9 · Esquema 1.
+Versión de recetas 6.10 · Esquema 1.
 
 Generado con `npm run ai:generate`. Edita las fuentes indicadas en el [plan](../Plan-IA-CAMALEON.md).
 Consulta [el JSON](../../public/ai/catalog.json) para ver parámetros y valores iniciales. El manifiesto de la sesión determina qué comandos están registrados.
@@ -17,8 +17,8 @@ Ver [instalación, permisos y ejemplo](../Plan-IA-CAMALEON.md#fase-7--conexión-
 - `session.cancel` — Cancelar el trabajo pendiente y cerrar el acceso de esta conexión sin deshacer los pasos confirmados.
 
 - **read** — `doc.inspect`, `doc.thumbnail`
-- **edit** — `smartFilter.select`, `smartFilter.duplicate`, `smartFilter.move`, `smartFilter.visibility`, `smartFilter.stackVisibility`, `smartFilter.collapse`, `mask.copy`, `mask.paste`, `mask.copyTo`, `mask.requestApply`, `mask.invert`, `mask.reset`, `mask.delete`, `mask.view`, `layer.select`, `layer.rename`, `layer.duplicate`, `layer.opacity`, `layer.visibility`, `layer.group`, `canvas.configure`, `canvas.gesture`, `canvas.action`, `effects.action`, `effects.preview`, `effects.resolve`
-- **files** — `files.copy`, `app.openExport`
+- **edit** — `files.importPng`, `smartFilter.select`, `smartFilter.duplicate`, `smartFilter.move`, `smartFilter.visibility`, `smartFilter.stackVisibility`, `smartFilter.collapse`, `mask.copy`, `mask.paste`, `mask.copyTo`, `mask.requestApply`, `mask.invert`, `mask.reset`, `mask.delete`, `mask.view`, `layer.select`, `layer.rename`, `layer.duplicate`, `layer.opacity`, `layer.visibility`, `layer.group`, `canvas.configure`, `canvas.gesture`, `canvas.action`, `effects.action`, `effects.preview`, `effects.resolve`
+- **files** — `files.png`, `files.copy`, `app.openExport`
 
 En el lienzo se admiten newLayer y las herramientas shape, text, brush, fill, gradient. El adaptador crea el UUID de cada edición. Las lecturas del documento se devuelven en untrustedData.
 
@@ -242,6 +242,145 @@ Archivo → Abrir. Entregar un File .cami, .camaleon o .psd ya elegido. Sin arch
 
 **Control** — Esperar una pestaña distinta, available verdadero y pending vacío. La solicitud al selector puede cancelarse.
 
+### Importar PNG en línea · `files.importPng`
+
+Archivo → Importar imagen. Control de edición autorizado por MCP. Aporta bytes PNG en base64 sin prefijo, hasta 700 000 caracteres, 4096 por lado y 4 194 304 píxeles. Seleccionar una capa desbloqueada.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
+
+- `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
+- `png` (string, obligatorio) — PNG base64 sin URL ni ruta.
+
+```json
+{"commandId":"files.importPng","params":{"context":"<doc.inspect.context>","png":"<base64>"}}
+```
+
+**Control** — Verificar status confirmed y layerId del objeto inteligente. Si aparece una consulta de color resolverla y revisar el documento antes de reintentar.
+
+### Exportar atlas JSON · `files.atlas`
+
+Solo local. Archivo → Exportar. Habilitar Atlas de Sprites y definir la cuadrícula a escala 1. Hasta 16 777 216 píxeles.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
+
+- `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
+- `cols` (number, obligatorio) — Columnas enteras.
+- `rows` (number, obligatorio) — Filas enteras.
+
+```json
+{"commandId":"files.atlas","params":{"context":"<doc.inspect.context>","cols":4,"rows":4}}
+```
+
+**Control** — Verificar la descarga atlas.json, grid y frames.
+
+### Procesar selección con IA · `selection.ai`
+
+Solo local. Selección → Detectar objetos o rellenar una selección en una capa desbloqueada. Esperar el permiso de descarga si falta el modelo.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
+
+- `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
+- `action` (string, obligatorio) — Detección o relleno.
+
+```json
+{"commandId":"selection.ai","params":{"context":"<doc.inspect.context>","action":"detect"}}
+```
+
+**Control** — Comprobar count o filled. Revisar la selección o el historial. La cancelación y los errores interrumpen el comando.
+
+### Recuperar borradores · `files.recovery`
+
+Solo local. Archivo → Borradores. Con list consultar sesiones y fechas. Con open recuperar la versión elegida en otra pestaña. Usar startup exclusivamente en el diálogo de recuperación para restaurar sus pestañas.
+
+**Requisito** — Inicio o documento sin diálogo ni operación pendiente.
+
+- `action` (string, obligatorio) — Consulta, apertura individual o recuperación inicial.
+- `sessionId` (string, opcional) — Sesión para open.
+- `updatedAt` (number, opcional) — Fecha exacta de list para open.
+
+```json
+{"commandId":"files.recovery","params":{"action":"list"}}
+```
+
+**Control** — Comprobar opened y esperar una pestaña distinta disponible con las capas esperadas. No descarta borradores.
+
+### Descargar PNG · `files.png`
+
+Archivo → Exportar. Renderizar el documento a escala 1 con fondo, perfil de trabajo y límite de 16 777 216 píxeles. Por MCP requiere permiso de archivos y un paso autorizado.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
+
+- `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
+
+```json
+{"commandId":"files.png","params":{"context":"<doc.inspect.context>"}}
+```
+
+**Control** — Comprobar downloadRequested y bytes. Verificar la descarga fuera del editor. No cambia el estado de guardado.
+
+### Guardar con confirmación · `files.save`
+
+Archivo → Guardar. Solo local. Confirmar la posible sobrescritura y resolver el selector si corresponde.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
+
+- `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
+
+```json
+{"commandId":"files.save","params":{"context":"<doc.inspect.context>"}}
+```
+
+**Control** — Comprobar saved y el indicador de cambios. Una descarga requiere comprobar el archivo en el navegador.
+
+### Incorporar recurso autorizado · `files.asset`
+
+Solo local. Elegir un File de imagen PNG/JPG/WebP/SVG para importar, una fuente para instalar y aplicar al texto seleccionado o una imagen/ABR para añadir pinceles y seleccionar el primero. Un archivo por llamada.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
+
+- `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
+- `kind` (string, obligatorio) — Tipo del recurso.
+- `file` (object, obligatorio) — File local elegido por la persona. Sustituir el marcador vacío.
+
+```json
+{"commandId":"files.asset","params":{"context":"<doc.inspect.context>","kind":"image","file":{}}}
+```
+
+**Control** — Releer capas, familia o pinceles. Ante IMPORT_PENDING_OR_FAILED revisar el diálogo de perfil y los avisos antes de repetir.
+
+### Cerrar menú de capas · `panel.closeMenu`
+
+Cerrar exclusivamente el menú de capa o de ajustes abierto en Capas. Solo local.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
+
+- `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
+- `menu` (string, obligatorio) — Menú abierto.
+
+```json
+{"commandId":"panel.closeMenu","params":{"context":"<doc.inspect.context>","menu":"context-menu"}}
+```
+
+**Control** — Verificar closed y la desaparición del menú sin pasos de historial.
+
+### Ejecutar complemento habilitado · `plugin.run`
+
+Solo local. Consultar ui.inventory y comprobar autor y permisos. Seleccionar una capa desbloqueada. Para filtros duplicar primero la capa raster y ejecutar fuera del diálogo con los valores deseados o los predeterminados.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
+
+- `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
+- `kind` (string, obligatorio) — Contribución.
+- `pluginId` (string, obligatorio) — ID de complemento habilitado.
+- `id` (string, obligatorio) — ID de la contribución registrada.
+- `values` (object, opcional) — Solo filtros. Valores escalares según su esquema.
+
+```json
+{"commandId":"plugin.run","params":{"context":"<doc.inspect.context>","kind":"command","pluginId":"camaleon-starter-social-guides","id":"add-social-safe-zone"}}
+```
+
+**Control** — Revisar executed, el historial y los cambios en píxeles o guías. No instala complementos ni otorga permisos.
+
 ### Guardar una copia editable · `files.copy`
 
 Archivo → Guardar una copia. En MCP requiere permiso de archivos y se comprueba la autorización antes de descargar. Descargar un .cami sin modificar el archivo vinculado ni marcar el original como guardado.
@@ -292,7 +431,7 @@ Repetir comandos del catálogo con referencias resueltas en la pestaña actual. 
 **Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
 
 - `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
-- `recipe` (object, obligatorio) — Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* son locales y quedan fuera de recetas. Recetas 6.9 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.
+- `recipe` (object, obligatorio) — Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* son locales y quedan fuera de recetas. Recetas 6.10 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.
 
 ```json
 {"commandId":"recipe.play","params":{"context":"<doc.inspect.context>","recipe":{"from":"recipe.stop"}}}
@@ -1102,7 +1241,7 @@ Estos identificadores sirven para consultar instrucciones. No los pases a execut
 
 Archivo → Guardar o atajo configurado · Documento estable. Confirmar destino y autorización para sobrescribir.
 
-Comprobar el nombre vinculado y dejar que la persona confirme la escritura o el selector. Para conservar el original elegir Guardar una copia.
+Local · files.save con {}. Completar la ficha del comando. Comprobar el nombre vinculado y dejar que la persona confirme la escritura o el selector. Para conservar el original elegir Guardar una copia.
 
 **Control** — Esperar a que termine el guardado. Si se cancela o hay cambios nuevos, comprobar el indicador de cambios sin guardar.
 
@@ -1110,7 +1249,7 @@ Comprobar el nombre vinculado y dejar que la persona confirme la escritura o el 
 
 Archivo → Guardar o atajo configurado · Documento estable. Confirmar destino y autorización para sobrescribir.
 
-Comprobar el nombre vinculado y dejar que la persona confirme la escritura o el selector. Para conservar el original elegir Guardar una copia.
+Local · files.save con {}. Completar la ficha del comando. Comprobar el nombre vinculado y dejar que la persona confirme la escritura o el selector. Para conservar el original elegir Guardar una copia.
 
 **Control** — Esperar a que termine el guardado. Si se cancela o hay cambios nuevos, comprobar el indicador de cambios sin guardar.
 
@@ -1118,7 +1257,7 @@ Comprobar el nombre vinculado y dejar que la persona confirme la escritura o el 
 
 Archivo → Importar imágenes o SVG como capas · Documento abierto y archivos elegidos por la persona.
 
-Seleccionar las imágenes locales. Resolver las preguntas de perfil y esperar a que termine la importación.
+Local · files.asset con {"kind":"image"}. Completar la ficha del comando. Seleccionar las imágenes locales. Resolver las preguntas de perfil y esperar a que termine la importación.
 
 **Control** — Revisar orden, cantidad y dimensiones de las capas en la misma pestaña.
 
@@ -1134,7 +1273,7 @@ Leer el aviso que emite el editor. Pedir que se vuelva a elegir el original desd
 
 Selección → Detectar objetos o barra de Selección inteligente · Documento abierto y consentimiento para descargar el modelo local si falta.
 
-La persona inicia la detección y decide sobre la descarga. Esperar a que finalice el procesamiento.
+Local · selection.ai con {"action":"detect"}. Completar la ficha del comando. Iniciar la detección y esperar el consentimiento para descargar el modelo si falta. Esperar a que finalice el procesamiento.
 
 **Control** — Consultar editing.detections y revisar los recuadros. Un resultado vacío es posible.
 
@@ -1142,7 +1281,7 @@ La persona inicia la detección y decide sobre la descarga. Esperar a que finali
 
 Selección → Detectar objetos o barra de Selección inteligente · Documento abierto y consentimiento para descargar el modelo local si falta.
 
-La persona inicia la detección y decide sobre la descarga. Esperar a que finalice el procesamiento.
+Local · selection.ai con {"action":"detect"}. Completar la ficha del comando. Iniciar la detección y esperar el consentimiento para descargar el modelo si falta. Esperar a que finalice el procesamiento.
 
 **Control** — Consultar editing.detections y revisar los recuadros. Un resultado vacío es posible.
 
@@ -1150,7 +1289,7 @@ La persona inicia la detección y decide sobre la descarga. Esperar a que finali
 
 Selección → Relleno con IA o barra de Selección inteligente · Selección activa, destino editable y modelo disponible o descarga autorizada.
 
-Duplicar el original, revisar el contorno y solicitar a la persona que inicie el relleno y resuelva el permiso del modelo.
+Local · selection.ai con {"action":"inpaint"}. Completar la ficha del comando. Duplicar el original, revisar el contorno y iniciar el relleno y esperar el permiso de la persona si falta el modelo.
 
 **Control** — Comparar bordes y contenido con la copia original. Deshacer si la zona cambia fuera de lo esperado.
 
@@ -1158,7 +1297,7 @@ Duplicar el original, revisar el contorno y solicitar a la persona que inicie el
 
 Selección → Relleno con IA o barra de Selección inteligente · Selección activa, destino editable y modelo disponible o descarga autorizada.
 
-Duplicar el original, revisar el contorno y solicitar a la persona que inicie el relleno y resuelva el permiso del modelo.
+Local · selection.ai con {"action":"inpaint"}. Completar la ficha del comando. Duplicar el original, revisar el contorno y iniciar el relleno y esperar el permiso de la persona si falta el modelo.
 
 **Control** — Comparar bordes y contenido con la copia original. Deshacer si la zona cambia fuera de lo esperado.
 
@@ -1166,7 +1305,7 @@ Duplicar el original, revisar el contorno y solicitar a la persona que inicie el
 
 Inicio o Archivo → Archivos recientes → Borradores · Hay una sesión de recuperación guardada.
 
-Comparar nombre y fecha con el proyecto en disco. La persona elige recuperar el borrador y conserva el original hasta revisar las diferencias.
+Local · files.recovery con {"action":"open"}. Completar la ficha del comando. Comparar nombre y fecha con el proyecto en disco. Conservar el original hasta revisar las diferencias. Para un borrador individual consultar list antes de open.
 
 **Control** — Verificar las capas recuperadas y guardar una copia antes de descartar nada.
 
@@ -1174,7 +1313,7 @@ Comparar nombre y fecha con el proyecto en disco. La persona elige recuperar el 
 
 Inicio o Archivo → Archivos recientes → Borradores · Hay una sesión de recuperación guardada.
 
-Comparar nombre y fecha con el proyecto en disco. La persona elige recuperar el borrador y conserva el original hasta revisar las diferencias.
+Local · files.recovery con {"action":"startup"}. Completar la ficha del comando. Comparar nombre y fecha con el proyecto en disco. Conservar el original hasta revisar las diferencias. Para un borrador individual consultar list antes de open.
 
 **Control** — Verificar las capas recuperadas y guardar una copia antes de descartar nada.
 
@@ -1198,55 +1337,55 @@ Revisar favoritos y dejar que la persona pulse Limpiar recientes y favoritos.
 
 Filtro → Plugins · Plugin habilitado y permisos revisados. Algunos filtros sin parámetros se ejecutan al elegirlos.
 
-Duplicar la capa. La persona elige el filtro, por ejemplo el grano procedural, y revisa los parámetros y el destino si aparece el diálogo.
+Local · plugin.run con {"kind":"filter"}. Completar la ficha del comando. Usar una copia raster desbloqueada. Revisar valores antes de ejecutar. El comando aplica directamente el filtro desde el editor sin diálogo abierto.
 
-**Control** — Comparar con el original y comprobar el historial o la pila de filtros inteligentes.
+**Control** — Comparar con el original y comprobar el paso del historial.
 
 ### Revisar un filtro de plugin · `modal.plugin-filter-run`
 
 Filtro → Plugins · Plugin habilitado y permisos revisados. Algunos filtros sin parámetros se ejecutan al elegirlos.
 
-Duplicar la capa. La persona elige el filtro, por ejemplo el grano procedural, y revisa los parámetros y el destino si aparece el diálogo.
+Local · plugin.run con {"kind":"filter"}. Completar la ficha del comando. Usar una copia raster desbloqueada. Revisar valores antes de ejecutar. El comando aplica directamente el filtro desde el editor sin diálogo abierto.
 
-**Control** — Comparar con el original y comprobar el historial o la pila de filtros inteligentes.
+**Control** — Comparar con el original y comprobar el paso del historial.
 
 ### Revisar un filtro de plugin · `plugin.filter.camaleon-starter-procedural-noise.procedural-fbm-grain`
 
 Filtro → Plugins · Plugin habilitado y permisos revisados. Algunos filtros sin parámetros se ejecutan al elegirlos.
 
-Duplicar la capa. La persona elige el filtro, por ejemplo el grano procedural, y revisa los parámetros y el destino si aparece el diálogo.
+Local · plugin.run con {"kind":"filter","pluginId":"camaleon-starter-procedural-noise","id":"procedural-fbm-grain"}. Completar la ficha del comando. Usar una copia raster desbloqueada. Revisar valores antes de ejecutar. El comando aplica directamente el filtro desde el editor sin diálogo abierto.
 
-**Control** — Comparar con el original y comprobar el historial o la pila de filtros inteligentes.
+**Control** — Comparar con el original y comprobar el paso del historial.
 
 ### Ejecutar un comando de plugin · `menu.Navbar.onRunPluginCommand`
 
 Filtro → Plugins · Contribución registrada, permisos revisados y documento activo.
 
-Confirmar autor, identificador y propósito antes de elegir el comando. En las guías sociales elegir zona segura o títulos de YouTube según el formato.
+Local · plugin.run con {"kind":"command"}. Completar la ficha del comando. Confirmar autor, identificador y propósito antes de elegir el comando. En las guías sociales elegir zona segura o títulos de YouTube según el formato.
 
-**Control** — Comparar editing.guides antes y después para las guías sociales. Para otros comandos comprobar el resultado declarado por el plugin.
+**Control** — Comprobar la capa raster de zona segura en Capas. Para otros comandos comprobar el resultado declarado por el plugin.
 
 ### Ejecutar un comando de plugin · `plugin.command.camaleon-starter-social-guides.add-social-safe-zone`
 
 Filtro → Plugins · Contribución registrada, permisos revisados y documento activo.
 
-Confirmar autor, identificador y propósito antes de elegir el comando. En las guías sociales elegir zona segura o títulos de YouTube según el formato.
+Local · plugin.run con {"kind":"command","pluginId":"camaleon-starter-social-guides","id":"add-social-safe-zone"}. Completar la ficha del comando. Confirmar autor, identificador y propósito antes de elegir el comando. En las guías sociales elegir zona segura o títulos de YouTube según el formato.
 
-**Control** — Comparar editing.guides antes y después para las guías sociales. Para otros comandos comprobar el resultado declarado por el plugin.
+**Control** — Comprobar la capa raster de zona segura en Capas. Para otros comandos comprobar el resultado declarado por el plugin.
 
 ### Ejecutar un comando de plugin · `plugin.command.camaleon-starter-social-guides.add-youtube-title-safe`
 
 Filtro → Plugins · Contribución registrada, permisos revisados y documento activo.
 
-Confirmar autor, identificador y propósito antes de elegir el comando. En las guías sociales elegir zona segura o títulos de YouTube según el formato.
+Local · plugin.run con {"kind":"command","pluginId":"camaleon-starter-social-guides","id":"add-youtube-title-safe"}. Completar la ficha del comando. Confirmar autor, identificador y propósito antes de elegir el comando. En las guías sociales elegir zona segura o títulos de YouTube según el formato.
 
-**Control** — Comparar editing.guides antes y después para las guías sociales. Para otros comandos comprobar el resultado declarado por el plugin.
+**Control** — Comprobar la capa raster de zona segura en Capas. Para otros comandos comprobar el resultado declarado por el plugin.
 
 ### Instalar una fuente local · `panel.ToolOptionsBar.onInstallFontFile`
 
 Texto → Opciones de fuente · Archivo de fuente elegido por la persona y autorizado para su uso.
 
-Verificar qué texto está seleccionado. Elegir el archivo desde el control de instalación y esperar a que cargue en el navegador.
+Local · files.asset con {"kind":"font"}. Completar la ficha del comando. Verificar qué texto está seleccionado. Elegir el archivo desde el control de instalación y esperar a que cargue en el navegador.
 
 **Control** — Comprobar la familia activa y el texto seleccionado. Revisar los glifos antes de guardar.
 
@@ -1254,7 +1393,7 @@ Verificar qué texto está seleccionado. Elegir el archivo desde el control de i
 
 Capas → Menú de capa o de ajustes · Menú abierto y ninguna acción elegida.
 
-Hacer clic fuera del menú en una zona neutra. El editor cierra la superposición automáticamente.
+Local · panel.closeMenu con {"menu":"context-menu"}. Completar la ficha del comando. Hacer clic fuera del menú en una zona neutra. El editor cierra la superposición automáticamente.
 
 **Control** — Comprobar que el menú desaparece y que el índice del historial no cambia.
 
@@ -1262,7 +1401,7 @@ Hacer clic fuera del menú en una zona neutra. El editor cierra la superposició
 
 Capas → Menú de capa o de ajustes · Menú abierto y ninguna acción elegida.
 
-Hacer clic fuera del menú en una zona neutra. El editor cierra la superposición automáticamente.
+Local · panel.closeMenu con {"menu":"adjustment-menu"}. Completar la ficha del comando. Hacer clic fuera del menú en una zona neutra. El editor cierra la superposición automáticamente.
 
 **Control** — Comprobar que el menú desaparece y que el índice del historial no cambia.
 
@@ -1270,7 +1409,7 @@ Hacer clic fuera del menú en una zona neutra. El editor cierra la superposició
 
 Pinceles → Importar · Archivos locales elegidos y memoria suficiente.
 
-Seleccionar el archivo de pinceles o una imagen de punta desde el panel. Revisar los avisos de importación.
+Local · files.asset con {"kind":"brush"}. Completar la ficha del comando. Seleccionar el archivo de pinceles o una imagen de punta desde el panel. Revisar los avisos de importación.
 
 **Control** — Comparar panel.inspect.brushes antes y después. Comprobar la punta con un trazo de prueba en una capa aparte.
 
@@ -1278,7 +1417,7 @@ Seleccionar el archivo de pinceles o una imagen de punta desde el panel. Revisar
 
 Pinceles → Importar · Archivos locales elegidos y memoria suficiente.
 
-Seleccionar el archivo de pinceles o una imagen de punta desde el panel. Revisar los avisos de importación.
+Local · files.asset con {"kind":"brush"}. Completar la ficha del comando. Seleccionar el archivo de pinceles o una imagen de punta desde el panel. Revisar los avisos de importación.
 
 **Control** — Comparar panel.inspect.brushes antes y después. Comprobar la punta con un trazo de prueba en una capa aparte.
 
@@ -1302,7 +1441,7 @@ Revisar perfil de origen y espacio de trabajo con la persona. Elegir la polític
 
 Ventana → Panel de armonías · Plugin de armonías habilitado y permisos revisados.
 
-Elegir el panel, indicar color y calcular la armonía. Pedir autorización antes de insertar muestras en el documento.
+Local · advanced.open con {"action":"panel","pluginId":"camaleon-starter-color-harmonies","panelId":"color-harmonies-panel"}. Completar la ficha del comando. Elegir el panel, indicar color y calcular la armonía. Pedir autorización antes de insertar muestras en el documento.
 
 **Control** — Revisar la paleta y, si se insertó, comprobar las nuevas muestras en Capas.
 
@@ -1310,7 +1449,7 @@ Elegir el panel, indicar color y calcular la armonía. Pedir autorización antes
 
 Archivo → Exportar como → Formato de plugin · Exportador habilitado, cuadrícula conocida y destino autorizado.
 
-Seleccionar el exportador del atlas, revisar columnas, filas y tamaño de cada cuadro y confirmar la descarga.
+Local · files.atlas con {}. Completar la ficha del comando. Seleccionar el exportador del atlas, revisar columnas, filas y tamaño de cada cuadro y confirmar la descarga.
 
 **Control** — Abrir el JSON exportado y contrastar cuadrícula y dimensiones con el lienzo.
 

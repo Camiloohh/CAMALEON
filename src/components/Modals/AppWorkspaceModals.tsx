@@ -704,7 +704,7 @@ export const AppWorkspaceModals: React.FC<AppWorkspaceModalsProps> = ({
           onUninstallPlugin={pluginSystem.handleUninstallPlugin}
           onClearPluginLogs={pluginSystem.clearPluginLogs}
           onRunFilter={pluginSystem.openPluginFilter}
-          onRunCommand={pluginSystem.runPluginCommand}
+          onRunCommand={async (...args) => { await pluginSystem.runPluginCommand(...args); }}
           onOpenPanel={pluginSystem.openPluginPanel}
         />
       )}
@@ -724,7 +724,7 @@ export const AppWorkspaceModals: React.FC<AppWorkspaceModalsProps> = ({
             doc={doc}
             activeLayer={activeLayerObj}
             onPreviewFilterBuffer={pluginSystem.previewPluginFilterBuffer}
-            onApply={pluginSystem.applyPluginFilterToActiveLayer}
+            onApply={async (...args) => { await pluginSystem.applyPluginFilterToActiveLayer(...args); }}
             onClose={closeModal}
           />
         );

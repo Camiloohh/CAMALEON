@@ -11,6 +11,15 @@ test('catalog.get exposes exactly the built-in commands and never invokes editin
   const spy = (id: keyof EditorHandlers) => () => called.push(id);
   const handlers: EditorHandlers = {
     'files.create': spy('files.create'),
+    'files.png': spy('files.png'),
+    'files.asset': spy('files.asset'),
+    'files.save': spy('files.save'),
+    'panel.closeMenu': spy('panel.closeMenu'),
+    'plugin.run': spy('plugin.run'),
+    'files.importPng': spy('files.importPng'),
+    'files.atlas': spy('files.atlas'),
+    'selection.ai': spy('selection.ai'),
+    'files.recovery': spy('files.recovery'),
     'files.open': spy('files.open'),
     'files.copy': spy('files.copy'),
     'recipe.start': spy('recipe.start'),

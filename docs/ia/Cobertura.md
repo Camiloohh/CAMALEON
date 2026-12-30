@@ -1,25 +1,25 @@
 # Cobertura de CAMALEON
 
-Catálogo 6.9 · [Matriz por ID](cobertura.json) · [Criterios y actualización](../Plan-IA-CAMALEON.md#fase-8--cobertura-continua)
+Catálogo 6.10 · [Matriz por ID](cobertura.json) · [Criterios y actualización](../Plan-IA-CAMALEON.md#fase-8--cobertura-continua)
 
 Instantánea sin documento de prueba ni bloqueos simulados. Incluye el paquete inicial de plugins. En la sesión real consulta `ui.inventory` para ver las contribuciones activas y los bloqueos transitorios.
 
 | Familia | Total | Ejecutables | Asistidas | Bloqueadas | Pendientes | Con pruebas vinculadas |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | adjustment | 13 | 13 | 0 | 0 | 0 | 13 |
-| context | 41 | 39 | 2 | 0 | 0 | 30 |
+| context | 41 | 41 | 0 | 0 | 0 | 30 |
 | filter | 30 | 30 | 0 | 0 | 0 | 29 |
 | gesture | 17 | 17 | 0 | 0 | 0 | 3 |
 | mcp | 1 | 0 | 1 | 0 | 0 | 0 |
-| menu | 81 | 71 | 10 | 0 | 0 | 56 |
-| modal | 35 | 31 | 4 | 0 | 0 | 21 |
-| panel | 276 | 271 | 5 | 0 | 0 | 221 |
-| plugin | 5 | 0 | 5 | 0 | 0 | 5 |
+| menu | 81 | 78 | 3 | 0 | 0 | 56 |
+| modal | 35 | 33 | 2 | 0 | 0 | 21 |
+| panel | 276 | 276 | 0 | 0 | 0 | 221 |
+| plugin | 5 | 5 | 0 | 0 | 0 | 5 |
 | shape | 6 | 6 | 0 | 0 | 0 | 0 |
-| shortcut | 59 | 58 | 1 | 0 | 0 | 53 |
+| shortcut | 59 | 59 | 0 | 0 | 0 | 53 |
 | text | 1 | 1 | 0 | 0 | 0 | 1 |
 | tool | 29 | 29 | 0 | 0 | 0 | 0 |
-| Total | 594 | 566 | 28 | 0 | 0 | 432 |
+| Total | 594 | 588 | 6 | 0 | 0 | 432 |
 
 La última columna es transversal. Cuenta conjuntos de pruebas de comportamiento vinculados y validados por nombre, no resultados de ejecución. Las demás filas solo tienen comprobación de contrato en esta matriz.
 
@@ -37,16 +37,16 @@ La matriz incluye las cinco contribuciones de ejemplo. Un plugin desconocido sig
 
 ## Alcance de edición local
 
-Los parámetros de cada fila identifican la acción. Completar argumentos en el catálogo 6.9 y consultar ui.inventory antes de ejecutar.
+Los parámetros de cada fila identifican la acción. Completar argumentos en el catálogo 6.10 y consultar ui.inventory antes de ejecutar.
 Copiar, cortar y pegar usan solo el portapapeles interno. La miniatura selecciona contenido en modo nuevo. El filtro rápido admite invertir en raster.
 Las actualizaciones de propiedades cubren posición, relleno y densidad. La transformación inteligente alterna su estado. Las aperturas no confirman ni guardan.
 Los casos de paridad comparan operaciones representativas por familia. La reapertura comprueba un documento combinado, sin certificar cada variante de cada control.
 
 ## Comandos del editor
 
-Accesibles por MCP con sus restricciones — `app.openExport`, `canvas.action`, `canvas.configure`, `canvas.gesture`, `catalog.get`, `doc.inspect`, `doc.thumbnail`, `effects.action`, `effects.preview`, `effects.resolve`, `files.copy`, `layer.duplicate`, `layer.group`, `layer.opacity`, `layer.rename`, `layer.select`, `layer.visibility`, `mask.copy`, `mask.copyTo`, `mask.delete`, `mask.invert`, `mask.paste`, `mask.requestApply`, `mask.reset`, `mask.view`, `smartFilter.collapse`, `smartFilter.duplicate`, `smartFilter.move`, `smartFilter.select`, `smartFilter.stackVisibility`, `smartFilter.visibility`
+Accesibles por MCP con sus restricciones — `app.openExport`, `canvas.action`, `canvas.configure`, `canvas.gesture`, `catalog.get`, `doc.inspect`, `doc.thumbnail`, `effects.action`, `effects.preview`, `effects.resolve`, `files.copy`, `files.importPng`, `files.png`, `layer.duplicate`, `layer.group`, `layer.opacity`, `layer.rename`, `layer.select`, `layer.visibility`, `mask.copy`, `mask.copyTo`, `mask.delete`, `mask.invert`, `mask.paste`, `mask.requestApply`, `mask.reset`, `mask.view`, `smartFilter.collapse`, `smartFilter.duplicate`, `smartFilter.move`, `smartFilter.select`, `smartFilter.stackVisibility`, `smartFilter.visibility`
 
-Solo locales — `advanced.open`, `advanced.status`, `app.openCameraRaw`, `app.openMacros`, `app.openPbr3dPreview`, `app.openSettings`, `canvas.transform`, `canvas.view`, `canvas.workspace`, `doc.getInfo`, `editing.document`, `editing.layers`, `editing.open`, `editing.options`, `editing.pixels`, `files.create`, `files.open`, `history.redo`, `history.undo`, `operations.cancel`, `operations.list`, `panel.gradient`, `panel.history`, `panel.inspect`, `panel.layers`, `panel.styles`, `recipe.play`, `recipe.start`, `recipe.stop`, `review.capture`, `review.compare`, `smartFilter.clear`, `smartFilter.copyTo`, `smartFilter.remove`, `ui.inventory`
+Solo locales — `advanced.open`, `advanced.status`, `app.openCameraRaw`, `app.openMacros`, `app.openPbr3dPreview`, `app.openSettings`, `canvas.transform`, `canvas.view`, `canvas.workspace`, `doc.getInfo`, `editing.document`, `editing.layers`, `editing.open`, `editing.options`, `editing.pixels`, `files.asset`, `files.atlas`, `files.create`, `files.open`, `files.recovery`, `files.save`, `history.redo`, `history.undo`, `operations.cancel`, `operations.list`, `panel.closeMenu`, `panel.gradient`, `panel.history`, `panel.inspect`, `panel.layers`, `panel.styles`, `plugin.run`, `recipe.play`, `recipe.start`, `recipe.stop`, `review.capture`, `review.compare`, `selection.ai`, `smartFilter.clear`, `smartFilter.copyTo`, `smartFilter.remove`, `ui.inventory`
 
 Sin conjunto de pruebas vinculado — `advanced.open`, `advanced.status`, `app.openCameraRaw`, `app.openExport`, `app.openMacros`, `app.openPbr3dPreview`, `app.openSettings`, `canvas.action`, `canvas.configure`, `canvas.gesture`, `canvas.transform`, `canvas.view`, `catalog.get`, `doc.getInfo`, `doc.inspect`, `doc.thumbnail`, `effects.action`, `effects.preview`, `effects.resolve`, `files.copy`, `files.create`, `files.open`, `history.redo`, `history.undo`, `layer.duplicate`, `layer.group`, `layer.opacity`, `layer.visibility`, `operations.cancel`, `operations.list`, `recipe.play`, `recipe.start`, `recipe.stop`, `review.capture`, `review.compare`
 

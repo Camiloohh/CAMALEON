@@ -507,6 +507,7 @@ export function useAppWorkspaceActions({
             fontFamily: newFamily,
           });
         }
+        return newFamily;
       } catch (err: unknown) {
         console.error('Error al instalar fuente tipográfica:', err);
       }

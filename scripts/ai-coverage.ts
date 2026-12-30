@@ -1,4 +1,4 @@
-import { assistedIds } from '../src/core/assistedRoutes';
+import { assistedIds, localRoutes } from '../src/core/assistedRoutes';
 import { editingRoutes } from '../src/core/editingRoutes';
 import { parse } from '@babel/parser';
 import { readFileSync } from 'node:fs';
@@ -152,6 +152,25 @@ for(const id of assistedIds) proofs[id]={
 };
 
 
+const resourceTest='tests/e2e/resources.spec.ts#';
+function resourceEvidence(command:string):Proof {
+  const parity = resourceTest + (['files.atlas','plugin.run','advanced.open'].includes(command)
+    ? 'los complementos habilitados operan en el documento' : command==='selection.ai'
+    ? 'la IA conserva el consentimiento del modelo' : command==='files.recovery'
+    ? 'los borradores se recuperan sin reemplazar la pestaña' : 'recursos locales y menús respetan los controles');
+  const rejection = resourceTest+'las acciones rechazan recursos y destinos no autorizados';
+  if (['files.asset','files.importPng','files.png','files.save','plugin.run'].includes(command))
+    return {parity,rejection,persistence:resourceTest+'los recursos y filtros se conservan al reabrir'};
+  return {parity,rejection,transient: command==='selection.ai'
+    ? 'Se verifica la solicitud y cancelación antes de descargar modelos. La inferencia requiere pesos locales.'
+    : 'Estado de menú, pestañas recuperadas o archivo de salida independiente del proyecto guardado.'};
+}
+for (const [id,{command}] of Object.entries(localRoutes)) {
+  proofs[id]=resourceEvidence(command);
+  if (command!=='advanced.open') proofs['command:'+command]=resourceEvidence(command);
+}
+for (const command of ['files.png','files.importPng']) proofs['command:'+command]=resourceEvidence(command);
+
 for (const guide of getEditorCatalog().ui) {
   if ('command' in guide && guide.command==='effects.action') proofs[guide.id]={
     parity:'tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor',
@@ -260,7 +279,7 @@ export function coverage() {
     'Los callbacks de historial se recorren mediante opacidad o densidad y el cambio de panel mediante sidebar. Las capas técnicas admiten actualización automática y recálculo. Los destellos permiten cambiar intensidad y localizar el centro.',
     'La matriz incluye las cinco contribuciones de ejemplo. Un plugin desconocido sigue pendiente hasta documentarse. El inventario en vivo solo incluye contribuciones activas.',
     '', '## Alcance de edición local', '',
-    'Los parámetros de cada fila identifican la acción. Completar argumentos en el catálogo 6.9 y consultar ui.inventory antes de ejecutar.',
+    'Los parámetros de cada fila identifican la acción. Completar argumentos en el catálogo 6.10 y consultar ui.inventory antes de ejecutar.',
     'Copiar, cortar y pegar usan solo el portapapeles interno. La miniatura selecciona contenido en modo nuevo. El filtro rápido admite invertir en raster.',
     'Las actualizaciones de propiedades cubren posición, relleno y densidad. La transformación inteligente alterna su estado. Las aperturas no confirman ni guardan.',
     'Los casos de paridad comparan operaciones representativas por familia. La reapertura comprueba un documento combinado, sin certificar cada variante de cada control.',

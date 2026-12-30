@@ -10,7 +10,12 @@ test('plugin inventory',()=>{
   assert.equal(rows.length,plugins.length);
   assert.deepEqual(new Set(plugins.map(p=>p.kind)),new Set(['command','panel','filter','exporter']));
   assert.equal(new Set(rows.map(r=>r.id)).size,rows.length);
-  assert.ok(rows.every(r=>r.command===null && r.status==='assisted' && r.guide===r.id));
+  for (const r of rows) {
+    assert.equal(r.guide,r.id);
+    const cmd = r.id.startsWith('plugin.exporter.') ? 'files.atlas' : r.id.startsWith('plugin.panel.') ? 'advanced.open' : 'plugin.run';
+    assert.equal(r.command,cmd);
+    assert.equal(r.status,cmd ? 'executable' : 'assisted');
+  }
   assert.ok(!inventory(keys).some(r=>r.family==='plugin'));
   const tricky = inventory(keys,{plugins:[{...plugins[0],pluginId:'a.b',id:'c'},{...plugins[0],pluginId:'a',id:'b.c'}]});
   assert.ok(tricky.filter(r=>r.family==='plugin').every(r=>r.status==='pending'));

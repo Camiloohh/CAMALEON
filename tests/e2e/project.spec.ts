@@ -199,7 +199,7 @@ test('guías locales coinciden con el inventario y los controles',async({page})=
     expect(guide,id).toMatchObject({route:expect.any(String),requires:expect.any(String),verify:expect.any(String)});
     const row=list.find((r:{id:string})=>r.id===id);
     if(!row && id.startsWith('plugin.')) continue;
-    expect(row,id).toMatchObject({command:null,guide:id,next:guide.steps,status:'assisted'});
+    expect(row,id).toMatchObject({command:guide.command??null,guide:id,next:guide.steps,status:guide.command?'executable':'assisted'});
   }
   await page.getByTestId('menu-archivo-btn').click();
   await expect(page.getByText('Guardar',{exact:true}).first()).toBeVisible();

@@ -640,6 +640,7 @@ export function usePluginSystem({
         return;
       }
 
+      if (docRef.current.id !== currentDoc.id || layersRef.current !== currentLayers) return;
       const selMask = selectionStateRef.current.hasSelection
         ? (() => {
             const selSurf = getSelectionSurface();
@@ -669,7 +670,7 @@ export function usePluginSystem({
         await updateSmartContent(target.id, {
           newImageDataUrl: url, newImageWidth: surf.width, newImageHeight: surf.height,
         });
-        return;
+        return true;
       }
       const delta = surf.loadFromFullRgbaWithDelta(finalRgba);
       const thumb = surfaceStore.renderThumbnailDataUrl(surf.id);
@@ -707,6 +708,7 @@ export function usePluginSystem({
         type: 'info',
         message: `Filtro "${filterDef.name}" aplicado.`,
       });
+      return true;
     },
     [
       activeLayerId,
@@ -781,12 +783,13 @@ export function usePluginSystem({
 
       try {
         const mutations = await managerRef.current!.runCommand(pluginId, commandId, snapshot);
+        if (docRef.current.id !== currentDoc.id || layersRef.current !== currentLayers) return;
         if (mutations.length === 0) {
           setRetouchNotice({
             type: 'info',
             message: `Comando "${cmdDef.name}" completado.`,
           });
-          return;
+          return true;
         }
 
         const applied = applyMutationsAndCommitHistory(
@@ -800,6 +803,7 @@ export function usePluginSystem({
           type: 'info',
           message: applied.notices[0] || `Comando "${cmdDef.name}" ejecutado.`,
         });
+        return true;
       } catch (err) {
         setProjectStatusError(
           err instanceof Error ? err.message : `Error ejecutando "${cmdDef.name}".`

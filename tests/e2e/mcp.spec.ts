@@ -71,6 +71,8 @@ test('el acceso requiere consentimiento, permisos, plan y pestaña activa',async
   expect((await call('doc.inspect')).untrustedData.document.id).toBe(before.document.id);
   expect((await call('layer.rename',args)).error).toBe('PERMISSION_DENIED');
   expect((await call('files.copy')).error).toBe('PERMISSION_DENIED');
+  expect((await call('files.png')).error).toBe('PERMISSION_DENIED');
+  expect((await call('files.importPng',{context:before.context,png:'broken'})).error).toBe('PERMISSION_DENIED');
   expect((await local('doc.inspect')).revision).toBe(before.revision);
   await local('files.create',{width:200,height:200,name:'Privado'});
   await expect(panel).toHaveAttribute('data-status','revoked');
@@ -268,4 +270,27 @@ test('MCP descubre rutas y edita valores sin consumir pasos rechazados',async ({
   const after=await local('doc.inspect');
   expect(after.layers.find((l:{id:string})=>l.id===after.target.activeLayerId).adjustment.stops).toMatchObject(stops);
   expect((await add('filter.glass')).error).toBe('OUT_OF_PLAN');
+});
+
+test('MCP importa y descarga PNG solo en los pasos autorizados',async({page})=>{
+  test.setTimeout(90000);
+  const {call,local,authorize}=await client(page);
+  await page.getByTestId('home-example').waitFor();
+  await local('files.create',{name:'Recurso',width:160,height:120,background:'#884455'});
+  await page.getByTestId('canvas-artboard').waitFor();
+  await authorize(['files.png','files.importPng','files.png'],[0,1,2]);
+  const dl=page.waitForEvent('download');
+  expect(await call('files.png')).toMatchObject({downloadRequested:true});
+  const bytes=await readFile(await (await dl).path());
+  expect(bytes.readUInt32BE(16)).toBe(160);
+  expect((await call('files.png')).error).toBe('OUT_OF_PLAN');
+  const context=(await local('doc.inspect')).context;
+  expect((await call('files.importPng',{context,png:'broken'})).error).toBeTruthy();
+  const imported=await call('files.importPng',{context,png:bytes.toString('base64')});
+  expect(imported).toMatchObject({status:'confirmed'});
+  await expect.poll(async()=>(await local('doc.inspect')).target.activeLayerId).toBe(imported.layerId);
+  const second=page.waitForEvent('download');
+  expect(await call('files.png')).toMatchObject({downloadRequested:true});
+  expect((await readFile(await (await second).path())).readUInt32BE(20)).toBe(120);
+  expect((await call('files.save')).error).toBe(-32602);
 });

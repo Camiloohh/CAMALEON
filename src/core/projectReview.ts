@@ -18,8 +18,8 @@ async function pixels(blob:Blob,width:number,height:number) {
   } finally { image.close(); }
 }
 
-export async function captureProject(f:RecipeFrame,settings:ColorManagementSettings) {
-  const {doc,layers,engine} = f;
+export async function renderProjectPng(f:RecipeFrame,settings:ColorManagementSettings) {
+  const {doc,layers} = f;
   if (doc.width * doc.height > 16777216) throw Error('REVIEW_TOO_LARGE');
   await document.fonts.ready;
   const spec = documentSpec(doc);
@@ -30,6 +30,13 @@ export async function captureProject(f:RecipeFrame,settings:ColorManagementSetti
     intent:settings.renderingIntent,blackPointCompensation:settings.blackPointCompensation,
     blendColorPolicy:doc.blendColorPolicy || settings.blendColorPolicy,
   });
+  return blob;
+}
+
+export async function captureProject(f:RecipeFrame,settings:ColorManagementSettings) {
+  const {doc,layers,engine} = f;
+  const spec = documentSpec(doc);
+  const blob = await renderProjectPng(f,settings);
   return {spec,engine,tree:logicalTree(layers).tree,rgba:await pixels(blob,doc.width,doc.height)};
 }
 type Capture = Awaited<ReturnType<typeof captureProject>>;

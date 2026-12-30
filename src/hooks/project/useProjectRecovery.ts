@@ -295,10 +295,10 @@ export function useProjectRecovery(
   ]);
 
   const handleOpenRecoveryDraftSession = useCallback(
-    async (sessionId: string) => {
+    async (sessionId: string, expectedTime?:number) => {
       const owner = captureProjectOwner(getWorkspaceTabsState);
       const snap = await loadRecoverySnapshot(sessionId);
-      if (!owner.isCurrent()) return;
+      if (!owner.isCurrent() || (expectedTime!==undefined && snap?.updatedAt!==expectedTime)) return;
       if (!snap) {
         setProjectStatusError('No se pudo leer el borrador. Puede estar incompleto o haber sido eliminado.');
         void refreshRecentAndDrafts();
@@ -306,6 +306,7 @@ export function useProjectRecovery(
       }
       const prepared = isolateRecoveryOpening(prepareRestoredRecoveryProject(snap, SELECTION_SURFACE_ID));
       mountRecoveredSnapshot(prepared);
+      return true;
     },
     [
       mountRecoveredSnapshot,

@@ -257,6 +257,17 @@ export const LayersPanel: React.FC<LayersPanelProps> = React.memo(({
   const adjustmentMenuPos = overlay.kind === 'adjustment-menu' ? { bottom: overlay.bottom, right: overlay.right } : null;
   const showOpacitySlider = overlay.kind === 'opacity-slider';
   const closeOverlay = () => dispatchOverlay({ type: 'CLOSE' });
+  React.useLayoutEffect(() => {
+    const close = (e:Event) => {
+      if ((overlay.kind === 'context-menu' || overlay.kind === 'adjustment-menu') &&
+          (e as CustomEvent).detail === overlay.kind) {
+        e.preventDefault();
+        closeOverlay();
+      }
+    };
+    window.addEventListener('camaleon:close-layer-menu',close);
+    return () => window.removeEventListener('camaleon:close-layer-menu',close);
+  },[overlay.kind]);
 
   // Unified Drag and Drop State Machine + Mask Reuse Drag State
   const [dragState, setDragState] = useState<LayerDragReorderState | null>(null);

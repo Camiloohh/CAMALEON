@@ -12,6 +12,9 @@ async function edit(p:Page,id:string,args={}) {
 async function open(p:Page) {
   await p.goto('/');
   await p.getByTestId('home-example').waitFor();
+  await createMaskDocument(p);
+}
+async function createMaskDocument(p:Page) {
   await run(p,'files.create',{width:320,height:240,name:'Máscaras',background:'#735FC4'});
   await p.getByTestId('canvas-artboard').waitFor();
   await edit(p,'canvas.configure',{tool:'shape',shape:'rect',shapeFill:'#FCBA33'});
@@ -213,7 +216,7 @@ test('máscaras conservan píxeles y eliminaciones en copias editables',async ({
   expect(await state(page)).toMatchObject({edit:'layer',mask:false,filterMask:false,filters:1});
 });
 
-test('la receta 6.9 repite ediciones de máscara en un documento nuevo',async ({page})=>{
+test('la receta 6.10 repite ediciones de máscara en un documento nuevo',async ({page})=>{
   test.setTimeout(60000);
   await open(page);
   const control = async (id:string,args={})=>run(page,id,{context:(await inspect(page)).context,...args});
@@ -227,9 +230,10 @@ test('la receta 6.9 repite ediciones de máscara en un documento nuevo',async ({
   await edit(page,'mask.invert',{target:'mask'});
   const expected = await state(page);
   const recipe = await control('recipe.stop');
-  expect(recipe.catalogVersion).toBe('6.9');
+  expect(recipe.catalogVersion).toBe('6.10');
   expect(recipe.steps).toHaveLength(5);
-  await open(page);
+  // Keep the recorded tab alive so a startup recovery prompt cannot replace the test's destination.
+  await createMaskDocument(page);
   const baseline = (await state(page)).history;
   const result = await control('recipe.play',{recipe});
   expect(result,JSON.stringify(result)).toMatchObject({ok:true});

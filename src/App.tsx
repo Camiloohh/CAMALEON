@@ -5,7 +5,9 @@ import { AgentPanel } from './components/AgentPanel';
 import { McpSession } from './core/mcpSession';
 import { connectMcp, mcpWindow } from './core/mcpLink';
 import { RecipeSession } from './core/recipe';
-import { captureProject, compareProject } from './core/projectReview';
+import { agentPng } from './core/agentPng';
+import { readBrushFiles } from './utils/readBrushFiles';
+import { captureProject, compareProject, renderProjectPng } from './core/projectReview';
 import { canLayerBeClipped } from './utils/clippingMasks';
 import { only, preparePreview } from './core/effects';
 import { canLayerReceiveSmartFilters } from './utils/smartFilterEngine';
@@ -1280,6 +1282,7 @@ export default function App() {
   const [recipe] = useState(() => new RecipeSession());
   const reference = useRef<Awaited<ReturnType<typeof captureProject>> | null>(null);
   const fileJob = useRef(false);
+  const [,refreshAfterFile] = useReducer((n:number)=>n+1,0);
   const [session] = useState(() => new EditSession());
   const [agent] = useState(() => mcpWindow ?
     new McpSession(editorCommandRegistry, () => setDraftEffect(null)) : null);
@@ -1369,7 +1372,16 @@ export default function App() {
     }
     async function exclusive<T>(work:()=>Promise<T>) {
       fileJob.current = true;
-      try { return await work(); } finally { fileJob.current = false; }
+      try { return await work(); } finally { fileJob.current = false; if (agent) flushSync(refreshAfterFile); }
+    }
+    async function importAsset(file:File,guard?:()=>boolean) {
+      let layerId:string|undefined;
+      await projectLifecycle.handleImportImage(file,{
+        guard:()=>available() && activeModalRef.current.type==='none' && recipe.frame.context===context && (!guard || guard()),
+        committed:id=>{ layerId=id; },
+      });
+      if (!layerId || recipe.frame.tab!==tabId) throw Error('IMPORT_PENDING_OR_FAILED');
+      return layerId;
     }
     async function review(p:Record<string,unknown>,compare:boolean) {
       fileReady(p);
@@ -1411,6 +1423,134 @@ export default function App() {
         return exclusive(async () => {
           const opened = await projectLifecycle.handleOpenProjectFile(file);
           return {opened:!!opened && opened === recipe.frame.tab && opened !== tabId,tabId:opened ?? null};
+        });
+      },
+      'selection.ai': p => {
+        fileReady(p);
+        return exclusive(async () => {
+          if (p.action==='detect') {
+            const count=await selectionAi.handleAiDetectObjects();
+            if (count!==undefined) return {count};
+          } else {
+            if (!selectionAi.selectionState.hasSelection || layerLocked || selectedLayerIds.length!==1 ||
+                effectiveEditTarget!=='layer') throw Error('INVALID_TARGET');
+            if (await selectionAi.handleAiInpaintSelection()) return {filled:true};
+          }
+          throw Error('AI_CANCELLED_OR_FAILED');
+        });
+      },
+      'files.importPng': p => {
+        fileReady(p);
+        const file=agentPng(p.png);
+        if (layerLocked || selectedLayerIds.length!==1 || effectiveEditTarget!=='layer') throw Error('INVALID_TARGET');
+        const guard=agent?.downloadGuard();
+        return exclusive(async () => ({status:'confirmed',layerId:await importAsset(file,guard)}));
+      },
+      'files.atlas': p => {
+        fileReady(p);
+        const pluginId='camaleon-starter-sprite-atlas', id='sprite-atlas-json';
+        const {rows,cols}=p;
+        if (typeof rows!=='number' || typeof cols!=='number' || !Number.isInteger(rows) || !Number.isInteger(cols) ||
+            rows>doc.height || cols>doc.width || !pluginSystem.registeredExporters.some(e=>e.pluginId===pluginId && e.exporter.id===id))
+          throw Error('INVALID_ATLAS');
+        return exclusive(async () => {
+          await projectLifecycle.ensureDeferredLayersHydrated(undefined,tabId);
+          if (!available() || recipe.frame.context!==context) throw Error('STALE_CONTEXT');
+          const {rgba}=await captureProject(recipe.frame,prefs.colorSettings);
+          const result=await pluginSystem.runPluginExporter(pluginId,id,rgba,doc.width,doc.height,'atlas',{cols,rows});
+          if (!available() || recipe.frame.context!==context) throw Error('STALE_CONTEXT');
+          const bytes=new Uint8Array(result.bytes);
+          const atlas=JSON.parse(new TextDecoder().decode(bytes));
+          if (atlas?.grid?.cols!==cols || atlas?.grid?.rows!==rows || atlas?.frames?.length!==rows*cols) throw Error('INVALID_ATLAS');
+          const a=document.createElement('a');
+          const url=URL.createObjectURL(new Blob([bytes],{type:'application/json'}));
+          try { a.href=url; a.download='atlas.json'; a.click(); } finally { setTimeout(()=>URL.revokeObjectURL(url),30000); }
+          return {downloadRequested:true,frames:rows*cols};
+        });
+      },
+      'files.recovery': async p => {
+        if (p.action==='startup') {
+          if (activeModal.type!=='recovery' || fileJob.current || recipe.active || recipe.busy || session.busy) throw Error('NO_RECOVERY');
+          flushSync(()=>projectLifecycle.handleRecoverProject());
+          if (!recipe.frame.tab || recipe.frame.tab===tabId) throw Error('RECOVERY_FAILED');
+          return {opened:true,tabId:recipe.frame.tab};
+        }
+        fileReady();
+        if (p.action==='list') return {drafts:projectLifecycle.recoveryDrafts.map(({sessionId,updatedAt,documentName})=>({sessionId,updatedAt,documentName}))};
+        const draft=projectLifecycle.recoveryDrafts.find(d=>d.sessionId===p.sessionId && d.updatedAt===p.updatedAt);
+        if (!draft) throw Error('UNKNOWN_DRAFT');
+        return exclusive(async () => {
+          const restored=await projectLifecycle.handleOpenRecoveryDraftSession(draft.sessionId,draft.updatedAt);
+          if (!restored) throw Error('RECOVERY_FAILED');
+          return {opened:true};
+        });
+      },
+      'files.png': p => {
+        fileReady(p);
+        const guard = agent?.downloadGuard();
+        const frame = recipe.frame;
+        return exclusive(async () => {
+          await projectLifecycle.ensureDeferredLayersHydrated(undefined,tabId);
+          const check = () => {
+            if (!available() || recipe.frame.context !== context || (guard && !guard())) throw Error('STALE_CONTEXT');
+          };
+          check();
+          const blob = await renderProjectPng(recipe.frame,prefs.colorSettings);
+          check();
+          const a = document.createElement('a');
+          a.download = (frame.doc.name.replace(/\.(cami|camaleon|png)$/i,'').replace(/[^\p{L}\p{N} _-]/gu,'_').trim().slice(0,100) || 'Camaleon')+'.png';
+          const url = URL.createObjectURL(blob);
+          try { a.href = url; a.click(); } finally { setTimeout(()=>URL.revokeObjectURL(url),30000); }
+          return {downloadRequested:true,bytes:blob.size};
+        });
+      },
+      'files.save': p => {
+        fileReady(p);
+        if (!window.confirm('¿Guardar el proyecto activo y sobrescribir el archivo vinculado si existe?')) throw Error('CANCELLED');
+        return exclusive(async () => ({saved:await projectLifecycle.handleSaveProject()}));
+      },
+      'files.asset': p => {
+        fileReady(p);
+        const {file,kind} = p;
+        if (!(file instanceof File) || !file.size) throw Error('FILE_REQUIRED');
+        return exclusive(async () => {
+          if (kind === 'font') {
+            if (!/\.(otf|ttf|woff2?)$/i.test(file.name) || (selectedVectorObjectId && layerLocked)) throw Error('INVALID_FONT_TARGET');
+            const family = await actions.handleInstallFontFile(file);
+            if (!family) throw Error('FONT_FAILED');
+            return {family};
+          }
+          if (kind === 'brush') {
+            const {added} = await readBrushFiles([file]);
+            if (!added.length || recipe.frame.context !== context) throw Error('BRUSH_FAILED');
+            flushSync(()=>{ prefs.handleAddCustomBrushes(added); prefs.handleSelectBrushPreset(added[0]); });
+            return {brushes:added.map(b=>b.id)};
+          }
+          if (kind !== 'image' || !/\.(png|jpe?g|webp|svg)$/i.test(file.name)) throw Error('INVALID_IMAGE');
+          if (layerLocked && activeLayerObj?.type==='empty') throw Error('INVALID_TARGET');
+          return {layers:[await importAsset(file)]};
+        });
+      },
+      'panel.closeMenu': p => {
+        fileReady(p);
+        const event = new CustomEvent('camaleon:close-layer-menu',{detail:p.menu,cancelable:true});
+        if (flushSync(()=>window.dispatchEvent(event))) throw Error('MENU_NOT_OPEN');
+        return {closed:p.menu};
+      },
+      'plugin.run': p => {
+        fileReady(p);
+        const {pluginId,id,kind,values} = p;
+        if (typeof pluginId !== 'string' || typeof id !== 'string' || layerLocked || selectedLayerIds.length !== 1 ||
+            effectiveEditTarget !== 'layer') throw Error('INVALID_TARGET');
+        return exclusive(async () => {
+          if (kind === 'command' && values === undefined && pluginSystem.registeredCommands.some(c=>c.pluginId===pluginId && c.command.id===id)) {
+            if (await pluginSystem.runPluginCommand(pluginId,id)) return {executed:id};
+          } else if (kind === 'filter' && activeLayerObj?.type === 'raster' &&
+              pluginSystem.registeredFilters.some(c=>c.pluginId===pluginId && c.filter.id===id)) {
+            if (values && Object.values(values).some(v=>!['string','boolean','number'].includes(typeof v))) throw Error('INVALID_VALUES');
+            if (await pluginSystem.applyPluginFilterToActiveLayer(pluginId,id,values as Record<string,string|number|boolean>)) return {executed:id};
+          }
+          throw Error('PLUGIN_UNAVAILABLE');
         });
       },
       'files.copy': p => {
@@ -1778,7 +1918,7 @@ export default function App() {
         onFlipVertical={layerOps.handleFlipVertical}
         customFonts={customFonts}
         onOpenFontsModal={actions.handleOpenFontsModal}
-        onInstallFontFile={actions.handleInstallFontFile}
+        onInstallFontFile={async file => { await actions.handleInstallFontFile(file); }}
         activeBrushPreset={prefs.activeBrushPreset}
         onOpenBrushesPanel={actions.handleOpenBrushesTab}
         isEditingMask={isAnyMaskEditing}

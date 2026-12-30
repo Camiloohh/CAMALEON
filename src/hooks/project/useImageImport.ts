@@ -41,6 +41,14 @@ function resolveImportProfile(currentDoc: DocumentSettings, currentSettings?: Co
   return { settings, workingProfile, workingProfileName, targetIccBytes };
 }
 
+type ImportOptions = {
+  dropDocPos?: Point | null;
+  staggerIndex?: number;
+  cameraExif?: CameraExif;
+  guard?: () => boolean;
+  committed?: (id:string) => void;
+};
+
 type Params = Pick<UseProjectLifecycleParams,
     'docRef' | 'layersRef' | 'activeLayerIdRef' | 'colorSettingsRef' | 'activeModalRef'
     | 'setDoc' | 'setLayers' | 'setActiveLayerId' | 'setSelectedLayerIds' | 'setSelectedVectorObjectId'
@@ -75,7 +83,7 @@ export function useImageImport(
       fileName: string,
       dataUrl: string,
       decoded: DecodedColorManagedResult,
-      placementOpts?: { dropDocPos?: Point | null; staggerIndex?: number }
+      placementOpts?: ImportOptions
     ) => {
       const currentLayers = layersRef.current;
       const currentDoc = docRef.current;
@@ -138,6 +146,7 @@ export function useImageImport(
         setSelectedVectorObjectId(null);
         setActiveTool('select');
         pushHistory(`Importar Objeto Inteligente: ${smartLayer.name}`, nextLayers, nextDoc);
+        placementOpts?.committed?.(smartLayer.id);
         return;
       }
 
@@ -164,6 +173,7 @@ export function useImageImport(
       setSelectedVectorObjectId(null);
       setActiveTool('select');
       pushHistory(`Importar Objeto Inteligente: ${newLayer.name}`, nextLayers, nextDoc);
+      placementOpts?.committed?.(newLayer.id);
     },
     [
       activeLayerIdRef,
@@ -181,11 +191,12 @@ export function useImageImport(
 
   // Import SVG with full sanitization and style/transform resolution (lazy-loaded on demand)
   const handleImportSvg = useCallback(
-    (svgString: string, options?: { dropDocPos?: Point | null; staggerIndex?: number }) => {
-      void (async () => {
+    (svgString: string, options?: ImportOptions) => {
+      return (async () => {
         try {
           setProjectStatusError(null);
           const { importSvgDocument } = await import('../../utils/svgSecurity');
+          if (options?.guard && !options.guard()) return;
           const curDoc = docRef.current;
           const curLayers = layersRef.current;
           const imported = importSvgDocument(svgString);
@@ -231,6 +242,7 @@ export function useImageImport(
             setSelectedVectorObjectId(null);
           }
           pushHistory('Importar SVG Vectorial', nextLayers);
+          options?.committed?.(newLayer.id);
         } catch (err: any) {
           console.error('Error al importar SVG:', err);
           setProjectStatusError(err?.message || 'Error al procesar o validar el archivo SVG.');
@@ -253,7 +265,7 @@ export function useImageImport(
   const handleImportImage = useCallback(
     async (
       file: File,
-      options?: { dropDocPos?: Point | null; staggerIndex?: number; cameraExif?: CameraExif }
+      options?: ImportOptions
     ): Promise<void> => {
       if (classifyDroppedFile(file) === 'svg') {
         try {
@@ -262,7 +274,7 @@ export function useImageImport(
             return;
           }
           const svgText = await file.text();
-          handleImportSvg(svgText, options);
+          if (!options?.guard || options.guard()) await handleImportSvg(svgText, options);
         } catch (err: any) {
           console.error('Error al leer SVG:', err);
           setProjectStatusError(err?.message || 'No se pudo cargar el archivo SVG.');
@@ -292,6 +304,7 @@ export function useImageImport(
       };
 
       const finishImport = (dataUrl: string, decoded: DecodedColorManagedResult) => {
+        if (options?.guard && !options.guard()) return;
         if ((policy.deferMismatch && decoded.isProfileMismatch) ||
             (policy.deferMissing && decoded.isMissingProfile)) {
           openModal({

@@ -91,3 +91,26 @@ test('la sesión no puede confirmar una vista previa que no inició',async()=>{
   const {call} = await setup(['effects.resolve'],['edit']);
   assert.deepEqual(await call('effects.resolve',{action:'apply'}),{error:'NO_AGENT_PREVIEW'});
 });
+
+test('revocar o cambiar de documento impide confirmar PNG en curso',async()=>{
+  for (const command of ['files.importPng','files.png']) {
+    const {call,session,registry}=await setup([command],[command==='files.png'?'files':'edit']);
+    let release!:()=>void;
+    const gate=new Promise<void>(resolve=>{release=resolve;});
+    let committed=false;
+    registry.register({id:command,title:command,category:'file',execute:async()=>{
+      const guard=session.downloadGuard()!;
+      assert.equal(guard(),true);
+      await gate;
+      committed=guard();
+      return {downloadRequested:committed,status:'confirmed'};
+    }});
+    const pending=call(command);
+    if (command==='files.png') session.stop('revoked');
+    else session.update({...scope,tab:'other'});
+    release();
+    assert.deepEqual(await pending,{error:'CANCELLED'});
+    assert.equal(committed,false);
+    assert.equal(session.snapshot().index,0);
+  }
+});

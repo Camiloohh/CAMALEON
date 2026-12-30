@@ -1239,7 +1239,7 @@ export function useSelectionAndAiController({
         'info',
         'No se detectaron objetos COCO automáticos. Arrastra una zona o haz clic sobre cualquier figura para enmarcarla con IA.'
       );
-      return;
+      return 0;
     }
 
     if (foundBoxes.length === 1) {
@@ -1253,7 +1253,7 @@ export function useSelectionAndAiController({
           `Objeto detectado (${foundBoxes[0].label}) y enmarcado con IA.`
         );
       }
-      return;
+      return framed ? 1 : undefined;
     }
 
     setDetectedObjects(foundBoxes);
@@ -1261,6 +1261,7 @@ export function useSelectionAndAiController({
       'info',
       `Se detectaron ${foundBoxes.length} objetos. Haz clic en cualquiera para enmarcar su figura.`
     );
+    return foundBoxes.length;
   }, [
     ensureModelReadyWithConsent,
     flattenCompositeForAI,
@@ -1466,6 +1467,7 @@ export function useSelectionAndAiController({
       if (nextActiveId !== activeLayerId) {
         setActiveLayerId(nextActiveId);
       }
+      return true;
     } catch (err) {
       console.error('Error ejecutando relleno inteligente LaMa:', err);
       showAiNotice('error', formatFriendlyAiError(err));
@@ -1494,7 +1496,7 @@ export function useSelectionAndAiController({
 
   const handleAiInpaintSelection = useCallback(async () => {
     if (aiBusyRef.current || !selectionStateRef.current.hasSelection) return;
-    await runLaMaInpaintCore();
+    return runLaMaInpaintCore();
   }, [runLaMaInpaintCore]);
 
   const handleConvertPathToSelection = useCallback(

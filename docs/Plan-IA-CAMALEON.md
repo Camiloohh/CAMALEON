@@ -2,7 +2,7 @@
 
 **Objetivo** — Una persona debe poder abrir el proyecto, entender cómo se construyó, modificar cada elemento y repetir las operaciones con las herramientas del editor. La IA debe poder explicar qué hizo, sobre qué capa y cómo lo verificó.
 
-**Estado actual** — Fase 17 implementada. Catálogo 6.9 con 566 rutas ejecutables, 28 asistidas y ninguna pendiente en el inventario base. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
+**Estado actual** — Fase 18 implementada. Catálogo 6.10 con 588 rutas ejecutables, 6 asistidas y ninguna pendiente en el inventario base. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
 
 ## Regla de trabajo
 
@@ -864,3 +864,39 @@ La autorización de la sesión MCP permanece en manos de la persona. El desglose
 - `tests/e2e/automaticEffects.spec.ts` compara las acciones con los controles reales, prueba rechazos y reabre Efectos.cami. La comparación de Licuar cubre el tipo y los parámetros del pincel, sin afirmar igualdad de cada píxel de la malla.
 - `tests/e2e/mcp.spec.ts` inicia el servidor por stdio, examina los esquemas, verifica el plan y cambia el desenfoque y las paradas del mapa. La prueba de Pulso requiere indicar la carpeta de los archivos de la fase 6 en CAMALEON_PULSO.
 - `src/core/effectSettings.test.ts` comprueba la consulta compacta, los límites del registro, la geometría y la conservación de los datos originales.
+
+## Fase 18 · Recursos, complementos y entrega
+
+De las 28 rutas asistidas de la fase 17, 22 cuentan ahora con comandos en el editor. El inventario base incluye las contribuciones del paquete inicial. El inventario de una sesión depende de los complementos registrados. Las 588 rutas ejecutables comparten 75 comandos del catálogo. Para clientes externos la lista autorizable es la que publica `tools/list`.
+
+### Flujo desde Codex y Claude
+
+1. Consultar [la conexión y el ejemplo de entrega](ia/Conectar-Codex-Claude.md#entregar-un-proyecto-y-su-png). Seleccionar un documento y autorizar el plan.
+2. Si hay un recurso PNG, usar `files.importPng` con permiso de edición y el contexto vigente. Una capa vacía se aprovecha como destino. En los demás casos se añade un objeto inteligente. La importación respeta la gestión de color y verifica el destino antes de modificar las capas.
+3. Releer el documento. Mantener las capas de trabajo y comprobar el resultado de cada edición. Para entregar, autorizar `files.copy` y `files.png` con permiso de archivos. El segundo utiliza el mismo render que `review.capture`, con fondo, escala original y gestión de color. El navegador decide dónde guarda cada descarga.
+
+### Controles locales
+
+| Rutas | Comandos y verificación |
+| --- | --- |
+| 2 de guardado | `files.save` pide confirmar la posible sobrescritura. Usa el guardado habitual. Si devuelve saved falso, revisar si falta completar Guardar como o se canceló. |
+| 4 de recursos | `files.asset` recibe un File por llamada. image importa PNG, JPEG, WebP o SVG, brush usa el lector compartido para imágenes o ABR y selecciona la primera punta, font instala TTF, OTF, WOFF o WOFF2 y puede cambiar el texto seleccionado. |
+| 2 de menús | `panel.closeMenu` cierra exclusivamente el menú abierto indicado en menu. No añade historial. |
+| 4 de IA | `selection.ai` inicia detect o inpaint. El modelo requiere autorización si falta. Detectar puede devolver cero objetos. Antes de rellenar duplicar el original y seleccionar el área. Revisar los bordes y el historial. |
+| 2 de recuperación | `files.recovery` con list devuelve las sesiones locales. Usar open con sessionId y updatedAt para recuperar una versión en otra pestaña. startup restaura los documentos del diálogo inicial. Se conservan los originales. |
+| 6 de comandos y filtros de complementos | `plugin.run` requiere pluginId, kind e id registrados. Para filtros pasar values sobre una copia raster. Ejecutar desde el editor sin diálogo abierto. Los dos comandos de zona segura producen capas raster separadas. |
+| 1 de armonías | `advanced.open` con los parámetros de la ficha abre el panel. La elección de armonía e inserción de muestras se hace allí. |
+| 1 de atlas | `files.atlas` ejecuta el exportador instalado con rows y cols enteros de 1 a 16. Verificar grid y frames en atlas.json. |
+
+No se instalan complementos ni se conceden permisos desde los comandos. El catálogo 6.10 conserva el esquema 1 y acepta recetas de 6.0 a 6.9. Los controles nuevos quedan fuera de la reproducción de recetas. Las rutas con comandos de control usan context cuando lo pide su ficha. Las ediciones de sesión como `advanced.open` también requieren requestId local.
+
+### Seis rutas asistidas
+
+- `menu.Navbar.onFileError` informa de un fallo al recuperar un archivo. La persona puede volver a elegir el original.
+- `menu.Navbar.onDiscardDraft` y `menu.Navbar.onClearRecentProjects` eliminan borradores o referencias y favoritos.
+- `modal.unsaved-changes-confirm` y `modal.profile-mismatch` requieren decidir qué conservar y cómo interpretar el color.
+- `mcp.session` reserva a la persona la autorización del plan y sus permisos.
+
+### Verificación
+
+`tests/e2e/resources.spec.ts` comprueba los controles locales, instalación explícita de los cuatro complementos de ejemplo, rechazo de entradas inválidas, recuperación, guardado y reapertura con comparación de render. En IA verifica el diálogo y la cancelación sin descargar los pesos. La calidad de la inferencia queda fuera de esa prueba. `tests/e2e/mcp.spec.ts` usa el servidor real por stdio para verificar permisos, orden, rechazo y transferencia de PNG. La matriz generada enlaza cada ruta y sus pruebas.

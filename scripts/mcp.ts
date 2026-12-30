@@ -32,7 +32,7 @@ const tools = [
   ...catalog.commands.filter(c => c.id === 'catalog.get' || permission(c.id)).map(c => {
     const properties = {...c.paramsSchema};
     delete properties.requestId;
-    if (c.id === 'files.copy') delete properties.context;
+    if (c.id === 'files.copy' || c.id === 'files.png') delete properties.context;
     if (c.id === 'canvas.action') properties.action = {...properties.action,enum:['newLayer']};
     if (c.id === 'canvas.configure' || c.id === 'canvas.gesture') properties.tool = {...properties.tool,enum:mcpTools};
     // Catalog metadata marks each field with a boolean. JSON Schema lists required keys on the parent.

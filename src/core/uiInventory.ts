@@ -1,4 +1,4 @@
-import {assistedIds} from './assistedRoutes';
+import {assistedIds,localRoutes} from './assistedRoutes';
 import {editingRoutes,editingReason,type EditingState} from './editingRoutes';
 import { panelRoutes, panelReason, type PanelState } from './panelRoutes';
 import { workspaceRoutes, suggestion, workspaceReason, type WorkspaceState } from './workspaceRoutes';
@@ -101,7 +101,7 @@ const checks:Record<string,string> = {
   onAddLayerMask:'addMask',onAddAdjustmentLayer:'addAdjustment',
   mergeLayers:'merge',deselect:'deselect',invertSelection:'invertSelection',transform:'transform',
 };
-const globalCommands = new Set(['files.create','files.open','app.openSettings']);
+const globalCommands = new Set(['files.recovery','files.create','files.open','app.openSettings']);
 export function inventory(shortcuts: typeof DEFAULT_KEYBOARD_SHORTCUTS, context:Context = {}) {
   const catalog = getEditorCatalog();
   const guides = new Map(catalog.ui.map(g=>[g.id,g]));
@@ -134,8 +134,9 @@ export function inventory(shortcuts: typeof DEFAULT_KEYBOARD_SHORTCUTS, context:
     const effectParams = guide && 'params' in guide && guide.params && 'command' in guide &&
       guide.command==='effects.action' ? guide.params : undefined;
     const trail = context.effectState?.trailIds;
-    const params = effectParams ? {...effectParams,...(id==='text.separateTrail' && trail?.length===1 && {objectId:trail[0]})} : edit ? {action:edit.action} : panel ? {action:panel.action} : work && suggestion(id,work,context.workspace);
-    const command = effectParams ? 'effects.action' : edit?.command ?? panel?.command ?? work?.command ?? route?.command ?? commands[id] ?? effect ?? (id.startsWith('tool.') || id.startsWith('shape.') ? 'canvas.configure' :
+    const local = localRoutes[id];
+    const params = local ? {...local.params} : effectParams ? {...effectParams,...(id==='text.separateTrail' && trail?.length===1 && {objectId:trail[0]})} : edit ? {action:edit.action} : panel ? {action:panel.action} : work && suggestion(id,work,context.workspace);
+    const command = local ? local.command : effectParams ? 'effects.action' : edit?.command ?? panel?.command ?? work?.command ?? route?.command ?? commands[id] ?? effect ?? (id.startsWith('tool.') || id.startsWith('shape.') ? 'canvas.configure' :
       id.startsWith('gesture.') && !id.startsWith('gesture.layers.') && id !== 'gesture.gradient.stops' && id !== 'gesture.viewport.zoom' ? 'canvas.gesture' : null);
     const spec = command ? specs.get(command) : undefined;
     const check = command?.startsWith('history.') ? command : checks[action] ??
@@ -152,12 +153,12 @@ export function inventory(shortcuts: typeof DEFAULT_KEYBOARD_SHORTCUTS, context:
       (!stack.single && 'Seleccionar una sola capa.') || (stack.locked && 'Desbloquear la capa o su grupo.') ||
       (id.startsWith('filter.') && context.effectState?.smart===false && 'Convertir una copia a objeto inteligente.') ||
       (id==='text.separateTrail' && trail?.length===0 && 'Elegir texto sobre trazado sin estela previa.'));
-    const reason = (needsDocument && context.unavailable) || ((command || check) && context.busy) ||
+    const reason = (needsDocument && context.unavailable) || ((command || check) && !(id==='modal.recovery' && context.busy==='Resolver diálogo recovery') && context.busy) ||
       (edit && context.editing && editingReason(edit.command,edit.action,context.editing)) || (panel && context.panels && panelReason(panel.command,panel.action,context.panels)) || (work && params && context.workspace && workspaceReason(params.action,context.workspace)) || effectReason || filterReason || maskReason || (check && context.blocked?.[check]) || null;
     const status = reason ? 'blocked' : command ? 'executable' : guide ? 'assisted' : 'pending';
     return { id, action, command, ...(params ? {params} : {}), coverage: command ? 'command' : 'ui-only',
       ...(maskTarget ? {maskTarget} : {}), family:id.split('.')[0], status, reason, guide:guide?.id ?? null,
-      next:reason || (effectParams && (id==='filter.liquify' ? 'Añadir points y, si se desea, settings del pincel.' : id==='text.separateTrail' ? 'Completar objectId del texto sobre trazado.' : 'Aplicar params. Releer doc.inspect y usar tune para ajustar propiedades, salvo Invertir.')) || (command==='smartFilter.visibility' && 'Solo visibilidad individual. Para opacidad usar effects.preview y effects.resolve.') || (command ? spec?.requires : guide?.steps) || 'Sin procedimiento validado. Solicitar intervención en la interfaz.',
+      next:reason || (local && guide?.steps) || (effectParams && (id==='filter.liquify' ? 'Añadir points y, si se desea, settings del pincel.' : id==='text.separateTrail' ? 'Completar objectId del texto sobre trazado.' : 'Aplicar params. Releer doc.inspect y usar tune para ajustar propiedades, salvo Invertir.')) || (command==='smartFilter.visibility' && 'Solo visibilidad individual. Para opacidad usar effects.preview y effects.resolve.') || (command ? spec?.requires : guide?.steps) || 'Sin procedimiento validado. Solicitar intervención en la interfaz.',
       test: 'src/core/documentInspector.test.ts#inventory/' + id };
   }
   return [
