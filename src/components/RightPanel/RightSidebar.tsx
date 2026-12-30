@@ -1,7 +1,6 @@
 import React, { Suspense, useState, useRef, useEffect, useCallback } from 'react';
 import {
   DocumentSettings,
-  ImageAdjustments,
   Layer,
   LayerMask,
   SelectionMode,
@@ -85,7 +84,6 @@ interface RightSidebarProps {
   selectedVectorObject?: VectorObject | null;
   onSeparateTrail?: (objectId: string) => void;
   onUpdateVectorObject?: (id: string, updates: Partial<VectorObject>, actionName?: string | null) => void;
-  onApplyAdjustments: (adjustments: ImageAdjustments) => void;
   onOpenCurvesModal: () => void;
   history: HistoryEntry[];
   currentHistoryIndex: number;
@@ -261,7 +259,6 @@ export const RightSidebar: React.FC<RightSidebarProps> = React.memo(({
   selectedVectorObject,
   onSeparateTrail,
   onUpdateVectorObject,
-  onApplyAdjustments: _onApplyAdjustments,
   onOpenCurvesModal: _onOpenCurvesModal,
   history,
   currentHistoryIndex,

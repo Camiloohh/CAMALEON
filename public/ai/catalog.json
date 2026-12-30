@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "6.6",
+  "catalogVersion": "6.7",
   "mcp": {
     "access": {
       "read": [
@@ -56,6 +56,93 @@
   },
   "locale": "es",
   "commands": [
+    {
+      "id": "editing.document",
+      "title": "Documento y capas técnicas",
+      "description": "Cabecera y menú Imagen. rename cambia el nombre visible sin guardar. home abre Inicio. rotate afecta al documento entero y profile cambia el espacio de trabajo. working convierte la capa con perfil conservado o ausente. En Propiedades usar autoUpdate o recompute para mapas sin edición manual, intensity o locate para destellos y liquify con el ID del filtro existente. research abre información técnica y clearDetection limpia las detecciones.",
+      "verify": "Leer document, editing, pending e historial. Revisar dimensiones, perfil y destino. Al entrar en Inicio el documento deja de estar disponible. Terminar Licuar manualmente.",
+      "localOnly": true,
+      "category": "automation",
+      "effect": "control",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "paramsSchema": {
+        "requestId": {
+          "type": "string",
+          "required": true,
+          "description": "UUID único de la operación. Repetir exactamente para consultar el mismo resultado."
+        },
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "context de doc.inspect para esta pestaña, revisión y destino."
+        },
+        "action": {
+          "type": "string",
+          "required": true,
+          "enum": [
+            "rename",
+            "home",
+            "rotate",
+            "profile",
+            "clearDetection",
+            "research",
+            "working",
+            "autoUpdate",
+            "recompute",
+            "intensity",
+            "locate",
+            "liquify"
+          ],
+          "description": "Acción de ui.inventory. Usar solo sus parámetros."
+        },
+        "name": {
+          "type": "string",
+          "description": "Nombre de 1 a 128 caracteres sin separadores de ruta."
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "cw90",
+            "ccw90",
+            "180",
+            "flip-h",
+            "flip-v"
+          ],
+          "description": "Rotación o volteo de todo el documento."
+        },
+        "space": {
+          "type": "string",
+          "enum": [
+            "srgb",
+            "display-p3"
+          ],
+          "description": "Perfil de trabajo del documento."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Actualización automática del mapa técnico."
+        },
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 250,
+          "description": "Intensidad entera del destello en porcentaje."
+        },
+        "id": {
+          "type": "string",
+          "description": "Filtro Licuar de la capa activa."
+        }
+      },
+      "example": {
+        "commandId": "editing.document",
+        "params": {
+          "requestId": "00000000-0000-4000-8000-000000000001",
+          "context": "<doc.inspect.context>",
+          "action": "rotate",
+          "operation": "cw90"
+        }
+      }
+    },
     {
       "id": "editing.pixels",
       "title": "Selección y portapapeles interno",
@@ -326,9 +413,11 @@
             "hue-saturation",
             "gaussian-blur",
             "motion-blur",
-            "smart-sharpen"
+            "smart-sharpen",
+            "lens-flare",
+            "normal-map"
           ],
-          "description": "Primeros cuatro para adjustment y últimos tres para filter."
+          "description": "Primeros cuatro para adjustment y restantes para filter."
         }
       },
       "example": {
@@ -748,7 +837,7 @@
         "recipe": {
           "type": "object",
           "required": true,
-          "description": "Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* son locales y quedan fuera de recetas. Recetas 6.6 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas."
+          "description": "Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* son locales y quedan fuera de recetas. Recetas 6.7 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas."
         }
       },
       "example": {
@@ -2917,7 +3006,7 @@
       "effect": "read",
       "localOnly": true,
       "requires": "Ventana local de CAMALEON. Sin parámetros.",
-      "description": "Leer editing para guías, disponibilidad del portapapeles interno, comparación de filtros, muestra y transformación inteligente. Consultar folderColor para carpetas y panel.inspect para metadatos locales. Leer canvas.workspace para espejo, ajuste, prueba de color, selecciones guardadas y colores de máscara. Leer filters en orden de aplicación y target.filtersCollapsed para la capa activa. Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.",
+      "description": "En editing leer detections, autoUpdate, manualMap y flare (centerX, centerY, intensity) para la capa activa. Revisar pending antes de actuar durante Licuar o consentimiento de IA. Leer editing para guías, disponibilidad del portapapeles interno, comparación de filtros, muestra y transformación inteligente. Consultar folderColor para carpetas y panel.inspect para metadatos locales. Leer canvas.workspace para espejo, ajuste, prueba de color, selecciones guardadas y colores de máscara. Leer filters en orden de aplicación y target.filtersCollapsed para la capa activa. Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.",
       "verify": "Comparar tabId, document.id, revision y destino antes de intervenir. Revisar blocked, pending y modal.",
       "paramsSchema": {},
       "example": {
@@ -2976,6 +3065,222 @@
     }
   ],
   "ui": [
+    {
+      "id": "menu.Navbar.onSaveProject",
+      "title": "Guardar el proyecto activo",
+      "route": "Archivo → Guardar o atajo configurado",
+      "requires": "Documento estable. Confirmar destino y autorización para sobrescribir.",
+      "steps": "Comprobar el nombre vinculado y dejar que la persona confirme la escritura o el selector. Para conservar el original elegir Guardar una copia.",
+      "verify": "Esperar a que termine el guardado. Si se cancela o hay cambios nuevos, comprobar el indicador de cambios sin guardar."
+    },
+    {
+      "id": "shortcut.save",
+      "title": "Guardar el proyecto activo",
+      "route": "Archivo → Guardar o atajo configurado",
+      "requires": "Documento estable. Confirmar destino y autorización para sobrescribir.",
+      "steps": "Comprobar el nombre vinculado y dejar que la persona confirme la escritura o el selector. Para conservar el original elegir Guardar una copia.",
+      "verify": "Esperar a que termine el guardado. Si se cancela o hay cambios nuevos, comprobar el indicador de cambios sin guardar."
+    },
+    {
+      "id": "menu.Navbar.onImportFiles",
+      "title": "Importar imágenes como capas",
+      "route": "Archivo → Importar imágenes o SVG como capas",
+      "requires": "Documento abierto y archivos elegidos por la persona.",
+      "steps": "Seleccionar las imágenes locales. Resolver las preguntas de perfil y esperar a que termine la importación.",
+      "verify": "Revisar orden, cantidad y dimensiones de las capas en la misma pestaña."
+    },
+    {
+      "id": "menu.Navbar.onFileError",
+      "title": "Resolver un archivo reciente inaccesible",
+      "route": "Archivo → Archivos recientes",
+      "requires": "La reapertura ha fallado o falta acceso al archivo.",
+      "steps": "Leer el aviso que emite el editor. Pedir que se vuelva a elegir el original desde Abrir proyecto. El aviso es una respuesta interna.",
+      "verify": "Comprobar nombre y capas en la pestaña abierta antes de editar."
+    },
+    {
+      "id": "menu.Navbar.onAiDetectObjects",
+      "title": "Detectar objetos",
+      "route": "Selección → Detectar objetos o barra de Selección inteligente",
+      "requires": "Documento abierto y consentimiento para descargar el modelo local si falta.",
+      "steps": "La persona inicia la detección y decide sobre la descarga. Esperar a que finalice el procesamiento.",
+      "verify": "Consultar editing.detections y revisar los recuadros. Un resultado vacío es posible."
+    },
+    {
+      "id": "panel.ToolOptionsBar.onAiDetectObjects",
+      "title": "Detectar objetos",
+      "route": "Selección → Detectar objetos o barra de Selección inteligente",
+      "requires": "Documento abierto y consentimiento para descargar el modelo local si falta.",
+      "steps": "La persona inicia la detección y decide sobre la descarga. Esperar a que finalice el procesamiento.",
+      "verify": "Consultar editing.detections y revisar los recuadros. Un resultado vacío es posible."
+    },
+    {
+      "id": "menu.Navbar.onAiInpaintSelection",
+      "title": "Rellenar una selección con IA",
+      "route": "Selección → Relleno con IA o barra de Selección inteligente",
+      "requires": "Selección activa, destino editable y modelo disponible o descarga autorizada.",
+      "steps": "Duplicar el original, revisar el contorno y solicitar a la persona que inicie el relleno y resuelva el permiso del modelo.",
+      "verify": "Comparar bordes y contenido con la copia original. Deshacer si la zona cambia fuera de lo esperado."
+    },
+    {
+      "id": "panel.ToolOptionsBar.onAiRemoveSelectedObject",
+      "title": "Rellenar una selección con IA",
+      "route": "Selección → Relleno con IA o barra de Selección inteligente",
+      "requires": "Selección activa, destino editable y modelo disponible o descarga autorizada.",
+      "steps": "Duplicar el original, revisar el contorno y solicitar a la persona que inicie el relleno y resuelva el permiso del modelo.",
+      "verify": "Comparar bordes y contenido con la copia original. Deshacer si la zona cambia fuera de lo esperado."
+    },
+    {
+      "id": "menu.Navbar.onOpenRecoveryDraft",
+      "title": "Recuperar un borrador",
+      "route": "Inicio o Archivo → Archivos recientes → Borradores",
+      "requires": "Hay una sesión de recuperación guardada.",
+      "steps": "Comparar nombre y fecha con el proyecto en disco. La persona elige recuperar el borrador y conserva el original hasta revisar las diferencias.",
+      "verify": "Verificar las capas recuperadas y guardar una copia antes de descartar nada."
+    },
+    {
+      "id": "modal.recovery",
+      "title": "Recuperar un borrador",
+      "route": "Inicio o Archivo → Archivos recientes → Borradores",
+      "requires": "Hay una sesión de recuperación guardada.",
+      "steps": "Comparar nombre y fecha con el proyecto en disco. La persona elige recuperar el borrador y conserva el original hasta revisar las diferencias.",
+      "verify": "Verificar las capas recuperadas y guardar una copia antes de descartar nada."
+    },
+    {
+      "id": "menu.Navbar.onDiscardDraft",
+      "title": "Descartar un borrador",
+      "route": "Archivo → Archivos recientes → Borradores",
+      "requires": "Identificar la sesión y obtener autorización explícita de descarte.",
+      "steps": "Comprobar que se conserva una copia útil. Dejar que la persona descarte exclusivamente el borrador elegido.",
+      "verify": "Verificar que desapareció esa sesión y se mantienen las demás."
+    },
+    {
+      "id": "menu.Navbar.onClearRecentProjects",
+      "title": "Limpiar recientes y favoritos",
+      "route": "Archivo → Archivos recientes",
+      "requires": "Lista con entradas y permiso para borrar también los favoritos.",
+      "steps": "Revisar favoritos y dejar que la persona pulse Limpiar recientes y favoritos.",
+      "verify": "Reabrir la lista y comprobar que está vacía. Esta acción no elimina los originales."
+    },
+    {
+      "id": "menu.Navbar.onRunPluginFilter",
+      "title": "Revisar un filtro de plugin",
+      "route": "Filtro → Plugins",
+      "requires": "Plugin habilitado y permisos revisados. Algunos filtros sin parámetros se ejecutan al elegirlos.",
+      "steps": "Duplicar la capa. La persona elige el filtro, por ejemplo el grano procedural, y revisa los parámetros y el destino si aparece el diálogo.",
+      "verify": "Comparar con el original y comprobar el historial o la pila de filtros inteligentes."
+    },
+    {
+      "id": "modal.plugin-filter-run",
+      "title": "Revisar un filtro de plugin",
+      "route": "Filtro → Plugins",
+      "requires": "Plugin habilitado y permisos revisados. Algunos filtros sin parámetros se ejecutan al elegirlos.",
+      "steps": "Duplicar la capa. La persona elige el filtro, por ejemplo el grano procedural, y revisa los parámetros y el destino si aparece el diálogo.",
+      "verify": "Comparar con el original y comprobar el historial o la pila de filtros inteligentes."
+    },
+    {
+      "id": "plugin.filter.camaleon-starter-procedural-noise.procedural-fbm-grain",
+      "title": "Revisar un filtro de plugin",
+      "route": "Filtro → Plugins",
+      "requires": "Plugin habilitado y permisos revisados. Algunos filtros sin parámetros se ejecutan al elegirlos.",
+      "steps": "Duplicar la capa. La persona elige el filtro, por ejemplo el grano procedural, y revisa los parámetros y el destino si aparece el diálogo.",
+      "verify": "Comparar con el original y comprobar el historial o la pila de filtros inteligentes."
+    },
+    {
+      "id": "menu.Navbar.onRunPluginCommand",
+      "title": "Ejecutar un comando de plugin",
+      "route": "Filtro → Plugins",
+      "requires": "Contribución registrada, permisos revisados y documento activo.",
+      "steps": "Confirmar autor, identificador y propósito antes de elegir el comando. En las guías sociales elegir zona segura o títulos de YouTube según el formato.",
+      "verify": "Comparar editing.guides antes y después para las guías sociales. Para otros comandos comprobar el resultado declarado por el plugin."
+    },
+    {
+      "id": "plugin.command.camaleon-starter-social-guides.add-social-safe-zone",
+      "title": "Ejecutar un comando de plugin",
+      "route": "Filtro → Plugins",
+      "requires": "Contribución registrada, permisos revisados y documento activo.",
+      "steps": "Confirmar autor, identificador y propósito antes de elegir el comando. En las guías sociales elegir zona segura o títulos de YouTube según el formato.",
+      "verify": "Comparar editing.guides antes y después para las guías sociales. Para otros comandos comprobar el resultado declarado por el plugin."
+    },
+    {
+      "id": "plugin.command.camaleon-starter-social-guides.add-youtube-title-safe",
+      "title": "Ejecutar un comando de plugin",
+      "route": "Filtro → Plugins",
+      "requires": "Contribución registrada, permisos revisados y documento activo.",
+      "steps": "Confirmar autor, identificador y propósito antes de elegir el comando. En las guías sociales elegir zona segura o títulos de YouTube según el formato.",
+      "verify": "Comparar editing.guides antes y después para las guías sociales. Para otros comandos comprobar el resultado declarado por el plugin."
+    },
+    {
+      "id": "panel.ToolOptionsBar.onInstallFontFile",
+      "title": "Instalar una fuente local",
+      "route": "Texto → Opciones de fuente",
+      "requires": "Archivo de fuente elegido por la persona y autorizado para su uso.",
+      "steps": "Verificar qué texto está seleccionado. Elegir el archivo desde el control de instalación y esperar a que cargue en el navegador.",
+      "verify": "Comprobar la familia activa y el texto seleccionado. Revisar los glifos antes de guardar."
+    },
+    {
+      "id": "context.LayerContextMenu.onClose",
+      "title": "Cerrar el menú contextual",
+      "route": "Capas → Menú de capa o de ajustes",
+      "requires": "Menú abierto y ninguna acción elegida.",
+      "steps": "Hacer clic fuera del menú en una zona neutra. El editor cierra la superposición automáticamente.",
+      "verify": "Comprobar que el menú desaparece y que el índice del historial no cambia."
+    },
+    {
+      "id": "context.AdjustmentLayerPortalMenu.onClose",
+      "title": "Cerrar el menú contextual",
+      "route": "Capas → Menú de capa o de ajustes",
+      "requires": "Menú abierto y ninguna acción elegida.",
+      "steps": "Hacer clic fuera del menú en una zona neutra. El editor cierra la superposición automáticamente.",
+      "verify": "Comprobar que el menú desaparece y que el índice del historial no cambia."
+    },
+    {
+      "id": "panel.CustomBrushesPanel.onAddCustomBrushes",
+      "title": "Importar pinceles personalizados",
+      "route": "Pinceles → Importar",
+      "requires": "Archivos locales elegidos y memoria suficiente.",
+      "steps": "Seleccionar el archivo de pinceles o una imagen de punta desde el panel. Revisar los avisos de importación.",
+      "verify": "Comparar panel.inspect.brushes antes y después. Comprobar la punta con un trazo de prueba en una capa aparte."
+    },
+    {
+      "id": "panel.RightSidebar.onAddCustomBrushes",
+      "title": "Importar pinceles personalizados",
+      "route": "Pinceles → Importar",
+      "requires": "Archivos locales elegidos y memoria suficiente.",
+      "steps": "Seleccionar el archivo de pinceles o una imagen de punta desde el panel. Revisar los avisos de importación.",
+      "verify": "Comparar panel.inspect.brushes antes y después. Comprobar la punta con un trazo de prueba en una capa aparte."
+    },
+    {
+      "id": "modal.unsaved-changes-confirm",
+      "title": "Resolver cambios sin guardar",
+      "route": "Cerrar documento → Cambios sin guardar",
+      "requires": "Pestaña con cambios pendientes de guardar.",
+      "steps": "La persona decide guardar, cancelar o descartar. Ante dudas cancelar y guardar una copia.",
+      "verify": "Verificar la pestaña activa y el resultado del guardado antes de continuar."
+    },
+    {
+      "id": "modal.profile-mismatch",
+      "title": "Resolver una discrepancia de perfil",
+      "route": "Importación → Perfil de color",
+      "requires": "Imagen sin perfil o con un perfil diferente y política de consulta activa.",
+      "steps": "Revisar perfil de origen y espacio de trabajo con la persona. Elegir la política de importación adecuada antes de aceptar.",
+      "verify": "Comprobar el aspecto y el perfil indicado en Propiedades de la capa importada."
+    },
+    {
+      "id": "plugin.panel.camaleon-starter-color-harmonies.color-harmonies-panel",
+      "title": "Abrir armonías de color",
+      "route": "Ventana → Panel de armonías",
+      "requires": "Plugin de armonías habilitado y permisos revisados.",
+      "steps": "Elegir el panel, indicar color y calcular la armonía. Pedir autorización antes de insertar muestras en el documento.",
+      "verify": "Revisar la paleta y, si se insertó, comprobar las nuevas muestras en Capas."
+    },
+    {
+      "id": "plugin.exporter.camaleon-starter-sprite-atlas.sprite-atlas-json",
+      "title": "Exportar un atlas de sprites",
+      "route": "Archivo → Exportar como → Formato de plugin",
+      "requires": "Exportador habilitado, cuadrícula conocida y destino autorizado.",
+      "steps": "Seleccionar el exportador del atlas, revisar columnas, filas y tamaño de cada cuadro y confirmar la descarga.",
+      "verify": "Abrir el JSON exportado y contrastar cuadrícula y dimensiones con el lienzo."
+    },
     {
       "id": "tool.select",
       "route": "Barra de herramientas",

@@ -141,6 +141,23 @@ export class EditSession {
           if(after.tabId!==f.tabId || after.documentId!==f.documentId) return record('failed','STALE_CONTEXT');
           const a=String(params.action);
           const result=(ok:boolean,code:string)=>ok?record('confirmed',code):record('failed','VERIFY_STATE');
+          if(command==='editing.document') {
+            const state=after.canvasInputs;
+            if(a==='rename') return result(state?.documentName===params.name,'NAME_CHANGED');
+            if(a==='home') return result(!!state?.homeVisible,'VIEW_CHANGED');
+            if(a==='research') return result(state?.modal==='research','DIALOG_OPEN');
+            if(a==='liquify') return result(!!state?.liquify,'VIEW_CHANGED');
+            if(a==='clearDetection') return result(state?.detections===0,'VIEW_CHANGED');
+            const layer=after.layers.find(item=>item.id===f.active);
+            if(a==='profile' && state?.workingProfile!==params.space) return record('failed','VERIFY_STATE');
+            if(a==='working' && layer?.colorProfileInfo?.status!=='matched') return record('failed','VERIFY_STATE');
+            if(a==='autoUpdate' && layer?.technicalMapMeta?.autoUpdate!==params.enabled) return record('failed','VERIFY_STATE');
+            const flare=layer?.specialEffectMeta?.data;
+            if(a==='intensity' && (flare?.type!=='lens-flare'||flare.intensity!==params.value)) return record('failed','VERIFY_STATE');
+            if(a==='recompute' && layer?.surfaceId===f.layers.find(item=>item.id===f.active)?.surfaceId)
+              return record('failed','VERIFY_STATE');
+            return result(after.revision!==f.revision,'HISTORY_CHANGED');
+          }
           if(command==='editing.open') {
             if(a==='filterProperties') return result(after.filter===params.id,'VIEW_CHANGED');
             if(a==='sidebar'||a==='brushes') return record('confirmed','INPUT_SENT');

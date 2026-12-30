@@ -1,3 +1,4 @@
+import {assistedIds} from './assistedRoutes';
 import {editingRoutes,editingReason,type EditingState} from './editingRoutes';
 import { panelRoutes, panelReason, type PanelState } from './panelRoutes';
 import { workspaceRoutes, suggestion, workspaceReason, type WorkspaceState } from './workspaceRoutes';
@@ -159,10 +160,10 @@ export function inventory(shortcuts: typeof DEFAULT_KEYBOARD_SHORTCUTS, context:
       const key = [pluginId,id].map(value=>encodeURIComponent(value).replaceAll('.', '%2E')).join('.');
       return {...entry('plugin.'+kind+'.'+key,kind),pluginId,pluginVersion,contributionId:id,
         test:'src/core/uiInventory.test.ts#plugin inventory',
-        next:'Revisar permisos y destino en la interfaz del complemento. No ejecutar automáticamente.'};
+        next:guides.get('plugin.'+kind+'.'+key)?.steps ?? 'Revisar permisos y destino en la interfaz del complemento. No ejecutar automáticamente.'};
     }),
     ...Object.entries(gestures).map(([key, action]) => entry('gesture.' + key, action)),
-    ...catalog.ui.map(g => entry(g.id, g.title)),
+    ...catalog.ui.filter(g=>!assistedIds.has(g.id)).map(g => entry(g.id, g.title)),
     ...[RESERVED_CTRL_SHORTCUTS,RESERVED_CTRL_SHIFT_SHORTCUTS].flatMap((group,i)=>
       Object.entries(group).map(([key,label])=>{
         const suffix = key.replace(/[^a-z0-9]/g,c=>'key'+c.charCodeAt(0));

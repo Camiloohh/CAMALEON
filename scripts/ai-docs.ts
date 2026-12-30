@@ -57,7 +57,7 @@ function generated(file:string, content:string) {
 
 generated('src/core/uiBindings.ts',generateBindings());
 // Import after refreshing the bindings so a single generation sees newly added UI props.
-const {coverage,checkIncrease} = await import('./ai-coverage');
+const {coverage,checkIncrease,checkClassified} = await import('./ai-coverage');
 const {index,md} = coverage();
 const matrix = 'docs/ia/cobertura.json';
 generated(matrix,JSON.stringify(index,null,2)+'\n');
@@ -65,6 +65,7 @@ generated('docs/ia/Cobertura.md',md);
 generated('public/ai/catalog.json',json);
 generated('docs/ia/Catalogo.md',manual);
 console.log(md.split('\n').find(row=>row.startsWith('| Total |')));
+if (!process.argv.includes('--write')) checkClassified(index);
 const arg = process.argv.indexOf('--base');
 if (arg !== -1) {
   const base = process.argv[arg + 1];

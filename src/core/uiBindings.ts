@@ -340,7 +340,6 @@ export const bindings = {
     "onDuplicateSelectedLayers",
     "onSeparateTrail",
     "onUpdateVectorObject",
-    "onApplyAdjustments",
     "onOpenCurvesModal",
     "onJumpToHistoryStep",
     "onOpenFontsModal",

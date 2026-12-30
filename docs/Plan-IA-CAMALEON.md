@@ -2,7 +2,7 @@
 
 **Objetivo** — Una persona debe poder abrir el proyecto, entender cómo se construyó, modificar cada elemento y repetir las operaciones con las herramientas del editor. La IA debe poder explicar qué hizo, sobre qué capa y cómo lo verificó.
 
-**Estado actual** — Fase 14 implementada. Catálogo 6.6 con 500 rutas ejecutables, 43 asistidas y 51 pendientes. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
+**Estado actual** — Fase 15 implementada. Catálogo 6.7 con 523 rutas ejecutables, 70 asistidas y ninguna pendiente en el inventario base. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
 
 ## Regla de trabajo
 
@@ -769,3 +769,41 @@ De las 132 entradas pendientes, **81 pasan a ejecutables**. Se conservan las 594
 - [x] [Rutas y bloqueos](../src/core/editingRoutes.ts), [controlador](../src/core/editingController.ts) y [matriz de cobertura](ia/Cobertura.md) con evidencia por familia. Probar en [Chromium](../tests/e2e/editing.spec.ts) atajos y menú frente a comandos, destinos incompatibles y reapertura de Edicion.cami con comparación de imagen, tipos de capa y guías. El caso combinado cubre operaciones representativas.
 - [x] Mantener el control de cambios mediante `npm run ai:generate` y `npm run ai:check -- --base <commit-anterior>`. Actualizar la [ficha](ia/cambios/014-edicion.json) junto con cada cambio de contrato.
 - [ ] Quedan 23 entradas de panel, 14 de menú, 5 de diálogos, 5 de plugins, 3 contextuales y un atajo. Priorizar operaciones de documento, recuperación, importación y capas técnicas. Revisar por separado los callbacks internos de cierre e historial antes de exponerlos.
+
+## Fase 15 · Documento, capas técnicas y pasos asistidos
+
+De las 51 entradas pendientes de la fase 14, **23 tienen una operación ejecutable, 27 cuentan con un procedimiento asistido y una correspondía a un parámetro sin uso**. La [matriz](ia/Cobertura.md) reúne 593 rutas. Hay 389 con pruebas de comportamiento vinculadas por nombre. El resto mantiene pruebas de contrato. La clasificación completa del inventario base no implica autonomía total ni se extiende a plugins desconocidos.
+
+### Procedimiento local
+
+1. Consultar `catalog.get`, `ui.inventory` y `doc.inspect`. Verificar pestaña, revisión, capa y destino. Resolver los diálogos y las actividades de `pending`, incluidos `aiConsent` y `liquify`. Para cada edición aportar el contexto vigente y un UUID nuevo en `requestId`.
+2. Si una fila es ejecutable, usar su comando y completar los parámetros del [catálogo](ia/Catalogo.md). En una fila asistida leer la guía identificada por `guide` y explicar el paso a la persona. Volver a inspeccionar después. El identificador de una guía no es un comando.
+3. Si una contribución instalada carece de ficha, dejarla pendiente y revisar sus permisos. Una nueva contribución del paquete inicial exige ficha y evidencia antes de cerrar la entrega. Las acciones nuevas de `editing.document` son locales y quedan fuera de MCP y de la grabación de recetas. Se mantienen las recetas 6.0 a 6.6 con sus límites anteriores.
+
+### Acciones de editing.document
+
+| Acción | Uso y comprobación |
+| --- | --- |
+| `rename`, `home`, `research` | Cambiar el nombre visible con `name` de 1 a 128 caracteres, volver a Inicio o mostrar la información técnica. El cambio de nombre no escribe en disco. Inicio deja la sesión de documento sin destino disponible. |
+| `rotate`, `profile` | Para girar todo el documento indicar `operation` con cw90, ccw90, 180, flip-h o flip-v. Para cambiar el perfil usar `space` con srgb o display-p3. Verificar dimensiones, perfil e historial. Las operaciones asíncronas descartan el resultado al cambiar el documento o el árbol de capas. |
+| `working` | Convertir la capa con perfil incrustado conservado o ausente al espacio de trabajo. Comprobar `profileStatus` y `missingProfile` en la capa. |
+| `autoUpdate`, `recompute` | En un mapa técnico vinculado usar `enabled` booleano o solicitar recálculo. Consultar `editing.autoUpdate` y `editing.manualMap`. Las ediciones manuales bloquean estas acciones para evitar reemplazarlas. |
+| `intensity`, `locate` | En una capa de destello indicar `value` entero de 0 a 250 o localizar el punto brillante. Revisar `editing.flare`. Sin superficie visible apta, el control del editor usa el centro normalizado (0,35 y 0,30). |
+| `liquify` | Pasar el `id` de un filtro Licuar existente de la capa. La persona edita o cancela en el espacio de trabajo. Esperar a que desaparezca de `pending`. |
+| `clearDetection` | Limpiar recuadros existentes. Comprobar que `editing.detections` vale cero. |
+
+Para crear una capa técnica o especial desde una capa de píxeles, usar `editing.open` con `action: filter` y `kind: normal-map` o `kind: lens-flare`. Confirmar en el diálogo la creación de una capa vinculada o especial editable. Seleccionar la nueva capa y revisar sus propiedades antes de modificarla.
+
+### Historial y pasos asistidos
+
+- La selección de ajuste usa `effects.action`. Los controles que confirman historial se recorren mediante `layer.opacity` o `editing.layers` con `maskDensity`. El panel consume la solicitud de pestaña mediante `editing.open` con `sidebar`. El agente ejecuta la acción completa una vez, sin insertar pasos manualmente.
+- El historial conserva los metadatos de mapas, efectos y perfiles. Desactivar la actualización automática de un mapa genera un paso deshacible aunque los píxeles sigan iguales.
+- Se retiró `panel.RightSidebar.onApplyAdjustments`, que la barra recibía sin usar. Para ajustes editables usar `effects.action` con `adjustment`. Para ajustes de imagen abrir el diálogo con `editing.open` y `adjustment`.
+- Las [27 rutas asistidas](../src/core/assistedRoutes.ts) cubren archivos, recuperación, permisos de modelos, instalación de fuentes y pinceles, cierre de menús, avisos de perfil y plugins. La guía de guardado indica cuándo una escritura puede sobrescribir el archivo vinculado. Ninguna guía autoriza descargas, eliminación de borradores ni ejecución de código externo.
+
+### Verificación y mantenimiento
+
+- [Pruebas del proyecto](../tests/e2e/project.spec.ts) con controles reales, destinos incompatibles, historial, persistencia en Mapas.cami, comparación de imagen y rechazo de IDs de guía. Las pruebas asistidas verifican las instrucciones y controles representativos. No ejecutan cada procedimiento humano.
+- [Ficha de cambios](ia/cambios/015-documento.json), [acciones](../src/core/editingRoutes.ts) y [control de cobertura](../scripts/ai-coverage.ts). La siguiente prioridad es ampliar las pruebas de las rutas que solo tienen contrato y automatizar pasos asistidos cuando el editor permita conservar las decisiones y permisos de la persona.
+
+El control local `npm run ai:check` rechaza entradas pendientes en el inventario base incluso sin indicar un commit anterior. `npm run ai:generate` permite inspeccionar las brechas durante el desarrollo. Usar también `npm run ai:check -- --base <SHA-anterior>` para verificar altas, contratos, notas y pruebas antes de publicar.

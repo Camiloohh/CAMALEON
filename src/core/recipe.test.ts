@@ -43,7 +43,8 @@ test('la receta resuelve IDs nuevos sin filtrar UUID y detiene cambios de requis
   assert.equal((await r.play({...recipe,catalogVersion:'6.3'},registry)).ok,true);
   assert.equal((await r.play({...recipe,catalogVersion:'6.4'},registry)).ok,true);
   assert.equal((await r.play({...recipe,catalogVersion:'6.5'},registry)).ok,true);
-  for (const command of ['editing.pixels','editing.layers','editing.options','editing.open','panel.layers','panel.styles','panel.history','panel.gradient','canvas.workspace','smartFilter.remove','smartFilter.clear','smartFilter.copyTo']) {
+  assert.equal((await r.play({...recipe,catalogVersion:'6.6'},registry)).ok,true);
+  for (const command of ['editing.document','editing.pixels','editing.layers','editing.options','editing.open','panel.layers','panel.styles','panel.history','panel.gradient','canvas.workspace','smartFilter.remove','smartFilter.clear','smartFilter.copyTo']) {
     assert.equal((await r.play({...recipe,steps:[{...recipe.steps[0],command}]},registry)).code,'INVALID_RECIPE');
   }
   for (const catalogVersion of ['6.0','6.1','6.2']) {
@@ -51,7 +52,7 @@ test('la receta resuelve IDs nuevos sin filtrar UUID y detiene cambios de requis
   }
   r.frame.layers[0].locked = true;
   assert.equal((await r.play(recipe,registry)).code,'DEPENDENCY_CHANGED');
-  assert.deepEqual(calls,Array(7).fill('new-id'));
+  assert.deepEqual(calls,Array(8).fill('new-id'));
 });
 test('las paradas son locales a la capa y las referencias inexistentes se rechazan',() => {
   const a = frame('a').layers[0];

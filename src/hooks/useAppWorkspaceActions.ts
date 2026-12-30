@@ -663,7 +663,7 @@ export function useAppWorkspaceActions({
   const handleConvertActiveLayerToWorking = useCallback(() => {
     const working = docRef.current.workingProfile || docRef.current.colorSpace || 'srgb';
     const customRec = colorSettingsRef.current.customProfiles.find(p => p.id === working);
-    void handleConvertToProfile(
+    return handleConvertToProfile(
       'layer',
       working,
       colorSettingsRef.current.renderingIntent,

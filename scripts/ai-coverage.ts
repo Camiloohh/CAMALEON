@@ -1,3 +1,4 @@
+import { assistedIds } from '../src/core/assistedRoutes';
 import { editingRoutes } from '../src/core/editingRoutes';
 import { parse } from '@babel/parser';
 import { readFileSync } from 'node:fs';
@@ -118,6 +119,7 @@ const editingParity={
   'editing.open':'aperturas coinciden con ventanas del editor',
 };
 for(const route of editingRoutes) {
+  if(route.command==='editing.document') continue;
   const common={parity:editingTest+editingParity[route.command],rejection:editingTest+'edición rechaza parámetros y destinos incompatibles'};
   const durable={...common,persistence:editingTest+'edición conserva capas guías y píxeles al reabrir'};
   const dialog={...common,transient:'Solo abre un panel o diálogo. La decisión final sigue en la interfaz.'};
@@ -126,6 +128,28 @@ for(const route of editingRoutes) {
     (['range','copy'].includes(route.action)||(route.command==='editing.options' && route.action!=='color'))?
     {...common,transient:'Selección, comparación, herramienta o preferencia local fuera del archivo .cami.'}:durable;
 }
+
+const projectTest='tests/e2e/project.spec.ts#';
+const projectProof={
+  parity:projectTest+'documento y propiedades coinciden con menú y paneles',
+  rejection:projectTest+'documento rechaza destinos incompatibles sin mutar',
+  persistence:projectTest+'documento conserva geometría y capas al reabrir',
+};
+const navigationProof={parity:projectProof.parity,rejection:projectProof.rejection,
+  transient:'Cambio local de vista, detecciones o diálogo sin escritura en el proyecto.'};
+proofs['command:editing.document']=projectProof;
+for(const route of editingRoutes) {
+  if(route.command==='editing.document') proofs[route.id]=['clearDetection','research','home','liquify'].includes(route.action)
+    ?navigationProof:projectProof;
+}
+for(const id of ['context.AdjustmentLayerPortalMenu.onSelect','panel.LayersPanel.onCommitHistory',
+  'panel.PropertiesPanel.onCommitHistory','panel.RightSidebar.onCommitHistory']) proofs[id]=projectProof;
+proofs['panel.RightSidebar.onClearRequestedTopTab']=navigationProof;
+for(const id of assistedIds) proofs[id]={
+  parity:projectTest+'guías locales coinciden con el inventario y los controles',
+  rejection:projectTest+'las guías no autorizan ejecutar código ni escribir archivos',
+  transient:'Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba.',
+};
 
 // Resolve a named, runnable test, never a comment, skipped test or file alone.
 export function verifyProof(id:string,proof:Proof,read=(file:string)=>readFileSync(file,'utf8'), surface=id, cache=new Map<string,ReturnType<typeof parse>>()) {
@@ -153,6 +177,11 @@ export function verifyProof(id:string,proof:Proof,read=(file:string)=>readFileSy
     if (matches.length!==1 || !matches[0])
       throw Error('Caso ausente, omitido o sin referencia a '+id+' en '+ref);
   }
+}
+
+export function checkClassified(index:Index) {
+  const missing=Object.keys(index).filter(id=>index[id].status==='pending');
+  if(missing.length) throw Error('Rutas sin clasificar en el inventario base — '+missing.join(', '));
 }
 
 export function checkIncrease(old:Index, current:Index) {
@@ -217,8 +246,12 @@ export function coverage() {
     '', 'Las tres rutas onUpdateSmartFilter cubren el control de visibilidad individual. No se ha verificado aquí cada parámetro específico de los filtros.',
     '', 'Los ejemplos params de la matriz usan los valores iniciales. Consultar ui.inventory para las variantes activas de pluma, marco y reflejos. El zoom por gesto cubre la escala centrada. onUpdateSnapConfig cubre ajuste, guías inteligentes, cuadrícula y guía de composición. Las aperturas solo muestran el diálogo. Curvas requiere una capa raster desbloqueada.',
     '', 'En panel.* la matriz indica la acción. Completar los campos según el catálogo y los identificadores de panel.inspect o doc.inspect. onUpdateLayer de Capas y barra lateral cubre color de carpeta. Las tres rutas de actualización de degradado cubren inversión. Aplicar solo admite modo capa.',
+    '', '## Documento e intervención humana', '',
+    'Las rutas asistidas ofrecen pasos y límites. El registro rechaza sus IDs como comandos. La prueba de una guía comprueba su disponibilidad y controles representativos, sin ejecutar descargas, plugins ni descartes.',
+    'Los callbacks de historial se recorren mediante opacidad o densidad y el cambio de panel mediante sidebar. Las capas técnicas admiten actualización automática y recálculo. Los destellos permiten cambiar intensidad y localizar el centro.',
+    'La matriz incluye las cinco contribuciones de ejemplo. Un plugin desconocido sigue pendiente hasta documentarse. El inventario en vivo solo incluye contribuciones activas.',
     '', '## Alcance de edición local', '',
-    'Los parámetros de cada fila identifican la acción. Completar argumentos en el catálogo 6.6 y consultar ui.inventory antes de ejecutar.',
+    'Los parámetros de cada fila identifican la acción. Completar argumentos en el catálogo 6.7 y consultar ui.inventory antes de ejecutar.',
     'Copiar, cortar y pegar usan solo el portapapeles interno. La miniatura selecciona contenido en modo nuevo. El filtro rápido admite invertir en raster.',
     'Las actualizaciones de propiedades cubren posición, relleno y densidad. La transformación inteligente alterna su estado. Las aperturas no confirman ni guardan.',
     'Los casos de paridad comparan operaciones representativas por familia. La reapertura comprueba un documento combinado, sin certificar cada variante de cada control.',

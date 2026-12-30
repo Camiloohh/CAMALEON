@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_KEYBOARD_SHORTCUTS as keys } from '../constants/shortcuts';
 import { inventory } from './uiInventory';
-import { checkIncrease, coverage, starterItems, verifyProof, type Index } from '../../scripts/ai-coverage';
+import { checkClassified, checkIncrease, coverage, starterItems, verifyProof, type Index } from '../../scripts/ai-coverage';
 
 test('plugin inventory',()=>{
   const plugins = starterItems();
@@ -10,9 +10,10 @@ test('plugin inventory',()=>{
   assert.equal(rows.length,plugins.length);
   assert.deepEqual(new Set(plugins.map(p=>p.kind)),new Set(['command','panel','filter','exporter']));
   assert.equal(new Set(rows.map(r=>r.id)).size,rows.length);
-  assert.ok(rows.every(r=>r.command===null && r.status==='pending'));
+  assert.ok(rows.every(r=>r.command===null && r.status==='assisted' && r.guide===r.id));
   assert.ok(!inventory(keys).some(r=>r.family==='plugin'));
   const tricky = inventory(keys,{plugins:[{...plugins[0],pluginId:'a.b',id:'c'},{...plugins[0],pluginId:'a',id:'b.c'}]});
+  assert.ok(tricky.filter(r=>r.family==='plugin').every(r=>r.status==='pending'));
   assert.equal(new Set(tricky.map(r=>r.id)).size,tricky.length);
 });
 
@@ -35,6 +36,8 @@ test('la matriz cruza guías, comandos y comprobaciones de contrato',()=>{
   assert.ok(index['command:ui.inventory'].proof);
   assert.ok(index['panel.LayersPanel.rename'].proof?.persistence);
   assert.equal(index['shortcut.ctrl.o'].command,'files.open');
+  checkClassified(index);
+  assert.throws(()=>checkClassified({nueva:{...index['tool.text'],command:null,guide:null,status:'pending'}}),/sin clasificar.*nueva/);
   checkIncrease(index,index);
   for (const r of Object.values(index)) assert.ok(r.test.includes('#'));
 });

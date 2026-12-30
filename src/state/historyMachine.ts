@@ -219,6 +219,9 @@ export function cloneLayersLightweight(layers: Layer[]): Layer[] {
     contentBounds: l.contentBounds ? { ...l.contentBounds } : l.contentBounds,
     objects: l.objects ? l.objects.map(cloneVectorObject) : undefined,
     gradientData: l.gradientData ? structuredClone(l.gradientData) : undefined,
+    technicalMapMeta: l.technicalMapMeta ? structuredClone(l.technicalMapMeta) : undefined,
+    specialEffectMeta: l.specialEffectMeta ? structuredClone(l.specialEffectMeta) : undefined,
+    colorProfileInfo: l.colorProfileInfo ? structuredClone(l.colorProfileInfo) : undefined,
     adjustmentData: l.adjustmentData ? structuredClone(l.adjustmentData) : undefined,
     smartObjectData: l.smartObjectData
       ? {
@@ -358,6 +361,9 @@ function areLayersMetadataEqual(a: Layer[], b: Layer[]): boolean {
     }
     if (!areDeepEqual(la.objects, lb.objects)) return false;
     if (!areDeepEqual(la.gradientData, lb.gradientData)) return false;
+    if (!areDeepEqual(la.technicalMapMeta, lb.technicalMapMeta)) return false;
+    if (!areDeepEqual(la.specialEffectMeta, lb.specialEffectMeta)) return false;
+    if (!areDeepEqual(la.colorProfileInfo, lb.colorProfileInfo)) return false;
     if (!areDeepEqual(la.adjustmentData, lb.adjustmentData)) return false;
     if (!areDeepEqual(la.smartObjectData, lb.smartObjectData)) return false;
     if (!areDeepEqual(la.smartTransform, lb.smartTransform)) return false;
@@ -382,6 +388,9 @@ function areDocsEqual(a: DocumentSettings, b: DocumentSettings): boolean {
     a.dpi === b.dpi &&
     a.backgroundColor === b.backgroundColor &&
     a.colorSpace === b.colorSpace &&
+    a.workingProfile === b.workingProfile &&
+    a.workingProfileName === b.workingProfileName &&
+    a.workingCustomIccBase64 === b.workingCustomIccBase64 &&
     areDeepEqual(a.guides, b.guides)
   );
 }

@@ -853,9 +853,25 @@ export default function App() {
     resolve:(id:string)=>updateAnnotations(prev=>({...prev,comments:toggleDocumentCommentResolved(prev.comments,id)})),
     deleteComment:(id:string)=>updateAnnotations(prev=>({...prev,comments:removeDocumentComment(prev.comments,id)})),
   };
+  const goHome=async () => {
+    if (freeTransform?.active) {
+      setProjectStatusError('Confirma o cancela la transformación antes de ir a Inicio.');
+      return;
+    }
+    // Give the GPU a frame before the canvas unmounts. Never wait on slow assets.
+    const preview = captureRecentPreview(doc, layers);
+    await Promise.race([preview, new Promise(resolve => window.setTimeout(resolve, 180))]);
+    if (workspaceDocs.activeTabIdRef.current !== workspaceDocs.activeTabId) return;
+    setFitOnMount(false);
+    setShowHome(true);
+    void preview.then(projectLifecycle.refreshRecentAndDrafts);
+  };
+  const flareData=activeLayerObj?.specialEffectMeta?.kind==='lens-flare'?activeLayerObj.specialEffectMeta.data:null;
   const editing=()=>editingController({
     layers,layer:activeLayerObj,selected:selectedLayerIds,target:effectiveEditTarget,doc,object:selectedVectorObject,
     canMerge,clone:!!cloneSourceAnchor,comparing:liquifyPreview.smartFilterCompareOriginal,paste:!!selectionAi.selectionClipboard,
+    home:goHome,research:()=>openModal({type:'research'}),locate:liquifyPreview.handleLocateBrightestFlare,
+    liquify:liquifyPreview.handleOpenLiquifyWorkspaceFromPanel,
     ops:layerOps,prefs,selection:selectionAi,actions,sidebar:setRequestedSidebarTab,
     compare:liquifyPreview.setSmartFilterCompareOriginal,newDocument:projectLifecycle.handleRequestNewDocument,
     saveAs:()=>openModal({type:'save-as'}),
@@ -1051,7 +1067,8 @@ export default function App() {
     maskForeground:layerOps.maskForegroundColor,maskBackground:layerOps.maskBackgroundColor,
     savedSelections:selectionAi.savedSelections.length,
   };
-  const canvasInputs = { pixelClipboard:selectionAi.selectionClipboard,brushes:prefs.allBrushPresets,
+  const canvasInputs = { documentName:doc.name,workingProfile:doc.workingProfile??doc.colorSpace,homeVisible,detections:selectionAi.detectedObjects.length,
+    liquify:!!liquifyPreview.liquifySession, pixelClipboard:selectionAi.selectionClipboard,brushes:prefs.allBrushPresets,
     sample:prefs.colorSettings.eyedropperTarget,comparing:liquifyPreview.smartFilterCompareOriginal, snapshots:doc.snapshots,comments:doc.comments,presets:prefs.gradientPresets,
     styleClipboard:layerOps.copiedLayerStyle, snap:prefs.snapConfig,mirror:prefs.mirror.enabled,colorMode:workspaceInfo.colorMode,
     compareOriginal:workspaceInfo.compareOriginal,foreground:workspaceInfo.maskForeground,background:workspaceInfo.maskBackground,
@@ -1246,7 +1263,7 @@ export default function App() {
         activeLayerIdRef.current === activeLayerId && !isModalOpen(activeModal) &&
         (!freeTransform?.active || command === 'canvas.transform' ||
           (command === 'canvas.action' && ['applyTransform','cancelTransform'].includes(String(p.action)))) &&
-        !projectLifecycle.savingProgressByTabId[tabId] && !selectionAi.aiProcessingStatus &&
+        !projectLifecycle.savingProgressByTabId[tabId] && !selectionAi.aiProcessingStatus && !selectionAi.aiDownloadPrompt && !liquifyPreview.liquifySession &&
         (!effectPreview || command === 'effects.resolve') &&
         canvasReady(command, p) &&
         !document.activeElement?.matches('input:not([type=range]),textarea,[contenteditable=true]'),
@@ -1277,6 +1294,8 @@ export default function App() {
     function inventoryContext() {
         const modal = activeModal.type;
         const pending = [
+          ...(liquifyPreview.liquifySession ? ['liquify'] : []),
+          ...(selectionAi.aiDownloadPrompt ? ['aiConsent'] : []),
           ...(fileJob.current ? ['file'] : []),
           ...(recipe.busy ? ['recipe'] : []),
           ...(effectPreview ? ['effectPreview'] : []),
@@ -1295,6 +1314,7 @@ export default function App() {
       if (!mounted || fileJob.current || recipe.active || recipe.busy || session.busy || effectPreview ||
         freeTransform?.active || isModalOpen(activeModal) || projectLifecycle.importProgress ||
         projectLifecycle.savingProgressByTabId[tabId] || selectionAi.aiProcessingStatus ||
+        selectionAi.aiDownloadPrompt || liquifyPreview.liquifySession ||
         (!homeVisible && !canvasReady('files',{}))) throw Error('BUSY');
     }
     async function exclusive<T>(work:()=>Promise<T>) {
@@ -1442,6 +1462,7 @@ export default function App() {
       'panel.styles': p => edit('panel.styles',p),
       'panel.gradient': p => edit('panel.gradient',p),
       'panel.history': p => edit('panel.history',p),
+      'editing.document': p => edit('editing.document',p),
       'editing.pixels': p => edit('editing.pixels',p),
       'editing.layers': p => edit('editing.layers',p),
       'editing.options': p => edit('editing.options',p),
@@ -1461,7 +1482,10 @@ export default function App() {
           available: true, context, tabId, effectPreview:effectPreview ?
             { layerId:activeLayerId, ...Object.fromEntries(Object.entries(effectPreview.params).filter(([k]) => k !== 'context' && k !== 'requestId')) } : null,
           revision: historyState.mutationVersion, modal, pending,
-          editing:{guides:structuredClone(doc.guides??[]),sample:prefs.colorSettings.eyedropperTarget,
+          editing:{detections:selectionAi.detectedObjects.length,autoUpdate:activeLayerObj?.technicalMapMeta?.autoUpdate??null,
+            manualMap:activeLayerObj?.technicalMapMeta?.manuallyEdited??false,
+            flare:flareData?{centerX:flareData.centerX,centerY:flareData.centerY,intensity:flareData.intensity}:null,
+            guides:structuredClone(doc.guides??[]),sample:prefs.colorSettings.eyedropperTarget,
             clipboardReady:!!selectionAi.selectionClipboard,comparing:liquifyPreview.smartFilterCompareOriginal,
             smartTransform:activeLayerObj?.smartTransform?.enabled??null},
           history: { index: historyState.index, length: historyState.stack.length, dirty: historyState.hasUnsavedChanges },
@@ -1550,19 +1574,7 @@ export default function App() {
       ) : (
       <>
       <Navbar
-        onHome={async () => {
-          if (freeTransform?.active) {
-            setProjectStatusError('Confirma o cancela la transformación antes de ir a Inicio.');
-            return;
-          }
-          // Give the GPU a frame before the canvas unmounts. Never wait on slow assets.
-          const preview = captureRecentPreview(doc, layers);
-          await Promise.race([preview, new Promise(resolve => window.setTimeout(resolve, 180))]);
-          if (workspaceDocs.activeTabIdRef.current !== workspaceDocs.activeTabId) return;
-          setFitOnMount(false);
-          setShowHome(true);
-          void preview.then(projectLifecycle.refreshRecentAndDrafts);
-        }}
+        onHome={goHome}
         document={doc}
         onUpdateDocumentName={actions.handleUpdateDocumentName}
         hasUnsavedChanges={historyState.hasUnsavedChanges}
@@ -1983,7 +1995,6 @@ export default function App() {
           selectedVectorObject={selectedVectorObject}
           onUpdateVectorObject={actions.handleUpdateActiveVectorObject}
           onSeparateTrail={layerOps.handleSeparateTrail}
-          onApplyAdjustments={layerOps.handleApplyAdjustments}
           onOpenCurvesModal={layerOps.handleOpenCurvesModal}
           history={historyState.entries}
           currentHistoryIndex={historyState.index}

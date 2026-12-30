@@ -410,6 +410,7 @@ export function useDocumentResizeOps({
   const handleRotateDocument = useCallback(
     async (op: DocumentRotateOp) => {
       const currentDoc = docRef.current;
+      const sourceLayers = layersRef.current;
       const oldW = Math.max(1, Math.round(currentDoc.width));
       const oldH = Math.max(1, Math.round(currentDoc.height));
       const isSwap = op === 'cw90' || op === 'ccw90';
@@ -643,6 +644,7 @@ export function useDocumentResizeOps({
         'flip-v': 'Voltear Imagen Verticalmente',
       };
 
+      if (docRef.current !== currentDoc || layersRef.current !== sourceLayers) return;
       docRef.current = nextDoc;
       layersRef.current = nextLayers;
       setDoc(nextDoc);
@@ -678,6 +680,7 @@ export function useDocumentResizeOps({
   const handleChangeDocumentColorSpace = useCallback(
     async (nextColorSpace: WorkingColorSpace) => {
       const currentDoc = docRef.current;
+      const sourceLayers = layersRef.current;
       const currentWorking = currentDoc.workingProfile || currentDoc.colorSpace || 'srgb';
       if (currentDoc.colorSpace === nextColorSpace && currentWorking === nextColorSpace) return;
 
@@ -755,6 +758,7 @@ export function useDocumentResizeOps({
         })
       );
 
+      if (docRef.current !== currentDoc || layersRef.current !== sourceLayers) return;
       docRef.current = nextDoc;
       layersRef.current = nextLayers;
       setDoc(nextDoc);
@@ -859,6 +863,7 @@ export function useDocumentResizeOps({
       customRecord?: CustomIccProfileRecord
     ) => {
       const currentDoc = docRef.current;
+      const sourceLayers = layersRef.current;
       const settings = colorSettingsRef?.current || DEFAULT_COLOR_MANAGEMENT_SETTINGS;
       const dstProfileName = getProfileDisplayName(profileId, customRecord?.name);
       const inline = customRecord?.base64 ??
@@ -1004,6 +1009,7 @@ export function useDocumentResizeOps({
         const nextLayers = await Promise.all(
           layersRef.current.map(layer => convertRasterLayer(layer))
         );
+        if (docRef.current !== currentDoc || layersRef.current !== sourceLayers) return;
         docRef.current = nextDoc;
         layersRef.current = nextLayers;
         setDoc(nextDoc);
@@ -1017,6 +1023,7 @@ export function useDocumentResizeOps({
           layer.id === activeLayerId ? convertRasterLayer(layer) : Promise.resolve(layer)
         )
       );
+      if (docRef.current !== currentDoc || layersRef.current !== sourceLayers) return;
       layersRef.current = nextLayers;
       setLayers(nextLayers);
       pushHistory(`Convertir capa a ${dstProfileName}`, nextLayers);

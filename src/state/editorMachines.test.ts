@@ -1,3 +1,4 @@
+import { createDefaultFilterData } from '../filters/registry';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -1159,4 +1160,32 @@ test('las anotaciones invalidan el guardado en curso sin perder pasos ni rehacer
   assert.equal(redo.index,1);
   assert.equal(historyReducer(redo,{type:'UNDO'}).hasUnsavedChanges,true);
   assert.equal(historyReducer(redo,{type:'MARK_SAVED',ifMutationVersion:redo.mutationVersion}).hasUnsavedChanges,false);
+});
+
+test('el historial distingue metadatos técnicos, destellos y perfiles sin duplicar pasos iguales',()=>{
+  const layer:Layer={...sampleLayer,technicalMapMeta:{role:'normal',bitDepth:8,isNonColorData:true,
+    autoUpdate:true,filterData:createDefaultFilterData('normal-map')}};
+  let state=createInitialHistoryState(sampleDoc,[layer],10);
+  const push=(next:Layer,doc=sampleDoc)=>{
+    state=historyReducer(state,{type:'PUSH',actionName:'Editar',doc,layers:[next]});
+  };
+  layer.technicalMapMeta!.autoUpdate=false;
+  push(layer);
+  assert.equal(state.stack[0].layers[0].technicalMapMeta?.autoUpdate,true);
+  assert.equal(state.index,1);
+  push(layer);
+  assert.equal(state.index,1);
+  const data=createDefaultFilterData('lens-flare');
+  assert.ok(data.type==='lens-flare');
+  const flare:Layer={...sampleLayer,specialEffectMeta:{kind:'lens-flare',data}};
+  push(flare);
+  const intensity=data.intensity;
+  data.intensity=42;
+  push(flare);
+  assert.equal(state.index,3);
+  const prior=state.stack[2].layers[0].specialEffectMeta;
+  assert.ok(prior?.kind==='lens-flare');
+  assert.equal(prior.data.intensity,intensity);
+  push(flare,{...sampleDoc,workingProfileName:'Perfil personalizado'});
+  assert.equal(state.index,4);
 });

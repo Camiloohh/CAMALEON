@@ -17,10 +17,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.LayersHeaderControls.opacity"
   },
   "menu.Navbar.onUpdateDocumentName": {
-    "command": null,
+    "command": "editing.document",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onUpdateDocumentName"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onUpdateDocumentName",
+    "params": {
+      "action": "rename"
+    },
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "persistence": "tests/e2e/project.spec.ts#documento conserva geometría y capas al reabrir"
+    }
   },
   "menu.Navbar.onUndo": {
     "command": "history.undo",
@@ -49,10 +57,18 @@
     }
   },
   "menu.Navbar.onHome": {
-    "command": null,
+    "command": "editing.document",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onHome"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onHome",
+    "params": {
+      "action": "home"
+    },
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "transient": "Cambio local de vista, detecciones o diálogo sin escritura en el proyecto."
+    }
   },
   "menu.Navbar.onNewDocument": {
     "command": "files.create",
@@ -74,9 +90,14 @@
   },
   "menu.Navbar.onSaveProject": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onSaveProject"
+    "guide": "menu.Navbar.onSaveProject",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onSaveProject",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "menu.Navbar.onSaveProjectAs": {
     "command": "editing.open",
@@ -100,9 +121,14 @@
   },
   "menu.Navbar.onImportFiles": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onImportFiles"
+    "guide": "menu.Navbar.onImportFiles",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onImportFiles",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "menu.Navbar.onOpenExportModal": {
     "command": "app.openExport",
@@ -166,9 +192,14 @@
   },
   "menu.Navbar.onFileError": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onFileError"
+    "guide": "menu.Navbar.onFileError",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onFileError",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "menu.Navbar.onOpenSettingsModal": {
     "command": "app.openSettings",
@@ -608,15 +639,25 @@
   },
   "menu.Navbar.onAiDetectObjects": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onAiDetectObjects"
+    "guide": "menu.Navbar.onAiDetectObjects",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onAiDetectObjects",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "menu.Navbar.onAiInpaintSelection": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onAiInpaintSelection"
+    "guide": "menu.Navbar.onAiInpaintSelection",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onAiInpaintSelection",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "menu.Navbar.onApplyImageAdjustment": {
     "command": "editing.open",
@@ -653,16 +694,32 @@
     }
   },
   "menu.Navbar.onRotateDocument": {
-    "command": null,
+    "command": "editing.document",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onRotateDocument"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onRotateDocument",
+    "params": {
+      "action": "rotate"
+    },
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "persistence": "tests/e2e/project.spec.ts#documento conserva geometría y capas al reabrir"
+    }
   },
   "menu.Navbar.onChangeDocumentColorSpace": {
-    "command": null,
+    "command": "editing.document",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onChangeDocumentColorSpace"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onChangeDocumentColorSpace",
+    "params": {
+      "action": "profile"
+    },
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "persistence": "tests/e2e/project.spec.ts#documento conserva geometría y capas al reabrir"
+    }
   },
   "menu.Navbar.onOpenColorSettings": {
     "command": "advanced.open",
@@ -786,21 +843,36 @@
   },
   "menu.Navbar.onOpenRecoveryDraft": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenRecoveryDraft"
+    "guide": "menu.Navbar.onOpenRecoveryDraft",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onOpenRecoveryDraft",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "menu.Navbar.onDiscardDraft": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onDiscardDraft"
+    "guide": "menu.Navbar.onDiscardDraft",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onDiscardDraft",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "menu.Navbar.onClearRecentProjects": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onClearRecentProjects"
+    "guide": "menu.Navbar.onClearRecentProjects",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onClearRecentProjects",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "menu.Navbar.onOpenPluginsManager": {
     "command": "advanced.open",
@@ -810,15 +882,25 @@
   },
   "menu.Navbar.onRunPluginFilter": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onRunPluginFilter"
+    "guide": "menu.Navbar.onRunPluginFilter",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onRunPluginFilter",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "menu.Navbar.onRunPluginCommand": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onRunPluginCommand"
+    "guide": "menu.Navbar.onRunPluginCommand",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/menu.Navbar.onRunPluginCommand",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "menu.Navbar.onOpenPluginPanel": {
     "command": "advanced.open",
@@ -1001,9 +1083,14 @@
   },
   "panel.ToolOptionsBar.onInstallFontFile": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onInstallFontFile"
+    "guide": "panel.ToolOptionsBar.onInstallFontFile",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onInstallFontFile",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "panel.ToolOptionsBar.onOpenBrushesPanel": {
     "command": "editing.open",
@@ -1149,21 +1236,39 @@
   },
   "panel.ToolOptionsBar.onAiDetectObjects": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onAiDetectObjects"
+    "guide": "panel.ToolOptionsBar.onAiDetectObjects",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onAiDetectObjects",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "panel.ToolOptionsBar.onAiRemoveSelectedObject": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onAiRemoveSelectedObject"
+    "guide": "panel.ToolOptionsBar.onAiRemoveSelectedObject",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onAiRemoveSelectedObject",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "panel.ToolOptionsBar.onClearDetectedObjects": {
-    "command": null,
+    "command": "editing.document",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onClearDetectedObjects"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.ToolOptionsBar.onClearDetectedObjects",
+    "params": {
+      "action": "clearDetection"
+    },
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "transient": "Cambio local de vista, detecciones o diálogo sin escritura en el proyecto."
+    }
   },
   "panel.ToolOptionsBar.onUpdateGradientSettings": {
     "command": "canvas.configure",
@@ -1333,9 +1438,14 @@
   },
   "context.LayerContextMenu.onClose": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onClose"
+    "guide": "context.LayerContextMenu.onClose",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/context.LayerContextMenu.onClose",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "context.LayerContextMenu.onSelectLayer": {
     "command": "layer.select",
@@ -1759,16 +1869,30 @@
     }
   },
   "context.AdjustmentLayerPortalMenu.onSelect": {
-    "command": null,
+    "command": "effects.action",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.AdjustmentLayerPortalMenu.onSelect"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/context.AdjustmentLayerPortalMenu.onSelect",
+    "params": {
+      "action": "adjustment",
+      "kind": "invert"
+    },
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "persistence": "tests/e2e/project.spec.ts#documento conserva geometría y capas al reabrir"
+    }
   },
   "context.AdjustmentLayerPortalMenu.onClose": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/context.AdjustmentLayerPortalMenu.onClose"
+    "guide": "context.AdjustmentLayerPortalMenu.onClose",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/context.AdjustmentLayerPortalMenu.onClose",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "panel.LayersPanel.onSelectLayer": {
     "command": "layer.select",
@@ -2130,10 +2254,18 @@
     }
   },
   "panel.LayersPanel.onCommitHistory": {
-    "command": null,
+    "command": "layer.opacity",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onCommitHistory"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.LayersPanel.onCommitHistory",
+    "params": {
+      "percent": 65
+    },
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "persistence": "tests/e2e/project.spec.ts#documento conserva geometría y capas al reabrir"
+    }
   },
   "panel.LayersPanel.onSelectSmartFilter": {
     "command": "smartFilter.select",
@@ -2655,9 +2787,14 @@
   },
   "panel.CustomBrushesPanel.onAddCustomBrushes": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.CustomBrushesPanel.onAddCustomBrushes"
+    "guide": "panel.CustomBrushesPanel.onAddCustomBrushes",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.CustomBrushesPanel.onAddCustomBrushes",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "panel.CustomBrushesPanel.onDeleteCustomBrush": {
     "command": "editing.options",
@@ -2832,10 +2969,18 @@
     }
   },
   "panel.PropertiesPanel.onCommitHistory": {
-    "command": null,
+    "command": "editing.layers",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onCommitHistory"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onCommitHistory",
+    "params": {
+      "action": "maskDensity"
+    },
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "persistence": "tests/e2e/project.spec.ts#documento conserva geometría y capas al reabrir"
+    }
   },
   "panel.PropertiesPanel.onSelectSmartFilter": {
     "command": "smartFilter.select",
@@ -2875,10 +3020,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onOpenCameraRaw"
   },
   "panel.PropertiesPanel.onOpenLiquifyWorkspace": {
-    "command": null,
+    "command": "editing.document",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onOpenLiquifyWorkspace"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onOpenLiquifyWorkspace",
+    "params": {
+      "action": "liquify"
+    },
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "transient": "Cambio local de vista, detecciones o diálogo sin escritura en el proyecto."
+    }
   },
   "panel.PropertiesPanel.onUpdateSmartFilter": {
     "command": "smartFilter.visibility",
@@ -3131,34 +3284,74 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onOpenConvertProfile"
   },
   "panel.PropertiesPanel.onConvertActiveLayerToWorking": {
-    "command": null,
+    "command": "editing.document",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onConvertActiveLayerToWorking"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onConvertActiveLayerToWorking",
+    "params": {
+      "action": "working"
+    },
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "persistence": "tests/e2e/project.spec.ts#documento conserva geometría y capas al reabrir"
+    }
   },
   "panel.PropertiesPanel.onUpdateTechnicalLayer": {
-    "command": null,
+    "command": "editing.document",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateTechnicalLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateTechnicalLayer",
+    "params": {
+      "action": "autoUpdate"
+    },
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "persistence": "tests/e2e/project.spec.ts#documento conserva geometría y capas al reabrir"
+    }
   },
   "panel.PropertiesPanel.onForceRecomputeTechnicalLayer": {
-    "command": null,
+    "command": "editing.document",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onForceRecomputeTechnicalLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onForceRecomputeTechnicalLayer",
+    "params": {
+      "action": "recompute"
+    },
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "persistence": "tests/e2e/project.spec.ts#documento conserva geometría y capas al reabrir"
+    }
   },
   "panel.PropertiesPanel.onUpdateSpecialEffectLayer": {
-    "command": null,
+    "command": "editing.document",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateSpecialEffectLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onUpdateSpecialEffectLayer",
+    "params": {
+      "action": "intensity"
+    },
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "persistence": "tests/e2e/project.spec.ts#documento conserva geometría y capas al reabrir"
+    }
   },
   "panel.PropertiesPanel.onLocateBrightestFlare": {
-    "command": null,
+    "command": "editing.document",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onLocateBrightestFlare"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.PropertiesPanel.onLocateBrightestFlare",
+    "params": {
+      "action": "locate"
+    },
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "persistence": "tests/e2e/project.spec.ts#documento conserva geometría y capas al reabrir"
+    }
   },
   "panel.PropertiesPanel.onSelectTool": {
     "command": "canvas.configure",
@@ -3538,12 +3731,6 @@
       "persistence": "tests/e2e/editing.spec.ts#edición conserva capas guías y píxeles al reabrir"
     }
   },
-  "panel.RightSidebar.onApplyAdjustments": {
-    "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onApplyAdjustments"
-  },
   "panel.RightSidebar.onOpenCurvesModal": {
     "command": "advanced.open",
     "guide": null,
@@ -3587,10 +3774,18 @@
     }
   },
   "panel.RightSidebar.onCommitHistory": {
-    "command": null,
+    "command": "layer.opacity",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onCommitHistory"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onCommitHistory",
+    "params": {
+      "percent": 65
+    },
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "persistence": "tests/e2e/project.spec.ts#documento conserva geometría y capas al reabrir"
+    }
   },
   "panel.RightSidebar.onAddAdjustmentLayer": {
     "command": "effects.action",
@@ -3742,9 +3937,14 @@
   },
   "panel.RightSidebar.onAddCustomBrushes": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onAddCustomBrushes"
+    "guide": "panel.RightSidebar.onAddCustomBrushes",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onAddCustomBrushes",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "panel.RightSidebar.onDeleteCustomBrush": {
     "command": "editing.options",
@@ -3761,10 +3961,18 @@
     }
   },
   "panel.RightSidebar.onClearRequestedTopTab": {
-    "command": null,
+    "command": "editing.open",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onClearRequestedTopTab"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onClearRequestedTopTab",
+    "params": {
+      "action": "sidebar"
+    },
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "transient": "Cambio local de vista, detecciones o diálogo sin escritura en el proyecto."
+    }
   },
   "panel.RightSidebar.onSelectSmartFilter": {
     "command": "smartFilter.select",
@@ -3804,10 +4012,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenCameraRaw"
   },
   "panel.RightSidebar.onOpenLiquifyWorkspace": {
-    "command": null,
+    "command": "editing.document",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenLiquifyWorkspace"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenLiquifyWorkspace",
+    "params": {
+      "action": "liquify"
+    },
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "transient": "Cambio local de vista, detecciones o diálogo sin escritura en el proyecto."
+    }
   },
   "panel.RightSidebar.onUpdateSmartFilter": {
     "command": "smartFilter.visibility",
@@ -4160,10 +4376,18 @@
     "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onOpenConvertProfile"
   },
   "panel.RightSidebar.onConvertActiveLayerToWorking": {
-    "command": null,
+    "command": "editing.document",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onConvertActiveLayerToWorking"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onConvertActiveLayerToWorking",
+    "params": {
+      "action": "working"
+    },
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "persistence": "tests/e2e/project.spec.ts#documento conserva geometría y capas al reabrir"
+    }
   },
   "panel.RightSidebar.onToggleClippingMask": {
     "command": "effects.action",
@@ -4262,28 +4486,60 @@
     }
   },
   "panel.RightSidebar.onUpdateTechnicalLayer": {
-    "command": null,
+    "command": "editing.document",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateTechnicalLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateTechnicalLayer",
+    "params": {
+      "action": "autoUpdate"
+    },
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "persistence": "tests/e2e/project.spec.ts#documento conserva geometría y capas al reabrir"
+    }
   },
   "panel.RightSidebar.onForceRecomputeTechnicalLayer": {
-    "command": null,
+    "command": "editing.document",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onForceRecomputeTechnicalLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onForceRecomputeTechnicalLayer",
+    "params": {
+      "action": "recompute"
+    },
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "persistence": "tests/e2e/project.spec.ts#documento conserva geometría y capas al reabrir"
+    }
   },
   "panel.RightSidebar.onUpdateSpecialEffectLayer": {
-    "command": null,
+    "command": "editing.document",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateSpecialEffectLayer"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onUpdateSpecialEffectLayer",
+    "params": {
+      "action": "intensity"
+    },
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "persistence": "tests/e2e/project.spec.ts#documento conserva geometría y capas al reabrir"
+    }
   },
   "panel.RightSidebar.onLocateBrightestFlare": {
-    "command": null,
+    "command": "editing.document",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onLocateBrightestFlare"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/panel.RightSidebar.onLocateBrightestFlare",
+    "params": {
+      "action": "locate"
+    },
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "persistence": "tests/e2e/project.spec.ts#documento conserva geometría y capas al reabrir"
+    }
   },
   "panel.RightSidebar.onSelectTool": {
     "command": "canvas.configure",
@@ -4405,15 +4661,25 @@
   },
   "modal.recovery": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/modal.recovery"
+    "guide": "modal.recovery",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.recovery",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "modal.unsaved-changes-confirm": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/modal.unsaved-changes-confirm"
+    "guide": "modal.unsaved-changes-confirm",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.unsaved-changes-confirm",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "modal.export": {
     "command": "app.openExport",
@@ -4442,10 +4708,18 @@
     }
   },
   "modal.research": {
-    "command": null,
+    "command": "editing.document",
     "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/modal.research"
+    "status": "executable",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.research",
+    "params": {
+      "action": "research"
+    },
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "transient": "Cambio local de vista, detecciones o diálogo sin escritura en el proyecto."
+    }
   },
   "modal.settings": {
     "command": "app.openSettings",
@@ -4677,9 +4951,14 @@
   },
   "modal.profile-mismatch": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/modal.profile-mismatch"
+    "guide": "modal.profile-mismatch",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.profile-mismatch",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "modal.plugins-manager": {
     "command": "advanced.open",
@@ -4701,9 +4980,14 @@
   },
   "modal.plugin-filter-run": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/modal.plugin-filter-run"
+    "guide": "modal.plugin-filter-run",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/modal.plugin-filter-run",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "modal.plugin-panel-run": {
     "command": "advanced.open",
@@ -4713,33 +4997,58 @@
   },
   "plugin.panel.camaleon-starter-color-harmonies.color-harmonies-panel": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/uiInventory.test.ts#plugin inventory"
+    "guide": "plugin.panel.camaleon-starter-color-harmonies.color-harmonies-panel",
+    "status": "assisted",
+    "test": "src/core/uiInventory.test.ts#plugin inventory",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "plugin.filter.camaleon-starter-procedural-noise.procedural-fbm-grain": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/uiInventory.test.ts#plugin inventory"
+    "guide": "plugin.filter.camaleon-starter-procedural-noise.procedural-fbm-grain",
+    "status": "assisted",
+    "test": "src/core/uiInventory.test.ts#plugin inventory",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "plugin.command.camaleon-starter-social-guides.add-social-safe-zone": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/uiInventory.test.ts#plugin inventory"
+    "guide": "plugin.command.camaleon-starter-social-guides.add-social-safe-zone",
+    "status": "assisted",
+    "test": "src/core/uiInventory.test.ts#plugin inventory",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "plugin.command.camaleon-starter-social-guides.add-youtube-title-safe": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/uiInventory.test.ts#plugin inventory"
+    "guide": "plugin.command.camaleon-starter-social-guides.add-youtube-title-safe",
+    "status": "assisted",
+    "test": "src/core/uiInventory.test.ts#plugin inventory",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "plugin.exporter.camaleon-starter-sprite-atlas.sprite-atlas-json": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/uiInventory.test.ts#plugin inventory"
+    "guide": "plugin.exporter.camaleon-starter-sprite-atlas.sprite-atlas-json",
+    "status": "assisted",
+    "test": "src/core/uiInventory.test.ts#plugin inventory",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "gesture.viewport.zoom": {
     "command": "canvas.view",
@@ -6012,9 +6321,14 @@
   },
   "shortcut.save": {
     "command": null,
-    "guide": null,
-    "status": "pending",
-    "test": "src/core/documentInspector.test.ts#inventory/shortcut.save"
+    "guide": "shortcut.save",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/shortcut.save",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#guías locales coinciden con el inventario y los controles",
+      "rejection": "tests/e2e/project.spec.ts#las guías no autorizan ejecutar código ni escribir archivos",
+      "transient": "Solo se comprueba la orientación visible y la ausencia de un comando automático. La intervención humana queda fuera de la sesión de prueba."
+    }
   },
   "shortcut.duplicate": {
     "command": "editing.pixels",
@@ -6124,6 +6438,17 @@
       "parity": "tests/e2e/workspace.spec.ts#atajos y controles coinciden con la interfaz",
       "rejection": "tests/e2e/workspace.spec.ts#los controles rechazan destino y contexto incorrectos",
       "persistence": "tests/e2e/workspace.spec.ts#las preferencias sobreviven al reinicio y la selección se deshace"
+    }
+  },
+  "command:editing.document": {
+    "command": "editing.document",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/project.spec.ts#documento y propiedades coinciden con menú y paneles",
+      "rejection": "tests/e2e/project.spec.ts#documento rechaza destinos incompatibles sin mutar",
+      "persistence": "tests/e2e/project.spec.ts#documento conserva geometría y capas al reabrir"
     }
   },
   "command:editing.pixels": {

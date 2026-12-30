@@ -1,4 +1,4 @@
-export const editingCommands=['editing.pixels','editing.layers','editing.options','editing.open'] as const;
+export const editingCommands=['editing.document','editing.pixels','editing.layers','editing.options','editing.open'] as const;
 export type EditingCommand=typeof editingCommands[number];
 export const editingRoutes:{id:string;command:EditingCommand;action:string}[]=[];
 const menu='menu.Navbar.on',options='panel.ToolOptionsBar.on',sidebar='panel.RightSidebar.on',
@@ -8,6 +8,21 @@ function bind(command:EditingCommand) {
   return (action:string,...ids:string[])=>{
     for(const id of ids) editingRoutes.push({id,command,action});
   };
+}
+const project=bind('editing.document');
+project('rename',menu+'UpdateDocumentName');
+project('home',menu+'Home');
+project('rotate',menu+'RotateDocument');
+project('profile',menu+'ChangeDocumentColorSpace');
+project('clearDetection',options+'ClearDetectedObjects');
+project('research','modal.research');
+for(const prefix of pair) {
+  project('working',prefix+'ConvertActiveLayerToWorking');
+  project('autoUpdate',prefix+'UpdateTechnicalLayer');
+  project('recompute',prefix+'ForceRecomputeTechnicalLayer');
+  project('intensity',prefix+'UpdateSpecialEffectLayer');
+  project('locate',prefix+'LocateBrightestFlare');
+  project('liquify',prefix+'OpenLiquifyWorkspace');
 }
 const pixels=bind('editing.pixels');
 pixels('copy',menu+'CopySelection','shortcut.ctrl.c');
@@ -26,7 +41,7 @@ layer('range','gesture.layers.range');
 layer('deleteObject',options+'DeleteSelectedObject');
 layer('fillObject',options+'UpdateSelectedVectorObject',props+'UpdateObject',sidebar+'UpdateVectorObject');
 layer('position',props+'UpdateLayer');
-layer('maskDensity',props+'UpdateMask',sidebar+'UpdateLayerMask');
+layer('maskDensity',props+'CommitHistory',props+'UpdateMask',sidebar+'UpdateLayerMask');
 layer('filterDensity',props+'UpdateFilterMask',sidebar+'UpdateFilterMask');
 layer('smartTransform',tree+'SmartTransform',sidebar+'SmartTransform');
 layer('guide',menu+'AddGuide');
@@ -47,7 +62,7 @@ dialog('smartObject','modal.smart-object-edit',...[...row,props].map(p=>p+'OpenE
 dialog('adjustment',menu+'ApplyImageAdjustment','modal.raster-adj-confirm');
 dialog('filter',menu+'OpenProfessionalFilter','modal.filter-confirm');
 dialog('maskConflict','modal.mask-selection-confirm');
-dialog('sidebar',menu+'OpenPanel');
+dialog('sidebar',sidebar+'ClearRequestedTopTab',menu+'OpenPanel');
 dialog('brushes',options+'OpenBrushesPanel');
 dialog('filterProperties',tree+'OpenFilterProperties');
 export const editingActions=(command:EditingCommand)=>[...new Set(editingRoutes.filter(r=>r.command===command).map(r=>r.action))];
@@ -56,8 +71,20 @@ export type EditingState={
   copy:boolean;cut:boolean;paste:boolean;selected:boolean;hasMask:boolean;object:boolean;path:boolean;
   smartTransform:boolean;filter:boolean;clone:boolean;crop:boolean;guides:boolean;guidesLocked:boolean;
   custom:boolean;comparing:boolean;
+  technical?:boolean;manual?:boolean;flare?:boolean;convertible?:boolean;detections?:number;liquify?:boolean;
 };
 export function editingReason(command:EditingCommand,a:string,s:EditingState) {
+  if(command==='editing.document') {
+    if(['rename','home','rotate','profile','research'].includes(a)) return null;
+    if(a==='clearDetection') return s.detections?null:'NO_DETECTIONS';
+    if(!s.single || s.target!=='layer') return 'INVALID_TARGET';
+    if(s.locked) return 'LOCKED';
+    if(a==='working' && !s.convertible) return 'PROFILE_REQUIRED';
+    if(a==='liquify' && !s.liquify) return 'LIQUIFY_REQUIRED';
+    if(['autoUpdate','recompute'].includes(a)) return !s.technical?'MAP_REQUIRED':s.manual?'MANUAL_MAP':null;
+    if(['intensity','locate'].includes(a) && !s.flare) return 'FLARE_REQUIRED';
+    return null;
+  }
   if(command==='editing.open' && ['newDocument','saveAs','sidebar','brushes'].includes(a)) return null;
   if(a==='compare') return s.filter||s.comparing?null:'MISSING_FILTER';
   if(a==='brush'||a==='eyedropper') return null;

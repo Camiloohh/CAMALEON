@@ -50,6 +50,7 @@ export function inspectLayers(layers: Layer[]) {
     const smart = l.smartObjectData;
     return {
       id, name, type, visible, locked, effectiveVisible, effectiveLocked, opacity, blendMode, x, y, width, height, rotation,
+      profileStatus:l.colorProfileInfo?.status,missingProfile:!!l.colorProfileInfo?.isMissingProfile,
       folderColor:l.folderColor, parentId: l.parentId ?? null, childIds: children.get(id) ?? [], collapsed: !!l.collapsed,
       clippingBaseId: l.clippingMask ? getClippingBaseLayer(layers, id)?.id ?? null : null,
       mask: mask(l.mask), filterMask: mask(l.smartFiltersMask),

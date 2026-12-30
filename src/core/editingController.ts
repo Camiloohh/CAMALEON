@@ -15,10 +15,14 @@ type Inputs={
   canMerge:boolean;clone:boolean;comparing:boolean;paste:boolean;
   ops:ReturnType<typeof useLayerOperations>;prefs:ReturnType<typeof useEditorToolPreferences>;
   selection:ReturnType<typeof useSelectionAndAiController>;actions:ReturnType<typeof useAppWorkspaceActions>;
+  home:()=>Promise<void>;research:()=>void;
+  locate:(id:string)=>{centerX:number;centerY:number}|null;
+  liquify:(layerId:string,filterId:string)=>void;
   sidebar:(tab:'properties'|'color'|'brushes'|'history')=>void;
   compare:(value:boolean)=>void;newDocument:()=>void;saveAs:()=>void;
 };
 const fields:Record<string,string[]>={
+  rename:['name'],rotate:['operation'],profile:['space'],autoUpdate:['enabled'],intensity:['value'],liquify:['id'],
   guide:['orientation','position'],range:['id'],position:['x','y'],crop:['x','y','width','height'],
   maskDensity:['density'],filterDensity:['density'],color:['color'],fillObject:['color'],
   brush:['id'],deleteBrush:['id'],eyedropper:['sample'],compare:['enabled'],sidebar:['tab'],
@@ -26,9 +30,13 @@ const fields:Record<string,string[]>={
 };
 const integer=(n:unknown,min:number,max:number):n is number=>typeof n==='number' && Number.isInteger(n) && n>=min && n<=max;
 export function editingController({layers,layer:l,selected,target,doc,object,canMerge,clone,comparing,paste,
-  ops,prefs,selection,actions,sidebar,compare,newDocument,saveAs}:Inputs) {
+  ops,prefs,selection,actions,home,research,locate,liquify,sidebar,compare,newDocument,saveAs}:Inputs) {
   const clip=l && getClippingGroupMembers(layers,l.id);
   const state:EditingState={
+    technical:!!l?.technicalMapMeta,manual:l?.technicalMapMeta?.manuallyEdited,
+    flare:l?.specialEffectMeta?.kind==='lens-flare',detections:selection.detectedObjects.length,
+    convertible:!!l?.colorProfileInfo && (l.colorProfileInfo.status==='preserved-embedded'||l.colorProfileInfo.isMissingProfile),
+    liquify:!!l?.smartFilters?.some(f=>f.type==='liquify'),
     type:l?.type,single:selected.length===1 && selected[0]===l?.id,target,canMerge,clone,comparing,paste,
     locked:isLayerOrParentLocked(layers,l),clipped:!!clip,copy:canCopyPixels(l),cut:canCutPixels(l),
     selected:selection.selectionState.hasSelection,hasMask:!!l?.mask,object:!!object,
@@ -46,6 +54,20 @@ export function editingController({layers,layer:l,selected,target,doc,object,can
     if(!only(p,...(fields[a]??[]))) return invalid;
     const {color,id,x,y,width,height,orientation,density,position,tab,kind}=p;
     switch(a) {
+      case 'home':return home();
+      case 'research':return research();
+      case 'clearDetection':return actions.handleClearDetectedObjects();
+      case 'rename':
+        if(typeof p.name!=='string'||!p.name.trim()||p.name.length>128||/[\\/]/.test(p.name)||[...p.name].some(c=>c.charCodeAt(0)<32)) return invalid;
+        return actions.handleUpdateDocumentName(p.name);
+      case 'rotate':
+        if(p.operation!=='cw90' && p.operation!=='ccw90' && p.operation!=='180' &&
+          p.operation!=='flip-h' && p.operation!=='flip-v') return invalid;
+        return ops.handleRotateDocument(p.operation);
+      case 'profile':
+        if(p.space!=='srgb' && p.space!=='display-p3') return invalid;
+        if(doc.colorSpace===p.space && (doc.workingProfile??doc.colorSpace)===p.space) return 'UNCHANGED';
+        return ops.handleChangeDocumentColorSpace(p.space);
       case 'newDocument':return newDocument();
       case 'saveAs':return saveAs();
       case 'brushes':return actions.handleOpenBrushesTab();
@@ -78,6 +100,26 @@ export function editingController({layers,layer:l,selected,target,doc,object,can
     }
     if(!l) return 'INVALID_TARGET';
     switch(a) {
+      case 'working':return actions.handleConvertActiveLayerToWorking();
+      case 'liquify':
+        if(typeof id!=='string' || !l.smartFilters?.some(f=>f.type==='liquify' && f.id===id)) return 'INVALID_TARGET';
+        return liquify(l.id,id);
+      case 'autoUpdate':
+        if(typeof p.enabled!=='boolean') return invalid;
+        if(l.technicalMapMeta?.autoUpdate===p.enabled) return 'UNCHANGED';
+        return ops.handleUpdateTechnicalLayer(l.id,{autoUpdate:p.enabled});
+      case 'recompute':return ops.handleForceRecomputeTechnicalLayer(l.id);
+      case 'intensity':case 'locate': {
+        const data=l.specialEffectMeta?.data;
+        if(data?.type!=='lens-flare') return 'FLARE_REQUIRED';
+        if(a==='locate') {
+          const point=locate(l.id);
+          if(!point) return 'NO_SOURCE';
+          return ops.handleUpdateSpecialEffectLayer(l.id,{...data,...point},'Localizar destello');
+        }
+        if(!integer(p.value,0,250)) return invalid;
+        return ops.handleUpdateSpecialEffectLayer(l.id,{...data,intensity:p.value},'Intensidad del destello');
+      }
       case 'copy':case 'cut':return selection.transferInternal(a==='cut');
       case 'duplicate':return ops.handleDuplicateSelectionOrLayer();
       case 'transparency':return selection.handleSelectFromTransparency();
@@ -128,7 +170,7 @@ export function editingController({layers,layer:l,selected,target,doc,object,can
         return ops.handleApplyImageAdjustment(kind);
       case 'filter':
         if(l.smartFiltersEnabled===false) return 'FILTERS_DISABLED';
-        if(kind!=='gaussian-blur' && kind!=='motion-blur' && kind!=='smart-sharpen') return invalid;
+        if(kind!=='gaussian-blur' && kind!=='motion-blur' && kind!=='smart-sharpen' && kind!=='lens-flare' && kind!=='normal-map') return invalid;
         return ops.handleOpenProfessionalFilter(kind);
       default:return invalid;
     }

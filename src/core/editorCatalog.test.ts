@@ -49,6 +49,7 @@ test('catalog.get exposes exactly the built-in commands and never invokes editin
     'panel.gradient': spy('panel.gradient'),
     'panel.history': spy('panel.history'),
     'panel.inspect': spy('panel.inspect'),
+    'editing.document': spy('editing.document'),
     'editing.pixels': spy('editing.pixels'),
     'editing.layers': spy('editing.layers'),
     'editing.options': spy('editing.options'),

@@ -1,3 +1,4 @@
+import {assistedRoutes} from './assistedRoutes';
 import {editingActions,type EditingCommand} from './editingRoutes';
 import { actionsFor, type PanelCommand } from './panelRoutes';
 import { dialogs, workspaceActions } from './workspaceRoutes';
@@ -113,6 +114,16 @@ const editingAction=(cmd:EditingCommand):CommandParamSchema=>({type:'string',req
 const paintColor:CommandParamSchema={type:'string',description:'Color #RRGGBB.'};
 const coordinate:CommandParamSchema={type:'number',description:'Coordenada entera en píxeles.'};
 const specs = {
+  'editing.document':canvas('Documento y capas técnicas',
+    'Cabecera y menú Imagen. rename cambia el nombre visible sin guardar. home abre Inicio. rotate afecta al documento entero y profile cambia el espacio de trabajo. working convierte la capa con perfil conservado o ausente. En Propiedades usar autoUpdate o recompute para mapas sin edición manual, intensity o locate para destellos y liquify con el ID del filtro existente. research abre información técnica y clearDetection limpia las detecciones.',
+    'Leer document, editing, pending e historial. Revisar dimensiones, perfil y destino. Al entrar en Inicio el documento deja de estar disponible. Terminar Licuar manualmente.',{
+      action:editingAction('editing.document'),name:{type:'string',description:'Nombre de 1 a 128 caracteres sin separadores de ruta.'},
+      operation:{type:'string',enum:['cw90','ccw90','180','flip-h','flip-v'],description:'Rotación o volteo de todo el documento.'},
+      space:{type:'string',enum:['srgb','display-p3'],description:'Perfil de trabajo del documento.'},
+      enabled:{type:'boolean',description:'Actualización automática del mapa técnico.'},
+      value:{type:'number',minimum:0,maximum:250,description:'Intensidad entera del destello en porcentaje.'},
+      id:{type:'string',description:'Filtro Licuar de la capa activa.'},
+    },{action:'rotate',operation:'cw90'}),
   'editing.pixels':canvas('Selección y portapapeles interno','Edición → Copiar, cortar, pegar o duplicar. Sin selección se usa la capa completa. El portapapeles es interno y pegar crea una capa. transparency selecciona desde el contenido de la capa, path desde un trazado o forma. invert invierte una capa raster.',
     'Verificar editing.clipboardReady, pixelSelection, historial y capa activa. Cortar puede crear una máscara. Deshacer recupera la edición.',{action:editingAction('editing.pixels')},{action:'copy'}),
   'editing.layers':edit('Transformar y combinar','Capas, Edición y Propiedades. Seleccionar contenido desbloqueado. Para merge seleccionar varias capas hermanas. mergeClip combina el recorte activo sin carpetas. rasterize convierte directamente. Duplicar antes para conservar el original. Los volteos también admiten máscaras activas.',
@@ -131,7 +142,7 @@ const specs = {
     'Revisar panel visible o modal en doc.inspect. Resolver el diálogo manualmente antes de continuar.',{
       action:editingAction('editing.open'),id:{type:'string',description:'ID del filtro de la capa activa.'},
       tab:{type:'string',enum:['history','brushes','properties','color'],description:'Panel para sidebar.'},
-      kind:{type:'string',enum:['brightness-contrast','levels','invert','hue-saturation','gaussian-blur','motion-blur','smart-sharpen'],description:'Primeros cuatro para adjustment y últimos tres para filter.'},
+      kind:{type:'string',enum:['brightness-contrast','levels','invert','hue-saturation','gaussian-blur','motion-blur','smart-sharpen','lens-flare','normal-map'],description:'Primeros cuatro para adjustment y restantes para filter.'},
     },{action:'sidebar',tab:'history'}),effect:'dialog'},
   'panel.inspect':{title:'Consultar paneles',category:'automation',effect:'read',localOnly:true,
     requires:idle,description:'Historial y Propiedades. Leer pinceles (brushes), pasos, versiones, comentarios, portapapeles de estilo disponible y presets de degradado.',
@@ -175,7 +186,7 @@ const specs = {
     {discard:{type:'boolean',description:'Descartar la receta incluso si el destino cambió.'}}),
   'recipe.play': local('Reproducir receta revisada','Repetir comandos del catálogo con referencias resueltas en la pestaña actual. Se detiene al primer requisito o resultado distinto.',
     'Leer ok, log y step. Los pasos ya confirmados quedan en el historial.',{
-      recipe:{type:'object',required:true,description:'Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* son locales y quedan fuera de recetas. Recetas 6.6 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.'}
+      recipe:{type:'object',required:true,description:'Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* son locales y quedan fuera de recetas. Recetas 6.7 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.'}
     },{recipe:{from:'recipe.stop'}}),
   'review.capture': local('Tomar referencia del proyecto','Guardar en memoria el árbol lógico, propiedades y render del exportador PNG a tamaño original. Sustituye la referencia anterior.',
     'Comprobar dimensiones, perfil, motor y número de capas. Máximo 16 777 216 píxeles.'),
@@ -306,7 +317,7 @@ const specs = {
     paramsSchema: { requestId }, sample: { requestId: sampleId }, verify: 'Consultar el estado final mediante operations.list. Para descartar una previsualización ya creada usar effects.resolve.' },
   'doc.inspect': { title: 'Inspeccionar sesión', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Ventana local de CAMALEON. Sin parámetros.',
-    description: 'Leer editing para guías, disponibilidad del portapapeles interno, comparación de filtros, muestra y transformación inteligente. Consultar folderColor para carpetas y panel.inspect para metadatos locales. Leer canvas.workspace para espejo, ajuste, prueba de color, selecciones guardadas y colores de máscara. Leer filters en orden de aplicación y target.filtersCollapsed para la capa activa. Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.',
+    description: 'En editing leer detections, autoUpdate, manualMap y flare (centerX, centerY, intensity) para la capa activa. Revisar pending antes de actuar durante Licuar o consentimiento de IA. Leer editing para guías, disponibilidad del portapapeles interno, comparación de filtros, muestra y transformación inteligente. Consultar folderColor para carpetas y panel.inspect para metadatos locales. Leer canvas.workspace para espejo, ajuste, prueba de color, selecciones guardadas y colores de máscara. Leer filters en orden de aplicación y target.filtersCollapsed para la capa activa. Consultar relleno, trazo, opacidad y tipografía de objetos, tareas file y recipe en pending, color hexadecimal de ajustes, effectPreview, styleOpacity y paradas del mapa en adjustment.stops. Leer canvas con vista, opciones, recorte y transformación. Obtener context para editar y consultar documento activo, revisión, árbol de capas y vínculos, selección, destino, historial, motor, diálogo y restricciones. Durante Inicio o carga solo devuelve estado.',
     verify: 'Comparar tabId, document.id, revision y destino antes de intervenir. Revisar blocked, pending y modal.' },
   'doc.thumbnail': { title: 'Miniatura de origen', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Documento activo estable en la ventana local.',
@@ -335,6 +346,7 @@ export function getEditorCatalog() {
     id, ...spec, paramsSchema: spec.paramsSchema ?? {}, example: { commandId: id, params: sample ?? {} },
   }));
   const ui = [
+    ...assistedRoutes,
     ...Object.entries(tools).map(([id, entry]) => ({ id: 'tool.' + id, route: 'Barra de herramientas', ...entry, options: controls[id as ToolType], configure: 'canvas.configure', gesture: 'canvas.gesture' })),
     ...Object.entries(shapes).map(([id, title]) => ({ id: 'shape.' + id, route: 'Barra de herramientas → Formas', ...tools.shape, title })),
     ...Object.entries(adjustments).map(([id, steps]) => {

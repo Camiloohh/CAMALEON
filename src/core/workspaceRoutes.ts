@@ -33,6 +33,9 @@ add('canvas.configure',{tool:'marquee-rect',feather:2},options+'UpdateSelectionS
 add('canvas.configure',{tool:'gradient',targetMode:'layer',colorStops:[
   {position:0,color:'#112233'},{position:40,color:'#ff6633'},{position:100,color:'#ffffff'},
 ]},'gesture.gradient.stops');
+// The release of a slider and the adjustment menu use their complete editor action.
+add('layer.opacity',{percent:65},'panel.LayersPanel.onCommitHistory',sidebar+'CommitHistory');
+add('effects.action',{action:'adjustment',kind:'invert'},'context.AdjustmentLayerPortalMenu.onSelect');
 add('canvas.view',{rotation:30},options+'ViewRotationChange');
 add('canvas.view',{zoom:1.25},'gesture.viewport.zoom');
 add('canvas.view',{flipH:true},menu+'ToggleFlipView',options+'ToggleFlipView',keys+'flipViewHorizontal');
