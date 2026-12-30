@@ -62,7 +62,7 @@ export const FILTER_MENU_CATEGORIES: ReadonlyArray<FilterMenuCategoryGroup> = [
   {
     category: 'sharpen-noise',
     label: 'Nitidez y ruido',
-    items: ['smart-sharpen', 'reduce-noise', 'add-noise'],
+    items: ['smart-sharpen', 'median', 'reduce-noise', 'add-noise'],
   },
   {
     category: 'effects',
@@ -358,6 +358,7 @@ export function createDefaultFilterData(
       return { ...DEFAULT_MOTION_BLUR };
     case 'smart-sharpen':
       return { ...DEFAULT_SMART_SHARPEN };
+    case 'median': return { type, version: 1, radius: 2 };
     case 'reduce-noise':
       return { ...DEFAULT_REDUCE_NOISE };
     case 'bloom':
@@ -463,6 +464,17 @@ export const FILTER_REGISTRY: Record<ProfessionalFilterType, FilterDescriptor> =
       { id: 'ss-portrait', name: 'Retrato seguro', builtIn: true, data: { ...DEFAULT_SMART_SHARPEN, amount: 55, radius: 1.4, threshold: 10, edgeProtection: 70, noiseGuard: 60 } },
       { id: 'ss-crisp', name: 'Microdetalle alto', builtIn: true, data: { ...DEFAULT_SMART_SHARPEN, amount: 145, radius: 2.0, threshold: 2, haloReduction: 60 } },
     ],
+  },
+  median: {
+    id: 'median',
+    name: 'Mediana',
+    category: 'sharpen-noise',
+    categoryLabel: 'Nitidez y ruido',
+    description: 'Sobre un objeto inteligente usar effects.action con action filter y kind median. En Propiedades elegir un radio entero de 0 a 8 px. Filtra cada canal RGBA en un cuadrado con borde repetido. Cero conserva el original. Revisar los detalles finos y la transparencia.',
+    supportsSmartObject: true,
+    supportsDestructive: true,
+    createDefaultData: () => createDefaultFilterData('median'),
+    builtInPresets: [],
   },
   'reduce-noise': {
     id: 'reduce-noise',
@@ -822,6 +834,7 @@ export function normalizeFilterData(
         haloReduction: clamp(obj.haloReduction, 0, 100, DEFAULT_SMART_SHARPEN.haloReduction),
         noiseGuard: clamp(obj.noiseGuard, 0, 100, DEFAULT_SMART_SHARPEN.noiseGuard),
       };
+    case 'median': return { type, version: 1, radius: Math.round(clamp(obj.radius, 0, 8, 2)) };
     case 'reduce-noise':
       return {
         type: 'reduce-noise',
@@ -1176,6 +1189,7 @@ export function computeFilterMaxExtentPx(data: unknown): number {
       if ((d.amount ?? 0) <= 0) return 0;
       return Math.min(48, Math.ceil((d.radius || 1) * 2.5 + 2));
     }
+    case 'median': return Math.round(clamp((obj as {radius:number}).radius, 0, 8, 2));
     case 'reduce-noise': {
       const d = obj as ReduceNoiseData;
       if ((d.luminanceStrength ?? 0) <= 0 && (d.chromaStrength ?? 0) <= 0) return 0;

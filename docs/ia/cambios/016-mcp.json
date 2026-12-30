@@ -1,0 +1,11 @@
+{
+  "kind": "internal",
+  "files": [
+    "tests/e2e/mcp.spec.ts",
+    "scripts/camaleon-mcp.mjs",
+    "docs/ia/Conectar-Codex-Claude.md"
+  ],
+  "capabilities": [],
+  "change": "Lanzador Node para clientes MCP con otro directorio de trabajo. Mantiene permisos, transporte y contrato del servidor existente.",
+  "verification": "Iniciar desde fuera de la raíz. Verificar protocolo, autorización, límites del plan y revocación en Chromium."
+}

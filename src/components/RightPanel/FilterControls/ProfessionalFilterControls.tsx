@@ -141,6 +141,10 @@ export const ProfessionalFilterControls: React.FC<ProfessionalFilterControlsProp
       {data.type === 'smart-sharpen' && (
         <SmartSharpenFields data={data} onPatch={patch} />
       )}
+      {data.type === 'median' && (
+        <FilterSliderField label={tr('Radio', 'Radius')} value={data.radius} min={0} max={8}
+          unit="px" testId="filter-median-radius" onChange={radius => patch({ radius })} />
+      )}
       {data.type === 'reduce-noise' && (
         <ReduceNoiseFields data={data} onPatch={patch} />
       )}

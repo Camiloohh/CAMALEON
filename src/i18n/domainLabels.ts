@@ -71,6 +71,7 @@ const FILTER_NAMES_EN: Partial<Record<ProfessionalFilterType, string>> = {
   'bokeh-blur': 'Bokeh Blur',
   'tilt-shift': 'Tilt-Shift Blur',
   'smart-sharpen': 'Smart Sharpen',
+  median: 'Median',
   'reduce-noise': 'Reduce Noise',
   'add-noise': 'Add Noise / Film Grain',
   bloom: 'Bloom Glow',

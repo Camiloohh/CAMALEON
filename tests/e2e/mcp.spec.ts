@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
@@ -5,7 +6,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 async function client(page:Page) {
-  const server = spawn(process.execPath,['--import','tsx','scripts/mcp.ts','--manual']);
+  const server = spawn(process.execPath,[fileURLToPath(new URL('../../scripts/camaleon-mcp.mjs',import.meta.url)),'--manual'],{cwd:fileURLToPath(new URL('../', import.meta.url))});
   const out = createInterface({input:server.stdout})[Symbol.asyncIterator]();
   const err = createInterface({input:server.stderr})[Symbol.asyncIterator]();
   let id = 0;

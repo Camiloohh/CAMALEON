@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "6.7",
+  "catalogVersion": "6.8",
   "mcp": {
     "access": {
       "read": [
@@ -837,7 +837,7 @@
         "recipe": {
           "type": "object",
           "required": true,
-          "description": "Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* son locales y quedan fuera de recetas. Recetas 6.7 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas."
+          "description": "Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* son locales y quedan fuera de recetas. Recetas 6.8 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas."
         }
       },
       "example": {
@@ -1800,6 +1800,7 @@
             "gaussian-blur",
             "motion-blur",
             "smart-sharpen",
+            "median",
             "reduce-noise",
             "bloom",
             "halftone",
@@ -4702,6 +4703,21 @@
         "edgeProtection": 45,
         "haloReduction": 40,
         "noiseGuard": 25
+      }
+    },
+    {
+      "id": "filter.median",
+      "title": "Mediana",
+      "route": "Filtro → Nitidez y ruido",
+      "requires": "Capa compatible, desbloqueada y opción habilitada.",
+      "steps": "Sobre un objeto inteligente usar effects.action con action filter y kind median. En Propiedades elegir un radio entero de 0 a 8 px. Filtra cada canal RGBA en un cuadrado con borde repetido. Cero conserva el original. Revisar los detalles finos y la transparencia.",
+      "verify": "Revisar la previsualización y confirmar el destino antes de aplicar.",
+      "smartObject": true,
+      "destructive": true,
+      "defaults": {
+        "type": "median",
+        "version": 1,
+        "radius": 2
       }
     },
     {

@@ -5,7 +5,7 @@ import { controls } from './canvasCommands';
 import { edits } from './editSession';
 import { transferCommands } from './effects';
 
-export const catalogVersion = '6.7';
+export const catalogVersion = '6.8';
 type Params = Record<string, unknown>;
 const refs = ['layerId','objectId','filterId','stopId'] as const;
 type Ref = typeof refs[number];
@@ -146,10 +146,13 @@ export class RecipeSession {
     if (this.busy || this.active || this.frame.preview) throw Error('BUSY');
     const recipe = structuredClone(input) as Recipe;
     const log:{step:number;command:string;status:string;code?:string}[] = [];
-    if (!recipe || (recipe.catalogVersion !== catalogVersion && recipe.catalogVersion !== '6.6' && recipe.catalogVersion !== '6.5' && recipe.catalogVersion !== '6.4' && recipe.catalogVersion !== '6.3' && recipe.catalogVersion !== '6.2' && recipe.catalogVersion !== '6.1' && recipe.catalogVersion !== '6.0')) return {ok:false,code:'VERSION',log};
+    const versions = ['6.0','6.1','6.2','6.3','6.4','6.5','6.6','6.7',catalogVersion];
+    const version = versions.indexOf(recipe?.catalogVersion);
+    if (version < 0) return {ok:false,code:'VERSION',log};
     if (!Array.isArray(recipe.steps) || !recipe.steps.length || recipe.steps.length > 128 ||
       recipe.steps.some(s => !s || !s.params || !s.after || typeof s.command !== 'string' ||
-        (recipe.catalogVersion!==catalogVersion && recipe.catalogVersion!=='6.6' && recipe.catalogVersion!=='6.5' && recipe.catalogVersion!=='6.4' && recipe.catalogVersion!=='6.3' && s.command.startsWith('smartFilter.')) ||
+        (version < 8 && s.command === 'effects.action' && s.params.kind === 'median') ||
+        (version < 3 && s.command.startsWith('smartFilter.')) ||
         (recipe.catalogVersion==='6.0' && s.command.startsWith('mask.')) || !supported(s.command,s.params)))
       return {ok:false,code:'INVALID_RECIPE',log};
     const {tab} = this.frame;

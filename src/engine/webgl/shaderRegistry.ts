@@ -29,6 +29,7 @@ import {
   FILTER_GAUSSIAN_FRAG,
   FILTER_HALFTONE_FRAG,
   FILTER_LIQUIFY_FRAG,
+  FILTER_MEDIAN_FRAG,
   FILTER_MOSAIC_FRAG,
   FILTER_MOTION_FRAG,
   FILTER_REDUCE_NOISE_FRAG,
@@ -115,6 +116,7 @@ export function linkFilterPrograms(gl: WebGL2RenderingContext): FilterPrograms |
   const fNoise = linkProgram(gl, QUAD_VERTEX_SHADER, FILTER_REDUCE_NOISE_FRAG);
   const fBloomExt = linkProgram(gl, QUAD_VERTEX_SHADER, FILTER_BLOOM_EXTRACT_FRAG);
   const fBloomComp = linkProgram(gl, QUAD_VERTEX_SHADER, FILTER_BLOOM_COMPOSITE_FRAG);
+  const fMedian = linkProgram(gl, QUAD_VERTEX_SHADER, FILTER_MEDIAN_FRAG);
   const fMosaic = linkProgram(gl, QUAD_VERTEX_SHADER, FILTER_MOSAIC_FRAG);
   const fHalftone = linkProgram(gl, QUAD_VERTEX_SHADER, FILTER_HALFTONE_FRAG);
   const fLiquify = linkProgram(gl, QUAD_VERTEX_SHADER, FILTER_LIQUIFY_FRAG);
@@ -147,6 +149,7 @@ export function linkFilterPrograms(gl: WebGL2RenderingContext): FilterPrograms |
     fNoise &&
     fBloomExt &&
     fBloomComp &&
+    fMedian &&
     fMosaic &&
     fHalftone &&
     fLiquify &&
@@ -179,6 +182,7 @@ export function linkFilterPrograms(gl: WebGL2RenderingContext): FilterPrograms |
       filterReduceNoiseProg: fNoise,
       filterBloomExtractProg: fBloomExt,
       filterBloomCompositeProg: fBloomComp,
+      filterMedianProg: fMedian,
       filterMosaicProg: fMosaic,
       filterHalftoneProg: fHalftone,
       filterLiquifyProg: fLiquify,

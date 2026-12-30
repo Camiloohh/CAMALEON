@@ -1186,6 +1186,38 @@ export function applyProfessionalFilterCpu(
       return applyMotionBlurCpu(srcRgba, width, height, filter, coord);
     case 'smart-sharpen':
       return applySmartSharpenCpu(srcRgba, width, height, filter);
+    case 'median': {
+      const r = Math.min(8, Math.round(filter.radius / (coord?.scaleX || 1)));
+      const result = new Uint8ClampedArray(srcRgba);
+      if (r <= 0) return result;
+      // Slide a histogram along each scanline. A coarse index limits lookup to 32 bins.
+      const counts = new Uint16Array(256);
+      const blocks = new Uint16Array(16);
+      const middle = ((2*r + 1) ** 2) >> 1;
+      for (let y = 0; y < height; y++) for (let c = 0; c < 4; c++) {
+        counts.fill(0);
+        blocks.fill(0);
+        const column = (x: number, delta: number) => {
+          const offset = 4 * Math.max(0, Math.min(width - 1, x)) + c;
+          for (let j = y - r; j <= y + r; j++) {
+            const v = srcRgba[4 * width * Math.max(0, Math.min(height - 1, j)) + offset];
+            counts[v] += delta;
+            blocks[v >> 4] += delta;
+          }
+        };
+        for (let x = -r; x < r; x++) column(x, 1);
+        for (let x = 0; x < width; x++) {
+          column(x + r, 1);
+          let k = middle, block = 0;
+          while (k >= blocks[block]) k -= blocks[block++];
+          let value = block << 4;
+          while (k >= counts[value]) k -= counts[value++];
+          result[4 * (y * width + x) + c] = value;
+          column(x - r, -1);
+        }
+      }
+      return result;
+    }
     case 'reduce-noise':
       return applyReduceNoiseCpu(srcRgba, width, height, filter);
     case 'bloom':

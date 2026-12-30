@@ -1,6 +1,6 @@
 # Cobertura de CAMALEON
 
-Catálogo 6.7 · [Matriz por ID](cobertura.json) · [Criterios y actualización](../Plan-IA-CAMALEON.md#fase-8--cobertura-continua)
+Catálogo 6.8 · [Matriz por ID](cobertura.json) · [Criterios y actualización](../Plan-IA-CAMALEON.md#fase-8--cobertura-continua)
 
 Instantánea sin documento de prueba ni bloqueos simulados. Incluye el paquete inicial de plugins. En la sesión real consulta `ui.inventory` para ver las contribuciones activas y los bloqueos transitorios.
 
@@ -8,7 +8,7 @@ Instantánea sin documento de prueba ni bloqueos simulados. Incluye el paquete i
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | adjustment | 13 | 0 | 13 | 0 | 0 | 0 |
 | context | 41 | 39 | 2 | 0 | 0 | 30 |
-| filter | 29 | 1 | 28 | 0 | 0 | 0 |
+| filter | 30 | 1 | 29 | 0 | 0 | 1 |
 | gesture | 17 | 17 | 0 | 0 | 0 | 3 |
 | mcp | 1 | 0 | 1 | 0 | 0 | 0 |
 | menu | 81 | 71 | 10 | 0 | 0 | 56 |
@@ -19,7 +19,7 @@ Instantánea sin documento de prueba ni bloqueos simulados. Incluye el paquete i
 | shortcut | 59 | 58 | 1 | 0 | 0 | 53 |
 | text | 1 | 0 | 1 | 0 | 0 | 0 |
 | tool | 29 | 29 | 0 | 0 | 0 | 0 |
-| Total | 593 | 523 | 70 | 0 | 0 | 389 |
+| Total | 594 | 523 | 71 | 0 | 0 | 390 |
 
 La última columna es transversal. Cuenta conjuntos de pruebas de comportamiento vinculados y validados por nombre, no resultados de ejecución. Las demás filas solo tienen comprobación de contrato en esta matriz.
 
@@ -37,7 +37,7 @@ La matriz incluye las cinco contribuciones de ejemplo. Un plugin desconocido sig
 
 ## Alcance de edición local
 
-Los parámetros de cada fila identifican la acción. Completar argumentos en el catálogo 6.7 y consultar ui.inventory antes de ejecutar.
+Los parámetros de cada fila identifican la acción. Completar argumentos en el catálogo 6.8 y consultar ui.inventory antes de ejecutar.
 Copiar, cortar y pegar usan solo el portapapeles interno. La miniatura selecciona contenido en modo nuevo. El filtro rápido admite invertir en raster.
 Las actualizaciones de propiedades cubren posición, relleno y densidad. La transformación inteligente alterna su estado. Las aperturas no confirman ni guardan.
 Los casos de paridad comparan operaciones representativas por familia. La reapertura comprueba un documento combinado, sin certificar cada variante de cada control.

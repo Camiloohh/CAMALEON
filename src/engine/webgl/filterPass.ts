@@ -26,6 +26,7 @@ export interface FilterPrograms {
   filterReduceNoiseProg: WebGLProgram;
   filterBloomExtractProg: WebGLProgram;
   filterBloomCompositeProg: WebGLProgram;
+  filterMedianProg: WebGLProgram;
   filterMosaicProg: WebGLProgram;
   filterHalftoneProg: WebGLProgram;
   filterLiquifyProg: WebGLProgram;
@@ -632,6 +633,16 @@ export function renderWebGL2FilterPass(
     gl.bindTexture(gl.TEXTURE_2D, null);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, null);
+  } else if (filter.type === 'median') {
+    const p = programs.filterMedianProg;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, filteredFbo.fbo);
+    gl.viewport(0, 0, w, h);
+    gl.useProgram(p);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, dst.tex);
+    gl.uniform1i(getUniformLoc(gl, p, 'uTex'), 0);
+    gl.uniform1i(getUniformLoc(gl, p, 'uRadius'), Math.min(8, Math.round(filter.radius * pxScale)));
+    drawQuad(p, [0, 0, w, h], [w, h], 0, undefined, visArr);
   } else if (filter.type === 'mosaic') {
     const p = programs.filterMosaicProg;
     const modeIdx = filter.mode === 'rectangle' ? 1 : filter.mode === 'hexagon' ? 2 : 0;

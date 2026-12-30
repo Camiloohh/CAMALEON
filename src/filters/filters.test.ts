@@ -516,3 +516,22 @@ test('field blur preserves focus, spreads alpha, and anchors pins across export 
     { docWidth: w, docHeight: h, offsetY: 31 });
   assert.deepEqual(band, out.slice(31 * w * 4));
 });
+
+test('Mediana filtra RGBA, repite el borde y respeta el radio normalizado', () => {
+  const src = Uint8ClampedArray.from({ length: 7 * 5 * 4 }, (_, i) => (i * 73 + i ** 2) % 256);
+  for (const radius of [0, 1, 2, 8]) {
+    const data = { type:'median', version:1, radius } as const;
+    const result = applyProfessionalFilterCpu(src,7,5,data);
+    assert.equal(computeFilterMaxExtentPx(data),radius);
+    for (let i = 0; i < result.length; i++) {
+      const values: number[] = [];
+      for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
+        const x = Math.min(6,Math.max(0,Math.floor(i / 4) % 7 + dx));
+        const y = Math.min(4,Math.max(0,Math.floor(i / 28) + dy));
+        values.push(src[(y * 7 + x) * 4 + i % 4]);
+      }
+      assert.equal(result[i],values.sort((a,b) => a-b)[values.length >> 1]);
+    }
+  }
+  assert.deepEqual(normalizeFilterData({type:'median',radius:99},'median'),{type:'median',version:1,radius:8});
+});

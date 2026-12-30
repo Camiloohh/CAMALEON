@@ -80,6 +80,7 @@ export const AdjustmentIcon: React.FC<AdjustmentIconProps> = ({ type, className 
       return <Wind className={`${className} text-cyan-400`} />;
     case 'smart-sharpen':
       return <Focus className={`${className} text-[var(--camaleon-accent)]`} />;
+    case 'median':
     case 'reduce-noise':
       return <ShieldCheck className={`${className} text-emerald-400`} />;
     case 'bloom':

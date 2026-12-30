@@ -94,3 +94,71 @@ test('modelo ausente, complemento ausente, bloqueo y diálogo real', async ({pag
   await edit(page,'advanced.open',{action:'size'});
   expect((await inspect(page)).modal).toBe('image-size');
 });
+
+test('Mediana conserva radio y texto editable al reabrir una copia', async ({page},info) => {
+  const guide = 'filter.median';
+  test.setTimeout(120000);
+  await page.goto('/');
+  await page.getByTestId('home-example').waitFor();
+  await run(page,'files.create',{name:'Mediana',width:240,height:180,background:'#000000'});
+  await page.getByTestId('canvas-artboard').waitFor();
+  await edit(page,'canvas.configure',{tool:'text',fontSize:68,textColor:'#ffffff'});
+  await edit(page,'canvas.gesture',{tool:'text',points:[{x:30,y:40}],text:'M'});
+  await edit(page,'effects.action',{action:'smart'});
+  await edit(page,'effects.action',{action:'filter',kind:'median'});
+  const radius = page.getByTestId('filter-median-radius-input');
+  await radius.fill('3');
+  await radius.press('Enter');
+  const snapshot = async () => (await inspect(page)).layers[0];
+  const expected = {
+    originalType:'text',objects:[{text:'M'}],filters:[{type:'median',settings:{radius:3}}],
+  };
+  await expect.poll(snapshot).toMatchObject(expected);
+  const download = page.waitForEvent('download',{timeout:60000});
+  await run(page,'files.copy',{context:(await inspect(page)).context});
+  const copy = info.outputPath('Mediana.cami');
+  await (await download).saveAs(copy);
+  const input = await page.evaluateHandle(() => document.createElement('input'));
+  await input.evaluate(i => { i.type='file'; });
+  await input.setInputFiles(copy);
+  const reopened = await input.evaluate(i =>
+    Reflect.get(window,'__CAMALEON_COMMANDS__').execute('files.open',{file:i.files![0]}));
+  expect(reopened.opened,guide).toBe(true);
+  await expect.poll(snapshot).toMatchObject(expected);
+  await edit(page,'layer.select',{layerId:(await snapshot()).id});
+  const content = page.locator('textarea:visible');
+  await expect(content).toHaveValue('M');
+  await content.fill('T');
+  await content.blur();
+  expect(await snapshot()).toMatchObject({...expected,objects:[{text:'T'}]});
+});
+
+test('Mediana coincide con el selector y el radio de Propiedades', async ({page}) => {
+  await open(page);
+  const guide = 'filter.median';
+  const row = (await run(page,'ui.inventory')).find((r:{id:string}) => r.id === guide);
+  expect(row).toMatchObject({guide,status:'assisted'});
+  await edit(page,'effects.action',{action:'smart'});
+  await page.getByTestId('props-quick-add-smart-filter').click();
+  await page.getByTestId('props-quick-add-smart-filter-option-median').click();
+  const filters = async () => {
+    const doc = await inspect(page);
+    return doc.layers.find((l:{id:string}) => l.id === doc.target.activeLayerId).filters;
+  };
+  const manual = (await filters())[0].settings;
+  expect(manual).toMatchObject({type:'median',radius:2});
+  await edit(page,'history.undo');
+  await edit(page,'effects.action',{action:'filter',kind:'median'});
+  expect((await filters())[0].settings).toEqual(manual);
+  await expect(page.getByTestId('filter-median-radius-input')).toHaveValue('2');
+});
+
+test('Mediana rechaza un destino sin objeto inteligente', async ({page}) => {
+  await open(page);
+  const guide = 'filter.median';
+  const before = await inspect(page);
+  const result = await run(page,'effects.action',{action:'filter',kind:'median',
+    context:before.context,requestId:crypto.randomUUID()});
+  expect(result,guide).toMatchObject({status:'failed',code:'SMART_OBJECT_REQUIRED'});
+  expect((await inspect(page)).layers).toEqual(before.layers);
+});

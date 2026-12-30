@@ -5515,6 +5515,17 @@
     "status": "assisted",
     "test": "src/core/documentInspector.test.ts#inventory/filter.smart-sharpen"
   },
+  "filter.median": {
+    "command": null,
+    "guide": "filter.median",
+    "status": "assisted",
+    "test": "src/core/documentInspector.test.ts#inventory/filter.median",
+    "proof": {
+      "parity": "tests/e2e/effects.spec.ts#Mediana coincide con el selector y el radio de Propiedades",
+      "rejection": "tests/e2e/effects.spec.ts#Mediana rechaza un destino sin objeto inteligente",
+      "persistence": "tests/e2e/effects.spec.ts#Mediana conserva radio y texto editable al reabrir una copia"
+    }
+  },
   "filter.reduce-noise": {
     "command": null,
     "guide": "filter.reduce-noise",

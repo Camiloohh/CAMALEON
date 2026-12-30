@@ -1,0 +1,33 @@
+{
+  "kind": "feature",
+  "files": [
+    "docs/Plan-IA-CAMALEON.md",
+    "docs/ia/Catalogo.md",
+    "docs/ia/Cobertura.md",
+    "docs/ia/cobertura.json",
+    "public/ai/catalog.json",
+    "scripts/ai-coverage.ts",
+    "src/components/RightPanel/AdjustmentIcon.tsx",
+    "src/components/RightPanel/FilterControls/ProfessionalFilterControls.tsx",
+    "src/core/editorCatalog.ts",
+    "src/core/recipe.test.ts",
+    "src/core/recipe.ts",
+    "src/engine/webgl/filterPass.ts",
+    "src/engine/webgl/filterShaders.ts",
+    "src/engine/webgl/shaderRegistry.ts",
+    "src/filters/cpuFilters.ts",
+    "src/filters/filters.test.ts",
+    "src/filters/registry.ts",
+    "src/filters/types.ts",
+    "src/i18n/domainLabels.ts",
+    "tests/e2e/effects.spec.ts",
+    "tests/e2e/masks.spec.ts"
+  ],
+  "capabilities": [
+    "filter.median",
+    "effects.action",
+    "recipe.play"
+  ],
+  "change": "Mediana procesa RGBA en CPU y WebGL. Ajustar de 0 a 8 px en Propiedades. Las recetas anteriores a 6.8 conservan sus opciones y rechazan el nuevo filtro. El plan incluye el cartel Trauma por capas.",
+  "verification": "Comparar con ordenación por canal y borde repetido. Guardar el texto como objeto inteligente con Mediana, reabrir y editar desde Propiedades. Probar recetas de 6.0 a 6.8."
+}

@@ -13,6 +13,7 @@ export type ProfessionalFilterType =
   | 'gaussian-blur'
   | 'motion-blur'
   | 'smart-sharpen'
+  | 'median'
   | 'reduce-noise'
   | 'bloom'
   | 'halftone'
@@ -43,6 +44,7 @@ export const STAGE1_FILTER_TYPES: ReadonlyArray<ProfessionalFilterType> = [
   'gaussian-blur',
   'motion-blur',
   'smart-sharpen',
+  'median',
   'reduce-noise',
   'bloom',
   'halftone',
@@ -404,6 +406,7 @@ export type ProfessionalFilterData =
   | GaussianBlurData
   | MotionBlurData
   | SmartSharpenData
+  | { type: 'median'; version: 1; radius: number }
   | ReduceNoiseData
   | BloomData
   | HalftoneData

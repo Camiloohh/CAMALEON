@@ -391,6 +391,35 @@ void main() {
  * Mosaic / Pixelate: Document-space geometric tessellation (square, rectangle, hexagon)
  * independent of zoom/pan.
  */
+export const FILTER_MEDIAN_FRAG = `#version 300 es
+precision highp float;
+uniform sampler2D uTex;
+uniform int uRadius;
+out vec4 outColor;
+
+void main() {
+  ivec2 last = textureSize(uTex, 0) - 1;
+  ivec2 center = ivec2(gl_FragCoord.xy);
+  int side = 2 * uRadius + 1;
+  vec4 rank = vec4(float(side * side / 2));
+  // Binary selection for all four 8-bit channels in parallel.
+  vec4 lo = vec4(0.0);
+  for (int bit = 128; bit > 0; bit /= 2) {
+    vec4 split = lo + float(bit);
+    vec4 below = vec4(0.0);
+    for (int y = -uRadius; y <= uRadius; y++) {
+      for (int x = -uRadius; x <= uRadius; x++) {
+        ivec2 pos = clamp(center + ivec2(x, y), ivec2(0), last);
+        vec4 v = round(texelFetch(uTex, pos, 0) * 255.0);
+        below += vec4(lessThan(v, split));
+      }
+    }
+    lo = mix(lo, split, lessThanEqual(below, rank));
+  }
+  outColor = lo / 255.0;
+}
+`;
+
 export const FILTER_MOSAIC_FRAG = `#version 300 es
 precision highp float;
 uniform sampler2D uTex;

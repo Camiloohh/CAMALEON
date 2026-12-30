@@ -2,7 +2,7 @@
 
 **Objetivo** — Una persona debe poder abrir el proyecto, entender cómo se construyó, modificar cada elemento y repetir las operaciones con las herramientas del editor. La IA debe poder explicar qué hizo, sobre qué capa y cómo lo verificó.
 
-**Estado actual** — Fase 15 implementada. Catálogo 6.7 con 523 rutas ejecutables, 70 asistidas y ninguna pendiente en el inventario base. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
+**Estado actual** — Fase 16 implementada. Catálogo 6.8 con 523 rutas ejecutables, 71 asistidas y ninguna pendiente en el inventario base. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
 
 ## Regla de trabajo
 
@@ -807,3 +807,20 @@ Para crear una capa técnica o especial desde una capa de píxeles, usar `editin
 - [Ficha de cambios](ia/cambios/015-documento.json), [acciones](../src/core/editingRoutes.ts) y [control de cobertura](../scripts/ai-coverage.ts). La siguiente prioridad es ampliar las pruebas de las rutas que solo tienen contrato y automatizar pasos asistidos cuando el editor permita conservar las decisiones y permisos de la persona.
 
 El control local `npm run ai:check` rechaza entradas pendientes en el inventario base incluso sin indicar un commit anterior. `npm run ai:generate` permite inspeccionar las brechas durante el desarrollo. Usar también `npm run ai:check -- --base <SHA-anterior>` para verificar altas, contratos, notas y pruebas antes de publicar.
+
+## Fase 16 · Trauma, Mediana y conexión con clientes MCP
+
+El catálogo 6.8 incluye 594 entradas, 523 ejecutables, 71 asistidas y 0 pendientes. Las recetas 6.0 a 6.7 siguen disponibles con sus comandos previos. La nueva opción median de effects.action requiere 6.8. La guía filter.median es asistida porque el ajuste del radio se hace en Propiedades.
+
+### Repetir el cartel
+
+1. Crear un documento sRGB negro de 900 × 1350 px. El original del video mide 3000 × 4500. Instalar la fuente del proyecto y escribir «trauma» en blanco a 300 px en (70, 497). Umbral contiene los signos de la palabra y el espacio. Para otras palabras elegir una familia completa en cada copia.
+2. Duplicar el texto. Ocultar la reserva y convertir la copia en objeto inteligente. Aplicar Gaussiano de 3 px y duplicar antes de añadir Mediana a la silueta inferior.
+3. Seleccionar la silueta y usar Filtro → Nitidez y ruido → Mediana. En un objeto inteligente se puede enviar effects.action con `{"action":"filter","kind":"median"}` y el contexto vigente. En Propiedades usar 2 px. Se calcula por canal RGBA con ventana cuadrada de lado 2r + 1, borde repetido y radio entero de 0 a 8. Cero deja la imagen intacta. La CPU utiliza histogramas y WebGL selecciona el valor central por búsqueda binaria.
+4. Sobre la copia superior aplicar Desenfoque de movimiento lineal a 90°, 180 px, y luego radial centrado a 154, ambos con 64 muestras. La intensidad radial se ajustó visualmente a la escala de CAMALEON. Duplicar la estela y bajar al 42 %. Las tres copias conservan texto y filtros independientes. Al cambiar la palabra hay que actualizar las tres.
+5. Crear un rectángulo gris #808080 que cubra el documento. Convertirlo en objeto inteligente. Aplicar Añadir ruido en modo grano de película, cantidad 72 y tamaño 1 px, con la capa en Superponer. Este grano sustituye la textura externa del tutorial.
+6. Crear un Mapa de degradado con paradas en 0, 14, 46, 80 y 100 %, respectivamente #000c0b, #6487ce, #e2f1f2, #fb6040 y #111207. Guardar una copia, reabrir, comprobar siete capas y exportar PNG al 100 %. En otra copia ocultar el refuerzo y comprobar que cambia el halo sin perder el texto.
+
+### Automatización
+
+El [lanzador](../scripts/camaleon-mcp.mjs) carga el servidor local desde la carpeta de instalación. La [guía de conexión con Codex y Claude Code](ia/Conectar-Codex-Claude.md) incluye instalación, permisos, instrucciones y una prueba de duplicación. Se mantienen las restricciones de la fase 7. El tutorial combina comandos y controles de interfaz.
