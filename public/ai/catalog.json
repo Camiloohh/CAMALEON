@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "6.11",
+  "catalogVersion": "6.12",
   "mcp": {
     "access": {
       "read": [
@@ -75,6 +75,14 @@
         "app.openExport"
       ]
     },
+    "corrections": [
+      "layer.select",
+      "layer.opacity",
+      "layer.visibility",
+      "editing.layers.position",
+      "effects.action.tune",
+      "smartFilter.visibility"
+    ],
     "tools": [
       "shape",
       "text",
@@ -186,7 +194,8 @@
       "operations.cancel": "Opera por UUID del editor. Para el trabajo remoto usar session.cancel."
     },
     "control": {
-      "session.request": "Solicitar autorización una sola vez. Enviar goal (1 a 240 caracteres) y plan (hasta 128 comandos de edición y archivos en orden). Las lecturas no consumen pasos. files.create solo al principio. Después de recipe.play enumerar todos los comandos de la receta en orden.",
+      "session.request": "Solicitar autorización una sola vez. Enviar goal (1 a 240 caracteres) y plan (hasta 128 comandos de edición y archivos en orden). Las lecturas no consumen pasos. files.create solo al principio. Después de recipe.play enumerar todos los comandos de la receta en orden. Opcional visual con actions y maxEdits (1–12) antes de las descargas finales. Requiere lectura y edición.",
+      "session.decide": "Con visual activo, usar el previewId de review.preview, reason y action (accept o una corrección autorizada). Ejecutar la corrección con el contexto revisado y volver a pedir la imagen antes de decidir.",
       "session.status": "Consultar estado, permisos, índice y paso en curso. Con edición se incluye el contexto vigente. Esperar active antes de actuar.",
       "session.results": "Consultar los últimos 128 resultados de esta conexión mientras siga autorizada.",
       "session.cancel": "Cancelar el trabajo pendiente y cerrar el acceso de esta conexión sin deshacer los pasos confirmados."
@@ -1280,7 +1289,7 @@
         "recipe": {
           "type": "object",
           "required": true,
-          "description": "Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* quedan fuera de recetas. Recetas 6.11 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros quedan fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas."
+          "description": "Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* quedan fuera de recetas. Recetas 6.12 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros quedan fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas."
         }
       },
       "example": {
@@ -1297,7 +1306,7 @@
       "id": "review.preview",
       "title": "Ver el diseño compuesto",
       "category": "automation",
-      "description": "Vista general del documento con fondo, capas y efectos confirmados. Requiere lectura por MCP. PNG de hasta 768 px por lado sin ampliar. Límite de 16 777 216 píxeles de origen.",
+      "description": "En el ciclo visual MCP, esperar previewId y medir delta respecto a la vista anterior en píxeles de la miniatura. Usar session.decide con el ID vigente. Vista general del documento con fondo, capas y efectos confirmados. Requiere lectura por MCP. PNG de hasta 768 px por lado sin ampliar. Límite de 16 777 216 píxeles de origen.",
       "verify": "Revisar proporción, recortes, jerarquía y legibilidad. El cliente MCP recibe una imagen y dimensiones. No sustituye la referencia ni guarda archivos.",
       "effect": "control",
       "localOnly": true,
@@ -6271,7 +6280,7 @@
       "route": "Panel MCP → Solicitud de acceso",
       "title": "Autorizar una sesión MCP",
       "requires": "Abrir el editor desde el servidor local. Para crear desde Inicio pedir files.create al principio del plan.",
-      "steps": "Revisar solicitante, plan y variantes de tools/list. La edición incluye historial, transformaciones y eliminación de capas. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.",
+      "steps": "Si se pide visual, revisar las correcciones y el máximo de 1 a 12 antes de descargar. Tras cada ajuste pedir review.preview y decidir con session.decide. Revisar solicitante, plan y variantes de tools/list. La edición incluye historial, transformaciones y eliminación de capas. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.",
       "verify": "Comprobar paso actual e historial. Otra pestaña requiere una sesión nueva."
     },
     {

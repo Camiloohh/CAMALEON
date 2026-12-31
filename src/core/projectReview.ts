@@ -83,7 +83,7 @@ export async function previewProject(frame:RecipeFrame,settings:ColorManagementS
     if (!ctx) throw Error('NO_CANVAS');
     ctx.imageSmoothingQuality='high';
     ctx.drawImage(image,0,0,canvas.width,canvas.height);
-    return {width:canvas.width,height:canvas.height,sourceWidth:image.width,sourceHeight:image.height,
+    return {rgba:ctx.getImageData(0,0,canvas.width,canvas.height).data,width:canvas.width,height:canvas.height,sourceWidth:image.width,sourceHeight:image.height,
       png:canvas.toDataURL('image/png').split(',')[1]};
   } finally { image.close(); }
 }

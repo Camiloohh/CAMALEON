@@ -1,0 +1,32 @@
+{
+  "kind": "feature",
+  "files": [
+    "docs/Plan-IA-CAMALEON.md",
+    "docs/ia/Catalogo.md",
+    "docs/ia/Cobertura.md",
+    "docs/ia/Conectar-Codex-Claude.md",
+    "public/ai/catalog.json",
+    "scripts/ai-coverage.ts",
+    "scripts/ai-docs.ts",
+    "scripts/mcp.ts",
+    "src/App.tsx",
+    "src/components/AgentPanel.tsx",
+    "src/core/editorCatalog.ts",
+    "src/core/mcpSession.test.ts",
+    "src/core/mcpSession.ts",
+    "src/core/projectReview.ts",
+    "src/core/recipe.test.ts",
+    "src/core/recipe.ts",
+    "src/core/visualLoop.test.ts",
+    "src/core/visualLoop.ts",
+    "tests/e2e/masks.spec.ts",
+    "tests/e2e/mcp.spec.ts"
+  ],
+  "capabilities": [
+    "recipe.play",
+    "review.preview",
+    "mcp.session"
+  ],
+  "change": "Fase 21. Revisión visual opcional por MCP con presupuesto de ajustes, variante autorizada, comparación de miniaturas, decisión sobre la vista vigente e historial. Bloquear descargas hasta la aceptación. Catálogo 6.12 compatible con recetas desde 6.0.",
+  "verification": "Validar tipos, catálogo, pruebas y compilación. En Chromium medir el canal rojo por MCP, corregir dos veces, verificar el presupuesto, exportar PNG y reabrir la copia CAMI. Rechazar variantes distintas, vistas anteriores y descargas tras edición manual."
+}

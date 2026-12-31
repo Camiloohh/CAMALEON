@@ -55,14 +55,15 @@ test('la receta resuelve IDs nuevos sin filtrar UUID y detiene cambios de requis
   }
   assert.equal((await r.play({...recipe,catalogVersion:'6.9'},registry)).ok,true);
   assert.equal((await r.play({...recipe,catalogVersion:'6.10'},registry)).ok,true);
+  assert.equal((await r.play({...recipe,catalogVersion:'6.11'},registry)).ok,true);
   r.frame.layers[0].locked = true;
   assert.equal((await r.play(recipe,registry)).code,'DEPENDENCY_CHANGED');
-  assert.deepEqual(calls,Array(12).fill('new-id'));
+  assert.deepEqual(calls,Array(13).fill('new-id'));
   r.frame.layers[0].locked = false;
   const interrupted = await r.play({...recipe,steps:[...recipe.steps,...recipe.steps]},registry,(_,__,index)=>index===0);
   assert.equal(interrupted.code,'CANCELLED');
   assert.equal(interrupted.log.length,1);
-  assert.equal(calls.length,13);
+  assert.equal(calls.length,14);
 });
 test('las paradas son locales a la capa y las referencias inexistentes se rechazan',() => {
   const a = frame('a').layers[0];

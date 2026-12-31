@@ -2,7 +2,7 @@
 
 **Objetivo** — Una persona debe poder abrir el proyecto, entender cómo se construyó, modificar cada elemento y repetir las operaciones con las herramientas del editor. La IA debe poder explicar qué hizo, sobre qué capa y cómo lo verificó.
 
-**Estado actual** — Fase 20 implementada. MCP expone 66 de 76 comandos y 28 de 29 herramientas del lienzo. Catálogo 6.11 con 588 rutas ejecutables, 6 asistidas y ninguna pendiente en el inventario base. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
+**Estado actual** — Fase 21 implementada. MCP expone 66 de 76 comandos y 28 de 29 herramientas del lienzo. Catálogo 6.12 con 588 rutas ejecutables, 6 asistidas y ninguna pendiente en el inventario base. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
 
 ## Regla de trabajo
 
@@ -966,3 +966,28 @@ Consulta el [ejemplo de transformación](ia/Conectar-Codex-Claude.md#transformar
 - `src/core/mcpSession.test.ts` cubre límites, identidad del destino, cancelación, pasos fuera del plan y fallos parciales. `src/core/recipe.test.ts` verifica compatibilidad y autorización entre pasos.
 - `tests/e2e/mcp.spec.ts` prueba Inicio, lectura denegada, contexto obsoleto y parámetros alterados. Graba una forma y un título, reproduce en una pestaña nueva, compara las vistas, descarga ambos archivos, reabre el proyecto y cambia el nombre de una capa.
 - Al ampliar las recetas, actualizar las variantes locales y MCP, los casos de rechazo, el catálogo generado y la [guía para clientes](ia/Conectar-Codex-Claude.md#diseñar-desde-inicio).
+
+## Fase 21 · Ciclo autónomo de corrección visual
+
+**Estado** — Implementado en 6.12. El control MCP `session.decide` coordina comandos existentes. Se mantienen 66 de 76 comandos accesibles, 534 rutas con variante remota y las recetas desde 6.0. Los clientes que omitan `visual` conservan el plan lineal.
+
+### Contrato de trabajo
+
+El agente traduce el objetivo en criterios verificables y pide en `session.request` el plan fijo, las acciones opcionales y un máximo de 1 a 12 correcciones confirmadas. La persona revisa el presupuesto y la lista en el panel MCP. Debe conceder lectura y edición. Para descargar, debe autorizar archivos e incluir las descargas al final del plan.
+
+| Fase en `session.status.visual.phase` | Qué hace el agente | Qué comprueba el editor |
+|---|---|---|
+| `plan` | Completa los pasos fijos, incluida cualquier receta. | El orden autorizado se mantiene hasta la primera descarga. |
+| `preview` | Pide `review.preview` con el contexto vigente. | Renderiza el documento y conserva una miniatura en memoria de la sesión. |
+| `decide` | Examina el PNG y usa `session.decide` con el identificador, una acción y un motivo. | Solo vale la última vista del contexto actual. |
+| `correct` | Invoca el comando elegido con sus parámetros. | Valida la variante y usa el controlador habitual. Vuelve a exigir una vista tras una ejecución confirmada o fallida. |
+| `accepted` | Continúa con las descargas previstas o termina. | Exige que el contexto siga vigente incluso al completar la descarga. |
+
+El agente puede aceptar la primera imagen. Cada corrección confirmada consume una unidad, incluida la selección de capa. El índice del plan fijo permanece en su sitio durante la revisión. Si se agota el presupuesto sin cumplir el objetivo, cancelar y explicar qué falta. Una edición manual que cambia el contexto invalida la decisión. Cambiar de pestaña revoca la sesión. Los pasos confirmados quedan en el historial del editor.
+
+### Alcance y pruebas
+
+- `src/core/visualLoop.ts` define las variantes, los límites y la comparación RGBA de miniaturas. La diferencia mide cambios de píxeles. El cliente evalúa si mejoró el diseño. El editor carece de un modelo visual integrado.
+- `src/core/mcpSession.ts` vincula el identificador a la revisión, controla la exportación y conserva hasta 128 decisiones. `src/components/AgentPanel.tsx` muestra el límite, el consumo, la fase y el último motivo. El contrato público se genera en el catálogo y se anuncia en `tools/list`.
+- `src/core/visualLoop.test.ts` y `src/core/mcpSession.test.ts` cubren regiones, transparencia, presupuesto, variantes, permisos y descarga interrumpida. `tests/e2e/mcp.spec.ts` mide el canal rojo de un círculo sobre negro en Chromium, ajusta su opacidad, comprueba el PNG y reabre la copia editable. También comprueba que una decisión antigua no autorice una exportación.
+- Al ampliar una variante, actualizar la lista explícita de correcciones, su controlador y pruebas, el panel, la [guía del cliente](ia/Conectar-Codex-Claude.md#corrección-visual-autónoma) y la nota de cambio. Regenerar el catálogo y verificarlo contra el commit anterior.

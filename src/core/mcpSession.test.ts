@@ -229,3 +229,35 @@ test('una receta con ejecución parcial revoca el plan y conserva el índice del
     {error:'RESULT_CHANGED',partial:true,step:1});
   assert.equal(session.snapshot().status,'revoked');
 });
+
+test('revisión exige ambos permisos y limita la variante incluso con una decisión válida',async()=>{
+  const registry=new CommandRegistry();
+  const session=new McpSession(registry,()=>{});
+  const call=(cmd:string,p={})=>session.call('ticket',cmd,p,'Client');
+  session.update(scope);
+  const action='editing.layers.position';
+  await call('session.request',{goal:'Centrar',plan:['files.png'],visual:{actions:[action],maxEdits:1}});
+  session.approve(['edit']);
+  assert.equal(session.snapshot().status,'pending');
+  session.approve(['read','edit','files']);
+  registry.register({id:'review.preview',category:'automation',title:'Imagen',
+    execute:()=>session.reviewFrame({width:1,height:1,rgba:new Uint8ClampedArray(4)})});
+  const preview=async()=>Reflect.get(Reflect.get(await call('review.preview'),'untrustedData'),'previewId');
+  const decide=(previewId:string,choice:string)=>call('session.decide',{previewId,action:choice,reason:'Centrar'});
+  await decide(await preview(),action);
+  assert.deepEqual(await call('editing.layers',{context:scope.context,action:'merge'}),{error:'OUT_OF_PLAN'});
+  registry.register({id:'editing.layers',category:'edit',title:'Posición',execute:()=>({status:'failed',code:'LOCKED'})});
+  assert.deepEqual(await call('editing.layers',{context:scope.context,action:'position'}),{error:'LOCKED'});
+  assert.equal(session.snapshot().visual?.used,0);
+  assert.equal(session.snapshot().visual?.phase,'preview');
+  await decide(await preview(),'accept');
+  let allowed:boolean|undefined;
+  registry.register({id:'files.png',category:'file',title:'Exportar',execute:()=>{
+    const guard=session.downloadGuard()!;
+    session.update({...scope,context:'manual'});
+    allowed=guard();
+    return {downloadRequested:allowed};
+  }});
+  assert.deepEqual(await call('files.png'),{error:'NOT_STARTED'});
+  assert.equal(allowed,false);
+});

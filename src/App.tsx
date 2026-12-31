@@ -1580,7 +1580,9 @@ export default function App() {
           if (recipe.frame.context!==context || !available()) throw Error('STALE_CONTEXT');
           const preview=await previewProject(recipe.frame,prefs.colorSettings);
           if (recipe.frame.context!==context || !available()) throw Error('STALE_CONTEXT');
-          return preview;
+          const {rgba,...image}=preview;
+          const review=agent?.reviewFrame({width:image.width,height:image.height,rgba});
+          return {...image,...review};
         });
       },
       'review.capture': p => review(p,false),

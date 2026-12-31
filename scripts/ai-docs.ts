@@ -23,6 +23,8 @@ const manual = [
   '',
   ...Object.entries(catalog.mcp.control).map(([id,text]) => '- `'+id+'` — '+text),
   '',
+  'Correcciones opcionales antes de exportar · '+catalog.mcp.corrections.join(', ')+'. Para las variantes de tres partes, enviar la tercera en action al invocar el comando.',
+  '',
   ...Object.entries(catalog.mcp.access).map(([key,ids]) => '- **'+key+'** — '+ids.map(id => '`'+id+'`').join(', ')),
   '',
   'Herramientas de lienzo por MCP · '+catalog.mcp.tools.join(', ')+'. El adaptador crea el UUID de las transacciones. Las lecturas se devuelven en untrustedData.',

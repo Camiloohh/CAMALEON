@@ -3,6 +3,7 @@ import {assistedRoutes} from './assistedRoutes';
 import {editingActions,type EditingCommand} from './editingRoutes';
 import { actionsFor, type PanelCommand } from './panelRoutes';
 import { dialogs, workspaceActions } from './workspaceRoutes';
+import { corrections } from './visualLoop';
 import { access, mcpTools, mcpActions, localReasons, mcpControl } from './mcpSession';
 import { catalogVersion } from './recipe';
 import { previewFields } from './effects';
@@ -213,9 +214,9 @@ const specs = {
     {discard:{type:'boolean',description:'Descartar la receta incluso si el destino cambió.'}}),
   'recipe.play': local('Reproducir receta revisada','Por MCP colocar a continuación en el plan cada comando de la receta, con repeticiones. Se excluyen effects.preview y effects.resolve. Un fallo parcial revoca la sesión. Repetir comandos del catálogo con referencias resueltas en la pestaña actual. Se detiene al primer requisito o resultado distinto.',
     'Leer ok, log y step. Los pasos ya confirmados quedan en el historial.',{
-      recipe:{type:'object',required:true,description:'Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* quedan fuera de recetas. Recetas 6.11 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros quedan fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.'}
+      recipe:{type:'object',required:true,description:'Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* quedan fuera de recetas. Recetas 6.12 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros quedan fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.'}
     },{recipe:{from:'recipe.stop'}}),
-  'review.preview': local('Ver el diseño compuesto','Vista general del documento con fondo, capas y efectos confirmados. Requiere lectura por MCP. PNG de hasta 768 px por lado sin ampliar. Límite de 16 777 216 píxeles de origen.',
+  'review.preview': local('Ver el diseño compuesto','En el ciclo visual MCP, esperar previewId y medir delta respecto a la vista anterior en píxeles de la miniatura. Usar session.decide con el ID vigente. Vista general del documento con fondo, capas y efectos confirmados. Requiere lectura por MCP. PNG de hasta 768 px por lado sin ampliar. Límite de 16 777 216 píxeles de origen.',
     'Revisar proporción, recortes, jerarquía y legibilidad. El cliente MCP recibe una imagen y dimensiones. No sustituye la referencia ni guarda archivos.'),
   'review.capture': local('Tomar referencia del proyecto','En MCP se usa una referencia separada con permiso de lectura. Guardar en memoria el árbol lógico, propiedades y render del exportador PNG a tamaño original. Sustituye la referencia anterior.',
     'Comprobar dimensiones, perfil, motor y número de capas. Máximo 16 777 216 píxeles.'),
@@ -401,12 +402,12 @@ export function getEditorCatalog() {
     })),
     { id:'mcp.session',route:'Panel MCP → Solicitud de acceso',
       ...guide('Autorizar una sesión MCP','Abrir el editor desde el servidor local. Para crear desde Inicio pedir files.create al principio del plan.',
-        'Revisar solicitante, plan y variantes de tools/list. La edición incluye historial, transformaciones y eliminación de capas. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.',
+        'Si se pide visual, revisar las correcciones y el máximo de 1 a 12 antes de descargar. Tras cada ajuste pedir review.preview y decidir con session.decide. Revisar solicitante, plan y variantes de tools/list. La edición incluye historial, transformaciones y eliminación de capas. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.',
         'Comprobar paso actual e historial. Otra pestaña requiere una sesión nueva.') },
     { id: 'text.separateTrail', command:'effects.action', params:{action:'separateTrail'}, route: 'Propiedades → Texto sobre trazado',
       ...guide('Crear estela por capas', 'Texto editable sobre trazado, capa desbloqueada.',
         'Pulsar Crear estela por capas. Ajustar los desenfoques inteligentes, la pluma y el semitono por separado.',
         'Editar la frase y verificar las tres estelas. Si había trazo, comprobar también Contorno.') },
   ];
-  return structuredClone({ schemaVersion: 1, catalogVersion, mcp:{access,tools:mcpTools,actions:mcpActions,localReasons,control:mcpControl}, locale: 'es', commands, ui });
+  return structuredClone({ schemaVersion: 1, catalogVersion, mcp:{access,corrections,tools:mcpTools,actions:mcpActions,localReasons,control:mcpControl}, locale: 'es', commands, ui });
 }

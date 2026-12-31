@@ -1,3 +1,4 @@
+import { measure, visualPlan, type Frame, type Visual } from './visualLoop';
 import { filterCommands } from './smartFilterCommands';
 import type { CommandRegistry } from './commandRegistry';
 
@@ -78,7 +79,8 @@ export const planned = [...access.edit,...access.files];
 export const permission = (command:string) => (Object.keys(access) as Permission[])
   .find(k => access[k].some(id => id === command));
 export const mcpControl = {
-  'session.request':'Solicitar autorización una sola vez. Enviar goal (1 a 240 caracteres) y plan (hasta 128 comandos de edición y archivos en orden). Las lecturas no consumen pasos. files.create solo al principio. Después de recipe.play enumerar todos los comandos de la receta en orden.',
+  'session.request':'Solicitar autorización una sola vez. Enviar goal (1 a 240 caracteres) y plan (hasta 128 comandos de edición y archivos en orden). Las lecturas no consumen pasos. files.create solo al principio. Después de recipe.play enumerar todos los comandos de la receta en orden. Opcional visual con actions y maxEdits (1–12) antes de las descargas finales. Requiere lectura y edición.',
+  'session.decide':'Con visual activo, usar el previewId de review.preview, reason y action (accept o una corrección autorizada). Ejecutar la corrección con el contexto revisado y volver a pedir la imagen antes de decidir.',
   'session.status':'Consultar estado, permisos, índice y paso en curso. Con edición se incluye el contexto vigente. Esperar active antes de actuar.',
   'session.results':'Consultar los últimos 128 resultados de esta conexión mientras siga autorizada.',
   'session.cancel':'Cancelar el trabajo pendiente y cerrar el acceso de esta conexión sin deshacer los pasos confirmados.',
@@ -88,7 +90,7 @@ type Scope = {tab:string; doc:string; context:string; ready:boolean; home?:boole
 type View = {
   status:'waiting'|'pending'|'active'|'cancelled'|'revoked'|'disconnected';
   client:string; goal:string; plan:string[]; grants:Permission[]; index:number;
-  current?:string; history:{command:string;status:string}[];
+  visual?:Visual; current?:string; history:{command:string;status:string}[];
 };
 type Task = {id:string; uuid:string; command:string; cancelled:boolean; stepId?:string};
 export const publicError = (code:string) => ({error:code});
@@ -97,7 +99,38 @@ export class McpSession {
   scope?:Scope;
   private bound?: Pick<Scope,'tab'|'doc'|'home'>;
   private task?:Task;
+  private decisions:{action:string;reason:string;used:number}[]=[];
+  private previous?:Frame;
+  private reviewedContext?:string;
   private preview = false;
+  private setVisual(visual:Visual) {
+    this.patch({visual});
+    return {visual};
+  }
+  private decide(v:Visual,args:Args) {
+    if(v.phase!=='decide' || !this.scope?.ready || this.scope.context!==this.reviewedContext ||
+       args.previewId!==v.previewId) return publicError('FRESH_PREVIEW_REQUIRED');
+    const {action,reason}=args;
+    if(typeof reason!=='string' || !reason.trim() || reason.length>240) return publicError('INVALID_REASON');
+    const decision={...v,reason:reason.trim(),previewId:undefined};
+    if(typeof action!=='string' || (action!=='accept' && !v.actions.includes(action))) return publicError('OUT_OF_PLAN');
+    if(action!=='accept' && v.used>=v.maxEdits) return publicError('CORRECTION_LIMIT');
+    this.decisions=[...this.decisions.slice(-127),{action,reason:decision.reason,used:v.used}];
+    if(action==='accept') return this.setVisual({...decision,phase:'accepted'});
+    return this.setVisual({...decision,phase:'correct',next:action});
+  }
+  // Called only after the browser has checked the render's document context.
+  reviewFrame(frame:Frame) {
+    const v=this.view.visual;
+    if(this.task?.command!=='review.preview' || this.task.cancelled || !this.bound || !v ||
+       (v.phase!=='preview' && v.phase!=='decide')) return;
+    const metrics=measure(frame,this.previous);
+    this.previous=frame;
+    this.reviewedContext=this.scope?.context;
+    const previewId=crypto.randomUUID();
+    this.setVisual({...v,phase:'decide',previewId});
+    return {previewId,...metrics};
+  }
   private transform = false;
   private operations = new Set<string>();
   private copied = new Set<string>();
@@ -151,6 +184,11 @@ export class McpSession {
     // A manual copy supersedes the previous agent-owned clipboard.
     if (this.scope?.pixels!==scope?.pixels) this.copied.delete('editing.pixels');
     if (this.scope?.style!==scope?.style) this.copied.delete('panel.styles');
+    const visual=this.view.visual;
+    if (visual && this.reviewedContext!==undefined && scope?.context!==this.reviewedContext) {
+      this.reviewedContext=undefined;
+      this.setVisual({...visual,phase:'preview',next:undefined,previewId:undefined});
+    }
     this.scope = scope;
     // files.create runs synchronously. Verify both IDs against its receipt before binding.
     if (this.task?.command==='files.create') return;
@@ -159,6 +197,7 @@ export class McpSession {
   }
   approve(grants:Permission[]) {
     if (!this.scope?.ready || this.view.status !== 'pending' || !grants.length) return;
+    if (this.view.visual && (!grants.includes('edit') || !grants.includes('read'))) return;
     const create=this.view.plan[0]==='files.create';
     if ((this.scope.home && !create) || (create && !grants.includes('edit'))) return;
     this.bound = {tab:this.scope.tab,doc:this.scope.doc,home:this.scope.home};
@@ -166,6 +205,8 @@ export class McpSession {
   }
   stop(status:'cancelled'|'revoked'|'disconnected',id?:string) {
     if (id !== undefined && this.task?.id !== id) return;
+    this.previous=undefined;
+    this.reviewedContext=undefined;
     this.bound = undefined;
     this.copied.clear();
     this.transform=false;
@@ -181,33 +222,51 @@ export class McpSession {
   }
   downloadGuard() {
     const t = this.task;
-    return t && (t.command === 'files.copy' || t.command === 'files.png' || t.command === 'files.importPng') ? () => !t.cancelled && this.task === t && !!this.bound : undefined;
+    if (!t || !['files.copy','files.png','files.importPng'].includes(t.command)) return;
+    return () => !t.cancelled && this.task===t && !!this.bound &&
+      (t.command==='files.importPng' || !this.view.visual ||
+        (this.view.visual.phase==='accepted' && this.reviewedContext===this.scope?.context));
   }
   private request(args:Args,client:string) {
     if (this.view.status !== 'waiting') return publicError('SESSION_USED');
     if (typeof args.goal !== 'string' || !args.goal.trim() || args.goal.length > 240 ||
       !Array.isArray(args.plan) || args.plan.length > 128 ||
       args.plan.some((v,i) => !planned.some(c => c === v) || (v==='files.create' && i!==0))) return publicError('INVALID_PLAN');
-    this.patch({status:'pending',client:client.slice(0,80),goal:args.goal,plan:[...args.plan]});
+    const visual=visualPlan(args.visual,args.plan,access.files);
+    if(args.visual!==undefined && !visual) return publicError('INVALID_VISUAL_PLAN');
+    this.patch({status:'pending',visual,client:client.slice(0,80),goal:args.goal,plan:[...args.plan]});
     return {status:'pending'};
   }
   async call(id:string,command:string,args:Args,client:string) {
     if (command === 'session.request') return this.request(args,client);
     const v = this.view;
-    if (command === 'session.status') return {status:v.status,grants:v.grants,index:v.index,current:v.current,
+    if (command === 'session.status') return {status:v.status,grants:v.grants,index:v.index,current:v.current,visual:v.visual,
       ...(v.grants.includes('edit') && v.plan[v.index]!=='files.create' && {context:this.scope?.context})};
     if (command === 'session.cancel' && (v.status === 'pending' || v.status === 'active')) {
       this.stop('cancelled');
       return {status:'cancelled'};
     }
     if (!this.bound || v.status !== 'active') return publicError('NOT_AUTHORIZED');
-    if (command === 'session.results') return {history:structuredClone(v.history)};
+    if (command === 'session.results') return {history:structuredClone(v.history),
+      ...(v.visual && {decisions:structuredClone(this.decisions)})};
+    const visual=v.visual;
+    if(command==='session.decide') {
+      if(this.task) return publicError('BUSY');
+      return visual ? this.decide(visual,args) : publicError('NO_VISUAL_PLAN');
+    }
     const role = permission(command);
     if (!role || !v.grants.includes(role)) return publicError('PERMISSION_DENIED');
     if (this.task) return publicError('BUSY');
     if (v.plan[v.index]==='files.create' && command!=='files.create') return publicError('CREATE_FIRST');
     if (command === 'effects.resolve' && !this.preview) return publicError('NO_AGENT_PREVIEW');
-    if (role !== 'read' && v.plan[v.index] !== command) return publicError('OUT_OF_PLAN');
+    const correcting=role==='edit' && visual?.phase==='correct';
+    if(correcting) {
+      const variant=command==='editing.layers' || command==='effects.action' ? command+'.'+(typeof args.action==='string'?args.action:'') : command;
+      if(variant!==visual.next || args.context!==this.reviewedContext || args.context!==this.scope?.context)
+        return publicError('OUT_OF_PLAN');
+    } else if(role!=='read' && v.plan[v.index]!==command) return publicError('OUT_OF_PLAN');
+    if(role==='files' && visual && (visual.phase!=='accepted' || this.reviewedContext!==this.scope?.context))
+      return publicError('REVIEW_REQUIRED');
     const transformStep=command==='canvas.transform' || (command==='canvas.action' &&
       (args.action==='applyTransform' || args.action==='cancelTransform'));
     if (transformStep && !this.transform) return publicError('NO_AGENT_TRANSFORM');
@@ -263,12 +322,23 @@ export class McpSession {
       if (command === 'effects.preview') this.preview = true;
       if (command === 'effects.resolve') this.preview = false;
       status = 'confirmed';
-      this.patch({index:v.index+1+count});
+      if(correcting) {
+        this.reviewedContext=undefined;
+        this.setVisual({...visual,used:visual.used+1,phase:'preview',next:undefined});
+      } else {
+        const index=v.index+1+count;
+        this.patch({index,...(visual?.phase==='plan' && index===visual.start &&
+          {visual:{...visual,phase:'preview' as const}})});
+      }
       return result;
     } catch {
       return publicError(t.cancelled ? 'CANCELLED' : 'INVALID_OR_UNAVAILABLE');
     } finally {
       this.task = undefined;
+      if(correcting && status!=='confirmed' && !t.cancelled) {
+        this.reviewedContext=undefined;
+        this.setVisual({...visual,phase:'preview',next:undefined});
+      }
       if (command==='files.create') this.update(this.scope);
       this.patch({current:undefined,history:[...v.history.slice(-127),{command,status:t.cancelled?'cancelled':status}]});
     }

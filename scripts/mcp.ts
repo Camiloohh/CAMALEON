@@ -5,13 +5,15 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { preview } from 'vite';
+import { corrections } from '../src/core/visualLoop';
 import { access, mcpControl, mcpTools, mcpActions, planned, permission } from '../src/core/mcpSession';
 import { queryCatalog } from '../src/core/catalogQuery';
 import type { getEditorCatalog } from '../src/core/editorCatalog';
 
 const root = fileURLToPath(new URL('../',import.meta.url));
 const catalog:ReturnType<typeof getEditorCatalog> = JSON.parse(readFileSync(root+'dist/ai/catalog.json','utf8'));
-if (JSON.stringify(catalog.mcp.access)!==JSON.stringify(access) ||
+if (JSON.stringify(catalog.mcp.corrections)!==JSON.stringify(corrections) ||
+    JSON.stringify(catalog.mcp.access)!==JSON.stringify(access) ||
     JSON.stringify(catalog.mcp.actions)!==JSON.stringify(mcpActions) ||
     JSON.stringify(catalog.mcp.tools)!==JSON.stringify(mcpTools))
   throw Error('Catálogo MCP desactualizado. Ejecuta npm run build antes de iniciar el servidor.');
@@ -31,7 +33,11 @@ function schema(properties:Args={},required:string[]=[]) {
 const tools = [
   ...Object.entries(mcpControl).map(([name,description]) => ({
     name,description,inputSchema:name === 'session.request' ?
-      schema({goal:{type:'string',minLength:1,maxLength:240},plan:{type:'array',maxItems:128,items:{type:'string',enum:planned}}},['goal','plan']) : schema(),
+      schema({goal:{type:'string',minLength:1,maxLength:240},plan:{type:'array',maxItems:128,items:{type:'string',enum:planned}},
+        visual:schema({actions:{type:'array',minItems:1,uniqueItems:true,items:{type:'string',enum:corrections}},
+          maxEdits:{type:'integer',minimum:1,maximum:12}},['actions','maxEdits'])},['goal','plan']) :
+      name==='session.decide' ? schema({previewId:{type:'string'},action:{type:'string',enum:['accept',...corrections]},
+        reason:{type:'string',minLength:1,maxLength:240}},['previewId','action','reason']) : schema(),
   })),
   ...catalog.commands.filter(c => c.id === 'catalog.get' || permission(c.id)).map(c => {
     const properties = {...c.paramsSchema};

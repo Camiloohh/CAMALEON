@@ -10,6 +10,10 @@ export function AgentPanel({session,name,ready}:{session:McpSession;name:string;
   const [fold,setFold] = useState(false);
   const {tr} = useI18n();
   const {plan,status,index,current,history} = state;
+  const visual=state.visual;
+  const stages={plan:tr('Tras el plan de edición','After planned edits'),preview:tr('Esperando imagen','Awaiting image'),
+    decide:tr('Evaluando imagen','Assessing image'),correct:tr('Ajuste pendiente','Correction pending'),
+    accepted:tr('Imagen aceptada por el agente','Image accepted by agent')};
   const pending = status === 'pending', active = status === 'active';
   const creating=plan[0]==='files.create' && index===0;
   const labels = {read:tr('Leer documento, paneles, comentarios, recursos y estado del editor','Read document, panels, comments, resources and editor status'),
@@ -38,6 +42,14 @@ export function AgentPanel({session,name,ready}:{session:McpSession;name:string;
         <p dir="auto" className="mt-1 break-words">{state.goal}</p>
       </div>
       {(pending || active) && <div className={accent}>{creating ? tr('Crear y autorizar solo el documento nuevo','Create and authorize only the new document') : name ? <bdi className="break-all">{name}</bdi> : tr('Abre o crea un documento','Open or create a document')}</div>}
+      {visual && <div className="space-y-1 border-l-2 pl-2" data-testid="visual-loop">
+        <strong>{tr('Revisión antes de exportar','Review before export')} · {visual.used}/{visual.maxEdits}</strong>
+        <div>{visual.actions.map(a=>a==='editing.layers.position'?tr('Posición','Position'):
+          a==='effects.action.tune'?tr('Ajustar efecto','Tune effect'):title(a)).join(' · ')}</div>
+        <div className={accent}>{stages[visual.phase]} {visual.next}</div>
+        {visual.reason && <bdi className="block break-words">{visual.reason}</bdi>}
+        {pending && <div>{tr('Requiere lectura y edición. El agente elige los ajustes y puede terminar antes.','Requires read and edit. The agent selects adjustments and may finish early.')}</div>}
+      </div>}
       {!!plan.length && <details>
         <summary className="cursor-pointer">{tr('Plan de trabajo','Plan')} · {plan.length}</summary>
         <ol className="mt-2 max-h-32 overflow-auto space-y-1">
@@ -53,14 +65,14 @@ export function AgentPanel({session,name,ready}:{session:McpSession;name:string;
         {!!plan.length && <p className={muted}>{tr('El plan fija el orden. El agente elige acciones y parámetros de cada comando.','The plan fixes the order. The agent chooses actions and parameters for each command.')}</p>}
         <div className="flex gap-2 pt-2">
           <button className={button} onClick={()=>session.stop('revoked')}>{tr('Rechazar','Deny')}</button>
-          <button disabled={!ready || !grants.length || (creating ? !grants.includes('edit') : !name)} className={button+' flex-1 font-semibold'}
+          <button disabled={!!visual && (!grants.includes('read') || !grants.includes('edit')) || !ready || !grants.length || (creating ? !grants.includes('edit') : !name)} className={button+' flex-1 font-semibold'}
             style={{background:'var(--camaleon-accent)',color:'var(--camaleon-accent-contrast)'}}
             onClick={()=>session.approve(grants)}>{tr('Autorizar','Allow')}</button>
         </div>
       </fieldset>}
       {active && <>
         <div className={muted}>{state.grants.map(k=>labels[k]).join(' · ')}</div>
-        <div aria-live="polite">{current ? title(current) : plan[index] ? tr('Siguiente · ','Next · ')+title(plan[index]) : tr('Plan completado','Plan completed')}</div>
+        <div aria-live="polite">{current ? title(current) : visual && !['plan','accepted'].includes(visual.phase) ? tr('Revisión en curso','Review in progress') : plan[index] ? tr('Siguiente · ','Next · ')+title(plan[index]) : tr('Plan completado','Plan completed')}</div>
         <button className={button} onClick={()=>session.stop('cancelled')}>{tr('Cancelar sesión','Cancel session')}</button>
       </>}
       {!!history.length && <details>

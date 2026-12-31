@@ -44,8 +44,8 @@ async function client(page:Page) {
   const panel = page.getByTestId('mcp-panel');
   const denied = await page.request.post(new URL('/__mcp/connect',url).href,{headers:{Origin:new URL(url).origin}});
   expect(denied.status()).toBe(403);
-  async function authorize(plan:string[],grants:number[]) {
-    expect(await call('session.request',{goal:'Cartel Pulso',plan})).toEqual({status:'pending'});
+  async function authorize(plan:string[],grants:number[],visual?:{actions:string[];maxEdits:number}) {
+    expect(await call('session.request',{goal:'Cartel Pulso',plan,visual})).toEqual({status:'pending'});
     for (const i of grants) await panel.getByRole('checkbox').nth(i).check();
     await panel.getByRole('button',{name:'Autorizar'}).click();
     await expect(panel).toHaveAttribute('data-status','active');
@@ -498,4 +498,87 @@ test('MCP diseño con receta, revisión y copia editable',async({page},info)=>{
   expect((await local('doc.inspect')).layers.map((l:{name:string})=>l.name)).toEqual(expect.arrayContaining(['Sol','Título']));
   expect((await control('layer.rename',{name:'Título editable',requestId:crypto.randomUUID()})).status).toBe('confirmed');
   expect((await call('doc.inspect')).error).toBe('NOT_AUTHORIZED');
+});
+
+test('ciclo visual MCP corrige según los píxeles y exporta la capa revisada',async({page},info)=>{
+  test.setTimeout(90000);
+  const {call,rpc,local,panel,authorize}=await client(page);
+  const plan=['files.create','canvas.configure','canvas.gesture','layer.opacity','files.copy','files.png'];
+  await authorize(plan,[0,1,2],{actions:['layer.opacity'],maxEdits:3});
+  await expect(panel.getByTestId('visual-loop')).toContainText('0/3');
+  expect((await call('files.create',{...poster,width:320,height:240,background:'#000000'})).created).toBe(true);
+  const status=()=>call('session.status');
+  const edit=async(command:string,args:object)=>call(command,{context:(await status()).context,...args});
+  expect((await edit('canvas.configure',{tool:'shape',shape:'ellipse',shapeFill:'#FF633E',shapeStrokeWidth:0})).status).toBe('confirmed');
+  expect((await edit('canvas.gesture',{tool:'shape',points:[{x:30,y:30},{x:210,y:210}]})).status).toBe('confirmed');
+  expect((await edit('layer.opacity',{percent:10})).status).toBe('confirmed');
+  const samples:number[]=[];
+  for(let pass=0;pass<4;pass++){
+    expect((await call('files.copy')).error).toBe('REVIEW_REQUIRED');
+    const reply=await rpc('tools/call',{name:'review.preview',arguments:{context:(await status()).context}});
+    const [meta,png]=reply.result.content;
+    const {previewId,delta}=JSON.parse(meta.text).untrustedData;
+    expect(previewId).toBeTruthy();
+    if(pass){
+      expect(delta.changedPixels).toBeGreaterThan(10000);
+      expect(delta.bounds.width).toBeLessThan(190);
+    } else expect(delta).toBeNull();
+    const red=await page.evaluate(async data=>{
+      const image=new Image();
+      image.src='data:image/png;base64,'+data;
+      await image.decode();
+      const ctx=document.createElement('canvas').getContext('2d')!;
+      ctx.drawImage(image,0,0);
+      return ctx.getImageData(120,120,1,1).data[0];
+    },png.data);
+    samples.push(red);
+    const action=red>=230?'accept':'layer.opacity';
+    const decision=await call('session.decide',{previewId,action,reason:'Rojo medido '+red+', objetivo ≥ 230'});
+    if(action==='accept'){
+      expect(decision.visual.phase).toBe('accepted');
+      break;
+    }
+    expect(decision.visual.next).toBe('layer.opacity');
+    expect((await edit('layer.visibility',{visible:false})).error).toBe('OUT_OF_PLAN');
+    expect((await edit(action,{percent:pass===0?55:100})).status).toBe('confirmed');
+    expect((await call('session.decide',{previewId,action:'accept',reason:'Anterior'})).error).toBe('FRESH_PREVIEW_REQUIRED');
+  }
+  expect((await call('session.results')).decisions.map((d:{action:string})=>d.action))
+    .toEqual(['layer.opacity','layer.opacity','accept']);
+  expect(samples).toHaveLength(3);
+  expect(samples[2]).toBeGreaterThanOrEqual(230);
+  await expect(panel.getByTestId('visual-loop')).toContainText('2/3');
+  const path=info.outputPath('Revisado.cami');
+  for(const command of ['files.copy','files.png']){
+    const download=page.waitForEvent('download');
+    expect((await call(command)).downloadRequested).toBe(true);
+    await (await download).saveAs(command==='files.copy'?path:info.outputPath('Revisado.png'));
+  }
+  const input=await page.evaluateHandle(()=>Object.assign(document.createElement('input'),{type:'file'}));
+  await input.setInputFiles(path);
+  expect((await input.evaluate(i=>Reflect.get(window,'__CAMALEON_COMMANDS__').execute('files.open',{file:i.files![0]}))).opened).toBe(true);
+  await expect.poll(async()=>(await local('doc.inspect')).available).toBe(true);
+  expect((await local('doc.inspect')).layers[0].opacity).toBe(1);
+});
+
+test('ciclo visual MCP limita variantes, presupuesto y aceptación obsoleta',async({page})=>{
+  test.setTimeout(60000);
+  const {call,local,authorize}=await client(page);
+  await local('files.create',poster);
+  await page.getByTestId('canvas-artboard').waitFor();
+  await authorize(['files.png'],[0,1,2],{actions:['layer.visibility','editing.layers.position'],maxEdits:1});
+  const context=async()=>(await call('session.status')).context;
+  const preview=async()=>(await call('review.preview',{context:await context()})).untrustedData.previewId;
+  const decide=(previewId:string,action:string)=>call('session.decide',{previewId,action,reason:'Verificar visibilidad'});
+  const first=await preview();
+  const second=await preview();
+  expect((await decide(first,'accept')).error).toBe('FRESH_PREVIEW_REQUIRED');
+  expect((await decide(second,'layer.opacity')).error).toBe('OUT_OF_PLAN');
+  expect((await decide(second,'layer.visibility')).visual.next).toBe('layer.visibility');
+  expect((await call('layer.visibility',{context:await context(),visible:false})).status).toBe('confirmed');
+  const last=await preview();
+  expect((await decide(last,'layer.visibility')).error).toBe('CORRECTION_LIMIT');
+  expect((await decide(last,'accept')).visual.phase).toBe('accepted');
+  await local('layer.visibility',{context:await context(),requestId:crypto.randomUUID(),visible:true});
+  expect((await call('files.png')).error).toBe('REVIEW_REQUIRED');
 });
