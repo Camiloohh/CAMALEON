@@ -1,6 +1,6 @@
 # Cobertura de CAMALEON
 
-Catálogo 6.10 · [Matriz por ID](cobertura.json) · [Criterios y actualización](../Plan-IA-CAMALEON.md#fase-8--cobertura-continua)
+Catálogo 6.11 · [Matriz por ID](cobertura.json) · [Criterios y actualización](../Plan-IA-CAMALEON.md#fase-8--cobertura-continua)
 
 Instantánea sin documento de prueba ni bloqueos simulados. Incluye el paquete inicial de plugins. En la sesión real consulta `ui.inventory` para ver las contribuciones activas y los bloqueos transitorios.
 
@@ -37,18 +37,18 @@ La matriz incluye las cinco contribuciones de ejemplo. Un plugin desconocido sig
 
 ## Alcance de edición local
 
-Los parámetros de cada fila identifican la acción. Completar argumentos en el catálogo 6.10 y consultar ui.inventory antes de ejecutar.
+Los parámetros de cada fila identifican la acción. Completar argumentos en el catálogo 6.11 y consultar ui.inventory antes de ejecutar.
 Copiar, cortar y pegar usan solo el portapapeles interno. La miniatura selecciona contenido en modo nuevo. El filtro rápido admite invertir en raster.
 Las actualizaciones de propiedades cubren posición, relleno y densidad. La transformación inteligente alterna su estado. Las aperturas no confirman ni guardan.
 Los casos de paridad comparan operaciones representativas por familia. La reapertura comprueba un documento combinado, sin certificar cada variante de cada control.
 
 ## Comandos del editor
 
-63 de 75 comandos disponibles por MCP, incluido catalog.get. 533 rutas del inventario base tienen una variante remota. La disponibilidad en cada documento depende de los permisos y del estado de la interfaz.
+66 de 76 comandos disponibles por MCP, incluido catalog.get. 534 rutas del inventario base tienen una variante remota. La disponibilidad en cada documento depende de los permisos y del estado de la interfaz.
 
-Accesibles por MCP con sus restricciones — `advanced.open`, `advanced.status`, `app.openCameraRaw`, `app.openExport`, `app.openMacros`, `app.openPbr3dPreview`, `app.openSettings`, `canvas.action`, `canvas.configure`, `canvas.gesture`, `canvas.transform`, `canvas.view`, `canvas.workspace`, `catalog.get`, `doc.getInfo`, `doc.inspect`, `doc.thumbnail`, `editing.document`, `editing.layers`, `editing.open`, `editing.options`, `editing.pixels`, `effects.action`, `effects.preview`, `effects.resolve`, `files.copy`, `files.importPng`, `files.png`, `history.redo`, `history.undo`, `layer.duplicate`, `layer.group`, `layer.opacity`, `layer.rename`, `layer.select`, `layer.visibility`, `mask.copy`, `mask.copyTo`, `mask.delete`, `mask.invert`, `mask.paste`, `mask.requestApply`, `mask.reset`, `mask.view`, `operations.list`, `panel.closeMenu`, `panel.gradient`, `panel.history`, `panel.inspect`, `panel.layers`, `panel.styles`, `review.capture`, `review.compare`, `smartFilter.clear`, `smartFilter.collapse`, `smartFilter.copyTo`, `smartFilter.duplicate`, `smartFilter.move`, `smartFilter.remove`, `smartFilter.select`, `smartFilter.stackVisibility`, `smartFilter.visibility`, `ui.inventory`
+Accesibles por MCP con sus restricciones — `advanced.open`, `advanced.status`, `app.openCameraRaw`, `app.openExport`, `app.openMacros`, `app.openPbr3dPreview`, `app.openSettings`, `canvas.action`, `canvas.configure`, `canvas.gesture`, `canvas.transform`, `canvas.view`, `canvas.workspace`, `catalog.get`, `doc.getInfo`, `doc.inspect`, `doc.thumbnail`, `editing.document`, `editing.layers`, `editing.open`, `editing.options`, `editing.pixels`, `effects.action`, `effects.preview`, `effects.resolve`, `files.copy`, `files.create`, `files.importPng`, `files.png`, `history.redo`, `history.undo`, `layer.duplicate`, `layer.group`, `layer.opacity`, `layer.rename`, `layer.select`, `layer.visibility`, `mask.copy`, `mask.copyTo`, `mask.delete`, `mask.invert`, `mask.paste`, `mask.requestApply`, `mask.reset`, `mask.view`, `operations.list`, `panel.closeMenu`, `panel.gradient`, `panel.history`, `panel.inspect`, `panel.layers`, `panel.styles`, `recipe.play`, `review.capture`, `review.compare`, `review.preview`, `smartFilter.clear`, `smartFilter.collapse`, `smartFilter.copyTo`, `smartFilter.duplicate`, `smartFilter.move`, `smartFilter.remove`, `smartFilter.select`, `smartFilter.stackVisibility`, `smartFilter.visibility`, `ui.inventory`
 
-Solo locales — `files.asset`, `files.atlas`, `files.create`, `files.open`, `files.recovery`, `files.save`, `operations.cancel`, `plugin.run`, `recipe.play`, `recipe.start`, `recipe.stop`, `selection.ai`
+Solo locales — `files.asset`, `files.atlas`, `files.open`, `files.recovery`, `files.save`, `operations.cancel`, `plugin.run`, `recipe.start`, `recipe.stop`, `selection.ai`
 
 Sin conjunto de pruebas vinculado — `advanced.open`, `advanced.status`, `app.openCameraRaw`, `app.openExport`, `app.openMacros`, `app.openPbr3dPreview`, `app.openSettings`, `canvas.action`, `canvas.configure`, `canvas.gesture`, `canvas.transform`, `canvas.view`, `catalog.get`, `doc.getInfo`, `doc.inspect`, `doc.thumbnail`, `effects.action`, `effects.preview`, `effects.resolve`, `files.copy`, `files.create`, `files.open`, `history.redo`, `history.undo`, `layer.duplicate`, `layer.group`, `layer.opacity`, `layer.visibility`, `operations.cancel`, `operations.list`, `recipe.play`, `recipe.start`, `recipe.stop`, `review.capture`, `review.compare`
 

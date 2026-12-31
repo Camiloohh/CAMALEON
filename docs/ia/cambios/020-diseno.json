@@ -1,0 +1,33 @@
+{
+  "kind": "feature",
+  "files": [
+    "docs/Plan-IA-CAMALEON.md",
+    "docs/ia/Catalogo.md",
+    "docs/ia/Cobertura.md",
+    "docs/ia/Conectar-Codex-Claude.md",
+    "docs/ia/cobertura.json",
+    "public/ai/catalog.json",
+    "scripts/ai-coverage.ts",
+    "scripts/mcp.ts",
+    "src/App.tsx",
+    "src/components/AgentPanel.tsx",
+    "src/core/commandRegistry.ts",
+    "src/core/editorCatalog.test.ts",
+    "src/core/editorCatalog.ts",
+    "src/core/mcpSession.test.ts",
+    "src/core/mcpSession.ts",
+    "src/core/projectReview.ts",
+    "src/core/recipe.test.ts",
+    "src/core/recipe.ts",
+    "tests/e2e/masks.spec.ts",
+    "tests/e2e/mcp.spec.ts"
+  ],
+  "capabilities": [
+    "files.create",
+    "recipe.play",
+    "review.preview",
+    "mcp.session"
+  ],
+  "change": "Fase 20. Permitir la creación de un documento aislado desde Inicio, la reproducción de recetas con autorización por paso y una imagen MCP del render compuesto. Mantener compatibilidad desde 6.0 en el catálogo 6.11.",
+  "verification": "Validar catálogo, tipos, pruebas y build. En Chromium por MCP comprobar permisos y receta manipulada, componer Órbita con forma y texto, revisar la vista, descargar CAMI y PNG y volver a editar la copia. Cubrir revocación, cambio de pestaña y cancelación entre pasos."
+}

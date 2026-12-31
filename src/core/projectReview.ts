@@ -71,3 +71,19 @@ export function difference(a:Uint8ClampedArray,b:Uint8ClampedArray,tolerance:num
   const rmse = Math.sqrt(sum/a.length)/255;
   return {match:rmse <= tolerance,rmse,tolerance,peak,changedPixels};
 }
+
+export async function previewProject(frame:RecipeFrame,settings:ColorManagementSettings) {
+  const image=await createImageBitmap(await renderProjectPng(frame,settings));
+  try {
+    const scale=Math.min(1,768/Math.max(image.width,image.height));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(image.width*scale));
+    canvas.height=Math.max(1,Math.round(image.height*scale));
+    const ctx=canvas.getContext('2d',{colorSpace:'srgb'});
+    if (!ctx) throw Error('NO_CANVAS');
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(image,0,0,canvas.width,canvas.height);
+    return {width:canvas.width,height:canvas.height,sourceWidth:image.width,sourceHeight:image.height,
+      png:canvas.toDataURL('image/png').split(',')[1]};
+  } finally { image.close(); }
+}

@@ -7,7 +7,7 @@ import { connectMcp, mcpWindow } from './core/mcpLink';
 import { RecipeSession } from './core/recipe';
 import { agentPng } from './core/agentPng';
 import { readBrushFiles } from './utils/readBrushFiles';
-import { captureProject, compareProject, renderProjectPng } from './core/projectReview';
+import { captureProject, compareProject, renderProjectPng, previewProject } from './core/projectReview';
 import { canLayerBeClipped } from './utils/clippingMasks';
 import { only, preparePreview } from './core/effects';
 import { canLayerReceiveSmartFilters } from './utils/smartFilterEngine';
@@ -1288,7 +1288,7 @@ export default function App() {
   const [agent] = useState(() => mcpWindow ?
     new McpSession(editorCommandRegistry, () => setDraftEffect(null)) : null);
   useEffect(() => agent ? connectMcp(agent) : undefined,[agent]);
-  const canConnect = !homeVisible && !isModalOpen(activeModal) && !effectPreview && !projectLifecycle.importProgress &&
+  const canConnect = !isModalOpen(activeModal) && !effectPreview && !projectLifecycle.importProgress &&
     !freeTransform?.active && !recipe.active && !recipe.busy && !session.busy && !fileJob.current;
   // Register core editor commands and attach safe same-origin automation bridge
   React.useLayoutEffect(() => {
@@ -1336,7 +1336,8 @@ export default function App() {
     });
     agent?.update(available() ? {tab:tabId,doc:doc.id,context,transforming:!!freeTransform?.active,
       pixels:selectionAi.selectionClipboard,style:layerOps.copiedLayerStyle,ready:!isModalOpen(activeModal) &&
-      !recipe.active && !recipe.busy && !fileJob.current && !freeTransform?.active} : undefined);
+      !recipe.active && !recipe.busy && !fileJob.current && !freeTransform?.active} :
+      homeVisible ? {tab:tabId,doc:doc.id,context,home:true,ready:canConnect} : undefined);
     const gradientOptions = prefs.gradientSettings;
     recipe.frame = {tab:tabId,context,doc,layers,active:activeLayerId,selected:selectedLayerIds,target:effectiveEditTarget,
       vector:selectedVectorObjectId,engine:rendererCapabilities.backend,tool:prefs.activeTool,
@@ -1414,7 +1415,7 @@ export default function App() {
         const id = 'doc_' + crypto.randomUUID();
         flushSync(() => projectLifecycle.handleCreateDocument({...INITIAL_DOC,id,name:name.trim(),width,height,
           bitDepth:8,backgroundColor:background,blendColorPolicy:prefs.colorSettings.blendColorPolicy}));
-        return {created:recipe.frame.doc.id === id && recipe.frame.tab !== tabId,tabId:recipe.frame.tab};
+        return {created:recipe.frame.doc.id === id && recipe.frame.tab !== tabId,tabId:recipe.frame.tab,documentId:id};
       },
       'files.open': async ({file}) => {
         fileReady();
@@ -1563,9 +1564,25 @@ export default function App() {
       'recipe.start': p => { fileReady(p); return recipe.start(); },
       'recipe.stop': p => {
         if (!p.discard && p.context !== context) throw Error('STALE_CONTEXT');
-        return recipe.stop(p.discard === true);
+        const result = recipe.stop(p.discard === true);
+        if (agent) flushSync(refreshAfterFile);
+        return result;
       },
-      'recipe.play': p => { fileReady(p); return recipe.play(p.recipe,editorCommandRegistry); },
+      'recipe.play': async p => {
+        fileReady(p);
+        try { return await recipe.play(p.recipe,editorCommandRegistry,agent?.recipeGuard()); }
+        finally { if (agent) flushSync(refreshAfterFile); }
+      },
+      'review.preview': p => {
+        fileReady(p);
+        return exclusive(async()=>{
+          await projectLifecycle.ensureDeferredLayersHydrated(undefined,tabId);
+          if (recipe.frame.context!==context || !available()) throw Error('STALE_CONTEXT');
+          const preview=await previewProject(recipe.frame,prefs.colorSettings);
+          if (recipe.frame.context!==context || !available()) throw Error('STALE_CONTEXT');
+          return preview;
+        });
+      },
       'review.capture': p => review(p,false),
       'review.compare': p => review(p,true),
 

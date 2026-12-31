@@ -2,7 +2,7 @@
 
 **Objetivo** — Una persona debe poder abrir el proyecto, entender cómo se construyó, modificar cada elemento y repetir las operaciones con las herramientas del editor. La IA debe poder explicar qué hizo, sobre qué capa y cómo lo verificó.
 
-**Estado actual** — Fase 19 implementada. MCP expone 63 de 75 comandos y 28 de 29 herramientas del lienzo. Catálogo 6.10 con 588 rutas ejecutables, 6 asistidas y ninguna pendiente en el inventario base. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
+**Estado actual** — Fase 20 implementada. MCP expone 66 de 76 comandos y 28 de 29 herramientas del lienzo. Catálogo 6.11 con 588 rutas ejecutables, 6 asistidas y ninguna pendiente en el inventario base. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
 
 ## Regla de trabajo
 
@@ -942,3 +942,27 @@ Cada alta debe incluir una única clasificación de acceso en el catálogo. Asig
 `src/core/editorCatalog.test.ts` verifica la clasificación. `src/core/mcpSession.test.ts` cubre rechazos, aislamiento de copias, transformaciones manuales, inventario y autorización de diálogos. `tests/e2e/mcp.spec.ts` utiliza el servidor stdio con Chromium para descubrir herramientas, comparar el render, operar sobre capas y selecciones, transferir estilos y filtros y reabrir una copia editable. Son flujos representativos. La cifra de rutas compatibles no equivale a una ejecución individual de cada variante.
 
 Consulta el [ejemplo de transformación](ia/Conectar-Codex-Claude.md#transformar-una-copia-por-mcp).
+
+## Fase 20 · Diseñar de principio a fin por MCP
+
+**Estado** — Implementada en el catálogo 6.11. De los 76 comandos, 66 se exponen por MCP y 10 se mantienen locales. Hay 534 rutas del inventario con variante remota. Se conservan las recetas desde 6.0 con las restricciones de su versión. Las 594 rutas del inventario base siguen siendo 588 ejecutables y 6 asistidas.
+
+| Acción | Permiso | Condición de aceptación |
+|---|---|---|
+| `files.create` | Edición | Solo al comienzo del plan. Crear desde Inicio o desde otra pestaña y verificar los identificadores del documento y la pestaña nuevos. |
+| `recipe.play` | Edición | Mostrar cada comando en el plan, validar el orden, variantes y esquemas antes de editar y volver a comprobar autorización y dependencias en cada paso. |
+| `review.preview` | Lectura | Devolver dimensiones y una imagen del render compuesto, sin descargar archivos ni reemplazar la referencia de comparación. |
+| `files.copy` y `files.png` | Archivos | Solicitar descargas independientes después de revisar la composición. Confirmar la recepción en el navegador. |
+
+### Flujo y garantías
+
+1. Solicitar el plan completo. El panel indica si se autoriza un documento nuevo. La sesión oculta el contexto anterior y bloquea sus lecturas mientras espera la creación. El límite remoto de 16 777 216 píxeles permite revisar el resultado. Cualquier otro cambio de pestaña revoca el acceso.
+2. Ejecutar acciones individuales o una receta grabada localmente. El plan de 128 entradas incluye la creación, la reproducción, cada paso interno y las descargas. El permiso cubre comandos en orden. El agente elige los argumentos. Se excluyen recetas anidadas, cambios de documento, previsualizaciones de efectos pendientes y comandos ajenos al grabador.
+3. El editor resuelve las referencias lógicas y genera un UUID por operación. Si cambia el destino, la herramienta o el resultado esperado, detiene la reproducción. Cancelar intenta interrumpir el paso activo e impide iniciar el siguiente. Un fallo con pasos registrados revoca la sesión. Conservar el historial y revisar el documento antes de reintentar. No hay reversión automática.
+4. Revisar la imagen con un cliente que admita imágenes MCP y comprobar las capas por separado mediante `doc.inspect`. Una corrección debe estar prevista en el plan o requerirá otra autorización. Conservar el texto editable y los efectos separados por función. La reapertura de archivos sigue siendo local.
+
+### Verificación y mantenimiento
+
+- `src/core/mcpSession.test.ts` cubre límites, identidad del destino, cancelación, pasos fuera del plan y fallos parciales. `src/core/recipe.test.ts` verifica compatibilidad y autorización entre pasos.
+- `tests/e2e/mcp.spec.ts` prueba Inicio, lectura denegada, contexto obsoleto y parámetros alterados. Graba una forma y un título, reproduce en una pestaña nueva, compara las vistas, descarga ambos archivos, reabre el proyecto y cambia el nombre de una capa.
+- Al ampliar las recetas, actualizar las variantes locales y MCP, los casos de rechazo, el catálogo generado y la [guía para clientes](ia/Conectar-Codex-Claude.md#diseñar-desde-inicio).

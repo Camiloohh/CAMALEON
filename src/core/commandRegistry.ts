@@ -123,6 +123,13 @@ export class CommandRegistry {
     };
   }
 
+  // Validate the entire remote recipe before dispatching the first transaction.
+  checkParams(id:string,params:Record<string,unknown>) {
+    const cmd=this.commands.get(id);
+    if (!cmd) throw Error('UNKNOWN_COMMAND');
+    this.validateParams(cmd,params);
+  }
+
   async execute<TResult = unknown>(
     id: string,
     params: Record<string, unknown> = {}

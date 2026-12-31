@@ -27,6 +27,10 @@ const inventoryProof = {
   transient:'Consulta de la sesión sin cambios en el documento.',
 };
 const proofs:Record<string,Proof> = {
+  'command:review.preview':{
+    parity:'tests/e2e/mcp.spec.ts#MCP diseño desde Inicio y vista PNG',
+    rejection:'tests/e2e/mcp.spec.ts#MCP diseño sin permiso de lectura',
+    transient:'El PNG se entrega en memoria y no crea una revisión ni modifica el documento.'},
   'command:ui.inventory':inventoryProof,
   'command:layer.rename':rename,
   'panel.LayersPanel.rename':rename,
@@ -280,7 +284,7 @@ export function coverage() {
     'Los callbacks de historial se recorren mediante opacidad o densidad y el cambio de panel mediante sidebar. Las capas técnicas admiten actualización automática y recálculo. Los destellos permiten cambiar intensidad y localizar el centro.',
     'La matriz incluye las cinco contribuciones de ejemplo. Un plugin desconocido sigue pendiente hasta documentarse. El inventario en vivo solo incluye contribuciones activas.',
     '', '## Alcance de edición local', '',
-    'Los parámetros de cada fila identifican la acción. Completar argumentos en el catálogo 6.10 y consultar ui.inventory antes de ejecutar.',
+    'Los parámetros de cada fila identifican la acción. Completar argumentos en el catálogo 6.11 y consultar ui.inventory antes de ejecutar.',
     'Copiar, cortar y pegar usan solo el portapapeles interno. La miniatura selecciona contenido en modo nuevo. El filtro rápido admite invertir en raster.',
     'Las actualizaciones de propiedades cubren posición, relleno y densidad. La transformación inteligente alterna su estado. Las aperturas no confirman ni guardan.',
     'Los casos de paridad comparan operaciones representativas por familia. La reapertura comprueba un documento combinado, sin certificar cada variante de cada control.',

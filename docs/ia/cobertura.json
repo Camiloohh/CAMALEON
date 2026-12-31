@@ -7144,6 +7144,17 @@
     "status": "registered",
     "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers"
   },
+  "command:review.preview": {
+    "command": "review.preview",
+    "guide": null,
+    "status": "registered",
+    "test": "src/core/editorCatalog.test.ts#catalog.get exposes exactly the built-in commands and never invokes editing handlers",
+    "proof": {
+      "parity": "tests/e2e/mcp.spec.ts#MCP diseño desde Inicio y vista PNG",
+      "rejection": "tests/e2e/mcp.spec.ts#MCP diseño sin permiso de lectura",
+      "transient": "El PNG se entrega en memoria y no crea una revisión ni modifica el documento."
+    }
+  },
   "command:review.capture": {
     "command": "review.capture",
     "guide": null,

@@ -168,7 +168,7 @@ const specs = {
     'Releer capas y canvas.gradient en doc.inspect. Revisar presets en panel.inspect. Los presets son locales y no se deshacen con el historial.',{
       action:panelAction('panel.gradient'),id:panelId,name:panelName,
     },{action:'save',name:'Atardecer'}),
-  'files.create': local('Crear documento en otra pestaña','Archivo → Nuevo. Confirmar un lienzo híbrido sRGB de 8 bits a 150 ppp.',
+  'files.create': local('Crear documento en otra pestaña','Archivo → Nuevo. Por MCP solo como primer paso con edición y hasta 16 777 216 píxeles. Desde Inicio o una pestaña se autoriza únicamente el documento nuevo. Confirmar un lienzo híbrido sRGB de 8 bits a 150 ppp.',
     'Comprobar que tabId cambia y el documento tiene las dimensiones solicitadas.',{
       name:{type:'string',required:true,description:'Título sin ruta, hasta 128 caracteres.'},
       width:{type:'number',required:true,minimum:10,maximum:10000,description:'Ancho entero en píxeles.'},
@@ -211,10 +211,12 @@ const specs = {
   'recipe.stop': local('Terminar receta','Devolver la receta local con parámetros, referencias y estados esperados. El texto y los nombres de capas pueden ser privados.',
     'Revisar steps antes de guardar o compartir. Usar discard para abandonar la grabación.',
     {discard:{type:'boolean',description:'Descartar la receta incluso si el destino cambió.'}}),
-  'recipe.play': local('Reproducir receta revisada','Repetir comandos del catálogo con referencias resueltas en la pestaña actual. Se detiene al primer requisito o resultado distinto.',
+  'recipe.play': local('Reproducir receta revisada','Por MCP colocar a continuación en el plan cada comando de la receta, con repeticiones. Se excluyen effects.preview y effects.resolve. Un fallo parcial revoca la sesión. Repetir comandos del catálogo con referencias resueltas en la pestaña actual. Se detiene al primer requisito o resultado distinto.',
     'Leer ok, log y step. Los pasos ya confirmados quedan en el historial.',{
-      recipe:{type:'object',required:true,description:'Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* quedan fuera de recetas. Recetas 6.10 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros quedan fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.'}
+      recipe:{type:'object',required:true,description:'Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* quedan fuera de recetas. Recetas 6.11 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros quedan fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.'}
     },{recipe:{from:'recipe.stop'}}),
+  'review.preview': local('Ver el diseño compuesto','Vista general del documento con fondo, capas y efectos confirmados. Requiere lectura por MCP. PNG de hasta 768 px por lado sin ampliar. Límite de 16 777 216 píxeles de origen.',
+    'Revisar proporción, recortes, jerarquía y legibilidad. El cliente MCP recibe una imagen y dimensiones. No sustituye la referencia ni guarda archivos.'),
   'review.capture': local('Tomar referencia del proyecto','En MCP se usa una referencia separada con permiso de lectura. Guardar en memoria el árbol lógico, propiedades y render del exportador PNG a tamaño original. Sustituye la referencia anterior.',
     'Comprobar dimensiones, perfil, motor y número de capas. Máximo 16 777 216 píxeles.'),
   'review.compare': local('Comparar con la referencia','Tras reabrir, comparar árbol y render con review.capture. Solo en local se puede verificar también el PNG descargado sin tolerancia. Por MCP comparar con la captura de esta sesión.',
@@ -398,7 +400,7 @@ export function getEditorCatalog() {
         smartObject: f.supportsSmartObject, destructive: f.supportsDestructive, defaults: f.createDefaultData() };
     })),
     { id:'mcp.session',route:'Panel MCP → Solicitud de acceso',
-      ...guide('Autorizar una sesión MCP','Abrir el editor desde el servidor local y elegir un documento.',
+      ...guide('Autorizar una sesión MCP','Abrir el editor desde el servidor local. Para crear desde Inicio pedir files.create al principio del plan.',
         'Revisar solicitante, plan y variantes de tools/list. La edición incluye historial, transformaciones y eliminación de capas. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.',
         'Comprobar paso actual e historial. Otra pestaña requiere una sesión nueva.') },
     { id: 'text.separateTrail', command:'effects.action', params:{action:'separateTrail'}, route: 'Propiedades → Texto sobre trazado',

@@ -18,7 +18,7 @@ if (JSON.stringify(catalog.mcp.access)!==JSON.stringify(access) ||
 const token = randomBytes(32).toString('hex');
 type Id = string | number;
 type Args = Record<string,unknown>;
-const pending = new Map<Id,{ticket:string; timer:NodeJS.Timeout}>();
+const pending = new Map<Id,{ticket:string; command:string; timer:NodeJS.Timeout}>();
 const send = (value:unknown) => process.stdout.write(JSON.stringify(value)+'\n');
 const reply = (id:Id,result:unknown) => send({jsonrpc:'2.0',id,result});
 const fail = (id:Id|null,code:number,message:string) => send({jsonrpc:'2.0',id,error:{code,message}});
@@ -99,7 +99,11 @@ const server = await preview({root,configFile:false,envFile:false,logLevel:'sile
         const {ticket,data} = JSON.parse(Buffer.concat(chunks).toString());
         for (const [id,task] of pending) if (task.ticket === ticket) {
           take(id);
-          output(id,data,!!data?.error);
+          if (task.command==='review.preview' && data?.untrustedData?.png) {
+            const {png,...metadata}=data.untrustedData;
+            reply(id,{content:[{type:'text',text:JSON.stringify({untrustedData:metadata})},
+              {type:'image',mimeType:'image/png',data:png}],isError:false});
+          } else output(id,data,!!data?.error);
           break;
         }
         res.writeHead(204).end();
@@ -162,7 +166,7 @@ function handle(msg:Record<string,any>) {
     deliver({cancel:ticket});
     output(id,{error:'TIMEOUT'},true);
   },120000);
-  pending.set(id,{ticket,timer});
+  pending.set(id,{ticket,timer,command:tool.name});
   deliver({ticket,command:tool.name,args,client});
 }
 const input = createInterface({input:process.stdin,crlfDelay:Infinity,terminal:false});

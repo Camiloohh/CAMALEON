@@ -3,8 +3,8 @@ import type { CommandRegistry } from './commandRegistry';
 
 export const access = {
   read: ['doc.inspect','doc.thumbnail','doc.getInfo','panel.inspect','ui.inventory','advanced.status',
-    'operations.list','review.capture','review.compare'],
-  edit: ['files.importPng',...filterCommands,'mask.copy','mask.paste','mask.copyTo','mask.requestApply','mask.invert','mask.reset','mask.delete','mask.view','layer.select','layer.rename','layer.duplicate','layer.opacity','layer.visibility','layer.group',
+    'operations.list','review.preview','review.capture','review.compare'],
+  edit: ['files.create','recipe.play','files.importPng',...filterCommands,'mask.copy','mask.paste','mask.copyTo','mask.requestApply','mask.invert','mask.reset','mask.delete','mask.view','layer.select','layer.rename','layer.duplicate','layer.opacity','layer.visibility','layer.group',
     'canvas.configure','canvas.gesture','canvas.action','effects.action','effects.preview','effects.resolve',
     'canvas.view','canvas.workspace','canvas.transform','history.undo','history.redo',
     'smartFilter.remove','smartFilter.clear','smartFilter.copyTo',
@@ -15,7 +15,6 @@ export const access = {
 } as const;
 // Every catalog command must have exactly one scope, including commands kept local.
 export const localReasons:Record<string,string> = {
-  'files.create':'Abre otra pestaña y cambia el documento autorizado.',
   'files.open':'Requiere un File o selector y abre otra pestaña.',
   'files.recovery':'Accede a borradores de otras sesiones y cambia de pestaña.',
   'files.save':'Puede sobrescribir un archivo vinculado. Para descargar otra copia usar files.copy.',
@@ -25,7 +24,6 @@ export const localReasons:Record<string,string> = {
   'selection.ai':'La inferencia y la posible descarga de pesos se gestionan en el editor.',
   'recipe.start':'La grabación puede incluir intervenciones manuales fuera del plan.',
   'recipe.stop':'La grabación incluye texto y parámetros de acciones locales.',
-  'recipe.play':'Los pasos requieren autorización individual en el plan MCP.',
   'operations.cancel':'Opera por UUID del editor. Para el trabajo remoto usar session.cancel.',
 };
 // Explicit lists shared with tools/list. New local variants require a deliberate review.
@@ -80,29 +78,59 @@ export const planned = [...access.edit,...access.files];
 export const permission = (command:string) => (Object.keys(access) as Permission[])
   .find(k => access[k].some(id => id === command));
 export const mcpControl = {
-  'session.request':'Solicitar autorización una sola vez. Enviar goal (1 a 240 caracteres) y plan (hasta 128 comandos de edición y archivos en orden). Las lecturas no consumen pasos.',
+  'session.request':'Solicitar autorización una sola vez. Enviar goal (1 a 240 caracteres) y plan (hasta 128 comandos de edición y archivos en orden). Las lecturas no consumen pasos. files.create solo al principio. Después de recipe.play enumerar todos los comandos de la receta en orden.',
   'session.status':'Consultar estado, permisos, índice y paso en curso. Con edición se incluye el contexto vigente. Esperar active antes de actuar.',
   'session.results':'Consultar los últimos 128 resultados de esta conexión mientras siga autorizada.',
   'session.cancel':'Cancelar el trabajo pendiente y cerrar el acceso de esta conexión sin deshacer los pasos confirmados.',
 };
 type Args = Record<string,unknown>;
-type Scope = {tab:string; doc:string; context:string; ready:boolean; transforming?:boolean; pixels?:unknown; style?:unknown};
+type Scope = {tab:string; doc:string; context:string; ready:boolean; home?:boolean; transforming?:boolean; pixels?:unknown; style?:unknown};
 type View = {
   status:'waiting'|'pending'|'active'|'cancelled'|'revoked'|'disconnected';
   client:string; goal:string; plan:string[]; grants:Permission[]; index:number;
   current?:string; history:{command:string;status:string}[];
 };
-type Task = {id:string; uuid:string; command:string; cancelled:boolean};
+type Task = {id:string; uuid:string; command:string; cancelled:boolean; stepId?:string};
 export const publicError = (code:string) => ({error:code});
 
 export class McpSession {
   scope?:Scope;
-  private bound?: Pick<Scope,'tab'|'doc'>;
+  private bound?: Pick<Scope,'tab'|'doc'|'home'>;
   private task?:Task;
   private preview = false;
   private transform = false;
   private operations = new Set<string>();
   private copied = new Set<string>();
+  recipeGuard() {
+    const task=this.task;
+    if (task?.command!=='recipe.play') return undefined;
+    return (id:string,command:string,index:number)=>{
+      if (task.cancelled || !this.bound || this.task!==task ||
+          this.view.plan[this.view.index+1+index]!==command) return false;
+      task.stepId=id;
+      this.remember(id);
+      return true;
+    };
+  }
+  private remember(id:string) {
+    this.operations.add(id);
+    if (this.operations.size>384) this.operations.delete(this.operations.values().next().value!);
+  }
+  private checkRecipe(input:unknown,plan:string[]) {
+    const steps=(input as {steps?:unknown})?.steps;
+    if (!Array.isArray(steps) || !steps.length || steps.length>plan.length) return 0;
+    try {
+      for (const [i,step] of steps.entries()) {
+        const {command,params}=step;
+        if (plan[i]!==command || permission(command)!=='edit' ||
+            ['recipe.play','files.create','effects.preview','effects.resolve'].includes(command) ||
+            !params || typeof params!=='object' || Array.isArray(params) ||
+            Object.hasOwn(params,'requestId') || Object.hasOwn(params,'context') || !allowedVariant(command,params)) return 0;
+        this.registry.checkParams(command,{...params,context:'pending',requestId:crypto.randomUUID()});
+      }
+    } catch { return 0; }
+    return steps.length;
+  }
   reviewing() {
     return this.task?.command==='review.capture' || this.task?.command==='review.compare';
   }
@@ -124,12 +152,16 @@ export class McpSession {
     if (this.scope?.pixels!==scope?.pixels) this.copied.delete('editing.pixels');
     if (this.scope?.style!==scope?.style) this.copied.delete('panel.styles');
     this.scope = scope;
-    if (this.bound && (!scope || scope.tab !== this.bound.tab || scope.doc !== this.bound.doc))
+    // files.create runs synchronously. Verify both IDs against its receipt before binding.
+    if (this.task?.command==='files.create') return;
+    if (this.bound && (!!scope?.home !== !!this.bound.home || !scope || scope.tab !== this.bound.tab || scope.doc !== this.bound.doc))
       this.stop('revoked');
   }
   approve(grants:Permission[]) {
     if (!this.scope?.ready || this.view.status !== 'pending' || !grants.length) return;
-    this.bound = {tab:this.scope.tab,doc:this.scope.doc};
+    const create=this.view.plan[0]==='files.create';
+    if ((this.scope.home && !create) || (create && !grants.includes('edit'))) return;
+    this.bound = {tab:this.scope.tab,doc:this.scope.doc,home:this.scope.home};
     this.patch({status:'active',grants:[...grants]});
   }
   stop(status:'cancelled'|'revoked'|'disconnected',id?:string) {
@@ -140,7 +172,8 @@ export class McpSession {
     const t = this.task;
     if (t) {
       t.cancelled = true;
-      if (this.operations.has(t.uuid)) void this.registry.execute('operations.cancel',{requestId:t.uuid}).catch(()=>{});
+      const requestId=t.stepId ?? t.uuid;
+      if (this.operations.has(requestId)) void this.registry.execute('operations.cancel',{requestId}).catch(()=>{});
     }
     if (this.preview || t?.command === 'effects.preview') this.clearPreview();
     this.preview = false;
@@ -154,7 +187,7 @@ export class McpSession {
     if (this.view.status !== 'waiting') return publicError('SESSION_USED');
     if (typeof args.goal !== 'string' || !args.goal.trim() || args.goal.length > 240 ||
       !Array.isArray(args.plan) || args.plan.length > 128 ||
-      args.plan.some(v => !planned.some(c => c === v))) return publicError('INVALID_PLAN');
+      args.plan.some((v,i) => !planned.some(c => c === v) || (v==='files.create' && i!==0))) return publicError('INVALID_PLAN');
     this.patch({status:'pending',client:client.slice(0,80),goal:args.goal,plan:[...args.plan]});
     return {status:'pending'};
   }
@@ -162,7 +195,7 @@ export class McpSession {
     if (command === 'session.request') return this.request(args,client);
     const v = this.view;
     if (command === 'session.status') return {status:v.status,grants:v.grants,index:v.index,current:v.current,
-      ...(v.grants.includes('edit') && {context:this.scope?.context})};
+      ...(v.grants.includes('edit') && v.plan[v.index]!=='files.create' && {context:this.scope?.context})};
     if (command === 'session.cancel' && (v.status === 'pending' || v.status === 'active')) {
       this.stop('cancelled');
       return {status:'cancelled'};
@@ -172,6 +205,7 @@ export class McpSession {
     const role = permission(command);
     if (!role || !v.grants.includes(role)) return publicError('PERMISSION_DENIED');
     if (this.task) return publicError('BUSY');
+    if (v.plan[v.index]==='files.create' && command!=='files.create') return publicError('CREATE_FIRST');
     if (command === 'effects.resolve' && !this.preview) return publicError('NO_AGENT_PREVIEW');
     if (role !== 'read' && v.plan[v.index] !== command) return publicError('OUT_OF_PLAN');
     const transformStep=command==='canvas.transform' || (command==='canvas.action' &&
@@ -185,21 +219,35 @@ export class McpSession {
         (command==='review.compare' && Object.hasOwn(args,'png')) ||
         (command==='ui.inventory' && Object.entries(args).some(([k,v])=>!['id','family'].includes(k) || typeof v!=='string')))
       return publicError('NOT_ALLOWED');
+    if (command==='files.create' && typeof args.width==='number' && typeof args.height==='number' && args.width*args.height>16777216) return publicError('DOCUMENT_TOO_LARGE');
+    const count=command==='recipe.play' ? this.checkRecipe(args.recipe,v.plan.slice(v.index+1)) : 0;
+    if (command==='recipe.play' && (!count || this.preview)) return publicError('INVALID_RECIPE_PLAN');
     const t:Task = {id,uuid:crypto.randomUUID(),command,cancelled:false};
     this.task = t;
     this.patch({current:command});
     let status = 'failed';
     try {
       const dialog=command.startsWith('app.open');
-      const transaction=role==='edit' && !dialog && command!=='files.importPng' && command!=='panel.closeMenu';
-      if (transaction) {
-        this.operations.add(t.uuid);
-        if (this.operations.size>384) this.operations.delete(this.operations.values().next().value!);
-      }
+      const transaction=role==='edit' && !dialog && !['files.create','recipe.play','files.importPng','panel.closeMenu'].includes(command);
+      if (transaction) this.remember(t.uuid);
       const params = transaction ? {...args,requestId:t.uuid} :
         command==='ui.inventory' ? {} : (command==='files.copy' || command==='files.png') ? {...args,context:this.scope.context} : args;
       const result = await this.registry.execute<Record<string,unknown>>(command,params);
       if (t.cancelled || !this.bound) return publicError('CANCELLED');
+      if (command==='files.create') {
+        const destination=this.scope;
+        if (!result.created || !destination || destination.home || destination.tab===this.bound.tab ||
+            destination.tab!==result.tabId || destination.doc!==result.documentId) {
+          this.stop('revoked');
+          return publicError('CREATION_FAILED');
+        }
+        this.bound={tab:destination.tab,doc:destination.doc};
+      }
+      if (command==='recipe.play' && !result.ok) {
+        const partial=Array.isArray(result.log) && result.log.length>0;
+        if (partial) this.stop('revoked');
+        return {error:result.code || 'RECIPE_FAILED',step:result.step,partial};
+      }
       if (role==='read') {
         const data=command==='ui.inventory' ? inventoryForAgent(result,args) :
           command==='operations.list' && Array.isArray(result) ? result.filter(r=>this.operations.has(r.requestId)) : result;
@@ -215,12 +263,13 @@ export class McpSession {
       if (command === 'effects.preview') this.preview = true;
       if (command === 'effects.resolve') this.preview = false;
       status = 'confirmed';
-      this.patch({index:v.index+1});
+      this.patch({index:v.index+1+count});
       return result;
     } catch {
       return publicError(t.cancelled ? 'CANCELLED' : 'INVALID_OR_UNAVAILABLE');
     } finally {
       this.task = undefined;
+      if (command==='files.create') this.update(this.scope);
       this.patch({current:undefined,history:[...v.history.slice(-127),{command,status:t.cancelled?'cancelled':status}]});
     }
   }

@@ -25,6 +25,7 @@ test('catalog.get exposes exactly the built-in commands and never invokes editin
     'recipe.start': spy('recipe.start'),
     'recipe.stop': spy('recipe.stop'),
     'recipe.play': spy('recipe.play'),
+    'review.preview': spy('review.preview'),
     'review.capture': spy('review.capture'),
     'review.compare': spy('review.compare'),
 
@@ -135,9 +136,9 @@ test('every changed file requires a new note and a feature needs a known ID', ()
 test('el catálogo exige un ámbito MCP único y variantes válidas',()=>{
   const catalog=getEditorCatalog();
   const local=catalog.mcp.localReasons;
-  delete local['recipe.play'];
+  delete local['recipe.start'];
   assert.throws(()=>validateCatalog(catalog),/Falta clasificar/);
-  local['recipe.play']='Una receta puede exceder el plan.';
+  local['recipe.start']='La grabación se inicia en local.';
   local['doc.inspect']='Ámbito duplicado';
   assert.throws(()=>validateCatalog(catalog),/duplicado/);
   delete local['doc.inspect'];

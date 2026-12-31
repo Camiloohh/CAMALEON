@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "6.10",
+  "catalogVersion": "6.11",
   "mcp": {
     "access": {
       "read": [
@@ -11,10 +11,13 @@
         "ui.inventory",
         "advanced.status",
         "operations.list",
+        "review.preview",
         "review.capture",
         "review.compare"
       ],
       "edit": [
+        "files.create",
+        "recipe.play",
         "files.importPng",
         "smartFilter.select",
         "smartFilter.duplicate",
@@ -171,7 +174,6 @@
       ]
     },
     "localReasons": {
-      "files.create": "Abre otra pestaña y cambia el documento autorizado.",
       "files.open": "Requiere un File o selector y abre otra pestaña.",
       "files.recovery": "Accede a borradores de otras sesiones y cambia de pestaña.",
       "files.save": "Puede sobrescribir un archivo vinculado. Para descargar otra copia usar files.copy.",
@@ -181,11 +183,10 @@
       "selection.ai": "La inferencia y la posible descarga de pesos se gestionan en el editor.",
       "recipe.start": "La grabación puede incluir intervenciones manuales fuera del plan.",
       "recipe.stop": "La grabación incluye texto y parámetros de acciones locales.",
-      "recipe.play": "Los pasos requieren autorización individual en el plan MCP.",
       "operations.cancel": "Opera por UUID del editor. Para el trabajo remoto usar session.cancel."
     },
     "control": {
-      "session.request": "Solicitar autorización una sola vez. Enviar goal (1 a 240 caracteres) y plan (hasta 128 comandos de edición y archivos en orden). Las lecturas no consumen pasos.",
+      "session.request": "Solicitar autorización una sola vez. Enviar goal (1 a 240 caracteres) y plan (hasta 128 comandos de edición y archivos en orden). Las lecturas no consumen pasos. files.create solo al principio. Después de recipe.play enumerar todos los comandos de la receta en orden.",
       "session.status": "Consultar estado, permisos, índice y paso en curso. Con edición se incluye el contexto vigente. Esperar active antes de actuar.",
       "session.results": "Consultar los últimos 128 resultados de esta conexión mientras siga autorizada.",
       "session.cancel": "Cancelar el trabajo pendiente y cerrar el acceso de esta conexión sin deshacer los pasos confirmados."
@@ -823,7 +824,7 @@
       "id": "files.create",
       "title": "Crear documento en otra pestaña",
       "category": "automation",
-      "description": "Archivo → Nuevo. Confirmar un lienzo híbrido sRGB de 8 bits a 150 ppp.",
+      "description": "Archivo → Nuevo. Por MCP solo como primer paso con edición y hasta 16 777 216 píxeles. Desde Inicio o una pestaña se autoriza únicamente el documento nuevo. Confirmar un lienzo híbrido sRGB de 8 bits a 150 ppp.",
       "verify": "Comprobar que tabId cambia y el documento tiene las dimensiones solicitadas.",
       "effect": "control",
       "localOnly": true,
@@ -1265,7 +1266,7 @@
       "id": "recipe.play",
       "title": "Reproducir receta revisada",
       "category": "automation",
-      "description": "Repetir comandos del catálogo con referencias resueltas en la pestaña actual. Se detiene al primer requisito o resultado distinto.",
+      "description": "Por MCP colocar a continuación en el plan cada comando de la receta, con repeticiones. Se excluyen effects.preview y effects.resolve. Un fallo parcial revoca la sesión. Repetir comandos del catálogo con referencias resueltas en la pestaña actual. Se detiene al primer requisito o resultado distinto.",
       "verify": "Leer ok, log y step. Los pasos ya confirmados quedan en el historial.",
       "effect": "control",
       "localOnly": true,
@@ -1279,7 +1280,7 @@
         "recipe": {
           "type": "object",
           "required": true,
-          "description": "Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* quedan fuera de recetas. Recetas 6.10 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros quedan fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas."
+          "description": "Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* quedan fuera de recetas. Recetas 6.11 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros quedan fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas."
         }
       },
       "example": {
@@ -1289,6 +1290,29 @@
           "recipe": {
             "from": "recipe.stop"
           }
+        }
+      }
+    },
+    {
+      "id": "review.preview",
+      "title": "Ver el diseño compuesto",
+      "category": "automation",
+      "description": "Vista general del documento con fondo, capas y efectos confirmados. Requiere lectura por MCP. PNG de hasta 768 px por lado sin ampliar. Límite de 16 777 216 píxeles de origen.",
+      "verify": "Revisar proporción, recortes, jerarquía y legibilidad. El cliente MCP recibe una imagen y dimensiones. No sustituye la referencia ni guarda archivos.",
+      "effect": "control",
+      "localOnly": true,
+      "requires": "Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.",
+      "paramsSchema": {
+        "context": {
+          "type": "string",
+          "required": true,
+          "description": "Contexto actual obtenido con doc.inspect."
+        }
+      },
+      "example": {
+        "commandId": "review.preview",
+        "params": {
+          "context": "<doc.inspect.context>"
         }
       }
     },
@@ -6246,7 +6270,7 @@
       "id": "mcp.session",
       "route": "Panel MCP → Solicitud de acceso",
       "title": "Autorizar una sesión MCP",
-      "requires": "Abrir el editor desde el servidor local y elegir un documento.",
+      "requires": "Abrir el editor desde el servidor local. Para crear desde Inicio pedir files.create al principio del plan.",
       "steps": "Revisar solicitante, plan y variantes de tools/list. La edición incluye historial, transformaciones y eliminación de capas. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.",
       "verify": "Comprobar paso actual e historial. Otra pestaña requiere una sesión nueva."
     },

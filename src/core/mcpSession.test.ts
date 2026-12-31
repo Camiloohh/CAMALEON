@@ -185,3 +185,47 @@ test('el inventario MCP conserva destinos y distingue rutas locales y restringid
   assert.deepEqual(await call('review.compare',{png:{}}),{error:'NOT_ALLOWED'});
   assert.deepEqual(await call('panel.layers',{action:'deleteLayer'}),{error:'PERMISSION_DENIED'});
 });
+
+test('crear limita los píxeles y exige el comprobante de la nueva pestaña',async()=>{
+  const {session,call,registry}=await setup(['files.create'],['read','edit']);
+  assert.deepEqual(await call('files.create',{width:8192,height:8192}),{error:'DOCUMENT_TOO_LARGE'});
+  assert.equal(Reflect.get(await call('session.status'),'context'),undefined);
+  registry.register({id:'files.create',category:'file',title:'Crear',execute:()=>{
+    session.update({...scope,tab:'two',doc:'other'});
+    return {created:true,tabId:'two',documentId:'wrong'};
+  }});
+  assert.deepEqual(await call('files.create'),{error:'CREATION_FAILED'});
+  assert.equal(session.snapshot().status,'revoked');
+  assert.deepEqual(await call('doc.inspect'),{error:'NOT_AUTHORIZED'});
+});
+
+test('cambiar de pestaña cancela el paso activo y bloquea el resto de la receta',async()=>{
+  const {session,call,registry}=await setup(['recipe.play','layer.rename','layer.rename'],['edit']);
+  const cancelled:unknown[]=[];
+  registry.register({id:'operations.cancel',category:'automation',title:'Cancelar',
+    execute:(p:Record<string,unknown>)=>cancelled.push(p.requestId)});
+  registry.register({id:'layer.rename',category:'layer',title:'Nombre',execute:()=>{}});
+  registry.register({id:'recipe.play',category:'automation',title:'Receta',execute:()=>{
+    const authorize=session.recipeGuard()!;
+    assert.equal(authorize('first','layer.rename',0),true);
+    session.update({...scope,tab:'two'});
+    assert.equal(authorize('second','layer.rename',1),false);
+    return {ok:false};
+  }});
+  const step={command:'layer.rename',params:{name:'Sol'}};
+  const play=(second:string)=>call('recipe.play',{recipe:{steps:[step,{...step,command:second}]}});
+  assert.deepEqual(await play('history.undo'),{error:'INVALID_RECIPE_PLAN'});
+  assert.deepEqual(await play('layer.rename'),{error:'CANCELLED'});
+  assert.deepEqual(cancelled,['first']);
+  assert.equal(session.snapshot().index,0);
+});
+
+test('una receta con ejecución parcial revoca el plan y conserva el índice del fallo',async()=>{
+  const {session,call,registry}=await setup(['recipe.play','layer.rename'],['edit']);
+  registry.register({id:'layer.rename',category:'layer',title:'Nombre',execute:()=>{}});
+  registry.register({id:'recipe.play',category:'automation',title:'Receta',execute:()=>
+    ({ok:false,log:[{status:'confirmed'}],code:'RESULT_CHANGED',step:1})});
+  assert.deepEqual(await call('recipe.play',{recipe:{steps:[{command:'layer.rename',params:{name:'Sol'}}]}}),
+    {error:'RESULT_CHANGED',partial:true,step:1});
+  assert.equal(session.snapshot().status,'revoked');
+});

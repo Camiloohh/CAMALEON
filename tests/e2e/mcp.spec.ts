@@ -58,7 +58,8 @@ test('el acceso requiere consentimiento, permisos, plan y pestaña activa',async
   const {call,rpc,local,panel,authorize} = await client(page);
   const tools = (await rpc('tools/list')).result.tools.map((t:{name:string})=>t.name);
   expect(tools).toContain('doc.inspect');
-  expect(tools).not.toContain('recipe.play');
+  expect(tools).toContain('recipe.play');
+  expect(tools).not.toContain('recipe.start');
   expect((await call('catalog.get')).mcp.access.read).toContain('doc.inspect');
   expect((await call('files.open')).error).toBe(-32602);
   await page.getByTestId('home-example').click();
@@ -424,4 +425,77 @@ test('MCP copia estilos y píxeles internos, transfiere filtros y guarda capas e
   const reopened=await local('doc.inspect');
   expect(reopened.layers.filter((l:{filters:{type:string}[]})=>l.filters.some(f=>f.type==='glass'))).toHaveLength(2);
   expect((await call('doc.getInfo')).error).toBe('NOT_AUTHORIZED');
+});
+
+const poster={name:'Órbita',width:960,height:480,background:'#15132D'};
+
+test('MCP diseño desde Inicio y vista PNG',async({page})=>{
+  const {call,authorize,rpc}=await client(page);
+  await authorize(['files.create'],[0,1]);
+  expect((await call('doc.inspect')).error).toBe('CREATE_FIRST');
+  expect((await call('files.create',poster)).created).toBe(true);
+  const context=(await call('session.status')).context;
+  const response=await rpc('tools/call',{name:'review.preview',arguments:{context}});
+  const [meta,image]=response.result.content;
+  expect(JSON.parse(meta.text).untrustedData).toMatchObject({sourceWidth:960,sourceHeight:480});
+  expect(image).toMatchObject({type:'image',mimeType:'image/png'});
+  const bytes=Buffer.from(image.data,'base64');
+  expect([bytes.readUInt32BE(16),bytes.readUInt32BE(20)]).toEqual([768,384]);
+});
+
+test('MCP diseño sin permiso de lectura',async({page})=>{
+  const {call,authorize}=await client(page);
+  expect((await call('session.request',{goal:'Otro',plan:['layer.rename','files.create']})).error).toBe('INVALID_PLAN');
+  await authorize(['files.create'],[1]);
+  expect((await call('files.create',poster)).created).toBe(true);
+  expect((await call('review.preview',{context:(await call('session.status')).context})).error).toBe('PERMISSION_DENIED');
+});
+
+test('MCP diseño con receta, revisión y copia editable',async({page},info)=>{
+  test.setTimeout(120000);
+  const {call,authorize,local,rpc}=await client(page);
+  await local('files.create',poster);
+  await page.getByTestId('canvas-artboard').waitFor();
+  const control=async(command:string,p={})=>local(command,{context:(await local('doc.inspect')).context,...p});
+  await control('recipe.start');
+  const steps=[
+    ['canvas.configure',{tool:'shape',shape:'ellipse',shapeFill:'#FF633E',shapeStrokeWidth:0}],
+    ['canvas.gesture',{tool:'shape',points:[{x:30,y:30},{x:220,y:220}]}],
+    ['layer.rename',{name:'Sol'}],
+    ['canvas.configure',{tool:'text',fontFamily:'Cromo Nova CM',fontSize:92,textColor:'#F6EACB'}],
+    ['canvas.gesture',{tool:'text',points:[{x:310,y:230}],text:'ORBITA'}],
+    ['layer.rename',{name:'Título'}],
+  ] as const;
+  for(const [cmd,args] of steps)
+    expect((await control(cmd,{...args,requestId:crypto.randomUUID()})).status).toBe('confirmed');
+  const recipe=await control('recipe.stop');
+  const plan=['files.create','recipe.play',...steps.map(([cmd])=>cmd),'files.copy','files.png'];
+  await authorize(plan,[0,1,2]);
+  const context=async()=>(await call('session.status')).context;
+  const preview=async()=> (await rpc('tools/call',{name:'review.preview',arguments:{context:await context()}})).result.content[1].data;
+  expect((await call('files.create',poster)).created).toBe(true);
+  const blank=await preview();
+  expect((await call('review.preview',{context:'obsoleto'})).error).toBe('INVALID_OR_UNAVAILABLE');
+  const invalid=structuredClone(recipe);
+  invalid.steps.at(-1).params.requestId='externo';
+  expect((await call('recipe.play',{recipe:invalid,context:await context()})).error).toBe('INVALID_RECIPE_PLAN');
+  expect((await call('session.status')).index).toBe(1);
+  expect(await preview()).toBe(blank);
+  const result=await call('recipe.play',{recipe,context:await context()});
+  expect(result,JSON.stringify(result)).toMatchObject({ok:true});
+  expect(await preview()).not.toBe(blank);
+  const path=info.outputPath('Orbita.cami');
+  for(const cmd of ['files.copy','files.png']){
+    const download=page.waitForEvent('download');
+    expect((await call(cmd)).downloadRequested).toBe(true);
+    await (await download).saveAs(cmd==='files.copy'?path:info.outputPath('Orbita.png'));
+  }
+  expect((await call('session.status')).index).toBe(plan.length);
+  const input=await page.evaluateHandle(()=>Object.assign(document.createElement('input'),{type:'file'}));
+  await input.setInputFiles(path);
+  expect((await input.evaluate(i=>Reflect.get(window,'__CAMALEON_COMMANDS__').execute('files.open',{file:i.files![0]}))).opened).toBe(true);
+  await expect.poll(async()=>(await local('doc.inspect')).available).toBe(true);
+  expect((await local('doc.inspect')).layers.map((l:{name:string})=>l.name)).toEqual(expect.arrayContaining(['Sol','Título']));
+  expect((await control('layer.rename',{name:'Título editable',requestId:crypto.randomUUID()})).status).toBe('confirmed');
+  expect((await call('doc.inspect')).error).toBe('NOT_AUTHORIZED');
 });

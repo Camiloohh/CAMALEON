@@ -5,7 +5,7 @@ import { controls } from './canvasCommands';
 import { edits } from './editSession';
 import { transferCommands } from './effects';
 
-export const catalogVersion = '6.10';
+export const catalogVersion = '6.11';
 type Params = Record<string, unknown>;
 const refs = ['layerId','objectId','filterId','stopId'] as const;
 type Ref = typeof refs[number];
@@ -144,11 +144,11 @@ export class RecipeSession {
       return result;
     } finally { this.pending = false; }
   }
-  async play(input:unknown,registry:CommandRegistry) {
+  async play(input:unknown,registry:CommandRegistry,authorize?:(id:string,command:string,index:number)=>boolean) {
     if (this.busy || this.active || this.frame.preview) throw Error('BUSY');
     const recipe = structuredClone(input) as Recipe;
     const log:{step:number;command:string;status:string;code?:string}[] = [];
-    const versions = ['6.0','6.1','6.2','6.3','6.4','6.5','6.6','6.7','6.8','6.9',catalogVersion];
+    const versions = ['6.0','6.1','6.2','6.3','6.4','6.5','6.6','6.7','6.8','6.9','6.10',catalogVersion];
     const version = versions.indexOf(recipe?.catalogVersion);
     if (version < 0) return {ok:false,code:'VERSION',log};
     if (!Array.isArray(recipe.steps) || !recipe.steps.length || recipe.steps.length > 128 ||
@@ -169,6 +169,7 @@ export class RecipeSession {
           return {ok:false,code:'DEPENDENCY_CHANGED',step:i+1,log};
         const params = current.translate(s.params,f.active,true);
         this.replayId = crypto.randomUUID();
+        if (authorize && !authorize(this.replayId,s.command,i)) return {ok:false,code:'CANCELLED',step:i+1,log};
         const result = await registry.execute<Result>(s.command,{...params,context:f.context,requestId:this.replayId});
         log.push({step:i+1,command:s.command,status:result.status,code:result.code});
         if (result.status !== 'confirmed') return {ok:false,code:result.code,step:i+1,log};

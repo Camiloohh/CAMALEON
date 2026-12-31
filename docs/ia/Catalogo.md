@@ -1,6 +1,6 @@
 # Catálogo de CAMALEON para agentes
 
-Versión de recetas 6.10 · Esquema 1.
+Versión de recetas 6.11 · Esquema 1.
 
 Generado con `npm run ai:generate`. Edita las fuentes indicadas en el [plan](../Plan-IA-CAMALEON.md).
 Consulta [el JSON](../../public/ai/catalog.json) para ver parámetros y valores iniciales. El manifiesto de la sesión determina qué comandos están registrados.
@@ -11,13 +11,13 @@ Consulta [la cobertura por familia](Cobertura.md) y [la matriz de pruebas](cober
 
 Ver [instalación, permisos y ejemplo](../Plan-IA-CAMALEON.md#fase-7--conexión-de-agentes-mediante-mcp). El proceso publica catalog.get y los siguientes controles por stdio. Consultar tools/list para obtener los esquemas efectivos.
 
-- `session.request` — Solicitar autorización una sola vez. Enviar goal (1 a 240 caracteres) y plan (hasta 128 comandos de edición y archivos en orden). Las lecturas no consumen pasos.
+- `session.request` — Solicitar autorización una sola vez. Enviar goal (1 a 240 caracteres) y plan (hasta 128 comandos de edición y archivos en orden). Las lecturas no consumen pasos. files.create solo al principio. Después de recipe.play enumerar todos los comandos de la receta en orden.
 - `session.status` — Consultar estado, permisos, índice y paso en curso. Con edición se incluye el contexto vigente. Esperar active antes de actuar.
 - `session.results` — Consultar los últimos 128 resultados de esta conexión mientras siga autorizada.
 - `session.cancel` — Cancelar el trabajo pendiente y cerrar el acceso de esta conexión sin deshacer los pasos confirmados.
 
-- **read** — `doc.inspect`, `doc.thumbnail`, `doc.getInfo`, `panel.inspect`, `ui.inventory`, `advanced.status`, `operations.list`, `review.capture`, `review.compare`
-- **edit** — `files.importPng`, `smartFilter.select`, `smartFilter.duplicate`, `smartFilter.move`, `smartFilter.visibility`, `smartFilter.stackVisibility`, `smartFilter.collapse`, `mask.copy`, `mask.paste`, `mask.copyTo`, `mask.requestApply`, `mask.invert`, `mask.reset`, `mask.delete`, `mask.view`, `layer.select`, `layer.rename`, `layer.duplicate`, `layer.opacity`, `layer.visibility`, `layer.group`, `canvas.configure`, `canvas.gesture`, `canvas.action`, `effects.action`, `effects.preview`, `effects.resolve`, `canvas.view`, `canvas.workspace`, `canvas.transform`, `history.undo`, `history.redo`, `smartFilter.remove`, `smartFilter.clear`, `smartFilter.copyTo`, `editing.document`, `editing.layers`, `editing.pixels`, `editing.options`, `editing.open`, `panel.layers`, `panel.styles`, `panel.history`, `panel.gradient`, `panel.closeMenu`, `advanced.open`, `app.openCameraRaw`, `app.openPbr3dPreview`, `app.openSettings`, `app.openMacros`
+- **read** — `doc.inspect`, `doc.thumbnail`, `doc.getInfo`, `panel.inspect`, `ui.inventory`, `advanced.status`, `operations.list`, `review.preview`, `review.capture`, `review.compare`
+- **edit** — `files.create`, `recipe.play`, `files.importPng`, `smartFilter.select`, `smartFilter.duplicate`, `smartFilter.move`, `smartFilter.visibility`, `smartFilter.stackVisibility`, `smartFilter.collapse`, `mask.copy`, `mask.paste`, `mask.copyTo`, `mask.requestApply`, `mask.invert`, `mask.reset`, `mask.delete`, `mask.view`, `layer.select`, `layer.rename`, `layer.duplicate`, `layer.opacity`, `layer.visibility`, `layer.group`, `canvas.configure`, `canvas.gesture`, `canvas.action`, `effects.action`, `effects.preview`, `effects.resolve`, `canvas.view`, `canvas.workspace`, `canvas.transform`, `history.undo`, `history.redo`, `smartFilter.remove`, `smartFilter.clear`, `smartFilter.copyTo`, `editing.document`, `editing.layers`, `editing.pixels`, `editing.options`, `editing.open`, `panel.layers`, `panel.styles`, `panel.history`, `panel.gradient`, `panel.closeMenu`, `advanced.open`, `app.openCameraRaw`, `app.openPbr3dPreview`, `app.openSettings`, `app.openMacros`
 - **files** — `files.png`, `files.copy`, `app.openExport`
 
 Herramientas de lienzo por MCP · shape, text, brush, fill, gradient, select, direct-select, hand, zoom, rotate-view, crop, eraser, clone-stamp, healing-brush, eyedropper, marquee-rect, marquee-ellipse, select-brush, magic-wand, lasso, poly-lasso, magnetic-lasso, pen, pen-curvature, pen-freeform, pen-add-point, pen-delete-point, pen-convert-point. El adaptador crea el UUID de las transacciones. Las lecturas se devuelven en untrustedData.
@@ -33,7 +33,6 @@ Variantes limitadas por MCP. Los esquemas de tools/list y los permisos del plan 
 
 ### Comandos reservados al editor local
 
-- `files.create` · Abre otra pestaña y cambia el documento autorizado.
 - `files.open` · Requiere un File o selector y abre otra pestaña.
 - `files.recovery` · Accede a borradores de otras sesiones y cambia de pestaña.
 - `files.save` · Puede sobrescribir un archivo vinculado. Para descargar otra copia usar files.copy.
@@ -43,7 +42,6 @@ Variantes limitadas por MCP. Los esquemas de tools/list y los permisos del plan 
 - `selection.ai` · La inferencia y la posible descarga de pesos se gestionan en el editor.
 - `recipe.start` · La grabación puede incluir intervenciones manuales fuera del plan.
 - `recipe.stop` · La grabación incluye texto y parámetros de acciones locales.
-- `recipe.play` · Los pasos requieren autorización individual en el plan MCP.
 - `operations.cancel` · Opera por UUID del editor. Para el trabajo remoto usar session.cancel.
 
 ## Comandos del editor
@@ -237,7 +235,7 @@ Barra de degradado y Propiedades. create añade una capa. open muestra su editor
 
 ### Crear documento en otra pestaña · `files.create`
 
-Archivo → Nuevo. Confirmar un lienzo híbrido sRGB de 8 bits a 150 ppp.
+Archivo → Nuevo. Por MCP solo como primer paso con edición y hasta 16 777 216 píxeles. Desde Inicio o una pestaña se autoriza únicamente el documento nuevo. Confirmar un lienzo híbrido sRGB de 8 bits a 150 ppp.
 
 **Requisito** — Inicio o documento sin diálogo ni operación pendiente.
 
@@ -450,18 +448,32 @@ Devolver la receta local con parámetros, referencias y estados esperados. El te
 
 ### Reproducir receta revisada · `recipe.play`
 
-Repetir comandos del catálogo con referencias resueltas en la pestaña actual. Se detiene al primer requisito o resultado distinto.
+Por MCP colocar a continuación en el plan cada comando de la receta, con repeticiones. Se excluyen effects.preview y effects.resolve. Un fallo parcial revoca la sesión. Repetir comandos del catálogo con referencias resueltas en la pestaña actual. Se detiene al primer requisito o resultado distinto.
 
 **Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
 
 - `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
-- `recipe` (object, obligatorio) — Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* quedan fuera de recetas. Recetas 6.10 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros quedan fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.
+- `recipe` (object, obligatorio) — Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* quedan fuera de recetas. Recetas 6.11 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros quedan fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.
 
 ```json
 {"commandId":"recipe.play","params":{"context":"<doc.inspect.context>","recipe":{"from":"recipe.stop"}}}
 ```
 
 **Control** — Leer ok, log y step. Los pasos ya confirmados quedan en el historial.
+
+### Ver el diseño compuesto · `review.preview`
+
+Vista general del documento con fondo, capas y efectos confirmados. Requiere lectura por MCP. PNG de hasta 768 px por lado sin ampliar. Límite de 16 777 216 píxeles de origen.
+
+**Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
+
+- `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
+
+```json
+{"commandId":"review.preview","params":{"context":"<doc.inspect.context>"}}
+```
+
+**Control** — Revisar proporción, recortes, jerarquía y legibilidad. El cliente MCP recibe una imagen y dimensiones. No sustituye la referencia ni guarda archivos.
 
 ### Tomar referencia del proyecto · `review.capture`
 
@@ -2439,7 +2451,7 @@ Revelado fotográfico
 
 ### Autorizar una sesión MCP · `mcp.session`
 
-Panel MCP → Solicitud de acceso · Abrir el editor desde el servidor local y elegir un documento.
+Panel MCP → Solicitud de acceso · Abrir el editor desde el servidor local. Para crear desde Inicio pedir files.create al principio del plan.
 
 Revisar solicitante, plan y variantes de tools/list. La edición incluye historial, transformaciones y eliminación de capas. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.
 
