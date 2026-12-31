@@ -33,6 +33,22 @@ export function validateCatalog(catalog: Catalog) {
       }
     }
   }
+  const commands=new Map(catalog.commands.map(c=>[c.id,c]));
+  const exposed=['catalog.get',...Object.values(catalog.mcp.access).flat()];
+  const classified=new Set<string>();
+  for (const id of [...exposed,...Object.keys(catalog.mcp.localReasons)]) {
+    if (!commands.has(id) || classified.has(id)) throw Error('Ámbito MCP inválido o duplicado para '+id);
+    classified.add(id);
+  }
+  for (const id of commands.keys()) if (!classified.has(id)) throw Error('Falta clasificar el acceso MCP de '+id);
+  for (const [id,reason] of Object.entries(catalog.mcp.localReasons)) requireText(reason,'mcp.localReasons.'+id);
+  function variants(id:string,field:string,values:readonly string[]) {
+    const options=commands.get(id)?.paramsSchema[field]?.enum;
+    if (!exposed.includes(id) || !values.length || new Set(values).size!==values.length ||
+        values.some(v=>!options?.includes(v))) throw Error('Variante MCP inválida en '+id);
+  }
+  for (const id of ['canvas.configure','canvas.gesture']) variants(id,'tool',catalog.mcp.tools);
+  for (const [id,actions] of Object.entries(catalog.mcp.actions)) variants(id,'action',actions);
   for (const key of Object.keys(FILTER_REGISTRY)) {
     if (!ids.has('filter.' + key)) throw new Error('Filtro sin guía o sin menú ' + key);
   }

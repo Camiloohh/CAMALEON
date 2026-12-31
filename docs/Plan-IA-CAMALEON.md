@@ -2,7 +2,7 @@
 
 **Objetivo** — Una persona debe poder abrir el proyecto, entender cómo se construyó, modificar cada elemento y repetir las operaciones con las herramientas del editor. La IA debe poder explicar qué hizo, sobre qué capa y cómo lo verificó.
 
-**Estado actual** — Fase 18 implementada. Catálogo 6.10 con 588 rutas ejecutables, 6 asistidas y ninguna pendiente en el inventario base. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
+**Estado actual** — Fase 19 implementada. MCP expone 63 de 75 comandos y 28 de 29 herramientas del lienzo. Catálogo 6.10 con 588 rutas ejecutables, 6 asistidas y ninguna pendiente en el inventario base. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
 
 ## Regla de trabajo
 
@@ -900,3 +900,45 @@ No se instalan complementos ni se conceden permisos desde los comandos. El catá
 ### Verificación
 
 `tests/e2e/resources.spec.ts` comprueba los controles locales, instalación explícita de los cuatro complementos de ejemplo, rechazo de entradas inválidas, recuperación, guardado y reapertura con comparación de render. En IA verifica el diálogo y la cancelación sin descargar los pesos. La calidad de la inferencia queda fuera de esa prueba. `tests/e2e/mcp.spec.ts` usa el servidor real por stdio para verificar permisos, orden, rechazo y transferencia de PNG. La matriz generada enlaza cada ruta y sus pruebas.
+
+## Fase 19 · Acceso de Codex y Claude por MCP
+
+La fase amplía el acceso a comandos existentes. Se conserva el contrato local y la versión de recetas 6.10. El inventario mantiene 588 rutas ejecutables y seis asistidas. Una ruta puede compartir comando con otras. La [cobertura generada](ia/Cobertura.md) calcula cuántas tienen una variante MCP en el inventario base. La consulta en vivo refleja las restricciones del documento.
+
+| Medida | Fase 18 | Fase 19 |
+| --- | ---: | ---: |
+| Comandos del catálogo accesibles por MCP, incluido catalog.get | 33 | 63 |
+| Comandos exclusivos del editor local | 42 | 12 |
+| Herramientas para configurar y usar en el lienzo | 5 | 28 |
+| Acciones de canvas.action | 1 | 10 |
+
+Los cuatro controles de conexión session.* se cuentan aparte. Se añadieron siete lecturas y 23 comandos con permiso de edición. Los tres comandos de archivos conservan su autorización anterior.
+
+### Nuevas capacidades
+
+| Familia | Comandos | Verificación |
+| --- | --- | --- |
+| Consulta | `doc.getInfo`, `panel.inspect`, `advanced.status`, `ui.inventory`, `operations.list` | Comprobar tamaño, historial, comentarios, versiones, pinceles, presets, estado de modelos, disponibilidad de complementos y operaciones de esta sesión. |
+| Comparación | `review.capture`, `review.compare` | Tomar una referencia independiente de la local. Comparar dimensiones, perfiles, árbol y render en la misma pestaña. Límite de 16 777 216 píxeles. No se recibe un File por MCP. |
+| Lienzo | `canvas.workspace`, `canvas.view`, `canvas.transform` | Revisar selección, guías, zoom y geometría en doc.inspect. La transformación necesita inicio, cambios y aplicación o cancelación explícita. |
+| Edición | `editing.document`, `editing.layers`, `editing.pixels`, `editing.options`, `editing.open` | Validar documento, guías, densidad de máscaras, objetos, píxeles, opciones y diálogo. El portapapeles de píxeles es interno. |
+| Capas y paneles | `panel.layers`, `panel.styles`, `panel.history`, `panel.gradient`, `panel.closeMenu` | Revisar jerarquía, estilos, historial, comentarios y capas de degradado. Para cerrar un menú comprobar closed. |
+| Historial | `history.undo`, `history.redo` | Verificar el índice, el destino activo y la revisión. Estas acciones pueden afectar pasos manuales anteriores. |
+| Filtros inteligentes | `smartFilter.copyTo`, `smartFilter.remove`, `smartFilter.clear` | Comprobar la capa de destino y los nuevos identificadores. Deshacer y revisar la pila antes de guardar. |
+| Apertura | `advanced.open`, `app.openCameraRaw`, `app.openMacros`, `app.openPbr3dPreview`, `app.openSettings` | Comprobar el diálogo. La persona completa las decisiones dentro de él. Abrir Macros no ejecuta lotes. |
+
+### Variantes y límites
+
+- `canvas.configure` y `canvas.gesture` admiten además selección, edición directa, marcos, lazos, varita, pincel de selección, borrador, clonación, corrección, cuentagotas, plumas, recorte, mano, zoom y giro de vista. La selección por IA y los modelos siguen en el editor local.
+- `canvas.action` admite crear capa, iniciar, aplicar o cancelar una transformación, aplicar o cancelar recorte y cerrar, terminar, deshacer o cancelar un trazado. Se excluyen teclas genéricas. El agente solo puede completar una transformación iniciada en su sesión. Si se revoca el acceso con una transformación pendiente, revisarla en el editor.
+- El permiso de lectura incluye contenido de comentarios y nombres de recursos. El permiso de edición admite acciones que pueden eliminar capas o filtros. La autorización fija los comandos y su orden. El agente elige las variantes permitidas y sus argumentos. Revisar el plan antes de aceptar.
+- Se exige una copia previa en la sesión para pegar estilos o píxeles. Una nueva copia manual invalida ese permiso de pegado. Las lecturas se devuelven en untrustedData, no avanzan el plan y se descartan si se revoca el acceso. Las operaciones de otras sesiones se filtran por UUID.
+- La lista de [variantes y exclusiones](ia/Catalogo.md) se genera desde `src/core/mcpSession.ts`. Los esquemas por stdio y la comprobación del editor comparten límites. No se autorizan cambios de pestaña, escritura sobre originales, ejecución de complementos, eliminación de pinceles ni modificación de la biblioteca de presets.
+
+### Mantenimiento y pruebas
+
+Cada alta debe incluir una única clasificación de acceso en el catálogo. Asignar un permiso en access o documentar el motivo en localReasons. catalog.get es público. El control de documentación rechaza omisiones, duplicados y variantes ajenas al esquema local. Regenerar los archivos y compilar antes de reiniciar el cliente. El servidor comprueba que el catálogo compilado coincide con los permisos y variantes actuales.
+
+`src/core/editorCatalog.test.ts` verifica la clasificación. `src/core/mcpSession.test.ts` cubre rechazos, aislamiento de copias, transformaciones manuales, inventario y autorización de diálogos. `tests/e2e/mcp.spec.ts` utiliza el servidor stdio con Chromium para descubrir herramientas, comparar el render, operar sobre capas y selecciones, transferir estilos y filtros y reabrir una copia editable. Son flujos representativos. La cifra de rutas compatibles no equivale a una ejecución individual de cada variante.
+
+Consulta el [ejemplo de transformación](ia/Conectar-Codex-Claude.md#transformar-una-copia-por-mcp).

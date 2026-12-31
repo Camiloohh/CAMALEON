@@ -3,7 +3,7 @@ import {assistedRoutes} from './assistedRoutes';
 import {editingActions,type EditingCommand} from './editingRoutes';
 import { actionsFor, type PanelCommand } from './panelRoutes';
 import { dialogs, workspaceActions } from './workspaceRoutes';
-import { access, mcpTools, mcpControl } from './mcpSession';
+import { access, mcpTools, mcpActions, localReasons, mcpControl } from './mcpSession';
 import { catalogVersion } from './recipe';
 import { previewFields } from './effects';
 import { PROFESSIONAL_FILTER_TYPES } from '../types/adjustments';
@@ -98,7 +98,7 @@ const replaceMask:CommandParamSchema = {type:'boolean',required:true,description
 const toolField: CommandParamSchema = { type: 'string', required: true, enum: Object.keys(tools), description: 'ID sin prefijo tool. Usar solo los parámetros indicados en la ficha de la herramienta.' };
 function canvas(title: string, description: string, verify: string, fields: Record<string, CommandParamSchema>, sample: Record<string, unknown>): Spec {
   return { ...edit(title, description, verify, fields, sample), category: 'automation', effect: 'control',
-    requires: 'Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.' };
+    requires: 'Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.' };
 }
 const contextField: CommandParamSchema = { type:'string', required:true, description:'Contexto actual obtenido con doc.inspect.' };
 function local(title:string,description:string,verify:string,fields:Record<string,CommandParamSchema>={},
@@ -125,7 +125,7 @@ const specs = {
       value:{type:'number',minimum:0,maximum:250,description:'Intensidad entera del destello en porcentaje.'},
       id:{type:'string',description:'Filtro Licuar de la capa activa.'},
     },{action:'rotate',operation:'cw90'}),
-  'editing.pixels':canvas('Selección y portapapeles interno','Edición → Copiar, cortar, pegar o duplicar. Sin selección se usa la capa completa. El portapapeles es interno y pegar crea una capa. transparency selecciona desde el contenido de la capa, path desde un trazado o forma. invert invierte una capa raster.',
+  'editing.pixels':canvas('Selección y portapapeles interno','Edición → Copiar, cortar, pegar o duplicar. Sin selección se usa la capa completa. El portapapeles es interno y pegar crea una capa. Por MCP copiar o cortar primero en la misma sesión. transparency selecciona desde el contenido de la capa, path desde un trazado o forma. invert invierte una capa raster.',
     'Verificar editing.clipboardReady, pixelSelection, historial y capa activa. Cortar puede crear una máscara. Deshacer recupera la edición.',{action:editingAction('editing.pixels')},{action:'copy'}),
   'editing.layers':edit('Transformar y combinar','Capas, Edición y Propiedades. Seleccionar contenido desbloqueado. Para merge seleccionar varias capas hermanas. mergeClip combina el recorte activo sin carpetas. rasterize convierte directamente. Duplicar antes para conservar el original. Los volteos también admiten máscaras activas.',
     'Revisar árbol, tipo, selección, máscaras, guías y revisión. range usa la última fila como ancla. smartTransform alterna la transformación guardada.',{
@@ -156,7 +156,7 @@ const specs = {
       color:{type:'string',description:'folderColor recibe #RRGGBB. Omitir para restaurar el predeterminado.'},
     },{action:'addFolder'}),
   'panel.styles':edit('Transferir estilos','Menú contextual de una capa sin bloqueo. copy requiere estilos configurados. paste usa la última copia del editor. clear borra los estilos.',
-    'Comprobar styleCopied en panel.inspect y styles en doc.inspect. Solo pegar y borrar crean historial.',{
+    'Comprobar styleCopied en panel.inspect y styles en doc.inspect. Solo pegar y borrar crean historial. Por MCP copiar primero en la misma sesión.',{
       action:panelAction('panel.styles'),replace:{type:'boolean',description:'Enviar true en paste si ya hay estilos que reemplazar.'},
     },{action:'copy'}),
   'panel.history':canvas('Historial, versiones y comentarios','Historial → Pasos, Versiones o Comentarios. jump restaura un paso de la pestaña. snapshot registra una referencia descriptiva. resolve alterna la resolución. Crear, resolver o borrar anotaciones marca el documento como modificado. Los comentarios y versiones se conservan al deshacer, rehacer y saltar sin añadir un paso.',
@@ -197,7 +197,7 @@ const specs = {
   'files.asset': local('Incorporar recurso autorizado','Solo local. Elegir un File de imagen PNG/JPG/WebP/SVG para importar, una fuente para instalar y aplicar al texto seleccionado o una imagen/ABR para añadir pinceles y seleccionar el primero. Un archivo por llamada.',
     'Releer capas, familia o pinceles. Ante IMPORT_PENDING_OR_FAILED revisar el diálogo de perfil y los avisos antes de repetir.',
     {kind:{type:'string',required:true,enum:['image','brush','font'],description:'Tipo del recurso.'},file:{type:'object',required:true,description:'File local elegido por la persona. Sustituir el marcador vacío.'}},{kind:'image',file:{}}),
-  'panel.closeMenu': local('Cerrar menú de capas','Cerrar exclusivamente el menú de capa o de ajustes abierto en Capas. Solo local.',
+  'panel.closeMenu': local('Cerrar menú de capas','Cerrar exclusivamente el menú de capa o de ajustes abierto en Capas. Por MCP exige permiso de edición.',
     'Verificar closed y la desaparición del menú sin pasos de historial.',
     {menu:{type:'string',required:true,enum:['context-menu','adjustment-menu'],description:'Menú abierto.'}},{menu:'context-menu'}),
   'plugin.run': local('Ejecutar complemento habilitado','Solo local. Consultar ui.inventory y comprobar autor y permisos. Seleccionar una capa desbloqueada. Para filtros duplicar primero la capa raster y ejecutar fuera del diálogo con los valores deseados o los predeterminados.',
@@ -213,11 +213,11 @@ const specs = {
     {discard:{type:'boolean',description:'Descartar la receta incluso si el destino cambió.'}}),
   'recipe.play': local('Reproducir receta revisada','Repetir comandos del catálogo con referencias resueltas en la pestaña actual. Se detiene al primer requisito o resultado distinto.',
     'Leer ok, log y step. Los pasos ya confirmados quedan en el historial.',{
-      recipe:{type:'object',required:true,description:'Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* son locales y quedan fuera de recetas. Recetas 6.10 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.'}
+      recipe:{type:'object',required:true,description:'Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* quedan fuera de recetas. Recetas 6.10 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros quedan fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.'}
     },{recipe:{from:'recipe.stop'}}),
-  'review.capture': local('Tomar referencia del proyecto','Guardar en memoria el árbol lógico, propiedades y render del exportador PNG a tamaño original. Sustituye la referencia anterior.',
+  'review.capture': local('Tomar referencia del proyecto','En MCP se usa una referencia separada con permiso de lectura. Guardar en memoria el árbol lógico, propiedades y render del exportador PNG a tamaño original. Sustituye la referencia anterior.',
     'Comprobar dimensiones, perfil, motor y número de capas. Máximo 16 777 216 píxeles.'),
-  'review.compare': local('Comparar con la referencia','Tras reabrir, comparar árbol y render con review.capture. Opcionalmente verificar el PNG descargado sin tolerancia.',
+  'review.compare': local('Comparar con la referencia','Tras reabrir, comparar árbol y render con review.capture. Solo en local se puede verificar también el PNG descargado sin tolerancia. Por MCP comparar con la captura de esta sesión.',
     'Revisar match, changedLayers, engines, profiles, render y file. Las diferencias de perfil impiden aprobar.',
     {png:{type:'object',description:'File PNG a escala 100 %, perfil del documento e ICC incrustado.'}}),
 
@@ -285,7 +285,7 @@ const specs = {
       text:{type:'string',description:'Frase para text, hasta 4096 caracteres.'},
     },{action:'adjustment',kind:'gradient-map'}), effect:'control' },
   'advanced.status': { title:'Disponibilidad de sesión',category:'automation',effect:'read',localOnly:true,
-    description:'Consultar caché local de modelos sin descargar, motor, tareas, diálogo y contribuciones activas de complementos.',
+    description:'Con permiso de lectura, consultar caché local de modelos sin descargar, motor, tareas, diálogo y contribuciones activas de complementos.',
     requires:'Ventana local. Esperar la consulta asíncrona. Los permisos de descarga se resuelven en la interfaz.',
     verify:'Repetir si cambia la sesión. Un modelo ausente requiere consentimiento. Verificar pending en doc.inspect.' },
   'advanced.open': { ...edit('Abrir herramienta avanzada', 'Fuentes, paleta, ajuste, tamaño de lienzo y curvas sobre una capa raster desbloqueada. modifySelection abre Expandir y saveSelection requiere selección. loadSelection exige una guardada. Imagen → color, perfiles, tamaño y profundidad. Capa → Estilos. Archivo → PBR. Complementos → gestor o panel habilitado. Solo abre el diálogo. Confirmar allí las conversiones y descargas.',
@@ -341,7 +341,7 @@ const specs = {
   'history.redo': edit('Rehacer', 'Edición → Rehacer. Requiere paso posterior.', 'Comprobar índice posterior y nueva revisión.', {}, {}, 'Ctrl+' + keys.redo.toUpperCase()),
   'operations.list': { title: 'Consultar operaciones', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Ventana local del editor.', description: 'Lee los últimos 384 eventos de automatización de edición de la sesión sin nombres ni contenido. En mask.* incluye el destino y, si procede, el relleno o la visibilidad.',
-    verify: 'Filtrar por requestId y comprobar el último estado.' },
+    verify: 'Filtrar por requestId y comprobar el último estado. Por MCP solo se ven operaciones de esta sesión.' },
   'operations.cancel': { title: 'Cancelar operación pendiente', category: 'automation', effect: 'control', localOnly: true,
     requires: 'Solicitud pendiente en la ventana local.', description: 'Cancela antes de iniciar el controlador. Devuelve cancelled falso si ya empezó o no existe.',
     paramsSchema: { requestId }, sample: { requestId: sampleId }, verify: 'Consultar el estado final mediante operations.list. Para descartar una previsualización ya creada usar effects.resolve.' },
@@ -356,11 +356,11 @@ const specs = {
     verify: 'Comprobar layerId, kind y dataUrl. Nunca usar como exportación.' },
   'ui.inventory': { title: 'Inventario de interfaz', category: 'automation', effect: 'read', localOnly: true,
     requires: 'Ventana local de CAMALEON. Sin parámetros.',
-    description: 'En rutas de efectos consultar params y el destino antes de usar effects.action. En editing.* y panel.* completar params.action con los campos requeridos por su ficha. Cuando exista params contiene un ejemplo contextual para la ruta. Adaptar herramienta, forma, color, giro o zoom al objetivo. Añadir context y requestId. Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.',
-    verify: 'Comprobar reason con doc.inspect y volver a consultar tras resolverlo. Usar solo command registrado. assisted requiere seguir la guía y pending requiere revisión humana. La cobertura local no otorga acceso MCP.' },
+    description: 'Por MCP filtrar con family o id. El campo mcp indica el comando remoto disponible para la ruta o null si falta acceso por esa vía. En rutas de efectos consultar params y el destino antes de usar effects.action. En editing.* y panel.* completar params.action con los campos requeridos por su ficha. Cuando exista params contiene un ejemplo contextual para la ruta. Adaptar herramienta, forma, color, giro o zoom al objetivo. Añadir context y requestId. Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.',
+    verify: 'Comprobar reason con doc.inspect y volver a consultar tras resolverlo. Usar solo command registrado. assisted requiere seguir la guía y pending requiere revisión humana. La cobertura local no otorga acceso MCP. Verificar la variante y el permiso antes de ejecutar.' },
   'catalog.get': { title: 'Consultar catálogo', category: 'automation', effect: 'read', requires: 'Puente de comandos activo',
     paramsSchema:{effect:{type:'string',description:'Usar list para enumerar efectos automáticos o el ID exacto, por ejemplo filter.motion-blur, para obtener guide. Omitir para el catálogo completo.'}},
-    description: 'Consultar con effect=list para descubrir los efectos o con effect igual al ID para obtener una sola ficha. Sin argumentos incluye guías, comandos y permisos MCP. Buscar en ui las fichas con command y params para ejecutar efectos con el contexto vigente. Consultar tools/list para los esquemas del adaptador. Los cambios de contrato de parámetros requieren otra versión de recetas en ai:check --base.', verify: 'Comprobar schemaVersion, catalogVersion y consultar getManifest antes de actuar.' },
+    description: 'Consultar con effect=list para descubrir los efectos o con effect igual al ID para obtener una sola ficha. Sin argumentos incluye guías, comandos, permisos MCP y los motivos de los límites locales en mcp.localReasons. Buscar en ui las fichas con command y params para ejecutar efectos con el contexto vigente. Consultar tools/list para los esquemas del adaptador. Los cambios de contrato de parámetros requieren otra versión de recetas en ai:check --base.', verify: 'Comprobar schemaVersion, catalogVersion y consultar getManifest antes de actuar.' },
 } satisfies Record<string, Spec>;
 
 export type EditorHandlers = Record<Exclude<keyof typeof specs, 'catalog.get'>, (params: Record<string, unknown>) => unknown>;
@@ -399,12 +399,12 @@ export function getEditorCatalog() {
     })),
     { id:'mcp.session',route:'Panel MCP → Solicitud de acceso',
       ...guide('Autorizar una sesión MCP','Abrir el editor desde el servidor local y elegir un documento.',
-        'Revisar solicitante y plan. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.',
+        'Revisar solicitante, plan y variantes de tools/list. La edición incluye historial, transformaciones y eliminación de capas. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.',
         'Comprobar paso actual e historial. Otra pestaña requiere una sesión nueva.') },
     { id: 'text.separateTrail', command:'effects.action', params:{action:'separateTrail'}, route: 'Propiedades → Texto sobre trazado',
       ...guide('Crear estela por capas', 'Texto editable sobre trazado, capa desbloqueada.',
         'Pulsar Crear estela por capas. Ajustar los desenfoques inteligentes, la pluma y el semitono por separado.',
         'Editar la frase y verificar las tres estelas. Si había trazo, comprobar también Contorno.') },
   ];
-  return structuredClone({ schemaVersion: 1, catalogVersion, mcp:{access,tools:mcpTools,control:mcpControl}, locale: 'es', commands, ui });
+  return structuredClone({ schemaVersion: 1, catalogVersion, mcp:{access,tools:mcpTools,actions:mcpActions,localReasons,control:mcpControl}, locale: 'es', commands, ui });
 }

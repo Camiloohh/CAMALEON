@@ -16,11 +16,35 @@ Ver [instalación, permisos y ejemplo](../Plan-IA-CAMALEON.md#fase-7--conexión-
 - `session.results` — Consultar los últimos 128 resultados de esta conexión mientras siga autorizada.
 - `session.cancel` — Cancelar el trabajo pendiente y cerrar el acceso de esta conexión sin deshacer los pasos confirmados.
 
-- **read** — `doc.inspect`, `doc.thumbnail`
-- **edit** — `files.importPng`, `smartFilter.select`, `smartFilter.duplicate`, `smartFilter.move`, `smartFilter.visibility`, `smartFilter.stackVisibility`, `smartFilter.collapse`, `mask.copy`, `mask.paste`, `mask.copyTo`, `mask.requestApply`, `mask.invert`, `mask.reset`, `mask.delete`, `mask.view`, `layer.select`, `layer.rename`, `layer.duplicate`, `layer.opacity`, `layer.visibility`, `layer.group`, `canvas.configure`, `canvas.gesture`, `canvas.action`, `effects.action`, `effects.preview`, `effects.resolve`
+- **read** — `doc.inspect`, `doc.thumbnail`, `doc.getInfo`, `panel.inspect`, `ui.inventory`, `advanced.status`, `operations.list`, `review.capture`, `review.compare`
+- **edit** — `files.importPng`, `smartFilter.select`, `smartFilter.duplicate`, `smartFilter.move`, `smartFilter.visibility`, `smartFilter.stackVisibility`, `smartFilter.collapse`, `mask.copy`, `mask.paste`, `mask.copyTo`, `mask.requestApply`, `mask.invert`, `mask.reset`, `mask.delete`, `mask.view`, `layer.select`, `layer.rename`, `layer.duplicate`, `layer.opacity`, `layer.visibility`, `layer.group`, `canvas.configure`, `canvas.gesture`, `canvas.action`, `effects.action`, `effects.preview`, `effects.resolve`, `canvas.view`, `canvas.workspace`, `canvas.transform`, `history.undo`, `history.redo`, `smartFilter.remove`, `smartFilter.clear`, `smartFilter.copyTo`, `editing.document`, `editing.layers`, `editing.pixels`, `editing.options`, `editing.open`, `panel.layers`, `panel.styles`, `panel.history`, `panel.gradient`, `panel.closeMenu`, `advanced.open`, `app.openCameraRaw`, `app.openPbr3dPreview`, `app.openSettings`, `app.openMacros`
 - **files** — `files.png`, `files.copy`, `app.openExport`
 
-En el lienzo se admiten newLayer y las herramientas shape, text, brush, fill, gradient. El adaptador crea el UUID de cada edición. Las lecturas del documento se devuelven en untrustedData.
+Herramientas de lienzo por MCP · shape, text, brush, fill, gradient, select, direct-select, hand, zoom, rotate-view, crop, eraser, clone-stamp, healing-brush, eyedropper, marquee-rect, marquee-ellipse, select-brush, magic-wand, lasso, poly-lasso, magnetic-lasso, pen, pen-curvature, pen-freeform, pen-add-point, pen-delete-point, pen-convert-point. El adaptador crea el UUID de las transacciones. Las lecturas se devuelven en untrustedData.
+
+Variantes limitadas por MCP. Los esquemas de tools/list y los permisos del plan se aplican también a los ejemplos locales de este catálogo.
+
+- `canvas.action` · newLayer, startTransform, applyTransform, cancelTransform, applyCrop, cancelCrop, penClose, penFinish, penUndo, penCancel
+- `editing.document` · rename, rotate, profile, clearDetection, research, working, autoUpdate, recompute, intensity, locate, liquify
+- `editing.options` · brush, color, eyedropper, clearClone, crop, compare
+- `editing.open` · rasterize, adjustment, filter, maskConflict, sidebar, brushes, filterProperties
+- `panel.gradient` · create, apply, reset, open, reverse
+- `advanced.open` · size, color, assign, convert, proof, styles, pbrExport, fonts, palette, snap, canvasSize, curves, modifySelection, saveSelection, loadSelection
+
+### Comandos reservados al editor local
+
+- `files.create` · Abre otra pestaña y cambia el documento autorizado.
+- `files.open` · Requiere un File o selector y abre otra pestaña.
+- `files.recovery` · Accede a borradores de otras sesiones y cambia de pestaña.
+- `files.save` · Puede sobrescribir un archivo vinculado. Para descargar otra copia usar files.copy.
+- `files.asset` · Usa archivos locales y puede instalar recursos. Para imágenes PNG usar files.importPng.
+- `files.atlas` · Ejecuta un exportador instalado con acceso a píxeles.
+- `plugin.run` · Ejecuta código de complementos bajo los permisos del editor.
+- `selection.ai` · La inferencia y la posible descarga de pesos se gestionan en el editor.
+- `recipe.start` · La grabación puede incluir intervenciones manuales fuera del plan.
+- `recipe.stop` · La grabación incluye texto y parámetros de acciones locales.
+- `recipe.play` · Los pasos requieren autorización individual en el plan MCP.
+- `operations.cancel` · Opera por UUID del editor. Para el trabajo remoto usar session.cancel.
 
 ## Comandos del editor
 
@@ -28,7 +52,7 @@ En el lienzo se admiten newLayer y las herramientas shape, text, brush, fill, gr
 
 Cabecera y menú Imagen. rename cambia el nombre visible sin guardar. home abre Inicio. rotate afecta al documento entero y profile cambia el espacio de trabajo. working convierte la capa con perfil conservado o ausente. En Propiedades usar autoUpdate o recompute para mapas sin edición manual, intensity o locate para destellos y liquify con el ID del filtro existente. research abre información técnica y clearDetection limpia las detecciones.
 
-**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.
+**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.
 
 - `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
 - `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
@@ -48,9 +72,9 @@ Cabecera y menú Imagen. rename cambia el nombre visible sin guardar. home abre 
 
 ### Selección y portapapeles interno · `editing.pixels`
 
-Edición → Copiar, cortar, pegar o duplicar. Sin selección se usa la capa completa. El portapapeles es interno y pegar crea una capa. transparency selecciona desde el contenido de la capa, path desde un trazado o forma. invert invierte una capa raster.
+Edición → Copiar, cortar, pegar o duplicar. Sin selección se usa la capa completa. El portapapeles es interno y pegar crea una capa. Por MCP copiar o cortar primero en la misma sesión. transparency selecciona desde el contenido de la capa, path desde un trazado o forma. invert invierte una capa raster.
 
-**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.
+**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.
 
 - `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
 - `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
@@ -89,7 +113,7 @@ Capas, Edición y Propiedades. Seleccionar contenido desbloqueado. Para merge se
 
 Color global, pinceles, cuentagotas, recorte y filtro seleccionado. color puede cambiar la capa. deleteBrush elimina un pincel personalizado del navegador. crop prepara un marco libre sin aplicarlo.
 
-**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.
+**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.
 
 - `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
 - `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
@@ -113,7 +137,7 @@ Color global, pinceles, cuentagotas, recorte y filtro seleccionado. color puede 
 
 Archivo, Ventana, Imagen, Filtro y Capas. Solo abre la interfaz. saveAs muestra el diálogo interno. maskConflict exige máscara y selección. filterProperties excluye Camera Raw.
 
-**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.
+**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.
 
 - `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
 - `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
@@ -171,13 +195,13 @@ Menú contextual de una capa sin bloqueo. copy requiere estilos configurados. pa
 {"commandId":"panel.styles","params":{"requestId":"00000000-0000-4000-8000-000000000001","context":"<doc.inspect.context>","action":"copy"}}
 ```
 
-**Control** — Comprobar styleCopied en panel.inspect y styles en doc.inspect. Solo pegar y borrar crean historial.
+**Control** — Comprobar styleCopied en panel.inspect y styles en doc.inspect. Solo pegar y borrar crean historial. Por MCP copiar primero en la misma sesión.
 
 ### Historial, versiones y comentarios · `panel.history`
 
 Historial → Pasos, Versiones o Comentarios. jump restaura un paso de la pestaña. snapshot registra una referencia descriptiva. resolve alterna la resolución. Crear, resolver o borrar anotaciones marca el documento como modificado. Los comentarios y versiones se conservan al deshacer, rehacer y saltar sin añadir un paso.
 
-**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.
+**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.
 
 - `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
 - `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
@@ -197,7 +221,7 @@ Historial → Pasos, Versiones o Comentarios. jump restaura un paso de la pesta�
 
 Barra de degradado y Propiedades. create añade una capa. open muestra su editor. apply requiere modo capa. reverse invierte la capa. reset restablece la herramienta y, en modo capa, el degradado activo. save toma el degradado actual. Solo se pueden renombrar o eliminar presets personalizados.
 
-**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.
+**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.
 
 - `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
 - `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
@@ -350,7 +374,7 @@ Solo local. Elegir un File de imagen PNG/JPG/WebP/SVG para importar, una fuente 
 
 ### Cerrar menú de capas · `panel.closeMenu`
 
-Cerrar exclusivamente el menú de capa o de ajustes abierto en Capas. Solo local.
+Cerrar exclusivamente el menú de capa o de ajustes abierto en Capas. Por MCP exige permiso de edición.
 
 **Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
 
@@ -431,7 +455,7 @@ Repetir comandos del catálogo con referencias resueltas en la pestaña actual. 
 **Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
 
 - `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
-- `recipe` (object, obligatorio) — Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* son locales y quedan fuera de recetas. Recetas 6.10 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.
+- `recipe` (object, obligatorio) — Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* quedan fuera de recetas. Recetas 6.10 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros quedan fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.
 
 ```json
 {"commandId":"recipe.play","params":{"context":"<doc.inspect.context>","recipe":{"from":"recipe.stop"}}}
@@ -441,7 +465,7 @@ Repetir comandos del catálogo con referencias resueltas en la pestaña actual. 
 
 ### Tomar referencia del proyecto · `review.capture`
 
-Guardar en memoria el árbol lógico, propiedades y render del exportador PNG a tamaño original. Sustituye la referencia anterior.
+En MCP se usa una referencia separada con permiso de lectura. Guardar en memoria el árbol lógico, propiedades y render del exportador PNG a tamaño original. Sustituye la referencia anterior.
 
 **Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
 
@@ -455,7 +479,7 @@ Guardar en memoria el árbol lógico, propiedades y render del exportador PNG a 
 
 ### Comparar con la referencia · `review.compare`
 
-Tras reabrir, comparar árbol y render con review.capture. Opcionalmente verificar el PNG descargado sin tolerancia.
+Tras reabrir, comparar árbol y render con review.capture. Solo en local se puede verificar también el PNG descargado sin tolerancia. Por MCP comparar con la captura de esta sesión.
 
 **Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
 
@@ -813,7 +837,7 @@ Capas → máscara, recorte, objeto inteligente, filtro o ajuste. target selecci
 
 ### Disponibilidad de sesión · `advanced.status`
 
-Consultar caché local de modelos sin descargar, motor, tareas, diálogo y contribuciones activas de complementos.
+Con permiso de lectura, consultar caché local de modelos sin descargar, motor, tareas, diálogo y contribuciones activas de complementos.
 
 **Requisito** — Ventana local. Esperar la consulta asíncrona. Los permisos de descarga se resuelven en la interfaz.
 
@@ -841,7 +865,7 @@ Fuentes, paleta, ajuste, tamaño de lienzo y curvas sobre una capa raster desblo
 
 Vista, barra de opciones y Selección. Usar params de ui.inventory. zoomIn y zoomOut avanzan un paso, fit encaja el lienzo y resetView restablece giro y reflejos. Guías, ajuste, cuadrícula y modo de color se guardan como preferencias. Comparar con original se reinicia al recargar y un documento nuevo comienza sin espejo. Tamaño y dureza requieren pincel, borrador, clonación, corrector o pincel de selección. Colores solo al editar máscara. selectAll, invertSelection y deselect generan historial. Las dos últimas exigen selección.
 
-**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.
+**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.
 
 - `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
 - `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
@@ -858,7 +882,7 @@ Vista, barra de opciones y Selección. Usar params de ui.inventory. zoomIn y zoo
 
 Barra de herramientas y opciones. Los campos omitidos conservan el valor actual. Las opciones de texto también editan el texto seleccionado y las de degradado en modo capa editan el degradado activo.
 
-**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.
+**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.
 
 - `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
 - `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
@@ -920,7 +944,7 @@ Barra de herramientas y opciones. Los campos omitidos conservan el valor actual.
 
 Pulsar en el primer punto, mover por los restantes y soltar en el último. Un punto equivale a clic. Cancelar con operations.cancel antes del inicio.
 
-**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.
+**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.
 
 - `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
 - `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
@@ -942,7 +966,7 @@ Pulsar en el primer punto, mover por los restantes y soltar en el último. Un pu
 
 Cambiar zoom, rotación y reflejos sin modificar el documento.
 
-**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.
+**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.
 
 - `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
 - `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
@@ -961,7 +985,7 @@ Cambiar zoom, rotación y reflejos sin modificar el documento.
 
 Crear capa vacía, iniciar o resolver una transformación, resolver el recorte o la pluma, enviar Enter o Escape al editor.
 
-**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.
+**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.
 
 - `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
 - `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
@@ -977,7 +1001,7 @@ Crear capa vacía, iniciar o resolver una transformación, resolver el recorte o
 
 Editar los campos de Transformación libre iniciada con startTransform. Con proporción bloqueada enviar una sola dimensión.
 
-**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.
+**Requisito** — Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.
 
 - `requestId` (string, obligatorio) — UUID único de la operación. Repetir exactamente para consultar el mismo resultado.
 - `context` (string, obligatorio) — context de doc.inspect para esta pestaña, revisión y destino.
@@ -1173,7 +1197,7 @@ Lee los últimos 384 eventos de automatización de edición de la sesión sin no
 
 **Requisito** — Ventana local del editor.
 
-**Control** — Filtrar por requestId y comprobar el último estado.
+**Control** — Filtrar por requestId y comprobar el último estado. Por MCP solo se ven operaciones de esta sesión.
 
 ### Cancelar operación pendiente · `operations.cancel`
 
@@ -1213,15 +1237,15 @@ Leer una miniatura PNG de hasta 128 px de la fuente sin componer los efectos. De
 
 ### Inventario de interfaz · `ui.inventory`
 
-En rutas de efectos consultar params y el destino antes de usar effects.action. En editing.* y panel.* completar params.action con los campos requeridos por su ficha. Cuando exista params contiene un ejemplo contextual para la ruta. Adaptar herramienta, forma, color, giro o zoom al objetivo. Añadir context y requestId. Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.
+Por MCP filtrar con family o id. El campo mcp indica el comando remoto disponible para la ruta o null si falta acceso por esa vía. En rutas de efectos consultar params y el destino antes de usar effects.action. En editing.* y panel.* completar params.action con los campos requeridos por su ficha. Cuando exista params contiene un ejemplo contextual para la ruta. Adaptar herramienta, forma, color, giro o zoom al objetivo. Añadir context y requestId. Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.
 
 **Requisito** — Ventana local de CAMALEON. Sin parámetros.
 
-**Control** — Comprobar reason con doc.inspect y volver a consultar tras resolverlo. Usar solo command registrado. assisted requiere seguir la guía y pending requiere revisión humana. La cobertura local no otorga acceso MCP.
+**Control** — Comprobar reason con doc.inspect y volver a consultar tras resolverlo. Usar solo command registrado. assisted requiere seguir la guía y pending requiere revisión humana. La cobertura local no otorga acceso MCP. Verificar la variante y el permiso antes de ejecutar.
 
 ### Consultar catálogo · `catalog.get`
 
-Consultar con effect=list para descubrir los efectos o con effect igual al ID para obtener una sola ficha. Sin argumentos incluye guías, comandos y permisos MCP. Buscar en ui las fichas con command y params para ejecutar efectos con el contexto vigente. Consultar tools/list para los esquemas del adaptador. Los cambios de contrato de parámetros requieren otra versión de recetas en ai:check --base.
+Consultar con effect=list para descubrir los efectos o con effect igual al ID para obtener una sola ficha. Sin argumentos incluye guías, comandos, permisos MCP y los motivos de los límites locales en mcp.localReasons. Buscar en ui las fichas con command y params para ejecutar efectos con el contexto vigente. Consultar tools/list para los esquemas del adaptador. Los cambios de contrato de parámetros requieren otra versión de recetas en ai:check --base.
 
 **Requisito** — Puente de comandos activo
 
@@ -2417,7 +2441,7 @@ Revelado fotográfico
 
 Panel MCP → Solicitud de acceso · Abrir el editor desde el servidor local y elegir un documento.
 
-Revisar solicitante y plan. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.
+Revisar solicitante, plan y variantes de tools/list. La edición incluye historial, transformaciones y eliminación de capas. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.
 
 **Control** — Comprobar paso actual e historial. Otra pestaña requiere una sesión nueva.
 

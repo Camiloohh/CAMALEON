@@ -5,7 +5,14 @@
     "access": {
       "read": [
         "doc.inspect",
-        "doc.thumbnail"
+        "doc.thumbnail",
+        "doc.getInfo",
+        "panel.inspect",
+        "ui.inventory",
+        "advanced.status",
+        "operations.list",
+        "review.capture",
+        "review.compare"
       ],
       "edit": [
         "files.importPng",
@@ -34,7 +41,30 @@
         "canvas.action",
         "effects.action",
         "effects.preview",
-        "effects.resolve"
+        "effects.resolve",
+        "canvas.view",
+        "canvas.workspace",
+        "canvas.transform",
+        "history.undo",
+        "history.redo",
+        "smartFilter.remove",
+        "smartFilter.clear",
+        "smartFilter.copyTo",
+        "editing.document",
+        "editing.layers",
+        "editing.pixels",
+        "editing.options",
+        "editing.open",
+        "panel.layers",
+        "panel.styles",
+        "panel.history",
+        "panel.gradient",
+        "panel.closeMenu",
+        "advanced.open",
+        "app.openCameraRaw",
+        "app.openPbr3dPreview",
+        "app.openSettings",
+        "app.openMacros"
       ],
       "files": [
         "files.png",
@@ -47,8 +77,113 @@
       "text",
       "brush",
       "fill",
-      "gradient"
+      "gradient",
+      "select",
+      "direct-select",
+      "hand",
+      "zoom",
+      "rotate-view",
+      "crop",
+      "eraser",
+      "clone-stamp",
+      "healing-brush",
+      "eyedropper",
+      "marquee-rect",
+      "marquee-ellipse",
+      "select-brush",
+      "magic-wand",
+      "lasso",
+      "poly-lasso",
+      "magnetic-lasso",
+      "pen",
+      "pen-curvature",
+      "pen-freeform",
+      "pen-add-point",
+      "pen-delete-point",
+      "pen-convert-point"
     ],
+    "actions": {
+      "canvas.action": [
+        "newLayer",
+        "startTransform",
+        "applyTransform",
+        "cancelTransform",
+        "applyCrop",
+        "cancelCrop",
+        "penClose",
+        "penFinish",
+        "penUndo",
+        "penCancel"
+      ],
+      "editing.document": [
+        "rename",
+        "rotate",
+        "profile",
+        "clearDetection",
+        "research",
+        "working",
+        "autoUpdate",
+        "recompute",
+        "intensity",
+        "locate",
+        "liquify"
+      ],
+      "editing.options": [
+        "brush",
+        "color",
+        "eyedropper",
+        "clearClone",
+        "crop",
+        "compare"
+      ],
+      "editing.open": [
+        "rasterize",
+        "adjustment",
+        "filter",
+        "maskConflict",
+        "sidebar",
+        "brushes",
+        "filterProperties"
+      ],
+      "panel.gradient": [
+        "create",
+        "apply",
+        "reset",
+        "open",
+        "reverse"
+      ],
+      "advanced.open": [
+        "size",
+        "color",
+        "assign",
+        "convert",
+        "proof",
+        "styles",
+        "pbrExport",
+        "fonts",
+        "palette",
+        "snap",
+        "canvasSize",
+        "curves",
+        "modifySelection",
+        "saveSelection",
+        "loadSelection"
+      ]
+    },
+    "localReasons": {
+      "files.create": "Abre otra pestaña y cambia el documento autorizado.",
+      "files.open": "Requiere un File o selector y abre otra pestaña.",
+      "files.recovery": "Accede a borradores de otras sesiones y cambia de pestaña.",
+      "files.save": "Puede sobrescribir un archivo vinculado. Para descargar otra copia usar files.copy.",
+      "files.asset": "Usa archivos locales y puede instalar recursos. Para imágenes PNG usar files.importPng.",
+      "files.atlas": "Ejecuta un exportador instalado con acceso a píxeles.",
+      "plugin.run": "Ejecuta código de complementos bajo los permisos del editor.",
+      "selection.ai": "La inferencia y la posible descarga de pesos se gestionan en el editor.",
+      "recipe.start": "La grabación puede incluir intervenciones manuales fuera del plan.",
+      "recipe.stop": "La grabación incluye texto y parámetros de acciones locales.",
+      "recipe.play": "Los pasos requieren autorización individual en el plan MCP.",
+      "operations.cancel": "Opera por UUID del editor. Para el trabajo remoto usar session.cancel."
+    },
     "control": {
       "session.request": "Solicitar autorización una sola vez. Enviar goal (1 a 240 caracteres) y plan (hasta 128 comandos de edición y archivos en orden). Las lecturas no consumen pasos.",
       "session.status": "Consultar estado, permisos, índice y paso en curso. Con edición se incluye el contexto vigente. Esperar active antes de actuar.",
@@ -66,7 +201,7 @@
       "localOnly": true,
       "category": "automation",
       "effect": "control",
-      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.",
       "paramsSchema": {
         "requestId": {
           "type": "string",
@@ -148,12 +283,12 @@
     {
       "id": "editing.pixels",
       "title": "Selección y portapapeles interno",
-      "description": "Edición → Copiar, cortar, pegar o duplicar. Sin selección se usa la capa completa. El portapapeles es interno y pegar crea una capa. transparency selecciona desde el contenido de la capa, path desde un trazado o forma. invert invierte una capa raster.",
+      "description": "Edición → Copiar, cortar, pegar o duplicar. Sin selección se usa la capa completa. El portapapeles es interno y pegar crea una capa. Por MCP copiar o cortar primero en la misma sesión. transparency selecciona desde el contenido de la capa, path desde un trazado o forma. invert invierte una capa raster.",
       "verify": "Verificar editing.clipboardReady, pixelSelection, historial y capa activa. Cortar puede crear una máscara. Deshacer recupera la edición.",
       "localOnly": true,
       "category": "automation",
       "effect": "control",
-      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.",
       "paramsSchema": {
         "requestId": {
           "type": "string",
@@ -282,7 +417,7 @@
       "localOnly": true,
       "category": "automation",
       "effect": "control",
-      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.",
       "paramsSchema": {
         "requestId": {
           "type": "string",
@@ -363,7 +498,7 @@
       "localOnly": true,
       "category": "automation",
       "effect": "dialog",
-      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.",
       "paramsSchema": {
         "requestId": {
           "type": "string",
@@ -528,7 +663,7 @@
       "id": "panel.styles",
       "title": "Transferir estilos",
       "description": "Menú contextual de una capa sin bloqueo. copy requiere estilos configurados. paste usa la última copia del editor. clear borra los estilos.",
-      "verify": "Comprobar styleCopied en panel.inspect y styles en doc.inspect. Solo pegar y borrar crean historial.",
+      "verify": "Comprobar styleCopied en panel.inspect y styles en doc.inspect. Solo pegar y borrar crean historial. Por MCP copiar primero en la misma sesión.",
       "localOnly": true,
       "category": "layer",
       "effect": "history",
@@ -576,7 +711,7 @@
       "localOnly": true,
       "category": "automation",
       "effect": "control",
-      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.",
       "paramsSchema": {
         "requestId": {
           "type": "string",
@@ -637,7 +772,7 @@
       "localOnly": true,
       "category": "automation",
       "effect": "control",
-      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.",
       "paramsSchema": {
         "requestId": {
           "type": "string",
@@ -975,7 +1110,7 @@
       "id": "panel.closeMenu",
       "title": "Cerrar menú de capas",
       "category": "automation",
-      "description": "Cerrar exclusivamente el menú de capa o de ajustes abierto en Capas. Solo local.",
+      "description": "Cerrar exclusivamente el menú de capa o de ajustes abierto en Capas. Por MCP exige permiso de edición.",
       "verify": "Verificar closed y la desaparición del menú sin pasos de historial.",
       "effect": "control",
       "localOnly": true,
@@ -1144,7 +1279,7 @@
         "recipe": {
           "type": "object",
           "required": true,
-          "description": "Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* son locales y quedan fuera de recetas. Recetas 6.10 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros solo locales fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas."
+          "description": "Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* quedan fuera de recetas. Recetas 6.10 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros quedan fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas."
         }
       },
       "example": {
@@ -1161,7 +1296,7 @@
       "id": "review.capture",
       "title": "Tomar referencia del proyecto",
       "category": "automation",
-      "description": "Guardar en memoria el árbol lógico, propiedades y render del exportador PNG a tamaño original. Sustituye la referencia anterior.",
+      "description": "En MCP se usa una referencia separada con permiso de lectura. Guardar en memoria el árbol lógico, propiedades y render del exportador PNG a tamaño original. Sustituye la referencia anterior.",
       "verify": "Comprobar dimensiones, perfil, motor y número de capas. Máximo 16 777 216 píxeles.",
       "effect": "control",
       "localOnly": true,
@@ -1184,7 +1319,7 @@
       "id": "review.compare",
       "title": "Comparar con la referencia",
       "category": "automation",
-      "description": "Tras reabrir, comparar árbol y render con review.capture. Opcionalmente verificar el PNG descargado sin tolerancia.",
+      "description": "Tras reabrir, comparar árbol y render con review.capture. Solo en local se puede verificar también el PNG descargado sin tolerancia. Por MCP comparar con la captura de esta sesión.",
       "verify": "Revisar match, changedLayers, engines, profiles, render y file. Las diferencias de perfil impiden aprobar.",
       "effect": "control",
       "localOnly": true,
@@ -2174,7 +2309,7 @@
       "category": "automation",
       "effect": "read",
       "localOnly": true,
-      "description": "Consultar caché local de modelos sin descargar, motor, tareas, diálogo y contribuciones activas de complementos.",
+      "description": "Con permiso de lectura, consultar caché local de modelos sin descargar, motor, tareas, diálogo y contribuciones activas de complementos.",
       "requires": "Ventana local. Esperar la consulta asíncrona. Los permisos de descarga se resuelven en la interfaz.",
       "verify": "Repetir si cambia la sesión. Un modelo ausente requiere consentimiento. Verificar pending en doc.inspect.",
       "paramsSchema": {},
@@ -2253,7 +2388,7 @@
       "localOnly": true,
       "category": "automation",
       "effect": "control",
-      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.",
       "paramsSchema": {
         "requestId": {
           "type": "string",
@@ -2318,7 +2453,7 @@
       "localOnly": true,
       "category": "automation",
       "effect": "control",
-      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.",
       "paramsSchema": {
         "requestId": {
           "type": "string",
@@ -2667,7 +2802,7 @@
       "localOnly": true,
       "category": "automation",
       "effect": "control",
-      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.",
       "paramsSchema": {
         "requestId": {
           "type": "string",
@@ -2776,7 +2911,7 @@
       "localOnly": true,
       "category": "automation",
       "effect": "control",
-      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.",
       "paramsSchema": {
         "requestId": {
           "type": "string",
@@ -2826,7 +2961,7 @@
       "localOnly": true,
       "category": "automation",
       "effect": "control",
-      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.",
       "paramsSchema": {
         "requestId": {
           "type": "string",
@@ -2875,7 +3010,7 @@
       "localOnly": true,
       "category": "automation",
       "effect": "control",
-      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar.",
+      "requires": "Lienzo local disponible. Usar context actual y UUID nuevo. En transformación solo se permite ajustar, aplicar o cancelar. Por MCP iniciar la transformación desde la misma sesión.",
       "paramsSchema": {
         "requestId": {
           "type": "string",
@@ -3292,7 +3427,7 @@
       "localOnly": true,
       "requires": "Ventana local del editor.",
       "description": "Lee los últimos 384 eventos de automatización de edición de la sesión sin nombres ni contenido. En mask.* incluye el destino y, si procede, el relleno o la visibilidad.",
-      "verify": "Filtrar por requestId y comprobar el último estado.",
+      "verify": "Filtrar por requestId y comprobar el último estado. Por MCP solo se ven operaciones de esta sesión.",
       "paramsSchema": {},
       "example": {
         "commandId": "operations.list",
@@ -3364,8 +3499,8 @@
       "effect": "read",
       "localOnly": true,
       "requires": "Ventana local de CAMALEON. Sin parámetros.",
-      "description": "En rutas de efectos consultar params y el destino antes de usar effects.action. En editing.* y panel.* completar params.action con los campos requeridos por su ficha. Cuando exista params contiene un ejemplo contextual para la ruta. Adaptar herramienta, forma, color, giro o zoom al objetivo. Añadir context y requestId. Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.",
-      "verify": "Comprobar reason con doc.inspect y volver a consultar tras resolverlo. Usar solo command registrado. assisted requiere seguir la guía y pending requiere revisión humana. La cobertura local no otorga acceso MCP.",
+      "description": "Por MCP filtrar con family o id. El campo mcp indica el comando remoto disponible para la ruta o null si falta acceso por esa vía. En rutas de efectos consultar params y el destino antes de usar effects.action. En editing.* y panel.* completar params.action con los campos requeridos por su ficha. Cuando exista params contiene un ejemplo contextual para la ruta. Adaptar herramienta, forma, color, giro o zoom al objetivo. Añadir context y requestId. Consultar docs/ia/Cobertura.md y la guía mcp.session. En onUpdateSmartFilter se cubre la visibilidad. Para pegar comprobar el portapapeles de la sesión, la miniatura y replace. Para mask.* usar maskTarget y seleccionar la miniatura indicada. Leer family, guide, status (executable, assisted, blocked o pending), reason y next. Incluye contribuciones registradas de plugins sin ejecutar su contenido. Listar acciones de archivos, efectos y diálogos avanzados, herramientas configurables, gestos, atajos y diálogos con prueba de contrato. Para editar, comprobar context y los parámetros del comando asociado.",
+      "verify": "Comprobar reason con doc.inspect y volver a consultar tras resolverlo. Usar solo command registrado. assisted requiere seguir la guía y pending requiere revisión humana. La cobertura local no otorga acceso MCP. Verificar la variante y el permiso antes de ejecutar.",
       "paramsSchema": {},
       "example": {
         "commandId": "ui.inventory",
@@ -3384,7 +3519,7 @@
           "description": "Usar list para enumerar efectos automáticos o el ID exacto, por ejemplo filter.motion-blur, para obtener guide. Omitir para el catálogo completo."
         }
       },
-      "description": "Consultar con effect=list para descubrir los efectos o con effect igual al ID para obtener una sola ficha. Sin argumentos incluye guías, comandos y permisos MCP. Buscar en ui las fichas con command y params para ejecutar efectos con el contexto vigente. Consultar tools/list para los esquemas del adaptador. Los cambios de contrato de parámetros requieren otra versión de recetas en ai:check --base.",
+      "description": "Consultar con effect=list para descubrir los efectos o con effect igual al ID para obtener una sola ficha. Sin argumentos incluye guías, comandos, permisos MCP y los motivos de los límites locales en mcp.localReasons. Buscar en ui las fichas con command y params para ejecutar efectos con el contexto vigente. Consultar tools/list para los esquemas del adaptador. Los cambios de contrato de parámetros requieren otra versión de recetas en ai:check --base.",
       "verify": "Comprobar schemaVersion, catalogVersion y consultar getManifest antes de actuar.",
       "example": {
         "commandId": "catalog.get",
@@ -6112,7 +6247,7 @@
       "route": "Panel MCP → Solicitud de acceso",
       "title": "Autorizar una sesión MCP",
       "requires": "Abrir el editor desde el servidor local y elegir un documento.",
-      "steps": "Revisar solicitante y plan. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.",
+      "steps": "Revisar solicitante, plan y variantes de tools/list. La edición incluye historial, transformaciones y eliminación de capas. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.",
       "verify": "Comprobar paso actual e historial. Otra pestaña requiere una sesión nueva."
     },
     {

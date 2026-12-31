@@ -114,3 +114,74 @@ test('revocar o cambiar de documento impide confirmar PNG en curso',async()=>{
     assert.equal(session.snapshot().index,0);
   }
 });
+
+test('MCP protege las transformaciones manuales y los portapapeles reemplazados',async()=>{
+  const {call,session,registry}=await setup(['panel.styles','panel.styles'],['edit']);
+  const style={};
+  registry.register({id:'panel.styles',title:'style',category:'layer',execute:()=>{
+    session.update({...scope,style});
+    return {status:'confirmed'};
+  }});
+  assert.deepEqual(await call('panel.styles',{action:'paste'}),{error:'COPY_REQUIRED'});
+  await call('panel.styles',{action:'copy'});
+  session.update({...scope,style:{}});
+  assert.deepEqual(await call('panel.styles',{action:'paste'}),{error:'COPY_REQUIRED'});
+  assert.equal(session.snapshot().index,1);
+  const other=await setup(['canvas.action'],['edit']);
+  other.session.update({...scope,transforming:true,ready:false});
+  assert.deepEqual(await other.call('canvas.action',{action:'applyTransform'}),{error:'NO_AGENT_TRANSFORM'});
+  assert.equal(other.session.snapshot().index,0);
+});
+
+test('MCP no delega cambios de pestaña, permisos, atajos ni eliminación de recursos del usuario',async()=>{
+  for(const [id,actions] of Object.entries({
+    'editing.document':['home'],'editing.options':['deleteBrush'],'editing.open':['newDocument','smartObject','saveAs'],
+    'panel.gradient':['rename','delete','duplicate','save'],'canvas.action':['enter','escape'],
+    'advanced.open':['plugins','panel'],
+  })){
+    const {call,registry,session}=await setup([id],['edit']);
+    let ran=false;
+    registry.register({id,title:id,category:'automation',execute:()=>{ran=true;}});
+    for(const action of actions) assert.deepEqual(await call(id,{action}),{error:'NOT_ALLOWED'});
+    assert.equal(ran,false);
+    assert.equal(session.snapshot().index,0);
+  }
+});
+
+test('MCP solo abre diálogos con autorización y confirmación del controlador',async()=>{
+  for(const id of ['app.openCameraRaw','app.openMacros','app.openPbr3dPreview','app.openSettings']){
+    const {call,registry,session}=await setup([id],['edit']);
+    let opened=false;
+    registry.register({id,title:id,category:'automation',execute:()=>({opened})});
+    assert.deepEqual(await call(id),{error:'NOT_STARTED'});
+    assert.equal(session.snapshot().index,0);
+    opened=true;
+    assert.deepEqual(await call(id),{opened:true});
+    assert.equal(session.snapshot().index,1);
+    assert.deepEqual(await call(id),{error:'OUT_OF_PLAN'});
+  }
+});
+
+test('el inventario MCP conserva destinos y distingue rutas locales y restringidas',async()=>{
+  const {call,registry}=await setup([],['read']);
+  registry.register({id:'ui.inventory',title:'ui',category:'automation',execute:()=>[
+    {family:'tool',id:'tool.ai-select',command:'canvas.configure',status:'executable'},
+    {family:'tool',id:'tool.clone-stamp',command:'canvas.configure',status:'executable'},
+    {family:'shortcut',id:'shortcut.transform',command:'canvas.action',status:'executable'},
+    {family:'modal',id:'modal.plugins-manager',command:'advanced.open',status:'executable'},
+    {family:'modal',id:'modal.layer-styles',command:'advanced.open',status:'blocked',reason:'Bloqueo'},
+  ]});
+  assert.deepEqual(await call('ui.inventory',{family:'tool'}),{untrustedData:[
+    {id:'tool.ai-select',status:'executable',mcp:null},
+    {id:'tool.clone-stamp',status:'executable',mcp:'canvas.configure',params:{tool:'clone-stamp'}},
+  ]});
+  assert.deepEqual(await call('ui.inventory',{id:'shortcut.transform'}),{untrustedData:[
+    {id:'shortcut.transform',status:'executable',mcp:'canvas.action',params:{action:'startTransform'}},
+  ]});
+  assert.deepEqual(await call('ui.inventory',{family:'modal'}),{untrustedData:[
+    {id:'modal.plugins-manager',status:'executable',mcp:null},
+    {id:'modal.layer-styles',status:'blocked',mcp:'advanced.open',params:{action:'styles'},reason:'Bloqueo'},
+  ]});
+  assert.deepEqual(await call('review.compare',{png:{}}),{error:'NOT_ALLOWED'});
+  assert.deepEqual(await call('panel.layers',{action:'deleteLayer'}),{error:'PERMISSION_DENIED'});
+});

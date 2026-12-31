@@ -5,12 +5,16 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { preview } from 'vite';
-import { mcpControl, mcpTools, planned, permission } from '../src/core/mcpSession';
+import { access, mcpControl, mcpTools, mcpActions, planned, permission } from '../src/core/mcpSession';
 import { queryCatalog } from '../src/core/catalogQuery';
 import type { getEditorCatalog } from '../src/core/editorCatalog';
 
 const root = fileURLToPath(new URL('../',import.meta.url));
 const catalog:ReturnType<typeof getEditorCatalog> = JSON.parse(readFileSync(root+'dist/ai/catalog.json','utf8'));
+if (JSON.stringify(catalog.mcp.access)!==JSON.stringify(access) ||
+    JSON.stringify(catalog.mcp.actions)!==JSON.stringify(mcpActions) ||
+    JSON.stringify(catalog.mcp.tools)!==JSON.stringify(mcpTools))
+  throw Error('Catálogo MCP desactualizado. Ejecuta npm run build antes de iniciar el servidor.');
 const token = randomBytes(32).toString('hex');
 type Id = string | number;
 type Args = Record<string,unknown>;
@@ -33,7 +37,12 @@ const tools = [
     const properties = {...c.paramsSchema};
     delete properties.requestId;
     if (c.id === 'files.copy' || c.id === 'files.png') delete properties.context;
-    if (c.id === 'canvas.action') properties.action = {...properties.action,enum:['newLayer']};
+    if (mcpActions[c.id]) properties.action = {...properties.action,enum:mcpActions[c.id]};
+    if (c.id === 'review.compare') delete properties.png;
+    if (c.id === 'ui.inventory') {
+      properties.family={type:'string',description:'Filtrar por familia, por ejemplo tool, menu, panel o shortcut.'};
+      properties.id={type:'string',description:'ID exacto de interfaz.'};
+    }
     if (c.id === 'canvas.configure' || c.id === 'canvas.gesture') properties.tool = {...properties.tool,enum:mcpTools};
     // Catalog metadata marks each field with a boolean. JSON Schema lists required keys on the parent.
     const required = Object.keys(properties).filter(k=>properties[k].required);

@@ -1,3 +1,4 @@
+import { remoteRoute } from '../src/core/mcpSession';
 import { assistedIds, localRoutes } from '../src/core/assistedRoutes';
 import { editingRoutes } from '../src/core/editingRoutes';
 import { parse } from '@babel/parser';
@@ -284,7 +285,8 @@ export function coverage() {
     'Las actualizaciones de propiedades cubren posición, relleno y densidad. La transformación inteligente alterna su estado. Las aperturas no confirman ni guardan.',
     'Los casos de paridad comparan operaciones representativas por familia. La reapertura comprueba un documento combinado, sin certificar cada variante de cada control.',
     '', '## Comandos del editor', '',
-    'Accesibles por MCP con sus restricciones — '+code([...mcp].sort()),
+    mcp.size+' de '+commands.size+' comandos disponibles por MCP, incluido catalog.get. '+rows.filter(r=>remoteRoute(r).mcp).length+' rutas del inventario base tienen una variante remota. La disponibilidad en cada documento depende de los permisos y del estado de la interfaz.',
+    '', 'Accesibles por MCP con sus restricciones — '+code([...mcp].sort()),
     '', 'Solo locales — '+code([...commands].filter(c=>!mcp.has(c)).sort()),
     '', 'Sin conjunto de pruebas vinculado — '+code([...commands].filter(c=>!proofs['command:'+c]).sort()),
     '', '## Brechas por familia',

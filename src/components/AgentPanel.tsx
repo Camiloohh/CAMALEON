@@ -11,8 +11,8 @@ export function AgentPanel({session,name,ready}:{session:McpSession;name:string;
   const {tr} = useI18n();
   const {plan,status,index,current,history} = state;
   const pending = status === 'pending', active = status === 'active';
-  const labels = {read:tr('Leer capas y miniaturas','Read layers and thumbnails'),
-    edit:tr('Editar el documento','Edit document'), files:tr('Descargar copias y abrir exportación','Download copies and open export')};
+  const labels = {read:tr('Leer documento, paneles, comentarios, recursos y estado del editor','Read document, panels, comments, resources and editor status'),
+    edit:tr('Editar, eliminar capas, usar historial y abrir diálogos','Edit, delete layers, use history and open dialogs'), files:tr('Descargar copias y abrir exportación','Download copies and open export')};
   const states = {waiting:tr('En espera','Waiting'),pending:tr('Solicitud de acceso','Access request'),active:tr('Conectado','Connected'),
     cancelled:tr('Cancelado','Cancelled'),revoked:tr('Acceso revocado','Access revoked'),disconnected:tr('Desconectado','Disconnected')};
   const title = (cmd:string) => editorCommandRegistry.get(cmd)?.title || cmd;
@@ -49,7 +49,7 @@ export function AgentPanel({session,name,ready}:{session:McpSession;name:string;
           <input type="checkbox" checked={grants.includes(k)} onChange={e=>setGrants(e.target.checked ? [...grants,k] : grants.filter(g=>g!==k))}/>
           {labels[k]}
         </label>)}
-        {!!plan.length && <p className={muted}>{tr('El plan fija el orden. El agente elige los parámetros.','The plan fixes the order. The agent chooses the parameters.')}</p>}
+        {!!plan.length && <p className={muted}>{tr('El plan fija el orden. El agente elige acciones y parámetros de cada comando.','The plan fixes the order. The agent chooses actions and parameters for each command.')}</p>}
         <div className="flex gap-2 pt-2">
           <button className={button} onClick={()=>session.stop('revoked')}>{tr('Rechazar','Deny')}</button>
           <button disabled={!ready || !grants.length} className={button+' flex-1 font-semibold'}

@@ -1281,6 +1281,7 @@ export default function App() {
   }
   const [recipe] = useState(() => new RecipeSession());
   const reference = useRef<Awaited<ReturnType<typeof captureProject>> | null>(null);
+  const agentReference = useRef<Awaited<ReturnType<typeof captureProject>> | null>(null);
   const fileJob = useRef(false);
   const [,refreshAfterFile] = useReducer((n:number)=>n+1,0);
   const [session] = useState(() => new EditSession());
@@ -1333,7 +1334,8 @@ export default function App() {
         }
       }),
     });
-    agent?.update(available() ? {tab:tabId,doc:doc.id,context,ready:!isModalOpen(activeModal) &&
+    agent?.update(available() ? {tab:tabId,doc:doc.id,context,transforming:!!freeTransform?.active,
+      pixels:selectionAi.selectionClipboard,style:layerOps.copiedLayerStyle,ready:!isModalOpen(activeModal) &&
       !recipe.active && !recipe.busy && !fileJob.current && !freeTransform?.active} : undefined);
     const gradientOptions = prefs.gradientSettings;
     recipe.frame = {tab:tabId,context,doc,layers,active:activeLayerId,selected:selectedLayerIds,target:effectiveEditTarget,
@@ -1385,17 +1387,18 @@ export default function App() {
     }
     async function review(p:Record<string,unknown>,compare:boolean) {
       fileReady(p);
-      if (compare && !reference.current) throw Error('NO_REFERENCE');
+      const slot=agent?.reviewing() ? agentReference : reference;
+      if (compare && !slot.current) throw Error('NO_REFERENCE');
       const png = p.png;
       if (png !== undefined && (!(png instanceof File) || png.type !== 'image/png')) throw Error('PNG_REQUIRED');
       return exclusive(async () => {
         await projectLifecycle.ensureDeferredLayersHydrated(undefined,tabId);
         if (recipe.frame.context !== context || !available()) throw Error('STALE_CONTEXT');
         const capture = await captureProject(recipe.frame,prefs.colorSettings);
-        const result = compare ? await compareProject(reference.current!,capture,png) :
+        const result = compare ? await compareProject(slot.current!,capture,png) :
           {document:capture.spec,engine:capture.engine,layers:capture.tree.length};
         if (recipe.frame.context !== context || !available()) throw Error('STALE_CONTEXT');
-        if (!compare) reference.current = capture;
+        if (!compare) slot.current = capture;
         return result;
       });
     }

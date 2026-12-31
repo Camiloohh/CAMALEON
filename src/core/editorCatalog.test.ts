@@ -131,3 +131,16 @@ test('every changed file requires a new note and a feature needs a known ID', ()
   assert.throws(() => validateChanges(files, [{ ...note, capabilities: [] }], ids), /Nota inválida/);
   assert.throws(() => validateChanges(files, [{ ...note, capabilities: ['inventado'] }], ids), /ausente/);
 });
+
+test('el catálogo exige un ámbito MCP único y variantes válidas',()=>{
+  const catalog=getEditorCatalog();
+  const local=catalog.mcp.localReasons;
+  delete local['recipe.play'];
+  assert.throws(()=>validateCatalog(catalog),/Falta clasificar/);
+  local['recipe.play']='Una receta puede exceder el plan.';
+  local['doc.inspect']='Ámbito duplicado';
+  assert.throws(()=>validateCatalog(catalog),/duplicado/);
+  delete local['doc.inspect'];
+  catalog.mcp.actions['canvas.action']=['unknown'];
+  assert.throws(()=>validateCatalog(catalog),/Variante MCP/);
+});
