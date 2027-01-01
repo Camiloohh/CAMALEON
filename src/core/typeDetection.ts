@@ -4,7 +4,7 @@ import type { Typography } from './typography';
 
 const clamp=(n:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,Math.round(n)));
 const hex=(n:number)=>'#'+n.toString(16).padStart(6,'0').toUpperCase();
-const families=['Arial','Times New Roman','Courier New','Cromo Nova CM','Tinta Fractura CM','sans-serif','serif','monospace'];
+const families=['Arial','Times New Roman','Pinyon Script','Great Vibes','Allura','Montserrat','Inter Variable','JetBrains Mono Variable','Plus Jakarta Sans Variable','Courier New','Cromo Nova CM','Tinta Fractura CM','sans-serif','serif','monospace'];
 
 // Compare normalized glyph silhouettes. This is a local shortlist, not a font identity guarantee.
 function candidates(text:string,mask:Uint8Array,stride:number,left:number,top:number,w:number,h:number){

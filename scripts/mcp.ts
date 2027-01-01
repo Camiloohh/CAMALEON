@@ -1,4 +1,5 @@
 // One stdio client owns one visible editor window. No remote MCP endpoint.
+import { scan } from './referenceScan';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -38,7 +39,10 @@ const blueprintId={type:'string',description:'ID de la última propuesta de esta
 const color={type:'string',pattern:'^#[0-9a-fA-F]{6}$'};
 const integer=(minimum:number,maximum:number)=>({type:'integer',minimum,maximum});
 const size=integer(1,40);
+const seed=integer(1,9999),amount=integer(1,100);
 const effects=schema({
+  liquid:schema({length:integer(1,2000),amount,seed},['length','amount','seed']),
+  patina:schema({amount,seed},['amount','seed']),
   outline:schema({color,size},['color','size']),
   shadow:schema({color,x:integer(-200,200),y:integer(-200,200),blur:integer(0,100)},['color','x','y','blur']),
   bevel:schema({size,angle:integer(-180,180)},['size','angle']),
@@ -51,7 +55,9 @@ const element=schema({kind:{type:'string',enum:kinds},name:{type:'string',maxLen
   sides:{type:'integer',minimum:3,maximum:24},endColor:color},['kind','name','x','y','width','height','fill']);
 const tools = [
   ...Object.entries(mcpControl).map(([name,description]) => ({
-    name,description,inputSchema:name==='session.blueprint' ?
+    name,description,inputSchema:name==='session.scan' ?
+      schema({reference,language:{type:'string',enum:['eng','spa']}},['reference']) :
+      name==='session.blueprint' ?
       schema({reference,name:{type:'string',maxLength:100},background:{type:'string',description:'#RRGGBB o transparent'},
         detect:{type:'boolean',description:'Detectar formas fuera de los elementos indicados. Por defecto true.'},
         elements:{type:'array',maxItems:30,items:element}},['reference']) :
@@ -154,6 +160,7 @@ else {
 }
 const versions = ['2025-11-25','2025-06-18','2025-03-26','2024-11-05'];
 let client = '';
+let scanning:Id|undefined;
 let ready = false;
 function handle(msg:Record<string,any>) {
   const {id,method,params={}} = msg;
@@ -167,7 +174,7 @@ function handle(msg:Record<string,any>) {
     }
     return;
   }
-  if (pending.has(id)) return fail(id,-32600,'Duplicate request');
+  if (scanning===id || pending.has(id)) return fail(id,-32600,'Duplicate request');
   if (method === 'ping') return reply(id,{});
   if (method === 'initialize' && !client) {
     if (typeof params?.protocolVersion !== 'string') return fail(id,-32602,'Invalid protocol version');
@@ -184,6 +191,14 @@ function handle(msg:Record<string,any>) {
   if (!tool || typeof args !== 'object' || Array.isArray(args) ||
     Object.keys(args).some(k=>!Object.hasOwn(tool.inputSchema.properties,k)) ||
     tool.inputSchema.required.some(k=>!Object.hasOwn(args,k))) return fail(id,-32602,'Invalid tool or arguments');
+  if(tool.name==='session.scan'){
+    if(scanning!==undefined) return output(id,{error:'BUSY'},true);
+    scanning=id;
+    void scan(args.reference?.png,args.language)
+      .then(untrustedData=>output(id,{untrustedData}),()=>output(id,{error:'SCAN_FAILED'},true))
+      .finally(()=>{scanning=undefined;});
+    return;
+  }
   if (tool.name === 'catalog.get') {
     if (args.effect!==undefined && typeof args.effect!=='string') return fail(id,-32602,'Invalid effect');
     const result=queryCatalog(catalog,args.effect);

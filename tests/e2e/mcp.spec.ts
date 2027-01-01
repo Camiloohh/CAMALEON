@@ -884,3 +884,65 @@ test('tipografía MCP reconoce y separa efectos vinculados en un cartel externo'
   await edit('layer.select',{layerId:find('Textura · Título').id});
   await edit('layer.visibility',{visible:false});
 });
+
+test('MCP localiza texto y corrige el cromo de títulos superpuestos',async({page},info)=>{
+  test.setTimeout(150000);
+  const {call,authorize,local}=await client(page);
+  const png=await page.evaluate(()=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=560;canvas.height=380;
+    const ctx=canvas.getContext('2d')!;
+    ctx.fillStyle='white';ctx.fillRect(0,0,560,380);
+    ctx.fillStyle='black';ctx.font='bold 56px sans-serif';
+    ctx.fillText('STUDIO',58,97);
+    ctx.fillStyle='#156BDB';ctx.fillRect(70,215,270,85);
+    return canvas.toDataURL().split(',')[1];
+  });
+  const reference={png};
+  expect((await call('session.scan',{reference:{png:'not-a-png'}})).error).toBe('SCAN_FAILED');
+  for(const language of ['eng','spa']){
+    const {untrustedData:scan}=await call('session.scan',{reference,language});
+    expect(scan.lines.some((l:{text:string})=>l.text.includes('STUDIO'))).toBe(true);
+    expect(scan.shapes.some((s:{width:number})=>s.width===270)).toBe(true);
+    expect(scan.regions.length).toBeGreaterThan(0);
+  }
+  const element={kind:'text',x:45,y:30,width:460,height:140,fill:'#131313',fontFamily:'Great Vibes',fontSize:114};
+  const liquid={length:185,seed:91,amount:55};
+  const {untrustedData:draft}=await call('session.blueprint',{name:'Cromo',reference,detect:false,elements:[
+    {...element,text:'Camaleon',name:'Primero',effects:{liquid}},
+    {...element,x:115,y:115,width:400,text:'Studio',name:'Segundo',effects:{liquid,patina:{amount:40,seed:19}}},
+  ]});
+  await authorize([...draft.plan,'files.copy'],[0,1,2],{actions:['layer.select','effects.action.retouch'],maxEdits:2},draft.blueprintId);
+  expect((await call('session.build',{blueprintId:draft.blueprintId})).layerIds).toHaveLength(5);
+  const read=async()=>(await call('doc.inspect')).untrustedData;
+  const layer=async()=> (await read()).layers.find((l:{name:string})=>l.name==='Cromo líquido · Segundo');
+  const review=async()=> (await call('review.preview',{context:(await read()).context})).untrustedData;
+  const decide=async(previewId:string,action:string)=>call('session.decide',{previewId,action,reason:'Revisar el brillo de los reflejos'});
+  await decide((await review()).previewId,'layer.select');
+  expect((await call('layer.select',{context:(await read()).context,layerId:(await layer()).id})).status).toBe('confirmed');
+  const before=await review();
+  await decide(before.previewId,'effects.action.retouch');
+  const context=(await read()).context;
+  const retouch=(amount:number)=>call('effects.action',{action:'retouch',context,settings:{liquid:{...liquid,amount}}});
+  expect((await retouch(101)).error).toBe('INVALID_PARAMETERS');
+  await decide((await review()).previewId,'effects.action.retouch');
+  expect((await retouch(90)).status).toBe('confirmed');
+  const after=await review();
+  expect(after.delta.changedPixels).toBeGreaterThan(100);
+  expect(after.comparison.effects.current.highlights).toBeGreaterThan(before.comparison.effects.current.highlights);
+  await decide(after.previewId,'accept');
+  const download=page.waitForEvent('download');
+  expect((await call('files.copy')).downloadRequested).toBe(true);
+  const path=info.outputPath('Estelas.cami');
+  await (await download).saveAs(path);
+  const input=await page.evaluateHandle(()=>Object.assign(document.createElement('input'),{type:'file'}));
+  await input.setInputFiles(path);
+  expect((await input.evaluate(i=>Reflect.get(window,'__CAMALEON_COMMANDS__').execute('files.open',{file:i.files![0]}))).opened).toBe(true);
+  await expect.poll(async()=>(await local('doc.inspect')).available).toBe(true);
+  const doc=await local('doc.inspect');
+  const master=doc.layers.find((l:{name:string})=>l.name==='Segundo');
+  const copy=doc.layers.find((l:{name:string})=>l.name==='Cromo líquido · Segundo');
+  expect(copy.printEffect.liquid.amount).toBe(90);
+  expect(copy.textSourceId).toBe(master.objects[0].id);
+  expect(master.objects[0].dependentLayerIds).toHaveLength(2);
+});

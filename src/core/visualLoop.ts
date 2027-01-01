@@ -1,6 +1,6 @@
 // Corrections use the regular registry, context checks and undo history.
 export const corrections = ['layer.select','layer.opacity','layer.visibility','editing.layers.position','editing.layers.fillObject',
-  'effects.action.tune','smartFilter.visibility'] as const;
+  'effects.action.tune','effects.action.retouch','smartFilter.visibility'] as const;
 
 export type Frame = {width:number;height:number;rgba:Uint8ClampedArray};
 export function measure(frame:Frame,prior?:Frame) {

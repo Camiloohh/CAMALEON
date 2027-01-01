@@ -102,7 +102,7 @@ export const cropGradientShapeToolHandler: CanvasToolHandler = {
         vectorFilter: o => o.type === 'text',
       });
 
-      if (textHit && textHit.kind === 'vector') {
+      if (!e.shiftKey && textHit && textHit.kind === 'vector') {
         if (onSelectLayer && textHit.layer.id !== activeLayerId) {
           onSelectLayer(textHit.layer.id, { fromCanvas: true });
         }
@@ -502,7 +502,7 @@ export const cropGradientShapeToolHandler: CanvasToolHandler = {
         wordSpacing: toolSettings.wordSpacing ?? 0,
       };
       // Only a click near the contour attaches text. Keep the source layer intact.
-      if (!isBoxDrag) {
+      if (!isBoxDrag && !e?.shiftKey) {
         const probe = window.document.createElement('canvas').getContext('2d');
         for (const layer of getVisualLayersTopToBottom(layers)) {
           if (!probe || !layer.objects || isLayerOrParentHiddenDeep(layers, layer) ||

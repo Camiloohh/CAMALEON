@@ -1,4 +1,5 @@
-import { sampleTypography } from '../../core/typography';
+import { retouch } from '../../utils/layeredTypography';
+import { sampleTypography, printDefaults } from '../../core/typography';
 import React, { Suspense, useRef, useEffect, useCallback } from 'react';
 import {
   CustomFont,
@@ -537,6 +538,24 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
               {tr('No destructivo', 'Non-destructive')}
             </span>
           </div>
+          {onUpdateLayer && (['liquid','patina'] as const).map(kind=>{
+            const effect=activeLayer.smartObjectData?.originalObjects?.[0]?.printEffect?.[kind];
+            if(!effect)return null;
+            return Object.entries(effect).map(([field,value])=>
+              <label key={kind+field} className="flex justify-between items-center text-xs">
+                {field==='length'?tr('Longitud','Length'):field==='seed'?tr('Semilla','Seed'):tr('Intensidad','Strength')}
+                <input type="number" key={activeLayer.id+field+value} min={1} max={field==='length'?2000:field==='seed'?9999:100}
+                  className="w-20 rounded bg-neutral-900 px-2 py-1" disabled={activeLayer.locked}
+                  defaultValue={value} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}}
+                  onBlur={e=>{
+                    const next=e.target.valueAsNumber;
+                    if(next===value)return;
+                    const smartObjectData=retouch(activeLayer,{[kind]:{...effect,[field]:next}});
+                    if(smartObjectData)onUpdateLayer(activeLayer.id,{smartObjectData},'Ajustar efecto de impresión');
+                    else e.target.value=String(value);
+                  }}/>
+              </label>);
+          })}
           {activeLayer.smartObjectData?.textSourceId && onUpdateLayer ? (
             <button type="button" disabled={activeLayer.locked}
               className="flex items-center gap-1 text-[11px] text-purple-200 hover:text-white"
@@ -730,11 +749,16 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
               <div>
                 {onSeparateTrail && activeLayer.type==='text' && !activeLayer.locked &&
                   !layers.some(l=>l.smartObjectData?.textSourceId===selectedObject.id) &&
+                  <><button type="button" data-testid="separate-print"
+                    className="mb-2 w-full rounded border border-neutral-700 py-1 text-[11px] hover:border-[var(--camaleon-accent)]"
+                    onClick={()=>onSeparateTrail(selectedObject.id,printDefaults)}>
+                    {tr('Crear cromo líquido y desgaste','Create liquid chrome and wear')}
+                  </button>
                   <button type="button" data-testid="separate-typography"
                     className="mb-2 w-full rounded border border-neutral-700 py-1 text-[11px] hover:border-[var(--camaleon-accent)]"
                     onClick={()=>onSeparateTrail(selectedObject.id,sampleTypography)}>
                     {tr('Crear contorno, sombra, bisel y textura','Create outline, shadow, bevel and texture')}
-                  </button>}
+                  </button></>}
                 <label className="block text-[11px] text-neutral-400 mb-1">{tr('Contenido de Texto', 'Text Content')}</label>
                 <textarea
                   value={selectedObject.text || ''}

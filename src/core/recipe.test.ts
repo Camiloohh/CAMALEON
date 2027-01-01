@@ -59,6 +59,7 @@ test('la receta resuelve IDs nuevos sin filtrar UUID y detiene cambios de requis
   assert.equal((await r.play({...recipe,catalogVersion:'6.12'},registry)).ok,true);
   assert.equal((await r.play({...recipe,catalogVersion:'6.13'},registry)).ok,true);
   assert.equal((await r.play({...recipe,catalogVersion:'6.14'},registry)).ok,true);
+  assert.equal((await r.play({...recipe,catalogVersion:'6.15',steps:[{...recipe.steps[0],command:'effects.action',params:{action:'retouch'}}]},registry)).code,'INVALID_RECIPE');
   assert.equal((await r.play({...recipe,catalogVersion:'6.14',steps:[{...recipe.steps[0],
     command:'effects.action',params:{action:'separateTypography'}}]},registry)).code,'INVALID_RECIPE');
   r.frame.layers[0].locked = true;

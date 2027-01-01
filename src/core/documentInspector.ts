@@ -73,7 +73,7 @@ export function inspectLayers(layers: Layer[], detailed=true) {
       folderColor:l.folderColor, parentId: l.parentId ?? null, childIds: children.get(id) ?? [], collapsed: !!l.collapsed,
       clippingBaseId: l.clippingMask ? getClippingBaseLayer(layers, id)?.id ?? null : null,
       mask: mask(l.mask), filterMask: mask(l.smartFiltersMask),
-      sourceId: smart?.sourceId ?? null, textSourceId: smart?.textSourceId ?? null,
+      sourceId: smart?.sourceId ?? null, textSourceId: smart?.textSourceId ?? null, printEffect:smart?.originalObjects?.[0]?.printEffect,
       originalType: smart?.originalType, mapSourceId: l.technicalMapMeta?.sourceLayerId ?? null,
       objects: (l.objects ?? []).map(o => ({
         id: o.id, type: o.type, shape: o.shapeType, x: o.x, y: o.y, width: o.width, height: o.height,

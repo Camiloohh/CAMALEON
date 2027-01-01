@@ -2,7 +2,7 @@
 
 **Objetivo** — Una persona debe poder abrir el proyecto, entender cómo se construyó, modificar cada elemento y repetir las operaciones con las herramientas del editor. La IA debe poder explicar qué hizo, sobre qué capa y cómo lo verificó.
 
-**Estado actual** — Fase 24 implementada. MCP expone 66 de 76 comandos y 28 de 29 herramientas del lienzo. Catálogo 6.15 con 589 rutas ejecutables, 6 asistidas y ninguna pendiente en el inventario base. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
+**Estado actual** — Fase 25 implementada. MCP expone 66 de 76 comandos y 28 de 29 herramientas del lienzo. Catálogo 6.16 con 589 rutas ejecutables, 6 asistidas y ninguna pendiente en el inventario base. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
 
 ## Regla de trabajo
 
@@ -1043,3 +1043,25 @@ Implementada en el catálogo 6.15. Amplía `session.blueprint`, `session.build` 
 La prueba de Chromium en `tests/e2e/mcp.spec.ts` construye una referencia independiente de 960 × 520 mediante Canvas 2D. Para RITMO recuperó Cromo Nova CM normal a 160 px, trazo de 5 px y desplazamiento (14, 19). Se verificaron el PNG, el CAMI reabierto, las cuatro diferencias de visibilidad, el cambio a ECO y un control de texto plano. Las pruebas unitarias comprueban límites, bloqueo, duplicación, sincronización y compatibilidad de recetas.
 
 Pendiente para futuras fases queda localizar y transcribir texto automáticamente, ampliar familias, separar sombras difusas y reconstruir patrones complejos. Ver [ejemplo y límites](ia/Conectar-Codex-Claude.md#analizar-títulos-y-separar-efectos).
+
+## Fase 25 · Lectura de referencias y cromo líquido
+
+Implementada en 6.16. MCP añade el control local `session.scan`. Se amplían las rutas de Texto, efectos, inspección y revisión visual del catálogo existente. Las recetas 6.0–6.15 siguen admitidas con sus comandos anteriores. La reproducción de `retouch`, `liquid` y `patina` exige 6.16.
+
+### Flujo de trabajo
+
+1. Leer el PNG aportado con `session.scan`. En `scripts/referenceScan.ts`, Tesseract.js lee texto disperso con datos locales de inglés o español. Se proponen líneas con caja, confianza y color. Una cuadrícula agrupa celdas vecinas por contraste con el fondo mediano. El segmentador de la fase 23 proporciona formas planas adicionales. Las regiones, líneas y formas pueden solaparse. Revisar y deduplicar antes de construir.
+2. Comparar la transcripción con la imagen y corregirla. El comparador de `src/core/typeDetection.ts` pasa de 8 a 15 familias candidatas con sus variantes de peso. El selector de fuentes pasa de 46 a 48 entradas. Se distribuyen localmente Great Vibes, Pinyon Script, Allura y Montserrat regular para texto latino.
+3. Componer en `session.blueprint`. Con Texto, Mayús al pulsar crea un objeto independiente aunque el puntero esté sobre otra palabra o un trazado. El constructor utiliza este mismo gesto. Sin Mayús se mantienen la edición directa y el ajuste al trazado.
+4. Separar en Propiedades o con `effects.action`. La estela toma la cobertura de los glifos y varía el brillo y la caída por columna. El desgaste añade grano, arañazos y bordes sobre el lienzo completo. Se guardan los parámetros en copias inteligentes, sin incrustar la referencia. La geometría se sincroniza con el maestro. El motor compartido de `src/utils/printEffect.ts` usa coordenadas de capa y semilla estable para componer la vista y las bandas del PNG. Limita la superficie interna a 4096 px por lado y 4 194 304 píxeles, con reescalado para lienzos mayores.
+5. Revisar los indicadores de luces, sombras, color y detalle. Seleccionar una copia, pedir una nueva vista y autorizar `effects.action.retouch` dentro del presupuesto de corrección. Repetir la revisión antes de aceptar. Comprobar la persistencia y cambiar la frase en una copia del archivo.
+
+### Prueba de referencia · Camaleon Studio
+
+Se convirtió el WebP a PNG de paleta de 96 colores a 1200 × 1601 px para respetar el límite de transporte. El cliente de prueba utilizó el servidor MCP por stdio y la autorización visible de Chromium. El OCR leyó el lema superior con una puntuación de 93 para la primera línea y localizó la frase inferior. La caligrafía dio fragmentos de baja confianza. El agente tomó la caja principal (110, 363, 935, 1056), ajustó Great Vibes a las dos palabras solicitadas y corrigió la puntuación del lema. El usuario aportó las palabras de reemplazo.
+
+El plan generó 16 capas, con fondo, diez textos, dos contornos, dos estelas y un desgaste. La proporción de luces en la vista pasó de 0,99 % a 2,42 % frente al 2,78 % objetivo. El RMSE pasó de 0,165 a 0,172. Se eligió el resultado por la similitud tonal y la legibilidad con letras distintas. Se exportaron CAMI y PNG desde el editor. Al reabrir se comprobó la intensidad corregida y se cambió Studio por Arte en una copia. La referencia privada no forma parte del repositorio.
+
+Las pruebas de `src/core/printEffect.test.ts`, `tests/e2e/automaticEffects.spec.ts` y `tests/e2e/mcp.spec.ts` cubren semillas, límites, sincronización, controles y deshacer, OCR bilingüe, solapamiento, rechazo de una intensidad inválida, nueva revisión y reapertura. El ejemplo automatizado de la suite genera su propia referencia.
+
+Queda pendiente mejorar el reconocimiento de escritura ornamental, separar ilustraciones superpuestas, admitir más idiomas y ampliar los acabados cromados. Ver [guía y parámetros](ia/Conectar-Codex-Claude.md#leer-y-adaptar-un-cartel-con-mcp).

@@ -185,6 +185,7 @@ export interface VectorObject {
   textPathFit?: boolean;
   textPathReverse?: boolean;
   textPathPerspective?: number;
+  printEffect?:import('../core/typography').PrintEffect;
   textPathTrail?: number;
   textPathLines?: number;
   openTypeLigatures?: boolean;

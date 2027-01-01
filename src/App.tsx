@@ -1,3 +1,4 @@
+import { retouch } from './utils/layeredTypography';
 import { validTypography } from './core/typography';
 import { panelController } from './core/panelCommands';
 import { panelCommands, type PanelCommand } from './core/panelRoutes';
@@ -1072,6 +1073,12 @@ export default function App() {
       const adjustmentData=tuneAdjustment(l.adjustmentData,p.settings);
       if (!adjustmentData) return 'INVALID_PARAMETERS';
       return send(()=>layerOps.handleUpdateLayer(id,{adjustmentData},'Editar ajuste'));
+    }
+    if(action==='retouch'){
+      if(!only(p,'settings') || !validTypography(p.settings))return 'INVALID_PARAMETERS';
+      const smartObjectData=retouch(l,p.settings);
+      if(!smartObjectData || effectiveEditTarget!=='layer')return 'INVALID_TARGET';
+      return send(()=>layerOps.handleUpdateLayer(id,{smartObjectData},'Ajustar efecto de impresión'));
     }
     if (action==='separateTypography'){
       const settings=p.settings;

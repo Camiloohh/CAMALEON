@@ -335,7 +335,7 @@ export const CanvasGuidesAndOverlays: React.FC<CanvasGuidesAndOverlaysProps> = R
                   <div
                     key={obj.id}
                     onPointerDown={e => {
-                      if (activeTool === 'text' && e.button === 0) {
+                      if (activeTool === 'text' && e.button === 0 && !e.shiftKey) {
                         e.stopPropagation();
                         onSelectLayer?.(layer.id, { fromCanvas: true });
                         onSelectVectorObject(obj.id);

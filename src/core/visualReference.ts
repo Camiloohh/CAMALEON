@@ -51,6 +51,21 @@ function layout({width,height,rgba}:Frame) {
   return {x,y,spreadX:Math.sqrt(Math.max(0,xx/weight-x*x)),spreadY:Math.sqrt(Math.max(0,yy/weight-y*y))};
 }
 
+// Compare tonal coverage independently of glyph alignment when the wording changes.
+export function effectProfile({rgba,width,height}:Frame){
+  let highlights=0,shadows=0,chroma=0,detail=0;
+  for(let i=0;i<rgba.length;i+=4){
+    const a=rgba[i+3]/255,r=rgba[i]*a,g=rgba[i+1]*a,b=rgba[i+2]*a;
+    const l=.2126*r+.7152*g+.0722*b;
+    if(l>=178)highlights++;
+    if(l<55)shadows++;
+    chroma+=Math.max(r,g,b)-Math.min(r,g,b);
+    if(i%(4*width))detail+=Math.abs(g-rgba[i-3]*rgba[i-1]/255);
+  }
+  const n=width*height;
+  return {highlights:highlights/n,shadows:shadows/n,chroma:chroma/(255*n),detail:detail/(255*n)};
+}
+
 export function compareFrames(current:Frame,target:Frame) {
   const {width,height,rgba}=current;
   if(width!==target.width || height!==target.height || rgba.length!==width*height*4 || target.rgba.length!==rgba.length)
@@ -77,7 +92,7 @@ export function compareFrames(current:Frame,target:Frame) {
     left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
   }
   const from=layout(current),to=layout(target);
-  return {heat,metrics:{rmse:Math.sqrt(squares/rgba.length)/255,changedPixels,
+  return {heat,metrics:{effects:{current:effectProfile(current),target:effectProfile(target)},rmse:Math.sqrt(squares/rgba.length)/255,changedPixels,
     bounds:changedPixels?{x:left,y:top,width:right-left+1,height:bottom-top+1}:null,
     meanDeltaRGBA:sums.map(n=>n/(width*height)),layout:{current:from,target:to,
       offset:from && to ? {x:to.x-from.x,y:to.y-from.y}:null}}};

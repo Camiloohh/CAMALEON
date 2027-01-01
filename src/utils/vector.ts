@@ -1,3 +1,4 @@
+import { renderPrint } from './printEffect';
 import { drawPathText } from './pathText';
 import { BezierPoint, Point, VectorObject } from '../types/editor';
 import { loadMaskRawCanvas, renderProcessedMaskToDocumentCanvas } from './maskEngine';
@@ -305,6 +306,12 @@ export function renderVectorObjectToContext(
 ) {
   ctx.save();
   ctx.translate(offsetX, offsetY);
+  if(obj.printEffect){
+    const surface=renderPrint(obj.printEffect,c=>renderVectorObjectToContext(c,{...obj,printEffect:undefined}));
+    if(surface)ctx.drawImage(surface,0,0,obj.printEffect.width,obj.printEffect.height);
+    ctx.restore();
+    return;
+  }
   if (obj.opacity !== undefined && Number.isFinite(obj.opacity)) {
     ctx.globalAlpha *= Math.max(0, Math.min(1, obj.opacity));
   }

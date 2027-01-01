@@ -1,6 +1,6 @@
 # Cobertura de CAMALEON
 
-Catálogo 6.15 · [Matriz por ID](cobertura.json) · [Criterios y actualización](../Plan-IA-CAMALEON.md#fase-8--cobertura-continua)
+Catálogo 6.16 · [Matriz por ID](cobertura.json) · [Criterios y actualización](../Plan-IA-CAMALEON.md#fase-8--cobertura-continua)
 
 Instantánea sin documento de prueba ni bloqueos simulados. Incluye el paquete inicial de plugins. En la sesión real consulta `ui.inventory` para ver las contribuciones activas y los bloqueos transitorios.
 
@@ -37,7 +37,7 @@ La matriz incluye las cinco contribuciones de ejemplo. Un plugin desconocido sig
 
 ## Alcance de edición local
 
-Los parámetros de cada fila identifican la acción. Completar argumentos en el catálogo 6.15 y consultar ui.inventory antes de ejecutar.
+Los parámetros de cada fila identifican la acción. Completar argumentos en el catálogo 6.16 y consultar ui.inventory antes de ejecutar.
 Copiar, cortar y pegar usan solo el portapapeles interno. La miniatura selecciona contenido en modo nuevo. El filtro rápido admite invertir en raster.
 Las actualizaciones de propiedades cubren posición, relleno y densidad. La transformación inteligente alterna su estado. Las aperturas no confirman ni guardan.
 Los casos de paridad comparan operaciones representativas por familia. La reapertura comprueba un documento combinado, sin certificar cada variante de cada control.

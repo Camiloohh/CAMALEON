@@ -127,6 +127,13 @@ test('las rutas de efectos coinciden con los controles del editor', async ({page
   }
   await pathText();
   const summary=async()=>(await read()).layers.map((l:{name:string;filters: {type:string}[]})=>[l.name,l.filters.map(f=>f.type)]);
+  await page.getByTestId('separate-print').click();
+  await expect.poll(async()=> (await active()).objects[0].dependentLayerIds.length).toBe(2);
+  const print=await summary();
+  await edit('history.undo');
+  await edit(command,{action:'separateTypography',settings:{liquid:{length:440,amount:80,seed:31},patina:{amount:55,seed:17}}});
+  expect(await summary()).toEqual(print);
+  await edit('history.undo');
   const typography=(await run('ui.inventory')).find((r:{id:string})=>r.id==='text.separateTypography');
   expect(typography.status).toBe('executable');
   await page.getByTestId('separate-typography').click();

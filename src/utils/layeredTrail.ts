@@ -11,7 +11,7 @@ function exposure(distance: number) {
 
 // Copies retain their own stroke, fill, masks, blend and filter stacks.
 function copyGeometry(source: VectorObject, copy: VectorObject): VectorObject {
-  return { ...source, id: copy.id, fill: copy.fill, stroke: copy.stroke,
+  return { ...source, id: copy.id, printEffect:copy.printEffect, fill: copy.fill, stroke: copy.stroke,
     strokeWidth: copy.strokeWidth, textPathTrail: undefined, textPathLines: undefined };
 }
 

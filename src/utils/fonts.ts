@@ -78,11 +78,13 @@ export const DEFAULT_SYSTEM_FONTS: SystemFontDefinition[] = [
   { id: 'space-mono', name: 'Space Mono', family: "'Space Mono', monospace", category: 'monospace' },
   { id: 'courier', name: 'Courier New', family: "'Courier New', monospace", category: 'monospace' },
 
-  // Script / Caligrafía (5)
+  // Script / Caligrafía (7)
   { id: 'dancing-script', name: 'Dancing Script', family: "'Dancing Script', cursive", category: 'script' },
   { id: 'pacifico', name: 'Pacifico', family: 'Pacifico, cursive', category: 'script' },
   { id: 'lobster', name: 'Lobster', family: 'Lobster, cursive', category: 'script' },
   { id: 'caveat', name: 'Caveat', family: 'Caveat, cursive', category: 'script' },
+  { id:'pinyon-script', name:'Pinyon Script', family:"'Pinyon Script', cursive", category:'script' },
+  { id:'allura', name:'Allura', family:"'Allura', cursive", category:'script' },
   { id: 'great-vibes', name: 'Great Vibes', family: "'Great Vibes', cursive", category: 'script' },
 ];
 
@@ -182,7 +184,6 @@ export const DEFERRED_GOOGLE_FONT_QUERY_MAP: Record<string, string> = {
   'dancing script': 'Dancing+Script:wght@400..700',
   'eb garamond': 'EB+Garamond:wght@400..800',
   'fira code': 'Fira+Code:wght@300..700',
-  'great vibes': 'Great+Vibes',
   'ibm plex mono': 'IBM+Plex+Mono:wght@100;200;300;400;500;600;700',
   lato: 'Lato:wght@100;300;400;700;900',
   'libre baskerville': 'Libre+Baskerville:wght@400;700',

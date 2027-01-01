@@ -19,6 +19,11 @@ export function separateTypography(layers:Layer[],id:string,width:number,height:
       smartObjectData:{originalType:'text',textSourceId:id,originalObjects:[obj],originalWidth:width,originalHeight:height},
       smartFiltersEnabled:true,smartFilters:[]};
   }
+  if(fx.patina){
+    const l=copy('patina','#FFFFFF');
+    l.smartObjectData!.originalObjects![0].printEffect={width,height,patina:fx.patina};
+    above.push(l);
+  }
   if(fx.texture){
     const l=copy('texture','#808080');
     l.blendMode='overlay';
@@ -48,5 +53,20 @@ export function separateTypography(layers:Layer[],id:string,width:number,height:
     if(fx.shadow.blur) l.smartFilters=[createSmartFilterItem('gaussian-blur',undefined,{...DEFAULT_GAUSSIAN_BLUR,radius:fx.shadow.blur})];
     below.push(l);
   }
+  if(fx.liquid){
+    const l=copy('liquid','#FFFFFF');
+    l.smartObjectData!.originalObjects![0].printEffect={width,height,liquid:fx.liquid};
+    below.push(l);
+  }
   return [...layers.slice(0,index),...below.reverse(),base,...above.reverse(),...layers.slice(index+1)];
+}
+
+// Only replace the parameters on the selected copy. The text and the other links stay intact.
+export function retouch(layer:Layer,settings:unknown) {
+  const data=layer.smartObjectData,objects=data?.originalObjects;
+  const old=objects?.[0]?.printEffect;
+  if(layer.type!=='smart_object' || layer.locked || !data || !old || objects?.length!==1 ||
+    !validTypography(settings) || Object.keys(settings).length!==1 ||
+    !(old.liquid && settings.liquid || old.patina && settings.patina)) return;
+  return {...data,originalObjects:[{...objects[0],printEffect:{...old,...settings}}]};
 }

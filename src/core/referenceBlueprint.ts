@@ -40,7 +40,7 @@ function validate(e:ElementSpec,w:number,h:number){
 }
 
 // Use boundary colors for the background. Flood only connected flat colors, never trace individual pixels.
-function segment({width:w,height:h,rgba}:Frame,manual:ElementSpec[],detect:boolean){
+export function segment({width:w,height:h,rgba}:Frame,manual:ElementSpec[],detect:boolean){
   const rgb=(i:number)=>(rgba[i*4]<<16)|(rgba[i*4+1]<<8)|rgba[i*4+2];
   const border=new Map<number,number>();
   function count(i:number){
@@ -123,7 +123,7 @@ export function blueprint(frame:Frame,args:Record<string,unknown>):Blueprint {
       if(layers[i-1]?.kind==='text') step('canvas.action',{action:'newLayer'});
       step('canvas.configure',{tool:'text',fontSize:e.fontSize??e.height,fontFamily:e.fontFamily??'Arial',
         textColor:fill,fontWeight:e.bold?'bold':'normal',lineHeight:1.25,letterSpacing:0,wordSpacing:0,textAlign:'left'});
-      step('canvas.gesture',{tool:'text',points:[e.analysis?{
+      step('canvas.gesture',{tool:'text',shift:true,points:[e.analysis?{
         x:Math.max(0,e.analysis.left+e.analysis.fonts[0].dx),
         y:Math.max(0,e.analysis.top+e.analysis.fonts[0].dy)}:{x,y}],text:e.text});
     } else if(kind==='gradient'){
