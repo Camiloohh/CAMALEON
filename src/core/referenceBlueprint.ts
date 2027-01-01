@@ -1,9 +1,12 @@
+import { detectType } from './typeDetection';
+import { validTypography, type Typography } from './typography';
 import type { Frame } from './visualLoop';
 
 export const kinds=['rect','ellipse','triangle','star','polygon','text','gradient'] as const;
 export type ElementSpec={
   kind:typeof kinds[number]; name:string; x:number; y:number; width:number; height:number;
   fill:string; text?:string; fontSize?:number; fontFamily?:string; bold?:boolean;
+  analyze?:boolean;effects?:Typography;analysis?:ReturnType<typeof detectType>;
   endColor?:string; sides?:number;
 };
 type Step={command:string;args:Record<string,unknown>};
@@ -19,9 +22,12 @@ function validate(e:ElementSpec,w:number,h:number){
   const fields=['kind','name','x','y','width','height','fill'];
   if(e.kind!=='text' && Math.hypot(e.width,e.height)<6) return false;
   if(e.kind==='text'){
+    fields.push('analyze','effects');
+    if((e.analyze!==undefined && typeof e.analyze!=='boolean') ||
+      (e.effects!==undefined && !validTypography(e.effects))) return false;
     fields.push('fontSize','fontFamily','bold','text');
     if(typeof e.text!=='string' || !e.text.trim() || e.text.length>2000 ||
-      !range(e.fontSize??e.height,8,300) || (e.fontFamily!==undefined && !label(e.fontFamily)) ||
+      !range(e.fontSize??(e.analyze?80:e.height),8,300) || (e.fontFamily!==undefined && !label(e.fontFamily)) ||
       (e.bold!==undefined && typeof e.bold!=='boolean')) return false;
   } else if(e.kind==='gradient'){
     fields.push('endColor');
@@ -99,7 +105,14 @@ export function blueprint(frame:Frame,args:Record<string,unknown>):Blueprint {
     (args.background!==undefined && args.background!=='transparent' && !color(args.background))) throw Error('INVALID_BLUEPRINT');
   const scan=segment(frame,elements,detect);
   const background=String(args.background??scan.background);
-  const layers:ElementSpec[]=[...scan.found,...elements];
+  if(elements.filter(e=>e.analyze).length>6) throw Error('INVALID_BLUEPRINT');
+  const layers:ElementSpec[]=[...scan.found,...elements.map((e:ElementSpec)=>{
+    if(!e.analyze) return e;
+    const analysis=detectType(frame,e);
+    const best=analysis.fonts[0];
+    return {...e,analysis,fontSize:e.fontSize??best.fontSize,fontFamily:e.fontFamily??best.fontFamily,
+      bold:e.bold??best.bold,effects:e.effects??(validTypography(analysis.effects)?analysis.effects:undefined)};
+  })];
   const steps:Step[]=[];
   const step=(command:string,args:Record<string,unknown>)=>steps.push({command,args});
   step('files.create',{width,height,name,background});
@@ -110,7 +123,9 @@ export function blueprint(frame:Frame,args:Record<string,unknown>):Blueprint {
       if(layers[i-1]?.kind==='text') step('canvas.action',{action:'newLayer'});
       step('canvas.configure',{tool:'text',fontSize:e.fontSize??e.height,fontFamily:e.fontFamily??'Arial',
         textColor:fill,fontWeight:e.bold?'bold':'normal',lineHeight:1.25,letterSpacing:0,wordSpacing:0,textAlign:'left'});
-      step('canvas.gesture',{tool:'text',points:[{x,y}],text:e.text});
+      step('canvas.gesture',{tool:'text',points:[e.analysis?{
+        x:Math.max(0,e.analysis.left+e.analysis.fonts[0].dx),
+        y:Math.max(0,e.analysis.top+e.analysis.fonts[0].dy)}:{x,y}],text:e.text});
     } else if(kind==='gradient'){
       if(layers[i-1]?.kind==='gradient') step('canvas.action',{action:'newLayer'});
       step('canvas.configure',{tool:'gradient',targetMode:'layer',gradientShape:'linear',globalOpacity:100,
@@ -122,6 +137,8 @@ export function blueprint(frame:Frame,args:Record<string,unknown>):Blueprint {
       step('canvas.gesture',{tool:'shape',points,ctrl:Math.min(e.width,e.height)<8});
     }
     step('layer.rename',{name:e.name});
+    if(e.effects) step('effects.action',{action:'separateTypography',settings:e.effects});
   }
+  if(steps.length>126 || layers.reduce((sum,e)=>sum+Object.keys(e.effects??{}).length,0)>24) throw Error('INVALID_BLUEPRINT');
   return {name,width,height,background,elements:layers,steps,plan:steps.map(s=>s.command),unresolvedPixels:scan.unresolvedPixels};
 }

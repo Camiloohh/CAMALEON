@@ -1,3 +1,4 @@
+import { sampleTypography } from '../../core/typography';
 import React, { Suspense, useRef, useEffect, useCallback } from 'react';
 import {
   CustomFont,
@@ -91,7 +92,7 @@ interface PropertiesPanelProps {
   maskViewMode?: MaskViewMode;
   hasCopiedMask?: boolean;
   selectedObject?: VectorObject | null;
-  onSeparateTrail?: (objectId: string) => void;
+  onSeparateTrail?: (objectId: string, effects?:import('../../core/typography').Typography) => void;
   onUpdateObject?: (id: string, updates: Partial<VectorObject>, actionName?: string | null) => void;
   onUpdateLayer?: (id: string, updates: Partial<Layer>, actionName?: string | null) => void;
   onUpdateMask?: (layerId: string, updates: Partial<LayerMask>, actionName?: string | null) => void;
@@ -727,6 +728,13 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = React.memo(({
           {selectedObject.type === 'text' && (
             <div className="space-y-2.5 pb-2 border-b border-neutral-800">
               <div>
+                {onSeparateTrail && activeLayer.type==='text' && !activeLayer.locked &&
+                  !layers.some(l=>l.smartObjectData?.textSourceId===selectedObject.id) &&
+                  <button type="button" data-testid="separate-typography"
+                    className="mb-2 w-full rounded border border-neutral-700 py-1 text-[11px] hover:border-[var(--camaleon-accent)]"
+                    onClick={()=>onSeparateTrail(selectedObject.id,sampleTypography)}>
+                    {tr('Crear contorno, sombra, bisel y textura','Create outline, shadow, bevel and texture')}
+                  </button>}
                 <label className="block text-[11px] text-neutral-400 mb-1">{tr('Contenido de Texto', 'Text Content')}</label>
                 <textarea
                   value={selectedObject.text || ''}

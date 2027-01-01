@@ -1,3 +1,4 @@
+import { effectNames, type Typography } from './typography';
 import { blueprint, type Blueprint } from './referenceBlueprint';
 import { decodeReference, evaluateReference, type Reference } from './visualReference';
 import { measure, visualPlan, type Frame, type Visual } from './visualLoop';
@@ -81,7 +82,7 @@ export const planned = [...access.edit,...access.files];
 export const permission = (command:string) => (Object.keys(access) as Permission[])
   .find(k => access[k].some(id => id === command));
 export const mcpControl = {
-  'session.blueprint':'Desde waiting analizar solo el PNG enviado. Proponer rectángulos y elipses planos. Añadir elements para texto transcrito por el agente, formas y degradados de abajo arriba. Revisar untrustedData, repetir si hace falta. En session.request incluir blueprintId, plan devuelto más descargas opcionales y visual sin reference.',
+  'session.blueprint':'Desde waiting analizar solo el PNG enviado. Proponer rectángulos y elipses planos. Para un título transcrito con caja y fill aproximado usar analyze:true y revisar analysis.fonts y effects. Añadir elements para texto transcrito por el agente, formas y degradados de abajo arriba. Revisar untrustedData, repetir si hace falta. En session.request incluir blueprintId, plan devuelto más descargas opcionales y visual sin reference.',
   'session.build':'Tras autorizar el plan con blueprintId, ejecutar una vez con ese ID. Crea una pestaña, dibuja y nombra capas mediante el editor. Después revisar con review.preview y session.decide antes de descargar.',
   'session.request':'Solicitar autorización una sola vez. Enviar goal (1 a 240 caracteres) y plan (hasta 128 comandos de edición y archivos en orden). Las lecturas no consumen pasos. files.create solo al principio. Después de recipe.play enumerar todos los comandos de la receta en orden. Opcional visual.reference con png base64 y maxError opcional (RMSE 0–1). Usar visual con actions y maxEdits (1–12) antes de las descargas finales. Requiere lectura y edición.',
   'session.decide':'Con visual activo, usar el previewId de review.preview, reason y action (accept o una corrección autorizada). Ejecutar la corrección con el contexto revisado y volver a pedir la imagen antes de decidir.',
@@ -253,13 +254,18 @@ export class McpSession {
       if(this.view.status!=='waiting') return publicError('SESSION_USED');
       const {width,height}=ref;
       const rgba=ref.source.getContext('2d')!.getImageData(0,0,width,height).data;
+      if(Array.isArray(args.elements) && args.elements.some(e=>e?.analyze)){
+        await Promise.allSettled(['Cromo Nova CM','Tinta Fractura CM'].map(name=>document.fonts.load('100px "'+name+'"')));
+        await document.fonts.ready;
+        if(this.view.status!=='waiting') return publicError('SESSION_USED');
+      }
       const spec=blueprint({width,height,rgba},args);
       if(!spec.elements.length) return publicError('NEEDS_ELEMENTS');
       const id=crypto.randomUUID();
       this.draft={id,spec,ref};
       return {untrustedData:{blueprintId:id,...structuredClone(spec)}};
     } catch(e) {
-      return publicError(e instanceof Error && e.message==='INVALID_BLUEPRINT'?'INVALID_BLUEPRINT':'INVALID_REFERENCE');
+      return publicError(e instanceof Error && ['NO_TEXT_MASK','INVALID_BLUEPRINT'].includes(e.message)?e.message:'INVALID_REFERENCE');
     } finally {this.loadingReference=false;}
   }
   private async build(id:string,args:Args,client:string) {
@@ -276,6 +282,13 @@ export class McpSession {
           {...params,context:this.scope?.context},client) as Record<string,unknown>;
         if(result.error || !this.bound) throw Error(String(result.error || 'CANCELLED'));
         completed++;
+        if(command==='effects.action' && params.action==='separateTypography'){
+          const doc=await this.registry.execute<{target:{activeLayerId:string};layers:{id:string;objects:{id:string}[];textSourceId:string|null}[]}>('doc.inspect',{});
+          const source=doc.layers.find(l=>l.id===doc.target.activeLayerId)?.objects[0]?.id;
+          const copies=doc.layers.filter(l=>l.textSourceId===source);
+          if(!source || copies.length!==Object.keys(params.settings as Typography).length) throw Error('LAYER_MISMATCH');
+          for(const l of copies) layers.add(l.id);
+        }
         if(command==='layer.rename'){
           const doc=await this.registry.execute<{target:{activeLayerId:string};layers:{id:string;name:string}[]}>('doc.inspect',{});
           const active=doc.target.activeLayerId;
@@ -308,7 +321,7 @@ export class McpSession {
       this.reference=draft.ref;
       const {width,height,maxError}=draft.ref;
       visual.reference={width,height,maxError};
-      reconstruction={id:draft.id,names:draft.spec.elements.map(e=>e.name),unresolvedPixels:draft.spec.unresolvedPixels};
+      reconstruction={id:draft.id,names:draft.spec.elements.flatMap(e=>[e.name,...Object.keys(e.effects??{}).map(k=>effectNames[k as keyof Typography]+' · '+e.name)]),unresolvedPixels:draft.spec.unresolvedPixels};
     } else if(visual && Object.hasOwn(args.visual as object,'reference')){
       this.loadingReference=true;
       try {

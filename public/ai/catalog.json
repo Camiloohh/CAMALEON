@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "6.14",
+  "catalogVersion": "6.15",
   "mcp": {
     "access": {
       "read": [
@@ -195,7 +195,7 @@
       "operations.cancel": "Opera por UUID del editor. Para el trabajo remoto usar session.cancel."
     },
     "control": {
-      "session.blueprint": "Desde waiting analizar solo el PNG enviado. Proponer rectángulos y elipses planos. Añadir elements para texto transcrito por el agente, formas y degradados de abajo arriba. Revisar untrustedData, repetir si hace falta. En session.request incluir blueprintId, plan devuelto más descargas opcionales y visual sin reference.",
+      "session.blueprint": "Desde waiting analizar solo el PNG enviado. Proponer rectángulos y elipses planos. Para un título transcrito con caja y fill aproximado usar analyze:true y revisar analysis.fonts y effects. Añadir elements para texto transcrito por el agente, formas y degradados de abajo arriba. Revisar untrustedData, repetir si hace falta. En session.request incluir blueprintId, plan devuelto más descargas opcionales y visual sin reference.",
       "session.build": "Tras autorizar el plan con blueprintId, ejecutar una vez con ese ID. Crea una pestaña, dibuja y nombra capas mediante el editor. Después revisar con review.preview y session.decide antes de descargar.",
       "session.request": "Solicitar autorización una sola vez. Enviar goal (1 a 240 caracteres) y plan (hasta 128 comandos de edición y archivos en orden). Las lecturas no consumen pasos. files.create solo al principio. Después de recipe.play enumerar todos los comandos de la receta en orden. Opcional visual.reference con png base64 y maxError opcional (RMSE 0–1). Usar visual con actions y maxEdits (1–12) antes de las descargas finales. Requiere lectura y edición.",
       "session.decide": "Con visual activo, usar el previewId de review.preview, reason y action (accept o una corrección autorizada). Ejecutar la corrección con el contexto revisado y volver a pedir la imagen antes de decidir.",
@@ -1292,7 +1292,7 @@
         "recipe": {
           "type": "object",
           "required": true,
-          "description": "Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* quedan fuera de recetas. Recetas 6.14 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros quedan fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas."
+          "description": "Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* quedan fuera de recetas. Recetas 6.15 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros quedan fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas."
         }
       },
       "example": {
@@ -2215,7 +2215,7 @@
     {
       "id": "effects.action",
       "title": "Operar sobre la capa activa",
-      "description": "Capas → máscara, recorte, objeto inteligente, filtro o ajuste. target selecciona miniatura. link y clip alternan. text edita la frase y sincroniza copias desbloqueadas. separateTrail crea la estela por capas para texto en trazado sin copias previas. Duplicar antes de convertir. No rasterizar. Para editar, releer doc.inspect y usar action tune con kind, settings y filterId solo para filtros. Ejemplo de settings de motion-blur con angle 90 y distance 180.",
+      "description": "Capas → máscara, recorte, objeto inteligente, filtro o ajuste. target selecciona miniatura. link y clip alternan. text edita la frase y sincroniza copias desbloqueadas. separateTypography crea objetos inteligentes vinculados al único texto activo mediante settings. En Propiedades → Crear contorno, sombra, bisel y textura. separateTrail crea la estela por capas para texto en trazado sin copias previas. Duplicar antes de convertir. No rasterizar. Para editar, releer doc.inspect y usar action tune con kind, settings y filterId solo para filtros. Ejemplo de settings de motion-blur con angle 90 y distance 180.",
       "verify": "Comprobar target, máscara, clippingBaseId, filtros, texto y dependencias según la acción. target conserva el historial.",
       "localOnly": true,
       "category": "layer",
@@ -2246,6 +2246,7 @@
             "adjustment",
             "text",
             "separateTrail",
+            "separateTypography",
             "target",
             "tune",
             "liquify"
@@ -2318,7 +2319,7 @@
         },
         "settings": {
           "type": "object",
-          "description": "En liquify se admite tool (push, bloat, pucker, twirl, reconstruct, freeze, thaw), brushSize 10–400, brushStrength 5–100, brushHardness 0–100 y brushSpeed 10–100. En tune usar campos parciales según defaults de la ficha, sin type, version, referencias ni archivos. Filtros admiten campos escalares y field-blur admite pins. En ajustes se admiten también curvas por canal, ranges, tonos y stops ordenadas con position 0–100, color #RRGGBB y opacity 0–1."
+          "description": "En separateTypography indicar uno o varios efectos. outline {size,color}, shadow {x,y,blur,color}, bevel {size,angle}, texture {amount}. En liquify se admite tool (push, bloat, pucker, twirl, reconstruct, freeze, thaw), brushSize 10–400, brushStrength 5–100, brushHardness 0–100 y brushSpeed 10–100. En tune usar campos parciales según defaults de la ficha, sin type, version, referencias ni archivos. Filtros admiten campos escalares y field-blur admite pins. En ajustes se admiten también curvas por canal, ranges, tonos y stops ordenadas con position 0–100, color #RRGGBB y opacity 0–1."
         },
         "objectId": {
           "type": "string",
@@ -6283,8 +6284,39 @@
       "route": "Panel MCP → Solicitud de acceso",
       "title": "Autorizar una sesión MCP",
       "requires": "Abrir el editor desde el servidor local. Para crear desde Inicio pedir files.create al principio del plan.",
-      "steps": "Para corregir el color del objeto vectorial seleccionado permitir editing.layers.fillObject. Para reconstruir desde cero usar session.blueprint con el PNG, revisar las capas, autorizar el plan con blueprintId y ejecutar session.build. Comprobar layerIds y revisar el resultado. Validar la miniatura de referencia y su tolerancia si se proporcionan. Si se pide visual, revisar las correcciones y el máximo de 1 a 12 antes de descargar. Tras cada ajuste pedir review.preview y decidir con session.decide. Revisar solicitante, plan y variantes de tools/list. La edición incluye historial, transformaciones y eliminación de capas. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.",
+      "steps": "Para corregir el color del objeto vectorial seleccionado permitir editing.layers.fillObject. Para comparar fuentes y detectar efectos de un título transcrito añadir analyze:true al elemento de texto. Revisar analysis y las capas propuestas. Para reconstruir desde cero usar session.blueprint con el PNG, revisar las capas, autorizar el plan con blueprintId y ejecutar session.build. Comprobar layerIds y revisar el resultado. Validar la miniatura de referencia y su tolerancia si se proporcionan. Si se pide visual, revisar las correcciones y el máximo de 1 a 12 antes de descargar. Tras cada ajuste pedir review.preview y decidir con session.decide. Revisar solicitante, plan y variantes de tools/list. La edición incluye historial, transformaciones y eliminación de capas. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.",
       "verify": "Comprobar paso actual e historial. Otra pestaña requiere una sesión nueva."
+    },
+    {
+      "id": "text.separateTypography",
+      "command": "effects.action",
+      "params": {
+        "action": "separateTypography",
+        "settings": {
+          "outline": {
+            "color": "#222233",
+            "size": 3
+          },
+          "shadow": {
+            "color": "#101021",
+            "x": 8,
+            "y": 10,
+            "blur": 3
+          },
+          "bevel": {
+            "size": 4,
+            "angle": 120
+          },
+          "texture": {
+            "amount": 28
+          }
+        }
+      },
+      "route": "Propiedades → Texto",
+      "title": "Crear contorno, sombra, bisel y textura",
+      "requires": "Una capa desbloqueada con un solo texto sin copias vinculadas.",
+      "steps": "Pulsar Crear contorno, sombra, bisel y textura. Por comando se puede elegir un subconjunto de settings.",
+      "verify": "Comprobar dependentLayerIds y ocultar cada copia por separado. Cambiar la frase desde el texto maestro."
     },
     {
       "id": "text.separateTrail",

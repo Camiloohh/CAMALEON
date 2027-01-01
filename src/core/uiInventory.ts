@@ -89,7 +89,7 @@ type Context = {
   editing?:EditingState;
   panels?:PanelState;
   workspace?:WorkspaceState;
-  effectState?:{smart:boolean;trailIds:string[]};
+  effectState?:{smart:boolean;typography?:boolean;trailIds:string[]};
   filterState?:{count:number;single:boolean;locked:boolean;target:string};
   maskState?: {clipboard?:string|null;canPaste?:boolean;canApply?:boolean;target:string;single:boolean;locked:boolean;mask:boolean;filterMask:boolean};
   unavailable?:string; busy?:string; blocked?:Record<string, string | null>;
@@ -152,13 +152,14 @@ export function inventory(shortcuts: typeof DEFAULT_KEYBOARD_SHORTCUTS, context:
     const effectReason = effectParams && stack && (
       (!stack.single && 'Seleccionar una sola capa.') || (stack.locked && 'Desbloquear la capa o su grupo.') ||
       (id.startsWith('filter.') && context.effectState?.smart===false && 'Convertir una copia a objeto inteligente.') ||
+      (id==='text.separateTypography' && context.effectState?.typography===false && 'Elegir un texto sin copias vinculadas.') ||
       (id==='text.separateTrail' && trail?.length===0 && 'Elegir texto sobre trazado sin estela previa.'));
     const reason = (needsDocument && context.unavailable) || ((command || check) && !(id==='modal.recovery' && context.busy==='Resolver diálogo recovery') && context.busy) ||
       (edit && context.editing && editingReason(edit.command,edit.action,context.editing)) || (panel && context.panels && panelReason(panel.command,panel.action,context.panels)) || (work && params && context.workspace && workspaceReason(params.action,context.workspace)) || effectReason || filterReason || maskReason || (check && context.blocked?.[check]) || null;
     const status = reason ? 'blocked' : command ? 'executable' : guide ? 'assisted' : 'pending';
     return { id, action, command, ...(params ? {params} : {}), coverage: command ? 'command' : 'ui-only',
       ...(maskTarget ? {maskTarget} : {}), family:id.split('.')[0], status, reason, guide:guide?.id ?? null,
-      next:reason || (local && guide?.steps) || (effectParams && (id==='filter.liquify' ? 'Añadir points y, si se desea, settings del pincel.' : id==='text.separateTrail' ? 'Completar objectId del texto sobre trazado.' : 'Aplicar params. Releer doc.inspect y usar tune para ajustar propiedades, salvo Invertir.')) || (command==='smartFilter.visibility' && 'Solo visibilidad individual. Para opacidad usar effects.preview y effects.resolve.') || (command ? spec?.requires : guide?.steps) || 'Sin procedimiento validado. Solicitar intervención en la interfaz.',
+      next:reason || (local && guide?.steps) || (effectParams && (id==='filter.liquify' ? 'Añadir points y, si se desea, settings del pincel.' : id==='text.separateTypography' ? 'Elegir efectos en settings y verificar dependentLayerIds.' : id==='text.separateTrail' ? 'Completar objectId del texto sobre trazado.' : 'Aplicar params. Releer doc.inspect y usar tune para ajustar propiedades, salvo Invertir.')) || (command==='smartFilter.visibility' && 'Solo visibilidad individual. Para opacidad usar effects.preview y effects.resolve.') || (command ? spec?.requires : guide?.steps) || 'Sin procedimiento validado. Solicitar intervención en la interfaz.',
       test: 'src/core/documentInspector.test.ts#inventory/' + id };
   }
   return [

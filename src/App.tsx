@@ -1,3 +1,4 @@
+import { validTypography } from './core/typography';
 import { panelController } from './core/panelCommands';
 import { panelCommands, type PanelCommand } from './core/panelRoutes';
 import { editingController } from './core/editingController';
@@ -1072,6 +1073,14 @@ export default function App() {
       if (!adjustmentData) return 'INVALID_PARAMETERS';
       return send(()=>layerOps.handleUpdateLayer(id,{adjustmentData},'Editar ajuste'));
     }
+    if (action==='separateTypography'){
+      const settings=p.settings;
+      const source=l.objects?.filter(o=>o.type==='text');
+      if(!only(p,'settings') || !validTypography(settings)) return 'INVALID_PARAMETERS';
+      if(l.type!=='text' || source?.length!==1 || layers.some(x=>x.smartObjectData?.textSourceId===source[0].id))
+        return 'INVALID_TARGET';
+      return send(()=>layerOps.handleSeparateTrail(source[0].id,settings));
+    }
     if (!only(p,...(action === 'text' ? ['objectId','text'] : action === 'separateTrail' ? ['objectId'] : action === 'target' ? ['target'] :
       action === 'filter' || action === 'adjustment' ? ['kind'] : []))) return 'INVALID_PARAMETERS';
     if (['mask','filterMask','link','filterLink'].includes(String(action)) && !rendererCapabilities.supportsLayerMasks)
@@ -1624,6 +1633,8 @@ export default function App() {
           unavailable:available() ? undefined : 'Abrir un documento y esperar a que termine la carga.',
           busy:modal !== 'none' ? 'Resolver diálogo ' + modal : pending.length ? 'Resolver ' + pending.join(', ') : undefined,
           effectState:{smart:activeLayerObj?.type==='smart_object',
+            typography:activeLayerObj?.type==='text' && activeLayerObj.objects?.filter(o=>o.type==='text').length===1 &&
+              !layers.some(x=>x.smartObjectData?.textSourceId===activeLayerObj.objects?.find(o=>o.type==='text')?.id),
             trailIds:activeLayerObj?.type==='text' ? (activeLayerObj.objects??[]).filter(o=>o.type==='text' && o.textPathData &&
               !layers.some(x=>x.smartObjectData?.textSourceId===o.id || (x!==activeLayerObj && x.objects?.some(v=>v.id===o.id)))).map(o=>o.id) : []},
           filterState:{count:activeLayerObj?.type==='smart_object' ? activeLayerObj.smartFilters?.length??0 : 0,

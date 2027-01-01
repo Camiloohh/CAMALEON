@@ -2,7 +2,7 @@
 
 **Objetivo** — Una persona debe poder abrir el proyecto, entender cómo se construyó, modificar cada elemento y repetir las operaciones con las herramientas del editor. La IA debe poder explicar qué hizo, sobre qué capa y cómo lo verificó.
 
-**Estado actual** — Fase 23 implementada. MCP expone 66 de 76 comandos y 28 de 29 herramientas del lienzo. Catálogo 6.14 con 588 rutas ejecutables, 6 asistidas y ninguna pendiente en el inventario base. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
+**Estado actual** — Fase 24 implementada. MCP expone 66 de 76 comandos y 28 de 29 herramientas del lienzo. Catálogo 6.15 con 589 rutas ejecutables, 6 asistidas y ninguna pendiente en el inventario base. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
 
 ## Regla de trabajo
 
@@ -1030,3 +1030,16 @@ El agente puede aceptar la primera imagen. Cada corrección confirmada consume u
 - `src/core/referenceBlueprint.test.ts` cubre separación, transparencia, límites y rechazo de instrucciones arbitrarias. `src/core/editSession.test.ts` verifica el renombrado. `tests/e2e/mcp.spec.ts` reconstruye NOVA desde Inicio, compara, descarga, reabre y cambia el título. También prueba un degradado, una estrella y textos consecutivos, además de rechazos por propuesta obsoleta y plan alterado.
 
 Ver [ejemplo y contrato del cliente](ia/Conectar-Codex-Claude.md#reconstruir-una-referencia-desde-cero).
+
+## Fase 24 · Tipografía y efectos vinculados
+
+Implementada en el catálogo 6.15. Amplía `session.blueprint`, `session.build` y `effects.action`. El inventario añade la ruta `text.separateTypography` con valores iniciales y validación de destino. Las recetas de 6.0 a 6.14 conservan su repertorio y la acción `separateTypography` requiere 6.15.
+
+1. El agente transcribe cada título y delimita una línea con su color de relleno aproximado. En `src/core/typeDetection.ts` se descartan franjas de suavizado, se comparan siluetas normalizadas de 224 × 72 con las variantes normal y negrita y se pondera la intersección sobre unión por la proporción de la caja. Las tres mejores propuestas incluyen tamaño y corrección del origen.
+2. La distancia al borde permite buscar un anillo uniforme de contorno y estimar el desplazamiento de otra región de color para la sombra. La diferencia de luminosidad entre bordes superiores e inferiores sugiere relieve. La desviación respecto a cuatro vecinos interiores estima el grano. El agente revisa estos indicios y puede sustituir los parámetros antes de solicitar permiso.
+3. El constructor usa Texto, renombra la capa y solicita la separación con los efectos elegidos. El panel Propiedades y el comando comparten el controlador de historial. `src/utils/layeredTypography.ts` conserva el texto y crea objetos inteligentes vinculados. De abajo arriba quedan sombra desplazada, contorno exterior, texto, bisel y textura. Los dos últimos usan gris neutro en modo Superponer. Los filtros inteligentes permiten cambiar desenfoque y ruido. Se omiten las capas sin efecto solicitado.
+4. MCP incluye los nombres en la autorización y comprueba los vínculos creados. Revisar la vista previa contra la referencia antes de exportar. Al reabrir, comprobar `dependentLayerIds`, ocultar cada efecto y editar la frase maestra.
+
+La prueba de Chromium en `tests/e2e/mcp.spec.ts` construye una referencia independiente de 960 × 520 mediante Canvas 2D. Para RITMO recuperó Cromo Nova CM normal a 160 px, trazo de 5 px y desplazamiento (14, 19). Se verificaron el PNG, el CAMI reabierto, las cuatro diferencias de visibilidad, el cambio a ECO y un control de texto plano. Las pruebas unitarias comprueban límites, bloqueo, duplicación, sincronización y compatibilidad de recetas.
+
+Pendiente para futuras fases queda localizar y transcribir texto automáticamente, ampliar familias, separar sombras difusas y reconstruir patrones complejos. Ver [ejemplo y límites](ia/Conectar-Codex-Claude.md#analizar-títulos-y-separar-efectos).

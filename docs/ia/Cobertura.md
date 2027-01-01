@@ -1,6 +1,6 @@
 # Cobertura de CAMALEON
 
-Catálogo 6.14 · [Matriz por ID](cobertura.json) · [Criterios y actualización](../Plan-IA-CAMALEON.md#fase-8--cobertura-continua)
+Catálogo 6.15 · [Matriz por ID](cobertura.json) · [Criterios y actualización](../Plan-IA-CAMALEON.md#fase-8--cobertura-continua)
 
 Instantánea sin documento de prueba ni bloqueos simulados. Incluye el paquete inicial de plugins. En la sesión real consulta `ui.inventory` para ver las contribuciones activas y los bloqueos transitorios.
 
@@ -17,9 +17,9 @@ Instantánea sin documento de prueba ni bloqueos simulados. Incluye el paquete i
 | plugin | 5 | 5 | 0 | 0 | 0 | 5 |
 | shape | 6 | 6 | 0 | 0 | 0 | 0 |
 | shortcut | 59 | 59 | 0 | 0 | 0 | 53 |
-| text | 1 | 1 | 0 | 0 | 0 | 1 |
+| text | 2 | 2 | 0 | 0 | 0 | 2 |
 | tool | 29 | 29 | 0 | 0 | 0 | 0 |
-| Total | 594 | 588 | 6 | 0 | 0 | 432 |
+| Total | 595 | 589 | 6 | 0 | 0 | 433 |
 
 La última columna es transversal. Cuenta conjuntos de pruebas de comportamiento vinculados y validados por nombre, no resultados de ejecución. Las demás filas solo tienen comprobación de contrato en esta matriz.
 
@@ -37,14 +37,14 @@ La matriz incluye las cinco contribuciones de ejemplo. Un plugin desconocido sig
 
 ## Alcance de edición local
 
-Los parámetros de cada fila identifican la acción. Completar argumentos en el catálogo 6.14 y consultar ui.inventory antes de ejecutar.
+Los parámetros de cada fila identifican la acción. Completar argumentos en el catálogo 6.15 y consultar ui.inventory antes de ejecutar.
 Copiar, cortar y pegar usan solo el portapapeles interno. La miniatura selecciona contenido en modo nuevo. El filtro rápido admite invertir en raster.
 Las actualizaciones de propiedades cubren posición, relleno y densidad. La transformación inteligente alterna su estado. Las aperturas no confirman ni guardan.
 Los casos de paridad comparan operaciones representativas por familia. La reapertura comprueba un documento combinado, sin certificar cada variante de cada control.
 
 ## Comandos del editor
 
-66 de 76 comandos disponibles por MCP, incluido catalog.get. 534 rutas del inventario base tienen una variante remota. La disponibilidad en cada documento depende de los permisos y del estado de la interfaz.
+66 de 76 comandos disponibles por MCP, incluido catalog.get. 535 rutas del inventario base tienen una variante remota. La disponibilidad en cada documento depende de los permisos y del estado de la interfaz.
 
 Accesibles por MCP con sus restricciones — `advanced.open`, `advanced.status`, `app.openCameraRaw`, `app.openExport`, `app.openMacros`, `app.openPbr3dPreview`, `app.openSettings`, `canvas.action`, `canvas.configure`, `canvas.gesture`, `canvas.transform`, `canvas.view`, `canvas.workspace`, `catalog.get`, `doc.getInfo`, `doc.inspect`, `doc.thumbnail`, `editing.document`, `editing.layers`, `editing.open`, `editing.options`, `editing.pixels`, `effects.action`, `effects.preview`, `effects.resolve`, `files.copy`, `files.create`, `files.importPng`, `files.png`, `history.redo`, `history.undo`, `layer.duplicate`, `layer.group`, `layer.opacity`, `layer.rename`, `layer.select`, `layer.visibility`, `mask.copy`, `mask.copyTo`, `mask.delete`, `mask.invert`, `mask.paste`, `mask.requestApply`, `mask.reset`, `mask.view`, `operations.list`, `panel.closeMenu`, `panel.gradient`, `panel.history`, `panel.inspect`, `panel.layers`, `panel.styles`, `recipe.play`, `review.capture`, `review.compare`, `review.preview`, `smartFilter.clear`, `smartFilter.collapse`, `smartFilter.copyTo`, `smartFilter.duplicate`, `smartFilter.move`, `smartFilter.remove`, `smartFilter.select`, `smartFilter.stackVisibility`, `smartFilter.visibility`, `ui.inventory`
 

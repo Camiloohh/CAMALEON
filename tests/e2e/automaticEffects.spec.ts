@@ -76,7 +76,7 @@ test('las rutas de efectos coinciden con los controles del editor', async ({page
     'filter.curvature-map',
     'filter.seamless-texture',
     'filter.channel-packing',
-    'text.separateTrail'
+    'text.separateTypography', 'text.separateTrail'
   ];
   const recipes = (await run('catalog.get')).ui.filter((g:{command?:string})=>g.command===command);
   expect(recipes.map((g:{id:string})=>g.id).sort()).toEqual([...ids].sort());
@@ -127,6 +127,15 @@ test('las rutas de efectos coinciden con los controles del editor', async ({page
   }
   await pathText();
   const summary=async()=>(await read()).layers.map((l:{name:string;filters: {type:string}[]})=>[l.name,l.filters.map(f=>f.type)]);
+  const typography=(await run('ui.inventory')).find((r:{id:string})=>r.id==='text.separateTypography');
+  expect(typography.status).toBe('executable');
+  await page.getByTestId('separate-typography').click();
+  await expect.poll(async()=> (await active()).objects[0].dependentLayerIds.length).toBe(4);
+  const effects=await summary();
+  await edit('history.undo');
+  await edit(command,typography.params);
+  expect(await summary()).toEqual(effects);
+  await edit('history.undo');
   const route=(await run('ui.inventory')).find((r:{id:string})=>r.id==='text.separateTrail');
   await page.getByTestId('separate-trail').click();
   const manual=await summary();

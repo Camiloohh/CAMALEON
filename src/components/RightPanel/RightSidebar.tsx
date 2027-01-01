@@ -82,7 +82,7 @@ interface RightSidebarProps {
   onDeleteSelectedLayers?: (layerIds?: string[]) => void;
   onDuplicateSelectedLayers?: () => void;
   selectedVectorObject?: VectorObject | null;
-  onSeparateTrail?: (objectId: string) => void;
+  onSeparateTrail?: (objectId: string, effects?:import('../../core/typography').Typography) => void;
   onUpdateVectorObject?: (id: string, updates: Partial<VectorObject>, actionName?: string | null) => void;
   onOpenCurvesModal: () => void;
   history: HistoryEntry[];

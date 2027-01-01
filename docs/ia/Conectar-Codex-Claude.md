@@ -56,11 +56,11 @@ La autorización fija el orden de acciones para esa pestaña. La IA elige los pa
 
 ## Efectos desde la versión 6.9
 
-Actualiza la copia local, ejecuta `npm run build` y reinicia el cliente si ya tenías el servidor registrado. El servidor carga el catálogo compilado al iniciar. Comprueba que la versión sea 6.14 y que tools/list incluya session.blueprint, session.build, files.create, recipe.play, review.preview y session.decide. Los esquemas MCP enumeran los campos obligatorios en el objeto raíz y describen los elementos de los arreglos.
+Actualiza la copia local, ejecuta `npm run build` y reinicia el cliente si ya tenías el servidor registrado. El servidor carga el catálogo compilado al iniciar. Comprueba que la versión sea 6.15 y que tools/list incluya session.blueprint, session.build, files.create, recipe.play, review.preview y session.decide. Los esquemas MCP enumeran los campos obligatorios en el objeto raíz y describen los elementos de los arreglos.
 
 ### Descubrimiento
 
-Usa `catalog.get` con `{"effect":"list"}` para obtener 43 identificadores y títulos. Con `{"effect":"filter.motion-blur"}` recibirás una ficha con la acción, parámetros iniciales, límites del flujo y valores predeterminados. Para un filtro inteligente elige una copia desbloqueada. Los pasos de creación y modificación quedan separados en el historial.
+Usa `catalog.get` con `{"effect":"list"}` para obtener 44 identificadores y títulos. Con `{"effect":"filter.motion-blur"}` recibirás una ficha con la acción, parámetros iniciales, límites del flujo y valores predeterminados. Para un filtro inteligente elige una copia desbloqueada. Los pasos de creación y modificación quedan separados en el historial.
 
 ### Ejemplo de desenfoque vertical
 
@@ -304,3 +304,42 @@ const solicitud = {
 2. Espera `active` y llama a `session.build` con `{"blueprintId":"<ID de la propuesta>"}`. No ejecutes los pasos manualmente. Comprueba `built`, `completed` y `layerIds`. Se crea una pestaña nueva. Las capas de texto o degradado consecutivas usan una capa auxiliar para proteger el elemento anterior.
 3. Inspecciona el documento y solicita `review.preview` con el contexto vigente. Comprueba la composición y cada capa. Corrige y acepta mediante `session.decide` como en la fase 22. Solo entonces solicita las descargas y comprueba los archivos.
 4. `NEEDS_ELEMENTS` requiere describir componentes. `INVALID_BLUEPRINT` indica datos, ID o plan incompatibles. `BUILD_REQUIRED` recuerda que debes ejecutar la propuesta autorizada. Ante un fallo durante la construcción, consulta `completed` y revisa la pestaña y su historial. `LAYER_MISMATCH` indica que faltó una capa independiente o que su nombre difiere. Inicia otra sesión para repetir el trabajo y evita duplicar pasos sobre un documento parcial.
+
+## Analizar títulos y separar efectos
+
+En catálogo 6.15, envía a `session.blueprint` la referencia y una caja por línea. Incluye margen para sombra y trazo, evita otras figuras del mismo color y usa como `fill` el color interior. El agente aporta la transcripción. Sustituye el marcador por el PNG en base64 sin prefijo.
+
+```json
+{
+  "name":"Ritmo",
+  "reference":{"png":"<base64>"},
+  "elements":[
+    {"kind":"text","name":"Título","text":"RITMO","analyze":true,
+     "x":10,"y":100,"width":940,"height":320,"fill":"#F9B938"}
+  ]
+}
+```
+
+- Examina `untrustedData.elements`. En cada texto analizado, `analysis.fonts` ordena hasta tres candidatos por semejanza geométrica de 0 a 1. La puntuación no es una probabilidad. Se comparan Arial, Times New Roman, Courier New, Cromo Nova CM, Tinta Fractura CM y las familias genéricas sans-serif, serif y monospace. El navegador puede sustituir fuentes ausentes. El tamaño se acota a 8–300 px. El origen se obtiene sumando `dx` y `dy` del ganador a `analysis.left` y `analysis.top`.
+- Revisa `analysis.edgeContrast`, `analysis.grain` y `analysis.effects`. Un fondo irregular, degradados, compresión o letras superpuestas pueden producir falsos positivos. Se estiman sombras sólidas sin desenfoque, relieve de iluminación vertical y textura granular. El algoritmo no recupera la textura fotográfica original.
+- Para corregir, repite la propuesta. `fontFamily`, `fontSize` y `bold` explícitos prevalecen. `effects` sustituye el conjunto completo de efectos estimados. Para fijar también el origen o quitar todos los efectos, omite `analyze`, indica la tipografía y la posición finales y añade solo los efectos deseados. `detect:false` desactiva la detección de formas del fondo.
+- Se admiten 6 cajas analizadas de hasta 1 500 000 píxeles y 160 caracteres cada una, 24 efectos y 126 pasos por propuesta. Ante `NO_TEXT_MASK` ajusta el color o la caja. Ante `INVALID_BLUEPRINT` revisa los límites y los campos.
+- Usa el último `blueprintId` y el plan devuelto en `session.request` con revisión visual. Añade las descargas necesarias, espera autorización, llama a `session.build` y verifica el resultado con `review.preview`. Sigue el ciclo de decisión anterior. Los efectos individuales también se pueden ocultar, mover y ajustar en Capas.
+
+### Separación manual
+
+Selecciona una capa de texto desbloqueada con un solo título sin copias vinculadas. En Propiedades, **Crear contorno, sombra, bisel y textura** aplica valores iniciales en una operación de historial. Para elegir un subconjunto, usa `effects.action` con el contexto vigente y los parámetros siguientes. El objeto de `settings` también sirve como `effects` en un elemento de texto.
+
+```json
+{
+  "action":"separateTypography",
+  "settings":{
+    "outline":{"size":5,"color":"#FFF2CF"},
+    "shadow":{"x":14,"y":19,"blur":0,"color":"#361D44"},
+    "bevel":{"size":6,"angle":120},
+    "texture":{"amount":28}
+  }
+}
+```
+
+Incluye al menos un efecto con todos sus campos. Los colores usan #RRGGBB. Los enteros válidos son 1–40 px para tamaños, −200 a 200 px para desplazamientos, 0–100 px para desenfoque, −180 a 180 grados para el ángulo y 1–100 para ruido. Cambia la frase desde el texto maestro y verifica las copias vinculadas con `doc.inspect`.

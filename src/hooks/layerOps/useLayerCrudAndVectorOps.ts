@@ -1,3 +1,5 @@
+import { separateTypography } from '../../utils/layeredTypography';
+import type { Typography } from '../../core/typography';
 import { separateTrail, syncTrailCopies } from '../../utils/layeredTrail';
 import { applyPlacement, originalLayer, updatePlacedLayer } from '../../engine/smartTransform';
 /**
@@ -2025,12 +2027,12 @@ export function useLayerCrudAndVectorOps({
     pushHistory(`Nueva Capa: ${desiredName}`, nextLayers);
   };
 
-  const handleSeparateTrail = (id: string) => {
-    const next = separateTrail(layersRef.current, id, doc.width, doc.height);
+  const handleSeparateTrail = (id: string, effects?:Typography) => {
+    const next = effects ? separateTypography(layersRef.current,id,doc.width,doc.height,effects) : separateTrail(layersRef.current, id, doc.width, doc.height);
     if (next === layersRef.current) return;
     layersRef.current = next;
     setLayers(next);
-    pushHistory('Crear estela por capas', next);
+    pushHistory(effects?'Separar efectos de texto':'Crear estela por capas', next);
   };
 
   const handleUpdateVectorObject = (

@@ -1,6 +1,6 @@
 # Catálogo de CAMALEON para agentes
 
-Versión de recetas 6.14 · Esquema 1.
+Versión de recetas 6.15 · Esquema 1.
 
 Generado con `npm run ai:generate`. Edita las fuentes indicadas en el [plan](../Plan-IA-CAMALEON.md).
 Consulta [el JSON](../../public/ai/catalog.json) para ver parámetros y valores iniciales. El manifiesto de la sesión determina qué comandos están registrados.
@@ -11,7 +11,7 @@ Consulta [la cobertura por familia](Cobertura.md) y [la matriz de pruebas](cober
 
 Ver [instalación, permisos y ejemplo](../Plan-IA-CAMALEON.md#fase-7--conexión-de-agentes-mediante-mcp). El proceso publica catalog.get y los siguientes controles por stdio. Consultar tools/list para obtener los esquemas efectivos.
 
-- `session.blueprint` — Desde waiting analizar solo el PNG enviado. Proponer rectángulos y elipses planos. Añadir elements para texto transcrito por el agente, formas y degradados de abajo arriba. Revisar untrustedData, repetir si hace falta. En session.request incluir blueprintId, plan devuelto más descargas opcionales y visual sin reference.
+- `session.blueprint` — Desde waiting analizar solo el PNG enviado. Proponer rectángulos y elipses planos. Para un título transcrito con caja y fill aproximado usar analyze:true y revisar analysis.fonts y effects. Añadir elements para texto transcrito por el agente, formas y degradados de abajo arriba. Revisar untrustedData, repetir si hace falta. En session.request incluir blueprintId, plan devuelto más descargas opcionales y visual sin reference.
 - `session.build` — Tras autorizar el plan con blueprintId, ejecutar una vez con ese ID. Crea una pestaña, dibuja y nombra capas mediante el editor. Después revisar con review.preview y session.decide antes de descargar.
 - `session.request` — Solicitar autorización una sola vez. Enviar goal (1 a 240 caracteres) y plan (hasta 128 comandos de edición y archivos en orden). Las lecturas no consumen pasos. files.create solo al principio. Después de recipe.play enumerar todos los comandos de la receta en orden. Opcional visual.reference con png base64 y maxError opcional (RMSE 0–1). Usar visual con actions y maxEdits (1–12) antes de las descargas finales. Requiere lectura y edición.
 - `session.decide` — Con visual activo, usar el previewId de review.preview, reason y action (accept o una corrección autorizada). Ejecutar la corrección con el contexto revisado y volver a pedir la imagen antes de decidir.
@@ -458,7 +458,7 @@ Por MCP colocar a continuación en el plan cada comando de la receta, con repeti
 **Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
 
 - `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
-- `recipe` (object, obligatorio) — Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* quedan fuera de recetas. Recetas 6.14 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros quedan fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.
+- `recipe` (object, obligatorio) — Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* quedan fuera de recetas. Recetas 6.15 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros quedan fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.
 
 ```json
 {"commandId":"recipe.play","params":{"context":"<doc.inspect.context>","recipe":{"from":"recipe.stop"}}}
@@ -831,7 +831,7 @@ Aplicar mediante el control de origen o cancelar. Releer context después de pre
 
 ### Operar sobre la capa activa · `effects.action`
 
-Capas → máscara, recorte, objeto inteligente, filtro o ajuste. target selecciona miniatura. link y clip alternan. text edita la frase y sincroniza copias desbloqueadas. separateTrail crea la estela por capas para texto en trazado sin copias previas. Duplicar antes de convertir. No rasterizar. Para editar, releer doc.inspect y usar action tune con kind, settings y filterId solo para filtros. Ejemplo de settings de motion-blur con angle 90 y distance 180.
+Capas → máscara, recorte, objeto inteligente, filtro o ajuste. target selecciona miniatura. link y clip alternan. text edita la frase y sincroniza copias desbloqueadas. separateTypography crea objetos inteligentes vinculados al único texto activo mediante settings. En Propiedades → Crear contorno, sombra, bisel y textura. separateTrail crea la estela por capas para texto en trazado sin copias previas. Duplicar antes de convertir. No rasterizar. Para editar, releer doc.inspect y usar action tune con kind, settings y filterId solo para filtros. Ejemplo de settings de motion-blur con angle 90 y distance 180.
 
 **Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
 
@@ -842,7 +842,7 @@ Capas → máscara, recorte, objeto inteligente, filtro o ajuste. target selecci
 - `kind` (string, opcional) — filter sobre objeto inteligente o adjustment para ajustes y rellenos. tune exige el tipo exacto del efecto. Usar el diálogo para Camera Raw. Para Licuar usar action liquify sin kind.
 - `points` (array, opcional) — Solo liquify. Un trazo de 1 a 128 puntos {x,y} del documento en px. Empujar requiere al menos dos. Sin filterId añade un filtro inteligente. Con filterId modifica Licuar en la pila activa.
 - `filterId` (string, opcional) — Para tune sobre un filtro, ID de la pila activa. Omitir en capas de ajuste.
-- `settings` (object, opcional) — En liquify se admite tool (push, bloat, pucker, twirl, reconstruct, freeze, thaw), brushSize 10–400, brushStrength 5–100, brushHardness 0–100 y brushSpeed 10–100. En tune usar campos parciales según defaults de la ficha, sin type, version, referencias ni archivos. Filtros admiten campos escalares y field-blur admite pins. En ajustes se admiten también curvas por canal, ranges, tonos y stops ordenadas con position 0–100, color #RRGGBB y opacity 0–1.
+- `settings` (object, opcional) — En separateTypography indicar uno o varios efectos. outline {size,color}, shadow {x,y,blur,color}, bevel {size,angle}, texture {amount}. En liquify se admite tool (push, bloat, pucker, twirl, reconstruct, freeze, thaw), brushSize 10–400, brushStrength 5–100, brushHardness 0–100 y brushSpeed 10–100. En tune usar campos parciales según defaults de la ficha, sin type, version, referencias ni archivos. Filtros admiten campos escalares y field-blur admite pins. En ajustes se admiten también curvas por canal, ranges, tonos y stops ordenadas con position 0–100, color #RRGGBB y opacity 0–1.
 - `objectId` (string, opcional) — Objeto de texto de la capa para text o separateTrail.
 - `text` (string, opcional) — Frase para text, hasta 4096 caracteres.
 
@@ -2458,9 +2458,19 @@ Revelado fotográfico
 
 Panel MCP → Solicitud de acceso · Abrir el editor desde el servidor local. Para crear desde Inicio pedir files.create al principio del plan.
 
-Para corregir el color del objeto vectorial seleccionado permitir editing.layers.fillObject. Para reconstruir desde cero usar session.blueprint con el PNG, revisar las capas, autorizar el plan con blueprintId y ejecutar session.build. Comprobar layerIds y revisar el resultado. Validar la miniatura de referencia y su tolerancia si se proporcionan. Si se pide visual, revisar las correcciones y el máximo de 1 a 12 antes de descargar. Tras cada ajuste pedir review.preview y decidir con session.decide. Revisar solicitante, plan y variantes de tools/list. La edición incluye historial, transformaciones y eliminación de capas. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.
+Para corregir el color del objeto vectorial seleccionado permitir editing.layers.fillObject. Para comparar fuentes y detectar efectos de un título transcrito añadir analyze:true al elemento de texto. Revisar analysis y las capas propuestas. Para reconstruir desde cero usar session.blueprint con el PNG, revisar las capas, autorizar el plan con blueprintId y ejecutar session.build. Comprobar layerIds y revisar el resultado. Validar la miniatura de referencia y su tolerancia si se proporcionan. Si se pide visual, revisar las correcciones y el máximo de 1 a 12 antes de descargar. Tras cada ajuste pedir review.preview y decidir con session.decide. Revisar solicitante, plan y variantes de tools/list. La edición incluye historial, transformaciones y eliminación de capas. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.
 
 **Control** — Comprobar paso actual e historial. Otra pestaña requiere una sesión nueva.
+
+### Crear contorno, sombra, bisel y textura · `text.separateTypography`
+
+Propiedades → Texto · Una capa desbloqueada con un solo texto sin copias vinculadas.
+
+Pulsar Crear contorno, sombra, bisel y textura. Por comando se puede elegir un subconjunto de settings.
+
+MCP · `effects.action` con `{"action":"separateTypography","settings":{"outline":{"color":"#222233","size":3},"shadow":{"color":"#101021","x":8,"y":10,"blur":3},"bevel":{"size":4,"angle":120},"texture":{"amount":28}}}` y context vigente. Para cambiar propiedades usar tune con kind y settings.
+
+**Control** — Comprobar dependentLayerIds y ocultar cada copia por separado. Cambiar la frase desde el texto maestro.
 
 ### Crear estela por capas · `text.separateTrail`
 

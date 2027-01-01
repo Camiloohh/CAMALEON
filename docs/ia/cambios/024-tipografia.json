@@ -1,0 +1,39 @@
+{
+  "kind": "feature",
+  "files": [
+    "docs/Plan-IA-CAMALEON.md",
+    "docs/ia/Catalogo.md",
+    "docs/ia/Cobertura.md",
+    "docs/ia/Conectar-Codex-Claude.md",
+    "docs/ia/cobertura.json",
+    "public/ai/catalog.json",
+    "scripts/ai-coverage.ts",
+    "scripts/mcp.ts",
+    "src/App.tsx",
+    "src/components/RightPanel/PropertiesPanel.tsx",
+    "src/components/RightPanel/RightSidebar.tsx",
+    "src/core/editorCatalog.ts",
+    "src/core/effectSettings.test.ts",
+    "src/core/mcpSession.ts",
+    "src/core/recipe.test.ts",
+    "src/core/recipe.ts",
+    "src/core/referenceBlueprint.ts",
+    "src/core/typeDetection.ts",
+    "src/core/typography.test.ts",
+    "src/core/typography.ts",
+    "src/core/uiInventory.ts",
+    "src/hooks/layerOps/useLayerCrudAndVectorOps.ts",
+    "src/utils/layeredTypography.ts",
+    "tests/e2e/automaticEffects.spec.ts",
+    "tests/e2e/masks.spec.ts",
+    "tests/e2e/mcp.spec.ts"
+  ],
+  "capabilities": [
+    "recipe.play",
+    "effects.action",
+    "mcp.session",
+    "text.separateTypography"
+  ],
+  "change": "Fase 24. Analizar siluetas de títulos transcritos por MCP y separar contorno, sombra, bisel y textura en objetos inteligentes vinculados desde Propiedades o effects.action. Catálogo 6.15 con compatibilidad de recetas desde 6.0.",
+  "verification": "Validar parámetros, límites, bloqueo, sincronización, tipos, compilación y catálogo. Comparar RITMO con su referencia y con texto plano en Chromium, exportar PNG y CAMI, reabrir, ocultar cada efecto por separado y editar el título."
+}

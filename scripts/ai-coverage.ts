@@ -180,7 +180,9 @@ for (const guide of getEditorCatalog().ui) {
   if ('command' in guide && guide.command==='effects.action') proofs[guide.id]={
     parity:'tests/e2e/automaticEffects.spec.ts#las rutas de efectos coinciden con los controles del editor',
     rejection:'tests/e2e/automaticEffects.spec.ts#los efectos rechazan tipos, destinos y parámetros inválidos sin historial',
-    persistence:'tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir',
+    persistence:guide.id==='text.separateTypography'
+      ? 'tests/e2e/mcp.spec.ts#tipografía MCP reconoce y separa efectos vinculados en un cartel externo'
+      : 'tests/e2e/automaticEffects.spec.ts#los efectos y la estela conservan propiedades tras reabrir',
   };
 }
 
@@ -284,7 +286,7 @@ export function coverage() {
     'Los callbacks de historial se recorren mediante opacidad o densidad y el cambio de panel mediante sidebar. Las capas técnicas admiten actualización automática y recálculo. Los destellos permiten cambiar intensidad y localizar el centro.',
     'La matriz incluye las cinco contribuciones de ejemplo. Un plugin desconocido sigue pendiente hasta documentarse. El inventario en vivo solo incluye contribuciones activas.',
     '', '## Alcance de edición local', '',
-    'Los parámetros de cada fila identifican la acción. Completar argumentos en el catálogo 6.14 y consultar ui.inventory antes de ejecutar.',
+    'Los parámetros de cada fila identifican la acción. Completar argumentos en el catálogo 6.15 y consultar ui.inventory antes de ejecutar.',
     'Copiar, cortar y pegar usan solo el portapapeles interno. La miniatura selecciona contenido en modo nuevo. El filtro rápido admite invertir en raster.',
     'Las actualizaciones de propiedades cubren posición, relleno y densidad. La transformación inteligente alterna su estado. Las aperturas no confirman ni guardan.',
     'Los casos de paridad comparan operaciones representativas por familia. La reapertura comprueba un documento combinado, sin certificar cada variante de cada control.',

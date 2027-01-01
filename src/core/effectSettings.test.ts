@@ -8,7 +8,7 @@ import { queryCatalog } from './catalogQuery';
 test('consulta compacta de efectos no confunde guías con comandos',()=>{
   const catalog=getEditorCatalog();
   const result=queryCatalog(catalog,'list');
-  assert.ok('effects' in result && result.effects?.length===43);
+  assert.ok('effects' in result && result.effects?.length===44);
   for (const {id} of result.effects) {
     const item=queryCatalog(catalog,id);
     assert.ok('guide' in item && item.guide?.id===id);

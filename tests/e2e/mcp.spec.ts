@@ -245,8 +245,8 @@ test('MCP descubre rutas y edita valores sin consumir pasos rechazados',async ({
   expect(schema.properties.action.enum).toContain('tune');
   expect(schema.properties.settings.type).toBe('object');
   const routes=(await call('catalog.get')).ui.filter((g:{command:string})=>g.command===command);
-  expect(routes).toHaveLength(43);
-  expect((await call('catalog.get',{effect:'list'})).effects).toHaveLength(43);
+  expect(routes).toHaveLength(44);
+  expect((await call('catalog.get',{effect:'list'})).effects).toHaveLength(44);
   expect((await call('catalog.get',{effect:'filter.motion-blur'})).guide.params)
     .toEqual({action:'filter',kind:'motion-blur'});
   expect((await call('catalog.get',{effect:'missing'})).error).toBe('UNKNOWN_EFFECT');
@@ -782,4 +782,105 @@ test('réplica MCP rechaza planes ajenos y combina degradado, estrella y dos tex
   expect(layers.find((l:{name:string})=>l.name==='Uno').objects[0].text).toBe('UNO');
   expect(layers.find((l:{name:string})=>l.name==='Dos').objects[0].text).toBe('DOS');
   expect((await call('session.status')).visual.phase).toBe('preview');
+});
+
+test('tipografía MCP reconoce y separa efectos vinculados en un cartel externo',async({page},info)=>{
+  test.setTimeout(120000);
+  const {call,authorize,local}=await client(page);
+  const png=await page.evaluate(async()=>{
+    await document.fonts.load('160px "Cromo Nova CM"');
+    const canvas=document.createElement('canvas');
+    const w=canvas.width=960,h=canvas.height=520;
+    const c=canvas.getContext('2d',{willReadFrequently:true})!;
+    c.font='160px "Cromo Nova CM"';
+    c.textAlign='center';c.textBaseline='middle';
+    const word='RITMO',x=470,y=244;
+    c.fillStyle='#FFFFFF';c.fillText(word,x,y);
+    const mask=c.getImageData(0,0,w,h).data;
+    c.fillStyle='#DC553F';c.fillRect(0,0,w,h);
+    c.fillStyle='#361D44';c.fillText(word,x+14,y+19);
+    c.strokeStyle='#FFF2CF';c.lineJoin='round';c.lineWidth=10;c.strokeText(word,x,y);
+    c.fillStyle='#F9B938';c.fillText(word,x,y);
+    const image=c.getImageData(0,0,w,h);
+    let seed=77;
+    for(let i=0;i<mask.length;i+=4) if(mask[i+3]===255){
+      seed=(seed*16807)%2147483647;
+      const k=mask[i-4*w*4+3]<128?42:mask[i+4*w*4+3]<128?-46:Math.round(36*seed/2147483647-18);
+      for(let j=0;j<3;j++)image.data[i+j]+=k;
+    }
+    c.putImageData(image,0,0);
+    c.fillStyle='#FFF2CF';
+    for(const row of [58,450]){
+      c.fillRect(56,row,388,5);c.fillRect(516,row,388,5);
+      c.beginPath();c.arc(480,row+2,13,0,Math.PI*2);c.fill();
+    }
+    return canvas.toDataURL().split(',')[1];
+  });
+  await writeFile(info.outputPath('Ritmo-Referencia.png'),Buffer.from(png,'base64'));
+  const args={name:'Ritmo',reference:{png},elements:[{kind:'text',name:'Título',text:'RITMO',
+    x:10,y:100,width:940,height:320,fill:'#F9B938',analyze:true}]};
+  const plain=await page.evaluate(()=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=960;canvas.height=520;
+    const ctx=canvas.getContext('2d')!;
+    ctx.font='160px "Cromo Nova CM"';
+    ctx.fillStyle='#F9B938';ctx.fillText('RITMO',160,310);
+    return canvas.toDataURL().split(',')[1];
+  });
+  const simple=await call('session.blueprint',{...args,reference:{png:plain}});
+  expect(simple.untrustedData.elements.at(-1).analysis.effects).toEqual({});
+  expect(simple.untrustedData.plan).not.toContain('effects.action');
+  const response=await call('session.blueprint',args);
+  const spec=response.untrustedData;
+  expect(spec,JSON.stringify(response.error)).toBeDefined();
+  const title=spec.elements.at(-1);
+  console.log('Ritmo',JSON.stringify(title.analysis));
+  expect(title).toMatchObject({fontFamily:'Cromo Nova CM',fontSize:160,bold:false});
+  expect(Object.keys(title.effects).sort()).toEqual(['bevel','outline','shadow','texture']);
+  await authorize([...spec.plan,'files.copy','files.png'],[0,1,2],{actions:['layer.opacity'],maxEdits:2},spec.blueprintId);
+  const receipt=await call('session.build',{blueprintId:spec.blueprintId});
+  expect(receipt,JSON.stringify(receipt)).toMatchObject({built:true});
+  expect(receipt.layerIds.length).toBe(spec.elements.length+4);
+  const context=(await call('session.status')).context;
+  const preview=(await call('review.preview',{context})).untrustedData;
+  console.log('Ritmo RMSE',preview.comparison.rmse);
+  expect(preview.comparison.rmse).toBeLessThan(.04);
+  expect((await call('session.decide',{previewId:preview.previewId,action:'accept',reason:'Revisión del cartel'})).visual.phase).toBe('accepted');
+  for(const command of ['files.copy','files.png']){
+    const download=page.waitForEvent('download');
+    expect((await call(command)).downloadRequested).toBe(true);
+    await (await download).saveAs(info.outputPath(command==='files.copy'?'Ritmo.cami':'Ritmo.png'));
+  }
+  const input=await page.evaluateHandle(()=>Object.assign(document.createElement('input'),{type:'file'}));
+  await input.setInputFiles(info.outputPath('Ritmo.cami'));
+  expect((await input.evaluate(i=>Reflect.get(window,'__CAMALEON_COMMANDS__').execute('files.open',{file:i.files![0]}))).opened).toBe(true);
+  const read=()=>local('doc.inspect');
+  await expect.poll(async()=>(await read()).available).toBe(true);
+  const {layers}=await read();
+  const find=(name:string)=>layers.find((l:{name:string})=>l.name===name);
+  const master=find('Título'),objectId=master.objects[0].id;
+  expect(master.objects[0].dependentLayerIds).toHaveLength(4);
+  expect(find('Contorno · Título').styles).toEqual(['stroke']);
+  expect(find('Bisel · Título').styles).toEqual(['bevel']);
+  expect(find('Textura · Título').filters[0].type).toBe('add-noise');
+  expect(find('Sombra · Título').textSourceId).toBe(objectId);
+  const edit=async(command:string,p:object)=>{
+    const result=await local(command,{...p,context:(await read()).context,requestId:crypto.randomUUID()});
+    expect(result.status,JSON.stringify(result)).toBe('confirmed');
+  };
+  for(const role of ['Textura','Sombra','Bisel','Contorno']){
+    await edit('layer.select',{layerId:find(role+' · Título').id});
+    await local('review.capture',{context:(await read()).context});
+    await edit('layer.visibility',{visible:false});
+    const difference=await local('review.compare',{context:(await read()).context});
+    expect(difference.match,role+JSON.stringify(difference).slice(0,200)).toBe(false);
+    await edit('layer.visibility',{visible:true});
+  }
+  await edit('layer.select',{layerId:master.id});
+  await edit('effects.action',{action:'text',objectId,text:'ECO'});
+  const updated=await read();
+  expect(updated.layers.find((l:{id:string})=>l.id===master.id).objects[0].text).toBe('ECO');
+  expect(updated.layers.filter((l:{textSourceId:string})=>l.textSourceId===objectId)).toHaveLength(4);
+  await edit('layer.select',{layerId:find('Textura · Título').id});
+  await edit('layer.visibility',{visible:false});
 });

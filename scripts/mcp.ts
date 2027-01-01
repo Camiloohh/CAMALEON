@@ -36,9 +36,18 @@ const reference=schema({png:{type:'string',maxLength:700000,description:'PNG bas
   maxError:{type:'number',minimum:0,maximum:1,description:'RMSE máximo para aceptar, opcional.'}},['png']);
 const blueprintId={type:'string',description:'ID de la última propuesta de esta sesión.'};
 const color={type:'string',pattern:'^#[0-9a-fA-F]{6}$'};
+const integer=(minimum:number,maximum:number)=>({type:'integer',minimum,maximum});
+const size=integer(1,40);
+const effects=schema({
+  outline:schema({color,size},['color','size']),
+  shadow:schema({color,x:integer(-200,200),y:integer(-200,200),blur:integer(0,100)},['color','x','y','blur']),
+  bevel:schema({size,angle:integer(-180,180)},['size','angle']),
+  texture:schema({amount:integer(1,100)},['amount']),
+});
 const element=schema({kind:{type:'string',enum:kinds},name:{type:'string',maxLength:100},fill:color,
   x:{type:'integer',minimum:0},y:{type:'integer',minimum:0},width:{type:'integer',minimum:1},height:{type:'integer',minimum:1},
-  text:{type:'string',maxLength:2000},fontSize:{type:'integer',minimum:8,maximum:300},fontFamily:{type:'string'},bold:{type:'boolean'},
+  analyze:{type:'boolean',description:'Solo texto de una línea. Comparar fuentes y estimar efectos dentro de la caja.'},
+  effects,text:{type:'string',maxLength:2000},fontSize:{type:'integer',minimum:8,maximum:300},fontFamily:{type:'string'},bold:{type:'boolean'},
   sides:{type:'integer',minimum:3,maximum:24},endColor:color},['kind','name','x','y','width','height','fill']);
 const tools = [
   ...Object.entries(mcpControl).map(([name,description]) => ({

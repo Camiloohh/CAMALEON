@@ -58,14 +58,17 @@ test('la receta resuelve IDs nuevos sin filtrar UUID y detiene cambios de requis
   assert.equal((await r.play({...recipe,catalogVersion:'6.11'},registry)).ok,true);
   assert.equal((await r.play({...recipe,catalogVersion:'6.12'},registry)).ok,true);
   assert.equal((await r.play({...recipe,catalogVersion:'6.13'},registry)).ok,true);
+  assert.equal((await r.play({...recipe,catalogVersion:'6.14'},registry)).ok,true);
+  assert.equal((await r.play({...recipe,catalogVersion:'6.14',steps:[{...recipe.steps[0],
+    command:'effects.action',params:{action:'separateTypography'}}]},registry)).code,'INVALID_RECIPE');
   r.frame.layers[0].locked = true;
   assert.equal((await r.play(recipe,registry)).code,'DEPENDENCY_CHANGED');
-  assert.deepEqual(calls,Array(15).fill('new-id'));
+  assert.deepEqual(calls,Array(16).fill('new-id'));
   r.frame.layers[0].locked = false;
   const interrupted = await r.play({...recipe,steps:[...recipe.steps,...recipe.steps]},registry,(_,__,index)=>index===0);
   assert.equal(interrupted.code,'CANCELLED');
   assert.equal(interrupted.log.length,1);
-  assert.equal(calls.length,16);
+  assert.equal(calls.length,17);
 });
 test('las paradas son locales a la capa y las referencias inexistentes se rechazan',() => {
   const a = frame('a').layers[0];
