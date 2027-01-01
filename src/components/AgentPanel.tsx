@@ -42,6 +42,11 @@ export function AgentPanel({session,name,ready}:{session:McpSession;name:string;
         <p dir="auto" className="mt-1 break-words">{state.goal}</p>
       </div>
       {(pending || active) && <div className={accent}>{creating ? tr('Crear y autorizar solo el documento nuevo','Create and authorize only the new document') : name ? <bdi className="break-all">{name}</bdi> : tr('Abre o crea un documento','Open or create a document')}</div>}
+      {state.reconstruction && (pending || active) && <div data-testid="reconstruction">
+        <strong>{tr('Reconstruir en capas','Rebuild in layers')} · {state.reconstruction.names.length}</strong>
+        <div className="break-words max-h-24 overflow-auto">{state.reconstruction.names.join(' · ')}</div>
+        {!!state.reconstruction.unresolvedPixels && <div>{tr('Píxeles sin clasificar','Unclassified pixels')} ≈ {state.reconstruction.unresolvedPixels}</div>}
+      </div>}
       {visual && <div className="space-y-1 border-l-2 pl-2" data-testid="visual-loop">
         <strong>{tr('Revisión antes de exportar','Review before export')} · {visual.used}/{visual.maxEdits}</strong>
         <div>{visual.actions.map(a=>a==='editing.layers.position'?tr('Posición','Position'):
@@ -69,7 +74,7 @@ export function AgentPanel({session,name,ready}:{session:McpSession;name:string;
           <input type="checkbox" checked={grants.includes(k)} onChange={e=>setGrants(e.target.checked ? [...grants,k] : grants.filter(g=>g!==k))}/>
           {labels[k]}
         </label>)}
-        {!!plan.length && <p className={muted}>{tr('El plan fija el orden. El agente elige acciones y parámetros de cada comando.','The plan fixes the order. The agent chooses actions and parameters for each command.')}</p>}
+        {!!plan.length && !state.reconstruction && <p className={muted}>{tr('El plan fija el orden. El agente elige acciones y parámetros de cada comando.','The plan fixes the order. The agent chooses actions and parameters for each command.')}</p>}
         <div className="flex gap-2 pt-2">
           <button className={button} onClick={()=>session.stop('revoked')}>{tr('Rechazar','Deny')}</button>
           <button disabled={!!visual && (!grants.includes('read') || !grants.includes('edit')) || !ready || !grants.length || (creating ? !grants.includes('edit') : !name)} className={button+' flex-1 font-semibold'}

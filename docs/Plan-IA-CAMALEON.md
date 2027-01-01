@@ -2,7 +2,7 @@
 
 **Objetivo** — Una persona debe poder abrir el proyecto, entender cómo se construyó, modificar cada elemento y repetir las operaciones con las herramientas del editor. La IA debe poder explicar qué hizo, sobre qué capa y cómo lo verificó.
 
-**Estado actual** — Fase 22 implementada. MCP expone 66 de 76 comandos y 28 de 29 herramientas del lienzo. Catálogo 6.13 con 588 rutas ejecutables, 6 asistidas y ninguna pendiente en el inventario base. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
+**Estado actual** — Fase 23 implementada. MCP expone 66 de 76 comandos y 28 de 29 herramientas del lienzo. Catálogo 6.14 con 588 rutas ejecutables, 6 asistidas y ninguna pendiente en el inventario base. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
 
 ## Regla de trabajo
 
@@ -1009,3 +1009,24 @@ El agente puede aceptar la primera imagen. Cada corrección confirmada consume u
 - `src/core/visualReference.ts` valida el PNG con `agentPng`, conserva la proporción, calcula diferencias y genera el mapa. `src/core/visualLoop.ts` limita las variantes. `src/core/mcpSession.ts` vincula la referencia y la tolerancia al plan autorizado.
 - `scripts/mcp.ts` describe la entrada y devuelve bloques de imagen independientes. `src/components/AgentPanel.tsx` muestra el objetivo y el último error medido. La [guía de Codex y Claude](ia/Conectar-Codex-Claude.md#comparar-con-una-imagen-de-referencia) detalla la escala, los campos y los errores.
 - `src/core/visualReference.test.ts` comprueba desplazamiento, escala, transparencia, dimensiones y coincidencia. `tests/e2e/mcp.spec.ts` cubre rechazo de entradas inválidas, encuadre proporcional, corrección de color, rechazo de aceptación prematura, reapertura de la copia y alineación de una capa raster a partir de la diferencia medida.
+
+## Fase 23 · Reconstrucción editable desde un PNG
+
+**Estado** — Implementada en 6.14. Se agregan dos controles de sesión sobre los 66 comandos ya expuestos por MCP. Se conservan la compatibilidad de recetas desde 6.0 y los planes anteriores sin propuesta.
+
+### Construcción y revisión
+
+1. En estado `waiting`, el cliente envía el PNG a `session.blueprint`. El análisis utiliza solo la imagen suministrada. Estima el fondo por el color más frecuente del borde y busca regiones contiguas de color plano. Comprueba su ocupación y encaje en un rectángulo o elipse. Ordena las detecciones de mayor a menor área y reserva espacio para los elementos descritos por el agente.
+2. El agente revisa la descomposición, transcribe textos y completa formas o degradados en orden de apilamiento. Una nueva propuesta invalida la anterior. En referencias complejas, usar `detect:false` y definir explícitamente los componentes. Una propuesta sin elementos requiere intervención del agente.
+3. Revisar el plan con la persona en el panel MCP. La propuesta fija los argumentos y los pasos. La sesión exige lectura y edición para crear y comprobar, además de archivos para descargar. La referencia y el umbral quedan vinculados a la propuesta.
+4. `session.build` crea otra pestaña y ejecuta los comandos publicados mediante los mismos controladores de la interfaz. Cada paso usa el contexto vigente. El editor comprueba que cada elemento termine en una capa distinta con el nombre previsto. Una interrupción detiene la construcción y conserva los pasos realizados para inspección. La propuesta se consume una sola vez.
+5. Revisar el render y el árbol de capas con las fases 21 y 22. Mantener observaciones sobre diferencias, aceptar la última vista y descargar solo lo autorizado. Reabrir el proyecto y editar el texto o una forma para verificar la entrega.
+
+### Límites y mantenimiento
+
+- `src/core/referenceBlueprint.ts` permite hasta 30 elementos y genera una lista cerrada de acciones. La detección automática se limita a formas planas. Las letras, fuentes, solapamientos y texturas requieren interpretación del agente. Las fotos no se convierten automáticamente en objetos semánticos. La referencia nunca se usa como capa ni como fondo raster.
+- `src/core/mcpSession.ts`, `scripts/mcp.ts` y el panel vinculan la propuesta al consentimiento, bloquean sustituciones y mantienen el control de cancelación. Cada nuevo tipo debe validar sus campos, generar pasos del catálogo, quedar dentro de los límites y tener una prueba de edición.
+- Formas admite dimensiones desde 1 px al soltar con Ctrl o Cmd en arrastres de al menos 6 px. El constructor activa esta opción para dimensiones menores de 8 px. Sin modificador se mantiene el mínimo de 8 px de las formas cerradas para conservar las recetas anteriores. Los gestos cortos conservan la inserción predeterminada. Renombrar una capa con el nombre actual devuelve `UNCHANGED` sin añadir historial. Ambos comportamientos se comparten con el flujo ordinario de edición.
+- `src/core/referenceBlueprint.test.ts` cubre separación, transparencia, límites y rechazo de instrucciones arbitrarias. `src/core/editSession.test.ts` verifica el renombrado. `tests/e2e/mcp.spec.ts` reconstruye NOVA desde Inicio, compara, descarga, reabre y cambia el título. También prueba un degradado, una estrella y textos consecutivos, además de rechazos por propuesta obsoleta y plan alterado.
+
+Ver [ejemplo y contrato del cliente](ia/Conectar-Codex-Claude.md#reconstruir-una-referencia-desde-cero).

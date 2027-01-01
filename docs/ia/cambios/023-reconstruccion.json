@@ -1,0 +1,38 @@
+{
+  "kind": "feature",
+  "files": [
+    "docs/Plan-IA-CAMALEON.md",
+    "docs/ia/Catalogo.md",
+    "docs/ia/Cobertura.md",
+    "docs/ia/Conectar-Codex-Claude.md",
+    "public/ai/catalog.json",
+    "scripts/ai-coverage.ts",
+    "scripts/mcp.ts",
+    "src/components/AgentPanel.tsx",
+    "src/components/canvas/tools/cropGradientShapeToolHandler.ts",
+    "src/core/editSession.test.ts",
+    "src/core/editSession.ts",
+    "src/core/editorCatalog.ts",
+    "src/core/mcpSession.ts",
+    "src/core/recipe.test.ts",
+    "src/core/recipe.ts",
+    "src/core/referenceBlueprint.test.ts",
+    "src/core/referenceBlueprint.ts",
+    "tests/e2e/masks.spec.ts",
+    "tests/e2e/mcp.spec.ts"
+  ],
+  "capabilities": [
+    "recipe.play",
+    "layer.rename",
+    "tool.shape",
+    "shape.rect",
+    "shape.ellipse",
+    "shape.triangle",
+    "shape.star",
+    "shape.polygon",
+    "shape.line",
+    "mcp.session"
+  ],
+  "change": "Fase 23. Proponer y ejecutar reconstrucciones MCP desde un PNG con controles session.blueprint y session.build, autorización por plan, formas, texto y degradados editables. Habilitar dimensiones finas con Ctrl o Cmd al soltar sin alterar las recetas previas y confirmar nombres idénticos. Catálogo 6.14 compatible con recetas desde 6.0.",
+  "verification": "Validar tipos, catálogo, compilación, pruebas y límites. Reconstruir NOVA desde Inicio por MCP, medir la diferencia, descargar PNG y CAMI y editar el título al reabrir. Verificar degradado, estrella, dos textos, rechazos y separación de capas."
+}

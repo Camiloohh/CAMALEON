@@ -65,3 +65,12 @@ test('cancellation, busy editor, missing history, invalid name, locked group and
   assert.equal((await session.run('layer.duplicate', args({ target: 'mask' }))).code, 'WRONG_TARGET');
   assert.equal(count(), 0);
 });
+
+test('renombrar con el nombre actual confirma sin alterar el historial',async()=>{
+  const {session,params,frame,count}=fixture();
+  const name=frame.layers.find(l=>l.id===frame.active)!.name;
+  const result=await session.run('layer.rename',{...params,name:' '+name+' '});
+  assert.equal(result.code,'UNCHANGED');
+  assert.equal(result.status,'confirmed');
+  assert.equal(count(),0);
+});

@@ -131,6 +131,8 @@ export class EditSession {
         if (!f || params.context !== this.token) return record('failed', 'STALE_CONTEXT');
         const reason = validate(f, command, params);
         if (reason) return record('failed', reason);
+        if (command === 'layer.rename' && f.layers.find(l => l.id === f.active)?.name === String(params.name).trim())
+          return record('confirmed', 'UNCHANGED');
         if (command === 'layer.visibility' && f.layers.find(l => l.id === f.active)?.visible === params.visible)
           return record('confirmed', 'UNCHANGED');
         if(command.startsWith('editing.')) {

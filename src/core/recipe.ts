@@ -5,7 +5,7 @@ import { controls } from './canvasCommands';
 import { edits } from './editSession';
 import { transferCommands } from './effects';
 
-export const catalogVersion = '6.13';
+export const catalogVersion = '6.14';
 type Params = Record<string, unknown>;
 const refs = ['layerId','objectId','filterId','stopId'] as const;
 type Ref = typeof refs[number];
@@ -148,7 +148,7 @@ export class RecipeSession {
     if (this.busy || this.active || this.frame.preview) throw Error('BUSY');
     const recipe = structuredClone(input) as Recipe;
     const log:{step:number;command:string;status:string;code?:string}[] = [];
-    const versions = ['6.0','6.1','6.2','6.3','6.4','6.5','6.6','6.7','6.8','6.9','6.10','6.11','6.12',catalogVersion];
+    const versions = ['6.0','6.1','6.2','6.3','6.4','6.5','6.6','6.7','6.8','6.9','6.10','6.11','6.12','6.13',catalogVersion];
     const version = versions.indexOf(recipe?.catalogVersion);
     if (version < 0) return {ok:false,code:'VERSION',log};
     if (!Array.isArray(recipe.steps) || !recipe.steps.length || recipe.steps.length > 128 ||

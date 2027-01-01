@@ -1,3 +1,4 @@
+import { blueprint, type Blueprint } from './referenceBlueprint';
 import { decodeReference, evaluateReference, type Reference } from './visualReference';
 import { measure, visualPlan, type Frame, type Visual } from './visualLoop';
 import { filterCommands } from './smartFilterCommands';
@@ -80,6 +81,8 @@ export const planned = [...access.edit,...access.files];
 export const permission = (command:string) => (Object.keys(access) as Permission[])
   .find(k => access[k].some(id => id === command));
 export const mcpControl = {
+  'session.blueprint':'Desde waiting analizar solo el PNG enviado. Proponer rectángulos y elipses planos. Añadir elements para texto transcrito por el agente, formas y degradados de abajo arriba. Revisar untrustedData, repetir si hace falta. En session.request incluir blueprintId, plan devuelto más descargas opcionales y visual sin reference.',
+  'session.build':'Tras autorizar el plan con blueprintId, ejecutar una vez con ese ID. Crea una pestaña, dibuja y nombra capas mediante el editor. Después revisar con review.preview y session.decide antes de descargar.',
   'session.request':'Solicitar autorización una sola vez. Enviar goal (1 a 240 caracteres) y plan (hasta 128 comandos de edición y archivos en orden). Las lecturas no consumen pasos. files.create solo al principio. Después de recipe.play enumerar todos los comandos de la receta en orden. Opcional visual.reference con png base64 y maxError opcional (RMSE 0–1). Usar visual con actions y maxEdits (1–12) antes de las descargas finales. Requiere lectura y edición.',
   'session.decide':'Con visual activo, usar el previewId de review.preview, reason y action (accept o una corrección autorizada). Ejecutar la corrección con el contexto revisado y volver a pedir la imagen antes de decidir.',
   'session.status':'Consultar estado, permisos, índice y paso en curso. Con edición se incluye el contexto vigente. Esperar active antes de actuar.',
@@ -91,6 +94,7 @@ type Scope = {tab:string; doc:string; context:string; ready:boolean; home?:boole
 type View = {
   status:'waiting'|'pending'|'active'|'cancelled'|'revoked'|'disconnected';
   client:string; goal:string; plan:string[]; grants:Permission[]; index:number;
+  reconstruction?:{id:string;names:string[];unresolvedPixels:number};
   visual?:Visual; current?:string; history:{command:string;status:string}[];
 };
 type Task = {id:string; uuid:string; command:string; cancelled:boolean; stepId?:string};
@@ -101,6 +105,8 @@ export class McpSession {
   private bound?: Pick<Scope,'tab'|'doc'|'home'>;
   private task?:Task;
   private decisions:{action:string;reason:string;used:number}[]=[];
+  private draft?:{id:string;spec:Blueprint;ref:Reference};
+  private building=false;
   private reference?:Reference;
   private loadingReference=false;
   private previous?:Frame;
@@ -213,6 +219,7 @@ export class McpSession {
   }
   stop(status:'cancelled'|'revoked'|'disconnected',id?:string) {
     if (id !== undefined && this.task?.id !== id) return;
+    this.draft=undefined;
     this.reference=undefined;
     this.previous=undefined;
     this.reviewedContext=undefined;
@@ -236,6 +243,54 @@ export class McpSession {
       (t.command==='files.importPng' || !this.view.visual ||
         (this.view.visual.phase==='accepted' && this.reviewedContext===this.scope?.context));
   }
+  private async propose(args:Args) {
+    if(this.view.status!=='waiting') return publicError('SESSION_USED');
+    if(this.loadingReference) return publicError('BUSY');
+    this.loadingReference=true;
+    this.draft=undefined;
+    try {
+      const ref=await decodeReference(args.reference);
+      if(this.view.status!=='waiting') return publicError('SESSION_USED');
+      const {width,height}=ref;
+      const rgba=ref.source.getContext('2d')!.getImageData(0,0,width,height).data;
+      const spec=blueprint({width,height,rgba},args);
+      if(!spec.elements.length) return publicError('NEEDS_ELEMENTS');
+      const id=crypto.randomUUID();
+      this.draft={id,spec,ref};
+      return {untrustedData:{blueprintId:id,...structuredClone(spec)}};
+    } catch(e) {
+      return publicError(e instanceof Error && e.message==='INVALID_BLUEPRINT'?'INVALID_BLUEPRINT':'INVALID_REFERENCE');
+    } finally {this.loadingReference=false;}
+  }
+  private async build(id:string,args:Args,client:string) {
+    const draft=this.draft;
+    if(!draft || !this.view.reconstruction || args.blueprintId!==draft.id || this.view.index!==0)
+      return publicError('INVALID_BLUEPRINT');
+    this.building=true;
+    const layers=new Set<string>();
+    let completed=0;
+    try {
+      for(const {command,args:params} of draft.spec.steps){
+        if(!this.bound || this.view.index!==completed) throw Error('CANCELLED');
+        const result=await this.dispatch(id,command,command==='files.create'?params:
+          {...params,context:this.scope?.context},client) as Record<string,unknown>;
+        if(result.error || !this.bound) throw Error(String(result.error || 'CANCELLED'));
+        completed++;
+        if(command==='layer.rename'){
+          const doc=await this.registry.execute<{target:{activeLayerId:string};layers:{id:string;name:string}[]}>('doc.inspect',{});
+          const active=doc.target.activeLayerId;
+          if(!active || layers.has(active) || !doc.layers.some(l=>l.id===active && l.name===params.name))
+            throw Error('LAYER_MISMATCH');
+          layers.add(active);
+        }
+      }
+      if(!this.bound) throw Error('CANCELLED');
+      return {built:true,completed,layerIds:[...layers]};
+    } catch(e) {
+      if(this.bound) this.stop('revoked');
+      return {error:e instanceof Error?e.message:'BUILD_FAILED',completed};
+    } finally {this.building=false;this.draft=undefined;}
+  }
   private async request(args:Args,client:string) {
     if(this.loadingReference) return publicError('BUSY');
     if (this.view.status !== 'waiting') return publicError('SESSION_USED');
@@ -244,7 +299,17 @@ export class McpSession {
       args.plan.some((v,i) => !planned.some(c => c === v) || (v==='files.create' && i!==0))) return publicError('INVALID_PLAN');
     const visual=visualPlan(args.visual,args.plan,access.files);
     if(args.visual!==undefined && !visual) return publicError('INVALID_VISUAL_PLAN');
-    if(visual && Object.hasOwn(args.visual as object,'reference')){
+    let reconstruction:View['reconstruction'];
+    if(args.blueprintId!==undefined){
+      const draft=this.draft;
+      if(!draft || draft.id!==args.blueprintId || !visual || Object.hasOwn(args.visual as object,'reference') ||
+        visual.start!==draft.spec.plan.length || draft.spec.plan.some((cmd,i)=>cmd!==(args.plan as string[])[i]))
+        return publicError('INVALID_BLUEPRINT');
+      this.reference=draft.ref;
+      const {width,height,maxError}=draft.ref;
+      visual.reference={width,height,maxError};
+      reconstruction={id:draft.id,names:draft.spec.elements.map(e=>e.name),unresolvedPixels:draft.spec.unresolvedPixels};
+    } else if(visual && Object.hasOwn(args.visual as object,'reference')){
       this.loadingReference=true;
       try {
         const ref=await decodeReference((args.visual as {reference:unknown}).reference);
@@ -254,10 +319,23 @@ export class McpSession {
       } catch {return publicError('INVALID_REFERENCE');}
       finally {this.loadingReference=false;}
     }
-    this.patch({status:'pending',visual,client:client.slice(0,80),goal:args.goal,plan:[...args.plan]});
+    if(!reconstruction) this.draft=undefined;
+    this.patch({status:'pending',visual,reconstruction,client:client.slice(0,80),goal:args.goal,plan:[...args.plan]});
     return {status:'pending'};
   }
   async call(id:string,command:string,args:Args,client:string) {
+    if(command==='session.blueprint') return this.propose(args);
+    if(this.building && !['session.cancel','session.status','session.results'].includes(command)) return publicError('BUSY');
+    if(command==='session.build'){
+      if(!this.bound || this.view.status!=='active') return publicError('NOT_AUTHORIZED');
+      if(this.task) return publicError('BUSY');
+      return this.build(id,args,client);
+    }
+    if(this.view.reconstruction && this.view.visual?.phase==='plan' && permission(command)==='edit')
+      return publicError('BUILD_REQUIRED');
+    return this.dispatch(id,command,args,client);
+  }
+  private async dispatch(id:string,command:string,args:Args,client:string) {
     if (command === 'session.request') return this.request(args,client);
     const v = this.view;
     if (command === 'session.status') return {status:v.status,grants:v.grants,index:v.index,current:v.current,visual:v.visual,

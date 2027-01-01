@@ -51,7 +51,7 @@ const tools = {
   'pen-add-point': guide('Añadir punto de ancla', path, 'Pulsar un segmento.', 'Verificar un nodo adicional.'),
   'pen-delete-point': guide('Eliminar punto de ancla', path, 'Pulsar el ancla que se quiere retirar.', 'Verificar la continuidad restante.'),
   'pen-convert-point': guide('Convertir punto de ancla', path, 'Modificar la tangencia del nodo elegido.', 'Revisar los tiradores.'),
-  shape: guide('Formas', doc, 'Elegir una variante y arrastrar en el lienzo.', 'Verificar forma vectorial, relleno y contorno.'),
+  shape: guide('Formas', doc, 'Elegir una variante y arrastrar en el lienzo. En formas cerradas con recorrido de 6 px o más, soltar con Ctrl o Cmd para permitir dimensiones desde 1 px. Sin modificador el mínimo es 8 px. Un gesto más corto inserta el tamaño predeterminado.', 'Verificar forma vectorial, relleno y contorno.'),
   text: guide('Texto', doc, 'Pulsar para texto libre, arrastrar para caja o pulsar el borde de una forma para seguirlo.', 'Editar una letra y comprobar que se conserva el trazado.'),
   crop: guide('Recortar', doc, 'Ajustar el marco y confirmar después de revisar los bordes.', 'Comprobar dimensiones del documento.'),
   hand: guide('Mano', doc, 'Arrastrar la vista.', 'Verificar el encuadre sin mover las capas.'),
@@ -214,7 +214,7 @@ const specs = {
     {discard:{type:'boolean',description:'Descartar la receta incluso si el destino cambió.'}}),
   'recipe.play': local('Reproducir receta revisada','Por MCP colocar a continuación en el plan cada comando de la receta, con repeticiones. Se excluyen effects.preview y effects.resolve. Un fallo parcial revoca la sesión. Repetir comandos del catálogo con referencias resueltas en la pestaña actual. Se detiene al primer requisito o resultado distinto.',
     'Leer ok, log y step. Los pasos ya confirmados quedan en el historial.',{
-      recipe:{type:'object',required:true,description:'Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* quedan fuera de recetas. Recetas 6.13 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros quedan fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.'}
+      recipe:{type:'object',required:true,description:'Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* quedan fuera de recetas. Recetas 6.14 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros quedan fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.'}
     },{recipe:{from:'recipe.stop'}}),
   'review.preview': local('Ver el diseño compuesto','Con visual.reference se reciben diseño, referencia y mapa de diferencias, en ese orden. Revisar comparison.rmse, improvement, meanDeltaRGBA y layout.offset antes de aceptar. Para comparar se requiere visual.reference.png en session.request. maxError limita la aceptación. En el ciclo visual MCP, esperar previewId y medir delta respecto a la vista anterior en píxeles de la miniatura. Usar session.decide con el ID vigente. Vista general del documento con fondo, capas y efectos confirmados. Requiere lectura por MCP. PNG de hasta 768 px por lado sin ampliar. Límite de 16 777 216 píxeles de origen.',
     'Revisar proporción, recortes, jerarquía y legibilidad. El cliente MCP recibe una imagen y dimensiones. No sustituye la referencia ni guarda archivos.'),
@@ -332,7 +332,7 @@ const specs = {
     }, { layerId: 'layer_star' }), effect: 'selection' },
   'layer.duplicate': edit('Duplicar capas', 'Capa → Duplicar capa. Duplica las capas seleccionadas, incluso con selección de píxeles.',
     'Comprobar nuevos IDs seleccionados y un paso en el historial.'),
-  'layer.rename': edit('Renombrar capa', 'Capas → doble clic en el nombre de la capa activa. Recorta espacios exteriores.',
+  'layer.rename': edit('Renombrar capa', 'Capas → doble clic en el nombre de la capa activa. Recorta espacios exteriores. Si ya coincide, confirma UNCHANGED sin crear historial.',
     'Comprobar el nombre y la revisión.', { name: { type: 'string', required: true, description: 'Nombre no vacío.' } }, { name: 'Contorno' }),
   'layer.opacity': edit('Cambiar opacidad', 'Capas → Opacidad. Confirma el porcentaje en la capa activa.',
     'Comparar opacity con percent dividido por 100.', { percent: { type: 'number', required: true, minimum: 0, maximum: 100, description: 'Porcentaje de opacidad de 0 a 100.' } }, { percent: 65 }),
@@ -402,7 +402,7 @@ export function getEditorCatalog() {
     })),
     { id:'mcp.session',route:'Panel MCP → Solicitud de acceso',
       ...guide('Autorizar una sesión MCP','Abrir el editor desde el servidor local. Para crear desde Inicio pedir files.create al principio del plan.',
-        'Para corregir el color del objeto vectorial seleccionado permitir editing.layers.fillObject. Validar la miniatura de referencia y su tolerancia si se proporcionan. Si se pide visual, revisar las correcciones y el máximo de 1 a 12 antes de descargar. Tras cada ajuste pedir review.preview y decidir con session.decide. Revisar solicitante, plan y variantes de tools/list. La edición incluye historial, transformaciones y eliminación de capas. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.',
+        'Para corregir el color del objeto vectorial seleccionado permitir editing.layers.fillObject. Para reconstruir desde cero usar session.blueprint con el PNG, revisar las capas, autorizar el plan con blueprintId y ejecutar session.build. Comprobar layerIds y revisar el resultado. Validar la miniatura de referencia y su tolerancia si se proporcionan. Si se pide visual, revisar las correcciones y el máximo de 1 a 12 antes de descargar. Tras cada ajuste pedir review.preview y decidir con session.decide. Revisar solicitante, plan y variantes de tools/list. La edición incluye historial, transformaciones y eliminación de capas. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.',
         'Comprobar paso actual e historial. Otra pestaña requiere una sesión nueva.') },
     { id: 'text.separateTrail', command:'effects.action', params:{action:'separateTrail'}, route: 'Propiedades → Texto sobre trazado',
       ...guide('Crear estela por capas', 'Texto editable sobre trazado, capa desbloqueada.',

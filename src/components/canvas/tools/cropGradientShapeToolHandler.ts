@@ -396,7 +396,7 @@ export const cropGradientShapeToolHandler: CanvasToolHandler = {
     return false;
   },
 
-  onUp(params, state) {
+  onUp(params, state, e) {
     const {
       document,
       layers,
@@ -644,8 +644,9 @@ export const cropGradientShapeToolHandler: CanvasToolHandler = {
         height = Math.max(1, dy);
         lineFlipped = rawDx * rawDy < 0;
       } else {
-        width = Math.max(8, width);
-        height = Math.max(8, height);
+        const minimum = e?.ctrlKey || e?.metaKey ? 1 : 8;
+        width = Math.max(minimum, width);
+        height = Math.max(minimum, height);
       }
 
       const newShape: VectorObject = {

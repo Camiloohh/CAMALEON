@@ -44,8 +44,8 @@ async function client(page:Page) {
   const panel = page.getByTestId('mcp-panel');
   const denied = await page.request.post(new URL('/__mcp/connect',url).href,{headers:{Origin:new URL(url).origin}});
   expect(denied.status()).toBe(403);
-  async function authorize(plan:string[],grants:number[],visual?:{actions:string[];maxEdits:number;reference?:{png:string;maxError?:number}}) {
-    expect(await call('session.request',{goal:'Cartel Pulso',plan,visual})).toEqual({status:'pending'});
+  async function authorize(plan:string[],grants:number[],visual?:{actions:string[];maxEdits:number;reference?:{png:string;maxError?:number}},blueprintId?:string) {
+    expect(await call('session.request',{goal:'Cartel Pulso',plan,visual,blueprintId})).toEqual({status:'pending'});
     for (const i of grants) await panel.getByRole('checkbox').nth(i).check();
     await panel.getByRole('button',{name:'Autorizar'}).click();
     await expect(panel).toHaveAttribute('data-status','active');
@@ -694,4 +694,92 @@ test('referencia MCP alinea una capa raster mediante el desplazamiento medido',a
   expect(move.status,JSON.stringify(move)).toBe('confirmed');
   const last=(await call('review.preview',{context:(await call('session.status')).context})).untrustedData;
   expect(last.comparison.rmse).toBe(0);
+});
+
+test('réplica MCP desde Inicio conserva geometría y título editables',async({page},info)=>{
+  test.setTimeout(90000);
+  const {call,authorize,local,panel}=await client(page);
+  const png=await page.evaluate(()=>{
+    const c=document.createElement('canvas');
+    c.width=720;c.height=440;
+    const ctx=c.getContext('2d')!;
+    ctx.fillStyle='#14122D';ctx.fillRect(0,0,720,440);
+    ctx.fillStyle='#FF673C';ctx.beginPath();ctx.arc(534,184,142,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#F9EBC8';ctx.fillRect(44,374,632,6);
+    ctx.font='bold 88px Arial';ctx.fillText('NOVA',41,244);
+    ctx.fillStyle='#A0E8D0';
+    for(let i=0;i<4;i++)ctx.fillRect(44+i*28,56,16,42+i*12);
+    return c.toDataURL().split(',')[1];
+  });
+  await writeFile(info.outputPath('Referencia.png'),Buffer.from(png,'base64'));
+  const args={name:'Nova',reference:{png,maxError:0.015},elements:[
+    {name:'Título',kind:'text',x:41,y:165,width:300,height:110,fill:'#F9EBC8',text:'NOVA',fontSize:88,bold:true}]};
+  const spec=(await call('session.blueprint',args)).untrustedData;
+  expect(spec.elements.map((e:{kind:string})=>e.kind)).toEqual(['ellipse',...Array(5).fill('rect'),'text']);
+  const {blueprintId,plan}=spec;
+  expect(plan).not.toContain('files.importPng');
+  expect((await call('session.build',{blueprintId})).error).toBe('NOT_AUTHORIZED');
+  const visual={actions:['layer.opacity','editing.layers.fillObject'],maxEdits:3};
+  expect((await call('session.request',{goal:'Nova',blueprintId,visual,plan:plan.slice(0,-1)})).error).toBe('INVALID_BLUEPRINT');
+  await authorize([...plan,'files.copy','files.png'],[0,1,2],visual,blueprintId);
+  await expect(panel.getByTestId('reconstruction')).toContainText('Título');
+  expect((await call('files.create',poster)).error).toBe('BUILD_REQUIRED');
+  const result=await call('session.build',{blueprintId});
+  expect(result,JSON.stringify(result)).toMatchObject({built:true,completed:plan.length});
+  expect(new Set(result.layerIds).size).toBe(7);
+  expect((await call('session.build',{blueprintId})).error).toBe('INVALID_BLUEPRINT');
+  const context=(await call('session.status')).context;
+  const {comparison,previewId}=(await call('review.preview',{context})).untrustedData;
+  console.log('Nova RMSE',comparison.rmse,comparison.bounds);
+  expect(comparison.withinLimit).toBe(true);
+  expect((await call('session.decide',{action:'accept',previewId,reason:'Composición comprobada'})).visual.phase).toBe('accepted');
+  for(const command of ['files.copy','files.png']){
+    const download=page.waitForEvent('download');
+    expect((await call(command)).downloadRequested).toBe(true);
+    await (await download).saveAs(info.outputPath(command==='files.copy'?'Nova.cami':'Nova.png'));
+  }
+  const input=await page.evaluateHandle(()=>Object.assign(document.createElement('input'),{type:'file'}));
+  await input.setInputFiles(info.outputPath('Nova.cami'));
+  expect((await input.evaluate(i=>Reflect.get(window,'__CAMALEON_COMMANDS__').execute('files.open',{file:i.files![0]}))).opened).toBe(true);
+  const read=()=>local('doc.inspect');
+  await expect.poll(async()=>(await read()).available).toBe(true);
+  const doc=await read();
+  const title=doc.layers.find((l:{name:string})=>l.name==='Título');
+  expect(title.objects[0].text).toBe('NOVA');
+  expect(doc.layers.some((l:{objects:{height:number}[]})=>l.objects[0]?.height===6)).toBe(true);
+  expect(doc.layers.filter((l:{objects:{type:string}[]})=>l.objects[0]?.type==='shape')).toHaveLength(6);
+  await local('layer.select',{context:doc.context,layerId:title.id,requestId:crypto.randomUUID()});
+  const changed=await local('effects.action',{context:(await read()).context,requestId:crypto.randomUUID(),
+    action:'text',objectId:title.objects[0].id,text:'SOL'});
+  expect(changed.status,JSON.stringify(changed)).toBe('confirmed');
+  expect((await read()).layers.find((l:{id:string})=>l.id===title.id).objects[0].text).toBe('SOL');
+});
+
+test('réplica MCP rechaza planes ajenos y combina degradado, estrella y dos textos',async({page})=>{
+  test.setTimeout(90000);
+  const {call,authorize,local}=await client(page);
+  const png=await page.evaluate(()=>{
+    const c=document.createElement('canvas');
+    c.width=480;c.height=320;
+    return c.toDataURL().split(',')[1];
+  });
+  const args={reference:{png},detect:false};
+  expect((await call('session.blueprint',args)).error).toBe('NEEDS_ELEMENTS');
+  const base={kind:'text',x:12,y:10,width:120,height:30,name:'Uno',text:'UNO',fill:'#FFFFFF'};
+  expect((await call('session.blueprint',{...args,elements:[{...base,command:'files.open'}]})).error).toBe('INVALID_BLUEPRINT');
+  const old=(await call('session.blueprint',{...args,elements:[base]})).untrustedData;
+  const {plan,blueprintId}=(await call('session.blueprint',{...args,elements:[
+    {kind:'gradient',name:'Fondo',fill:'#002211',endColor:'#8844FF',x:0,y:0,width:480,height:320},
+    {kind:'star',name:'Estrella',fill:'#FFC432',x:200,y:80,width:100,height:100},
+    base,{...base,name:'Dos',text:'DOS',y:75}]})).untrustedData;
+  const visual={actions:['layer.opacity'],maxEdits:1};
+  expect((await call('session.request',{goal:'Otro',plan:old.plan,blueprintId:old.blueprintId,visual})).error).toBe('INVALID_BLUEPRINT');
+  await authorize(plan,[0,1],visual,blueprintId);
+  const receipt=await call('session.build',{blueprintId});
+  expect(receipt,JSON.stringify(receipt)).toMatchObject({built:true});
+  const {layers}=await local('doc.inspect');
+  expect(layers.find((l:{name:string})=>l.name==='Fondo').gradient.colorStops).toHaveLength(2);
+  expect(layers.find((l:{name:string})=>l.name==='Uno').objects[0].text).toBe('UNO');
+  expect(layers.find((l:{name:string})=>l.name==='Dos').objects[0].text).toBe('DOS');
+  expect((await call('session.status')).visual.phase).toBe('preview');
 });

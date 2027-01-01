@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { preview } from 'vite';
+import { kinds } from '../src/core/referenceBlueprint';
 import { corrections } from '../src/core/visualLoop';
 import { access, mcpControl, mcpTools, mcpActions, planned, permission } from '../src/core/mcpSession';
 import { queryCatalog } from '../src/core/catalogQuery';
@@ -31,13 +32,25 @@ function output(id:Id,data:unknown,error=false) {
 function schema(properties:Args={},required:string[]=[]) {
   return {type:'object',properties,required,additionalProperties:false};
 }
+const reference=schema({png:{type:'string',maxLength:700000,description:'PNG base64 sin prefijo, hasta 4096 por lado y 4194304 píxeles.'},
+  maxError:{type:'number',minimum:0,maximum:1,description:'RMSE máximo para aceptar, opcional.'}},['png']);
+const blueprintId={type:'string',description:'ID de la última propuesta de esta sesión.'};
+const color={type:'string',pattern:'^#[0-9a-fA-F]{6}$'};
+const element=schema({kind:{type:'string',enum:kinds},name:{type:'string',maxLength:100},fill:color,
+  x:{type:'integer',minimum:0},y:{type:'integer',minimum:0},width:{type:'integer',minimum:1},height:{type:'integer',minimum:1},
+  text:{type:'string',maxLength:2000},fontSize:{type:'integer',minimum:8,maximum:300},fontFamily:{type:'string'},bold:{type:'boolean'},
+  sides:{type:'integer',minimum:3,maximum:24},endColor:color},['kind','name','x','y','width','height','fill']);
 const tools = [
   ...Object.entries(mcpControl).map(([name,description]) => ({
-    name,description,inputSchema:name === 'session.request' ?
-      schema({goal:{type:'string',minLength:1,maxLength:240},plan:{type:'array',maxItems:128,items:{type:'string',enum:planned}},
+    name,description,inputSchema:name==='session.blueprint' ?
+      schema({reference,name:{type:'string',maxLength:100},background:{type:'string',description:'#RRGGBB o transparent'},
+        detect:{type:'boolean',description:'Detectar formas fuera de los elementos indicados. Por defecto true.'},
+        elements:{type:'array',maxItems:30,items:element}},['reference']) :
+      name==='session.build' ? schema({blueprintId},['blueprintId']) :
+      name === 'session.request' ?
+      schema({blueprintId,goal:{type:'string',minLength:1,maxLength:240},plan:{type:'array',maxItems:128,items:{type:'string',enum:planned}},
         visual:schema({actions:{type:'array',minItems:1,uniqueItems:true,items:{type:'string',enum:corrections}},
-          reference:schema({png:{type:'string',maxLength:700000,description:'PNG base64 sin prefijo, hasta 4096 por lado y 4194304 píxeles.'},
-            maxError:{type:'number',minimum:0,maximum:1,description:'RMSE máximo para aceptar, opcional.'}},['png']),
+          reference,
           maxEdits:{type:'integer',minimum:1,maximum:12}},['actions','maxEdits'])},['goal','plan']) :
       name==='session.decide' ? schema({previewId:{type:'string'},action:{type:'string',enum:['accept',...corrections]},
         reason:{type:'string',minLength:1,maxLength:240}},['previewId','action','reason']) : schema(),

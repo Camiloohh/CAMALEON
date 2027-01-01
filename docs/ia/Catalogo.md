@@ -1,6 +1,6 @@
 # Catálogo de CAMALEON para agentes
 
-Versión de recetas 6.13 · Esquema 1.
+Versión de recetas 6.14 · Esquema 1.
 
 Generado con `npm run ai:generate`. Edita las fuentes indicadas en el [plan](../Plan-IA-CAMALEON.md).
 Consulta [el JSON](../../public/ai/catalog.json) para ver parámetros y valores iniciales. El manifiesto de la sesión determina qué comandos están registrados.
@@ -11,6 +11,8 @@ Consulta [la cobertura por familia](Cobertura.md) y [la matriz de pruebas](cober
 
 Ver [instalación, permisos y ejemplo](../Plan-IA-CAMALEON.md#fase-7--conexión-de-agentes-mediante-mcp). El proceso publica catalog.get y los siguientes controles por stdio. Consultar tools/list para obtener los esquemas efectivos.
 
+- `session.blueprint` — Desde waiting analizar solo el PNG enviado. Proponer rectángulos y elipses planos. Añadir elements para texto transcrito por el agente, formas y degradados de abajo arriba. Revisar untrustedData, repetir si hace falta. En session.request incluir blueprintId, plan devuelto más descargas opcionales y visual sin reference.
+- `session.build` — Tras autorizar el plan con blueprintId, ejecutar una vez con ese ID. Crea una pestaña, dibuja y nombra capas mediante el editor. Después revisar con review.preview y session.decide antes de descargar.
 - `session.request` — Solicitar autorización una sola vez. Enviar goal (1 a 240 caracteres) y plan (hasta 128 comandos de edición y archivos en orden). Las lecturas no consumen pasos. files.create solo al principio. Después de recipe.play enumerar todos los comandos de la receta en orden. Opcional visual.reference con png base64 y maxError opcional (RMSE 0–1). Usar visual con actions y maxEdits (1–12) antes de las descargas finales. Requiere lectura y edición.
 - `session.decide` — Con visual activo, usar el previewId de review.preview, reason y action (accept o una corrección autorizada). Ejecutar la corrección con el contexto revisado y volver a pedir la imagen antes de decidir.
 - `session.status` — Consultar estado, permisos, índice y paso en curso. Con edición se incluye el contexto vigente. Esperar active antes de actuar.
@@ -456,7 +458,7 @@ Por MCP colocar a continuación en el plan cada comando de la receta, con repeti
 **Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y resolver las vistas previas.
 
 - `context` (string, obligatorio) — Contexto actual obtenido con doc.inspect.
-- `recipe` (object, obligatorio) — Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* quedan fuera de recetas. Recetas 6.13 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros quedan fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.
+- `recipe` (object, obligatorio) — Objeto completo devuelto por recipe.stop. Los comandos editing.* y panel.* quedan fuera de recetas. Recetas 6.14 y anteriores desde 6.0 con los comandos de su versión. Desde 6.3 se permite smartFilter.select, duplicate, move, visibility y stackVisibility. canvas.workspace, copia y eliminación de filtros quedan fuera de recetas. Copiar, pegar, arrastrar, solicitar aplicación y cambiar la vista quedan fuera de las recetas.
 
 ```json
 {"commandId":"recipe.play","params":{"context":"<doc.inspect.context>","recipe":{"from":"recipe.stop"}}}
@@ -1115,7 +1117,7 @@ Capa → Duplicar capa. Duplica las capas seleccionadas, incluso con selección 
 
 ### Renombrar capa · `layer.rename`
 
-Capas → doble clic en el nombre de la capa activa. Recorta espacios exteriores.
+Capas → doble clic en el nombre de la capa activa. Recorta espacios exteriores. Si ya coincide, confirma UNCHANGED sin crear historial.
 
 **Requisito** — Documento abierto sin diálogo ni transformación pendiente. Leer doc.inspect y usar un UUID nuevo. Esperar confirmed y volver a leer. Si falla, consultar el plan de fase 3.
 
@@ -1892,7 +1894,7 @@ Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `pen-convert
 
 Barra de herramientas · Documento abierto
 
-Elegir una variante y arrastrar en el lienzo.
+Elegir una variante y arrastrar en el lienzo. En formas cerradas con recorrido de 6 px o más, soltar con Ctrl o Cmd para permitir dimensiones desde 1 px. Sin modificador el mínimo es 8 px. Un gesto más corto inserta el tamaño predeterminado.
 
 Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `shape`.
 
@@ -1980,7 +1982,7 @@ Usar `canvas.configure` y luego `canvas.gesture` con `tool` igual a `zoom`.
 
 Barra de herramientas → Formas · Documento abierto
 
-Elegir una variante y arrastrar en el lienzo.
+Elegir una variante y arrastrar en el lienzo. En formas cerradas con recorrido de 6 px o más, soltar con Ctrl o Cmd para permitir dimensiones desde 1 px. Sin modificador el mínimo es 8 px. Un gesto más corto inserta el tamaño predeterminado.
 
 **Control** — Verificar forma vectorial, relleno y contorno.
 
@@ -1988,7 +1990,7 @@ Elegir una variante y arrastrar en el lienzo.
 
 Barra de herramientas → Formas · Documento abierto
 
-Elegir una variante y arrastrar en el lienzo.
+Elegir una variante y arrastrar en el lienzo. En formas cerradas con recorrido de 6 px o más, soltar con Ctrl o Cmd para permitir dimensiones desde 1 px. Sin modificador el mínimo es 8 px. Un gesto más corto inserta el tamaño predeterminado.
 
 **Control** — Verificar forma vectorial, relleno y contorno.
 
@@ -1996,7 +1998,7 @@ Elegir una variante y arrastrar en el lienzo.
 
 Barra de herramientas → Formas · Documento abierto
 
-Elegir una variante y arrastrar en el lienzo.
+Elegir una variante y arrastrar en el lienzo. En formas cerradas con recorrido de 6 px o más, soltar con Ctrl o Cmd para permitir dimensiones desde 1 px. Sin modificador el mínimo es 8 px. Un gesto más corto inserta el tamaño predeterminado.
 
 **Control** — Verificar forma vectorial, relleno y contorno.
 
@@ -2004,7 +2006,7 @@ Elegir una variante y arrastrar en el lienzo.
 
 Barra de herramientas → Formas · Documento abierto
 
-Elegir una variante y arrastrar en el lienzo.
+Elegir una variante y arrastrar en el lienzo. En formas cerradas con recorrido de 6 px o más, soltar con Ctrl o Cmd para permitir dimensiones desde 1 px. Sin modificador el mínimo es 8 px. Un gesto más corto inserta el tamaño predeterminado.
 
 **Control** — Verificar forma vectorial, relleno y contorno.
 
@@ -2012,7 +2014,7 @@ Elegir una variante y arrastrar en el lienzo.
 
 Barra de herramientas → Formas · Documento abierto
 
-Elegir una variante y arrastrar en el lienzo.
+Elegir una variante y arrastrar en el lienzo. En formas cerradas con recorrido de 6 px o más, soltar con Ctrl o Cmd para permitir dimensiones desde 1 px. Sin modificador el mínimo es 8 px. Un gesto más corto inserta el tamaño predeterminado.
 
 **Control** — Verificar forma vectorial, relleno y contorno.
 
@@ -2020,7 +2022,7 @@ Elegir una variante y arrastrar en el lienzo.
 
 Barra de herramientas → Formas · Documento abierto
 
-Elegir una variante y arrastrar en el lienzo.
+Elegir una variante y arrastrar en el lienzo. En formas cerradas con recorrido de 6 px o más, soltar con Ctrl o Cmd para permitir dimensiones desde 1 px. Sin modificador el mínimo es 8 px. Un gesto más corto inserta el tamaño predeterminado.
 
 **Control** — Verificar forma vectorial, relleno y contorno.
 
@@ -2456,7 +2458,7 @@ Revelado fotográfico
 
 Panel MCP → Solicitud de acceso · Abrir el editor desde el servidor local. Para crear desde Inicio pedir files.create al principio del plan.
 
-Para corregir el color del objeto vectorial seleccionado permitir editing.layers.fillObject. Validar la miniatura de referencia y su tolerancia si se proporcionan. Si se pide visual, revisar las correcciones y el máximo de 1 a 12 antes de descargar. Tras cada ajuste pedir review.preview y decidir con session.decide. Revisar solicitante, plan y variantes de tools/list. La edición incluye historial, transformaciones y eliminación de capas. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.
+Para corregir el color del objeto vectorial seleccionado permitir editing.layers.fillObject. Para reconstruir desde cero usar session.blueprint con el PNG, revisar las capas, autorizar el plan con blueprintId y ejecutar session.build. Comprobar layerIds y revisar el resultado. Validar la miniatura de referencia y su tolerancia si se proporcionan. Si se pide visual, revisar las correcciones y el máximo de 1 a 12 antes de descargar. Tras cada ajuste pedir review.preview y decidir con session.decide. Revisar solicitante, plan y variantes de tools/list. La edición incluye historial, transformaciones y eliminación de capas. Marcar permisos de lectura, edición o archivos y autorizar. Cancelar o revocar para terminar.
 
 **Control** — Comprobar paso actual e historial. Otra pestaña requiere una sesión nueva.
 
