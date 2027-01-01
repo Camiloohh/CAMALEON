@@ -45,8 +45,15 @@ export function AgentPanel({session,name,ready}:{session:McpSession;name:string;
       {visual && <div className="space-y-1 border-l-2 pl-2" data-testid="visual-loop">
         <strong>{tr('Revisión antes de exportar','Review before export')} · {visual.used}/{visual.maxEdits}</strong>
         <div>{visual.actions.map(a=>a==='editing.layers.position'?tr('Posición','Position'):
-          a==='effects.action.tune'?tr('Ajustar efecto','Tune effect'):title(a)).join(' · ')}</div>
+          a==='editing.layers.fillObject'?tr('Relleno vectorial','Vector fill'):a==='effects.action.tune'?tr('Ajustar efecto','Tune effect'):title(a)).join(' · ')}</div>
         <div className={accent}>{stages[visual.phase]} {visual.next}</div>
+        {visual.reference && session.referenceThumbnail() && <div className="flex gap-2 items-center">
+          <img className="w-20 h-16 object-contain" src={'data:image/png;base64,'+session.referenceThumbnail()} alt={tr('Referencia','Reference')}/>
+          <div>{tr('Referencia','Reference')} · {visual.reference.width} × {visual.reference.height}
+            {visual.reference.maxError!==undefined && <div>RMSE ≤ {visual.reference.maxError}</div>}
+            {visual.error!==undefined && <div>{tr('Último error','Last error')} · {visual.error.toFixed(5)}</div>}
+          </div>
+        </div>}
         {visual.reason && <bdi className="block break-words">{visual.reason}</bdi>}
         {pending && <div>{tr('Requiere lectura y edición. El agente elige los ajustes y puede terminar antes.','Requires read and edit. The agent selects adjustments and may finish early.')}</div>}
       </div>}

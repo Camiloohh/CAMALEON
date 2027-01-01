@@ -1,0 +1,30 @@
+{
+  "kind": "feature",
+  "files": [
+    "docs/Plan-IA-CAMALEON.md",
+    "docs/ia/Catalogo.md",
+    "docs/ia/Cobertura.md",
+    "docs/ia/Conectar-Codex-Claude.md",
+    "public/ai/catalog.json",
+    "scripts/ai-coverage.ts",
+    "scripts/mcp.ts",
+    "src/components/AgentPanel.tsx",
+    "src/core/editorCatalog.ts",
+    "src/core/mcpSession.ts",
+    "src/core/recipe.test.ts",
+    "src/core/recipe.ts",
+    "src/core/visualLoop.ts",
+    "src/core/visualReference.test.ts",
+    "src/core/visualReference.ts",
+    "tests/e2e/masks.spec.ts",
+    "tests/e2e/mcp.spec.ts"
+  ],
+  "capabilities": [
+    "recipe.play",
+    "review.preview",
+    "mcp.session",
+    "editing.layers"
+  ],
+  "change": "Fase 22. Permitir comparar el diseño con una referencia PNG durante la revisión MCP, mostrar el mapa de diferencias y bloquear la aceptación si se supera el umbral solicitado. Autorizar el relleno vectorial en el ciclo. Catálogo 6.13 compatible con recetas desde 6.0.",
+  "verification": "Comprobar catálogo, tipos, compilación y pruebas. En Chromium validar el rechazo de entradas inválidas y el ajuste proporcional. Comparar, corregir relleno vectorial y posición raster, exigir una nueva medición y reabrir la copia editable."
+}

@@ -12,7 +12,8 @@ import type { getEditorCatalog } from '../src/core/editorCatalog';
 
 const root = fileURLToPath(new URL('../',import.meta.url));
 const catalog:ReturnType<typeof getEditorCatalog> = JSON.parse(readFileSync(root+'dist/ai/catalog.json','utf8'));
-if (JSON.stringify(catalog.mcp.corrections)!==JSON.stringify(corrections) ||
+if (JSON.stringify(catalog.mcp.control)!==JSON.stringify(mcpControl) ||
+    JSON.stringify(catalog.mcp.corrections)!==JSON.stringify(corrections) ||
     JSON.stringify(catalog.mcp.access)!==JSON.stringify(access) ||
     JSON.stringify(catalog.mcp.actions)!==JSON.stringify(mcpActions) ||
     JSON.stringify(catalog.mcp.tools)!==JSON.stringify(mcpTools))
@@ -35,6 +36,8 @@ const tools = [
     name,description,inputSchema:name === 'session.request' ?
       schema({goal:{type:'string',minLength:1,maxLength:240},plan:{type:'array',maxItems:128,items:{type:'string',enum:planned}},
         visual:schema({actions:{type:'array',minItems:1,uniqueItems:true,items:{type:'string',enum:corrections}},
+          reference:schema({png:{type:'string',maxLength:700000,description:'PNG base64 sin prefijo, hasta 4096 por lado y 4194304 píxeles.'},
+            maxError:{type:'number',minimum:0,maximum:1,description:'RMSE máximo para aceptar, opcional.'}},['png']),
           maxEdits:{type:'integer',minimum:1,maximum:12}},['actions','maxEdits'])},['goal','plan']) :
       name==='session.decide' ? schema({previewId:{type:'string'},action:{type:'string',enum:['accept',...corrections]},
         reason:{type:'string',minLength:1,maxLength:240}},['previewId','action','reason']) : schema(),
@@ -106,9 +109,9 @@ const server = await preview({root,configFile:false,envFile:false,logLevel:'sile
         for (const [id,task] of pending) if (task.ticket === ticket) {
           take(id);
           if (task.command==='review.preview' && data?.untrustedData?.png) {
-            const {png,...metadata}=data.untrustedData;
+            const {png,referencePng,heatmapPng,...metadata}=data.untrustedData;
             reply(id,{content:[{type:'text',text:JSON.stringify({untrustedData:metadata})},
-              {type:'image',mimeType:'image/png',data:png}],isError:false});
+              ...[png,referencePng,heatmapPng].filter(Boolean).map(data=>({type:'image',mimeType:'image/png',data}))],isError:false});
           } else output(id,data,!!data?.error);
           break;
         }

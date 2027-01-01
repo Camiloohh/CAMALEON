@@ -1,3 +1,4 @@
+import { decodeReference, evaluateReference, type Reference } from './visualReference';
 import { measure, visualPlan, type Frame, type Visual } from './visualLoop';
 import { filterCommands } from './smartFilterCommands';
 import type { CommandRegistry } from './commandRegistry';
@@ -79,7 +80,7 @@ export const planned = [...access.edit,...access.files];
 export const permission = (command:string) => (Object.keys(access) as Permission[])
   .find(k => access[k].some(id => id === command));
 export const mcpControl = {
-  'session.request':'Solicitar autorización una sola vez. Enviar goal (1 a 240 caracteres) y plan (hasta 128 comandos de edición y archivos en orden). Las lecturas no consumen pasos. files.create solo al principio. Después de recipe.play enumerar todos los comandos de la receta en orden. Opcional visual con actions y maxEdits (1–12) antes de las descargas finales. Requiere lectura y edición.',
+  'session.request':'Solicitar autorización una sola vez. Enviar goal (1 a 240 caracteres) y plan (hasta 128 comandos de edición y archivos en orden). Las lecturas no consumen pasos. files.create solo al principio. Después de recipe.play enumerar todos los comandos de la receta en orden. Opcional visual.reference con png base64 y maxError opcional (RMSE 0–1). Usar visual con actions y maxEdits (1–12) antes de las descargas finales. Requiere lectura y edición.',
   'session.decide':'Con visual activo, usar el previewId de review.preview, reason y action (accept o una corrección autorizada). Ejecutar la corrección con el contexto revisado y volver a pedir la imagen antes de decidir.',
   'session.status':'Consultar estado, permisos, índice y paso en curso. Con edición se incluye el contexto vigente. Esperar active antes de actuar.',
   'session.results':'Consultar los últimos 128 resultados de esta conexión mientras siga autorizada.',
@@ -100,7 +101,10 @@ export class McpSession {
   private bound?: Pick<Scope,'tab'|'doc'|'home'>;
   private task?:Task;
   private decisions:{action:string;reason:string;used:number}[]=[];
+  private reference?:Reference;
+  private loadingReference=false;
   private previous?:Frame;
+  referenceThumbnail() {return this.reference?.thumb;}
   private reviewedContext?:string;
   private preview = false;
   private setVisual(visual:Visual) {
@@ -112,6 +116,8 @@ export class McpSession {
        args.previewId!==v.previewId) return publicError('FRESH_PREVIEW_REQUIRED');
     const {action,reason}=args;
     if(typeof reason!=='string' || !reason.trim() || reason.length>240) return publicError('INVALID_REASON');
+    if(action==='accept' && this.reference?.maxError!==undefined &&
+       (v.error===undefined || v.error>this.reference.maxError)) return publicError('REFERENCE_MISMATCH');
     const decision={...v,reason:reason.trim(),previewId:undefined};
     if(typeof action!=='string' || (action!=='accept' && !v.actions.includes(action))) return publicError('OUT_OF_PLAN');
     if(action!=='accept' && v.used>=v.maxEdits) return publicError('CORRECTION_LIMIT');
@@ -125,11 +131,13 @@ export class McpSession {
     if(this.task?.command!=='review.preview' || this.task.cancelled || !this.bound || !v ||
        (v.phase!=='preview' && v.phase!=='decide')) return;
     const metrics=measure(frame,this.previous);
+    const sameSize=this.previous?.width===frame.width && this.previous.height===frame.height;
+    const result=this.reference ? evaluateReference(this.reference,frame,sameSize?v.error:undefined) : undefined;
     this.previous=frame;
     this.reviewedContext=this.scope?.context;
     const previewId=crypto.randomUUID();
-    this.setVisual({...v,phase:'decide',previewId});
-    return {previewId,...metrics};
+    this.setVisual({...v,phase:'decide',previewId,...(result && {error:result.comparison.rmse})});
+    return {previewId,...metrics,...result};
   }
   private transform = false;
   private operations = new Set<string>();
@@ -205,6 +213,7 @@ export class McpSession {
   }
   stop(status:'cancelled'|'revoked'|'disconnected',id?:string) {
     if (id !== undefined && this.task?.id !== id) return;
+    this.reference=undefined;
     this.previous=undefined;
     this.reviewedContext=undefined;
     this.bound = undefined;
@@ -227,13 +236,24 @@ export class McpSession {
       (t.command==='files.importPng' || !this.view.visual ||
         (this.view.visual.phase==='accepted' && this.reviewedContext===this.scope?.context));
   }
-  private request(args:Args,client:string) {
+  private async request(args:Args,client:string) {
+    if(this.loadingReference) return publicError('BUSY');
     if (this.view.status !== 'waiting') return publicError('SESSION_USED');
     if (typeof args.goal !== 'string' || !args.goal.trim() || args.goal.length > 240 ||
       !Array.isArray(args.plan) || args.plan.length > 128 ||
       args.plan.some((v,i) => !planned.some(c => c === v) || (v==='files.create' && i!==0))) return publicError('INVALID_PLAN');
     const visual=visualPlan(args.visual,args.plan,access.files);
     if(args.visual!==undefined && !visual) return publicError('INVALID_VISUAL_PLAN');
+    if(visual && Object.hasOwn(args.visual as object,'reference')){
+      this.loadingReference=true;
+      try {
+        const ref=await decodeReference((args.visual as {reference:unknown}).reference);
+        if(this.view.status!=='waiting') return publicError('SESSION_USED');
+        this.reference=ref;
+        visual.reference={width:ref.width,height:ref.height,maxError:ref.maxError};
+      } catch {return publicError('INVALID_REFERENCE');}
+      finally {this.loadingReference=false;}
+    }
     this.patch({status:'pending',visual,client:client.slice(0,80),goal:args.goal,plan:[...args.plan]});
     return {status:'pending'};
   }

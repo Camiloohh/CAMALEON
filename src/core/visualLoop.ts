@@ -1,5 +1,5 @@
 // Corrections use the regular registry, context checks and undo history.
-export const corrections = ['layer.select','layer.opacity','layer.visibility','editing.layers.position',
+export const corrections = ['layer.select','layer.opacity','layer.visibility','editing.layers.position','editing.layers.fillObject',
   'effects.action.tune','smartFilter.visibility'] as const;
 
 export type Frame = {width:number;height:number;rgba:Uint8ClampedArray};
@@ -22,10 +22,11 @@ export function measure(frame:Frame,prior?:Frame) {
 export type Visual = {
   actions:string[];maxEdits:number;used:number;start:number;
   phase:'plan'|'preview'|'decide'|'correct'|'accepted';
+  reference?:{width:number;height:number;maxError?:number};error?:number;
   previewId?:string;next?:string;reason?:string;
 };
 export function visualPlan(value:unknown,plan:string[],files:readonly string[]):Visual|undefined {
-  if(!value || typeof value!=='object' || Object.keys(value).some(k=>k!=='actions' && k!=='maxEdits')) return;
+  if(!value || typeof value!=='object' || Object.keys(value).some(k=>k!=='actions' && k!=='maxEdits' && k!=='reference')) return;
   const {actions,maxEdits}=value as Visual;
   if(!Array.isArray(actions) || !actions.length || new Set(actions).size!==actions.length ||
     actions.some(a=>!corrections.some(c=>c===a)) || !Number.isInteger(maxEdits) || maxEdits<1 || maxEdits>12) return;

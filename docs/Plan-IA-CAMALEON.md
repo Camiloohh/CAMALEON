@@ -2,7 +2,7 @@
 
 **Objetivo** — Una persona debe poder abrir el proyecto, entender cómo se construyó, modificar cada elemento y repetir las operaciones con las herramientas del editor. La IA debe poder explicar qué hizo, sobre qué capa y cómo lo verificó.
 
-**Estado actual** — Fase 21 implementada. MCP expone 66 de 76 comandos y 28 de 29 herramientas del lienzo. Catálogo 6.12 con 588 rutas ejecutables, 6 asistidas y ninguna pendiente en el inventario base. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
+**Estado actual** — Fase 22 implementada. MCP expone 66 de 76 comandos y 28 de 29 herramientas del lienzo. Catálogo 6.13 con 588 rutas ejecutables, 6 asistidas y ninguna pendiente en el inventario base. Este documento es la lista de trabajo. Al cerrar una fase, registrar el cambio, las pruebas y lo que queda pendiente.
 
 ## Regla de trabajo
 
@@ -991,3 +991,21 @@ El agente puede aceptar la primera imagen. Cada corrección confirmada consume u
 - `src/core/mcpSession.ts` vincula el identificador a la revisión, controla la exportación y conserva hasta 128 decisiones. `src/components/AgentPanel.tsx` muestra el límite, el consumo, la fase y el último motivo. El contrato público se genera en el catálogo y se anuncia en `tools/list`.
 - `src/core/visualLoop.test.ts` y `src/core/mcpSession.test.ts` cubren regiones, transparencia, presupuesto, variantes, permisos y descarga interrumpida. `tests/e2e/mcp.spec.ts` mide el canal rojo de un círculo sobre negro en Chromium, ajusta su opacidad, comprueba el PNG y reabre la copia editable. También comprueba que una decisión antigua no autorice una exportación.
 - Al ampliar una variante, actualizar la lista explícita de correcciones, su controlador y pruebas, el panel, la [guía del cliente](ia/Conectar-Codex-Claude.md#corrección-visual-autónoma) y la nota de cambio. Regenerar el catálogo y verificarlo contra el commit anterior.
+
+## Fase 22 · Comparar y corregir con una referencia visual
+
+**Estado** — Implementada en el catálogo 6.13. Se mantienen 66 de 76 comandos accesibles por MCP, las recetas desde 6.0 y las sesiones sin referencia. Se añade una séptima variante de corrección, el relleno del objeto vectorial seleccionado.
+
+### Flujo
+
+1. Incluir una referencia PNG en `session.request.visual.reference`. La persona revisa la miniatura, las dimensiones, las acciones, el presupuesto y la tolerancia opcional en el panel MCP.
+2. Construir o abrir el diseño editable. La referencia queda en memoria de la conexión, separada de las capas y de `review.capture`. Se libera al cerrar o revocar la sesión.
+3. En la revisión, pedir `review.preview` y examinar el diseño, la referencia y el mapa de diferencias. Comparar color, posición y distribución de bordes. Usar `doc.inspect` para identificar la capa y comprobar si admite el ajuste.
+4. Seleccionar una única corrección con `session.decide`, aplicarla y volver a medir. Una mejora positiva indica que disminuyó el error. Tras un cambio manual se necesita otra revisión. Si se pidió un límite, bloquear la aceptación por encima de él.
+5. Comprobar también texto, legibilidad, efectos y separabilidad de las capas antes de aceptar. El error se calcula en la vista reducida y no certifica que dos proyectos sean idénticos o que sus capas estén organizadas igual.
+
+### Implementación y verificación
+
+- `src/core/visualReference.ts` valida el PNG con `agentPng`, conserva la proporción, calcula diferencias y genera el mapa. `src/core/visualLoop.ts` limita las variantes. `src/core/mcpSession.ts` vincula la referencia y la tolerancia al plan autorizado.
+- `scripts/mcp.ts` describe la entrada y devuelve bloques de imagen independientes. `src/components/AgentPanel.tsx` muestra el objetivo y el último error medido. La [guía de Codex y Claude](ia/Conectar-Codex-Claude.md#comparar-con-una-imagen-de-referencia) detalla la escala, los campos y los errores.
+- `src/core/visualReference.test.ts` comprueba desplazamiento, escala, transparencia, dimensiones y coincidencia. `tests/e2e/mcp.spec.ts` cubre rechazo de entradas inválidas, encuadre proporcional, corrección de color, rechazo de aceptación prematura, reapertura de la copia y alineación de una capa raster a partir de la diferencia medida.

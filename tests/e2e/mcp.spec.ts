@@ -44,7 +44,7 @@ async function client(page:Page) {
   const panel = page.getByTestId('mcp-panel');
   const denied = await page.request.post(new URL('/__mcp/connect',url).href,{headers:{Origin:new URL(url).origin}});
   expect(denied.status()).toBe(403);
-  async function authorize(plan:string[],grants:number[],visual?:{actions:string[];maxEdits:number}) {
+  async function authorize(plan:string[],grants:number[],visual?:{actions:string[];maxEdits:number;reference?:{png:string;maxError?:number}}) {
     expect(await call('session.request',{goal:'Cartel Pulso',plan,visual})).toEqual({status:'pending'});
     for (const i of grants) await panel.getByRole('checkbox').nth(i).check();
     await panel.getByRole('button',{name:'Autorizar'}).click();
@@ -581,4 +581,117 @@ test('ciclo visual MCP limita variantes, presupuesto y aceptación obsoleta',asy
   expect((await decide(last,'accept')).visual.phase).toBe('accepted');
   await local('layer.visibility',{context:await context(),requestId:crypto.randomUUID(),visible:true});
   expect((await call('files.png')).error).toBe('REVIEW_REQUIRED');
+});
+
+test('referencia MCP corrige el color, bloquea la aceptación prematura y conserva las capas',async({page},info)=>{
+  test.setTimeout(90000);
+  const {call,rpc,local,authorize,panel}=await client(page);
+  await local('files.create',{...poster,width:320,height:240,background:'#000000'});
+  await page.getByTestId('canvas-artboard').waitFor();
+  const edit=async(id:string,args:{})=>{
+    const result=await local(id,{context:(await local('doc.inspect')).context,requestId:crypto.randomUUID(),...args});
+    expect(result.status).toBe('confirmed');
+  };
+  await edit('canvas.configure',{tool:'shape',shape:'ellipse',shapeFill:'#FF633E',shapeStrokeWidth:0});
+  await edit('canvas.gesture',{tool:'shape',points:[{x:30,y:30},{x:210,y:210}]});
+  const original=await local('doc.inspect');
+  const {png}=await local('review.preview',{context:original.context});
+  await edit('editing.layers',{action:'fillObject',color:'#003399'});
+  const reference={png,maxError:0};
+  await authorize(['files.copy'],[0,1,2],{actions:['editing.layers.fillObject'],maxEdits:2,reference});
+  await expect(panel.getByRole('img')).toBeVisible();
+  const context=async()=>(await call('session.status')).context;
+  const review=async()=>{
+    const res=await rpc('tools/call',{name:'review.preview',arguments:{context:await context()}});
+    const [meta,current,target,heat]=res.result.content;
+    for(const image of [current,target,heat]) expect(image).toMatchObject({type:'image',mimeType:'image/png'});
+    expect(target.data).toBe(png);
+    expect(Buffer.from(heat.data,'base64').readUInt32BE(16)).toBe(320);
+    return JSON.parse(meta.text).untrustedData;
+  };
+  const accept=(previewId:string)=>call('session.decide',{previewId,action:'accept',reason:'Comprobar umbral'});
+  const first=await review();
+  const color=await page.evaluate(async data=>{
+    const image=new Image();
+    image.src='data:image/png;base64,'+data;
+    await image.decode();
+    const ctx=document.createElement('canvas').getContext('2d')!;
+    ctx.drawImage(image,0,0);
+    const rgb=ctx.getImageData(120,120,1,1).data.slice(0,3);
+    return '#'+Array.from(rgb,v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+  },png);
+  expect(first.comparison.meanDeltaRGBA[0]).toBeGreaterThan(10);
+  expect(first.comparison.withinLimit).toBe(false);
+  expect(first.comparison.improvement).toBeNull();
+  expect((await accept(first.previewId)).error).toBe('REFERENCE_MISMATCH');
+  expect((await call('files.copy')).error).toBe('REVIEW_REQUIRED');
+  expect((await call('session.decide',{previewId:first.previewId,action:'editing.layers.fillObject',reason:'Recuperar color'})).visual.phase).toBe('correct');
+  expect((await call('editing.layers',{context:await context(),action:'fillObject',color})).status).toBe('confirmed');
+  const last=await review();
+  expect(last.comparison).toMatchObject({rmse:0,withinLimit:true,changedPixels:0,improvement:first.comparison.rmse});
+  expect((await accept(last.previewId)).visual.phase).toBe('accepted');
+  expect((await local('doc.inspect')).layers).toEqual(original.layers);
+  const download=page.waitForEvent('download');
+  expect((await call('files.copy')).downloadRequested).toBe(true);
+  const path=info.outputPath('Referencia.cami');
+  await (await download).saveAs(path);
+  const input=await page.evaluateHandle(()=>Object.assign(document.createElement('input'),{type:'file'}));
+  await input.setInputFiles(path);
+  expect((await input.evaluate(i=>Reflect.get(window,'__CAMALEON_COMMANDS__').execute('files.open',{file:i.files![0]}))).opened).toBe(true);
+  await expect.poll(async()=>(await local('doc.inspect')).available).toBe(true);
+  expect((await local('doc.inspect')).layers).toHaveLength(original.layers.length);
+  await expect(panel.getByRole('img')).toHaveCount(0);
+});
+
+test('referencia MCP rechaza entradas inválidas y conserva la proporción',async({page})=>{
+  const {call,authorize}=await client(page);
+  const png=await page.evaluate(()=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=120;
+    const ctx=canvas.getContext('2d')!;
+    ctx.fillStyle='#ff0000';
+    ctx.fillRect(0,0,120,120);
+    return canvas.toDataURL().split(',')[1];
+  });
+  const visual={actions:['layer.opacity'],maxEdits:1};
+  for(const reference of [{png:'file:///image.png'},{png:png.slice(0,50)},{png,maxError:1.1},{png,url:'invalid'}]){
+    expect((await call('session.request',{goal:'Comparar',plan:[],visual:{...visual,reference}})).error).toBe('INVALID_REFERENCE');
+  }
+  await authorize(['files.create'],[0,1],{...visual,reference:{png}});
+  expect((await call('files.create',poster)).created).toBe(true);
+  const context=(await call('session.status')).context;
+  const {comparison}= (await call('review.preview',{context})).untrustedData;
+  expect(comparison.fit).toEqual({x:192,y:0,width:384,height:384});
+  expect(comparison.withinLimit).toBeNull();
+});
+
+test('referencia MCP alinea una capa raster mediante el desplazamiento medido',async({page})=>{
+  test.setTimeout(60000);
+  const {call,local,authorize}=await client(page);
+  await local('files.create',{...poster,width:320,height:240,background:'#000000'});
+  await page.getByTestId('canvas-artboard').waitFor();
+  const read=()=>local('doc.inspect');
+  const edit=async(id:string,args:object)=>{
+    const result=await local(id,{context:(await read()).context,requestId:crypto.randomUUID(),...args});
+    expect(result.status,JSON.stringify(result)).toBe('confirmed');
+  };
+  await edit('canvas.configure',{tool:'shape',shape:'ellipse',shapeFill:'#FF633E',shapeStrokeWidth:0});
+  await edit('canvas.gesture',{tool:'shape',points:[{x:35,y:40},{x:135,y:140}]});
+  await edit('editing.layers',{action:'rasterize'});
+  const doc=await read();
+  const {png}=await local('review.preview',{context:doc.context});
+  const layer=doc.layers.find((l:{id:string})=>l.id===doc.target.activeLayerId);
+  await edit('editing.layers',{action:'position',x:layer.x+45,y:layer.y+32});
+  const action='editing.layers.position';
+  await authorize([],[0,1],{actions:[action],maxEdits:1,reference:{png,maxError:0}});
+  const {context,layers,target}=(await call('doc.inspect')).untrustedData;
+  const current=layers.find((l:{id:string})=>l.id===target.activeLayerId);
+  const {comparison,previewId}=(await call('review.preview',{context})).untrustedData;
+  const {x,y}=comparison.layout.offset;
+  expect([Math.round(x),Math.round(y)]).toEqual([-45,-32]);
+  expect((await call('session.decide',{action,previewId,reason:'Alinear la figura'})).visual.next).toBe(action);
+  const move=await call('editing.layers',{context,action:'position',x:Math.round(current.x+x),y:Math.round(current.y+y)});
+  expect(move.status,JSON.stringify(move)).toBe('confirmed');
+  const last=(await call('review.preview',{context:(await call('session.status')).context})).untrustedData;
+  expect(last.comparison.rmse).toBe(0);
 });
